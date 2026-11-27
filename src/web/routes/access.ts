@@ -2,7 +2,8 @@
 import type { IncomingMessage } from "node:http";
 import type { AccessStore, AccessToken } from "../access.js";
 import type { ActionSource } from "../../catalog/source.js";
-import type { Route } from "../http.js";
+import { sourceOf, type Route } from "../http.js";
+import { NULL_JOURNAL, type JournalLike } from "../journal.js";
 import { describeCaller } from "../rights.js";
 
 const pcOnly = { status: 403, json: { error: "pc_only" } } as const;
@@ -21,8 +22,11 @@ export function accessRoutes(deps: {
 	isLocal: (req: IncomingMessage) => boolean;
 	/** Ferme les flux d'événements ouverts avec ce jeton (révoqué ou modifié : ses droits ont changé). */
 	closeStreams?: (id: string) => void;
+	/** Historique : création, changement de niveau, renouvellement, révocation (identifiant du jeton, jamais son nom). */
+	journal?: JournalLike;
 }): Route[] {
 	const { store } = deps;
+	const journal = deps.journal ?? NULL_JOURNAL;
 	const nameTaken = { status: 409, json: { error: "name_taken" } } as const;
 	const body = (x: unknown) => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
 	return [
@@ -34,26 +38,29 @@ export function accessRoutes(deps: {
 		{
 			method: "POST",
 			path: "/api/v1/access/tokens",
-			handle: async ({ req, body: raw }) => {
+			handle: async ({ req, body: raw, caller }) => {
 				if (!deps.isLocal(req)) return pcOnly;
 				const b = body(raw);
 				const r = store.create({ name: b.name, level: b.level, lan: b.lan });
 				if (r === "invalid") return invalid;
 				if (r === "too_many") return { status: 409, json: { error: "too_many" } };
 				if (r === "name_taken") return nameTaken;
+				journal.audit("token_created", sourceOf(caller), { data: { token: r.token.id, level: r.token.level, lan: r.token.lan } });
 				return { status: 201, json: { token: view(r.token), secret: r.secret } };
 			},
 		},
 		{
 			method: "PUT",
 			path: "/api/v1/access/tokens/{id}",
-			handle: async ({ req, params, body: raw }) => {
+			handle: async ({ req, params, body: raw, caller }) => {
 				if (!deps.isLocal(req)) return pcOnly;
 				const b = body(raw);
+				const before = store.list().find((t) => t.id === params.id)?.level;
 				const r = store.update(params.id, { name: b.name, level: b.level, lan: b.lan });
 				if (r === "unknown") return notFound;
 				if (r === "invalid") return invalid;
 				if (r === "name_taken") return nameTaken;
+				if (before && before !== r.level) journal.audit("token_level_changed", sourceOf(caller), { data: { token: r.id, from: before, to: r.level } });
 				deps.closeStreams?.(r.id);
 				return { status: 200, json: view(r) };
 			},
@@ -61,9 +68,10 @@ export function accessRoutes(deps: {
 		{
 			method: "DELETE",
 			path: "/api/v1/access/tokens/{id}",
-			handle: async ({ req, params }) => {
+			handle: async ({ req, params, caller }) => {
 				if (!deps.isLocal(req)) return pcOnly;
 				if (!store.remove(params.id)) return notFound;
+				journal.audit("token_revoked", sourceOf(caller), { data: { token: params.id } });
 				deps.closeStreams?.(params.id);
 				return { status: 204 };
 			},
@@ -71,10 +79,11 @@ export function accessRoutes(deps: {
 		{
 			method: "POST",
 			path: "/api/v1/access/tokens/{id}/renew",
-			handle: async ({ req, params }) => {
+			handle: async ({ req, params, caller }) => {
 				if (!deps.isLocal(req)) return pcOnly;
 				const r = store.renew(params.id);
 				if (r === "unknown") return notFound;
+				journal.audit("token_renewed", sourceOf(caller), { data: { token: params.id } });
 				deps.closeStreams?.(params.id);
 				return { status: 200, json: { token: view(r.token), secret: r.secret } };
 			},

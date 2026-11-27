@@ -97,6 +97,14 @@ describe("pressTile", () => {
 		expect(c.game.sent).toEqual(["v_open_all_doors"]);
 	});
 
+	test("action dangereuse de la grille → signalée pour l'historique, une action ordinaire non", async () => {
+		const c = ctx();
+		const marked: string[] = [];
+		await pressTile({ type: "ship-action", settings: { action: "v_eject" } } as Tile, c, (a) => marked.push(a));
+		await pressTile({ type: "actor-action", settings: { action: "emote_wave" } }, c, (a) => marked.push(a));
+		expect(marked).toEqual(["v_eject"]);
+	});
+
 	test("fonction absente du vaisseau → ⚠ ; afficheur → rien envoyé", async () => {
 		const c = ctx();
 		expect(await pressTile({ type: "ship-toggle", settings: { function: "doors_closed" } }, c)).toEqual({ feedback: "alert", detail: "unavailable" });

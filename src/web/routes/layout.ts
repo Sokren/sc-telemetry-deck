@@ -23,11 +23,11 @@ export function layoutRoutes(deps: LayoutDeps): Route[] {
 		{
 			method: "POST",
 			path: "/api/v1/layout/tiles/{index}/press",
-			handle: async ({ params }) => {
+			handle: async ({ params, mark }) => {
 				const index = Number(params.index);
 				const tile = Number.isInteger(index) ? deps.layout()[index] : undefined;
 				if (!tile) return { status: 404, json: { error: "not_found" } };
-				const feedback = await pressTile(tile, deps);
+				const feedback = await pressTile(tile, deps, (action) => mark("sensitive", action));
 				deps.onFeedback?.(index, feedback);
 				return { status: 200, json: feedback };
 			},

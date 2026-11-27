@@ -46,7 +46,7 @@ export function actionRoutes(deps: { game: Pick<GameApi, "trigger">; source: Act
 				const name = params.name.trim().toLowerCase();
 				if (PROTECTED_ACTIONS.has(name) && !mayTriggerDangerous(caller)) return { status: 403, json: { error: "forbidden", reason: "dangerous_action" } };
 				// Toute action dangereuse envoyée (protégée ou non) est marquée « sensible » au journal du jeton.
-				if (DANGEROUS_ACTIONS.has(name)) mark("sensitive");
+				if (DANGEROUS_ACTIONS.has(name)) mark("sensitive", name);
 				const result = await deps.game.trigger(params.name, TRIGGER_TIMEOUT_MS);
 				return result.ok ? { status: 200, json: { ok: true } } : { status: 502, json: result };
 			},

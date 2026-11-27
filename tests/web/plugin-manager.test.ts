@@ -286,3 +286,42 @@ describe("corrections de la relecture : lanceur", () => {
 		});
 	});
 });
+
+describe("lanceur de plugins : historique", () => {
+	test("activé, droits changés, lancé, arrêté, sorti en erreur (code seulement), désactivé", async () => {
+		const events: [string, string, Record<string, unknown> | undefined][] = [];
+		await mgr.close();
+		mgr = new PluginManager({
+			dir: root,
+			settings,
+			save: () => saves++,
+			access,
+			apiUrl: () => "http://127.0.0.1:8743",
+			contract: "1.12.0",
+			finder: { node: () => process.execPath, python: () => undefined },
+			restartDelayMs: 60_000,
+			onEvent: (event, id, data) => events.push([event, id, data]),
+		});
+		write("p", KEEP_ALIVE);
+		write("q", `console.error("texte secret de sortie"); process.exit(3);`);
+		await mgr.startEnabled();
+		enable("p");
+		await waitFor(() => info("p").state === "running");
+		enable("p", grant({ level: "pilot" }));
+		await mgr.stop("p");
+		await mgr.disable("p");
+		enable("q");
+		await waitFor(() => events.some(([e]) => e === "plugin_crashed"));
+		expect(events).toEqual([
+			["plugin_enabled", "p", { level: "read" }],
+			["plugin_started", "p", undefined],
+			["plugin_rights_changed", "p", { level: "pilot" }],
+			["plugin_stopped", "p", undefined],
+			["plugin_disabled", "p", undefined],
+			["plugin_enabled", "q", { level: "read" }],
+			["plugin_started", "q", undefined],
+			["plugin_crashed", "q", { code: 3 }],
+		]);
+		expect(JSON.stringify(events)).not.toContain("secret");
+	});
+});

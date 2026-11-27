@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { HOLD_ACTIONS } from "../game/dangerous.js";
+import { DANGEROUS_ACTIONS, HOLD_ACTIONS } from "../game/dangerous.js";
 import { labelFor, type Lang } from "../catalog/labels.js";
 import { commandFor, mergedGroup } from "../catalog/merged.js";
 import { toView } from "../display/format.js";
@@ -89,7 +89,7 @@ export function renderTile(tile: Tile, ctx: Omit<TileContext, "game">): string {
 }
 
 /** Appui sur une tuile : mêmes règles que les touches du plugin (actions dangereuses jamais envoyées). */
-export async function pressTile(tile: Tile, ctx: Omit<TileContext, "lang">): Promise<TileFeedback> {
+export async function pressTile(tile: Tile, ctx: Omit<TileContext, "lang">, onSensitive?: (action: string) => void): Promise<TileFeedback> {
 	switch (tile.type) {
 		case "actor-display":
 			return { feedback: "ok" };
@@ -99,7 +99,7 @@ export async function pressTile(tile: Tile, ctx: Omit<TileContext, "lang">): Pro
 			return r === "started" ? { feedback: "ok" } : { feedback: "alert", detail: r };
 		}
 		case "ship-toggle": {
-			const outcome = await pressShipFunction(shipId(tile.settings.function), modeOf(tile.settings.mode), ctx);
+			const outcome = await pressShipFunction(shipId(tile.settings.function), modeOf(tile.settings.mode), ctx, "en", { allowProtected: true, onSensitive });
 			if (outcome.status === 200) return { feedback: "ok" };
 			// Détail indépendant de la langue : code de refus, ou statut renvoyé par le jeu.
 			return { feedback: "alert", detail: outcome.status === 409 ? outcome.json.code : outcome.json.reason };
@@ -108,6 +108,8 @@ export async function pressTile(tile: Tile, ctx: Omit<TileContext, "lang">): Pro
 		case "ship-action": {
 			const command = commandOf(tile);
 			if (!command) return { feedback: "alert", detail: "no_action" };
+			// Action dangereuse envoyée : signalée pour l'historique (journal sur disque), comme par l'API.
+			if (DANGEROUS_ACTIONS.has(command)) onSensitive?.(command);
 			const result = await ctx.game.trigger(command, TRIGGER_TIMEOUT_MS);
 			return result.ok ? { feedback: "ok" } : { feedback: "alert", detail: result.reason };
 		}

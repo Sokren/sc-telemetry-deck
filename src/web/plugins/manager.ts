@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ACCESS_LEVELS, type AccessStore, type PluginGrant, type ViewGrant } from "../access.js";
 import type { WebSettings } from "../config.js";
+import type { AuditEvent, LogData } from "../journal.js";
 import { fingerprint, readPlugin, validPluginId, type ExecFinder, type PluginManifest, type PluginRead } from "./manifest.js";
 
 /**
@@ -125,7 +126,11 @@ export type PluginManagerOptions = {
 	restartDelayMs?: number;
 	/** Langue de l'appli, transmise au plugin (`SC_TELEMETRY_LANG`). */
 	lang?: () => string;
+	/** Historique : cycle de vie et droits du plugin (jamais sa sortie). */
+	onEvent?: (event: PluginAuditEvent, id: string, data?: LogData) => void;
 };
+
+export type PluginAuditEvent = Extract<AuditEvent, `plugin_${string}`>;
 
 export class PluginManager {
 	readonly #entries = new Map<string, Entry>();
@@ -240,6 +245,7 @@ export class PluginManager {
 		this.o.settings.plugins = { ...this.o.settings.plugins, [id]: { enabled: true, hash: e.fp.hash, grant } };
 		this.o.save();
 		e.crashes = [];
+		this.o.onEvent?.(e.proc ? "plugin_rights_changed" : "plugin_enabled", id, { level: grant.level });
 		// Déjà en marche : les nouveaux droits s'appliquent tout de suite à son jeton (un niveau baissé compte aussitôt).
 		if (e.proc) this.o.access.regrantPlugin(id, grant);
 		else this.#launch(id, e);
@@ -293,6 +299,7 @@ export class PluginManager {
 		if (saved) {
 			this.o.settings.plugins = { ...this.o.settings.plugins, [id]: { ...saved, enabled: false } };
 			this.o.save();
+			this.o.onEvent?.("plugin_disabled", id);
 		}
 		return this.get(id) ?? "unknown";
 	}
@@ -389,6 +396,7 @@ export class PluginManager {
 		}
 		e.proc = proc;
 		this.#line(e, "app", `Lancé / Started (pid ${proc.pid ?? "?"})`);
+		this.o.onEvent?.("plugin_started", id);
 		for (const [stream, src] of [["out", proc.stdout], ["err", proc.stderr]] as const) {
 			let buf = "";
 			src?.setEncoding("utf-8");
@@ -420,11 +428,14 @@ export class PluginManager {
 				if (e.intentional) {
 					this.#line(e, "app", "Arrêté / Stopped");
 					e.run = "stopped";
+					this.o.onEvent?.("plugin_stopped", id);
 				} else if (code === 0 && !error) {
 					this.#line(e, "app", "Terminé / Finished (code 0)");
 					e.run = "stopped";
+					this.o.onEvent?.("plugin_stopped", id);
 				} else {
 					this.#line(e, "app", `Sorti en erreur / Exited with an error (code ${code ?? "?"})`);
+					this.o.onEvent?.("plugin_crashed", id, { code: code ?? -1 });
 					this.#crashed(id, e);
 				}
 				resolve();

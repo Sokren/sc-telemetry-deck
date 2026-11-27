@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { toLang, type Lang } from "../catalog/labels.js";
 import { isLoopback } from "./lan.js";
 import { isStopped, levelAllows, PLUGIN_PREFIX, TOKEN_PREFIX, viewRightAllows, type AccessStore, type Caller } from "./access.js";
+import type { JournalLike, LogSource } from "./journal.js";
 
 export type Method = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -17,8 +18,8 @@ export type Ctx = {
 	res: ServerResponse;
 	/** Appelant : jeton principal, jeton externe, ou anonyme (routes publiques). */
 	caller: Caller;
-	/** Marque la requête dans le journal du jeton externe (action dangereuse envoyée). */
-	mark: (tag: "sensitive") => void;
+	/** Marque la requête comme action dangereuse envoyée (journal du jeton, historique sur disque avec son nom). */
+	mark: (tag: "sensitive", action?: string) => void;
 };
 
 /** Réponse d'une route ; `stream` : la route écrit elle-même la réponse (Server-Sent Events). */
@@ -117,7 +118,14 @@ export function send(res: ServerResponse, reply: Exclude<Reply, { stream: true }
  * Jetons acceptés : l'admin (en-tête ou `?t=`, depuis le PC seulement), le mobile (en-tête ou `?t=`, partout, sans
  * les routes d'administration) et les jetons externes (en-tête seulement).
  */
-export type Auth = { main: () => string; mobile: () => string; store?: AccessStore; isLocal?: (req: IncomingMessage) => boolean };
+export type Auth = {
+	main: () => string;
+	mobile: () => string;
+	store?: AccessStore;
+	isLocal?: (req: IncomingMessage) => boolean;
+	/** Journaux sur disque (refus, actions dangereuses, erreurs internes) ; absent → rien n'est écrit. */
+	journal?: JournalLike;
+};
 
 /**
  * Codes de refus du contrat, gelés : on peut en ajouter, jamais en renommer ni en retirer (outils et plugins s'appuient
@@ -127,6 +135,14 @@ export const FORBIDDEN_REASONS = ["level", "lan", "stopped", "view", "pc_only", 
 /** `error` d'un refus : 401 `unauthorized`, 403 `forbidden` / `bad_host` / `lan_disabled`. */
 export const REFUSAL_ERRORS = ["unauthorized", "forbidden", "bad_host", "lan_disabled"] as const;
 export type ForbiddenReason = (typeof FORBIDDEN_REASONS)[number];
+
+/** Source d'une ligne de journal : un jeton est désigné par son identifiant, jamais par son nom ni sa valeur. */
+export function sourceOf(caller: Caller): LogSource {
+	if (caller.kind === "main") return "api:admin";
+	if (caller.kind === "mobile") return "api:mobile";
+	if (caller.kind === "external") return caller.token.plugin ? `plugin:${caller.token.plugin.id}` : `api:ext:${caller.token.id}`;
+	return "app";
+}
 
 /** Refus (403), avec la raison. `pc_only` : jeton admin hors du PC, ou jeton mobile sur une route d'administration. */
 const forbidden = (reason: Exclude<ForbiddenReason, "dangerous_action">) => ({ status: 403, json: { error: "forbidden", reason } });
@@ -166,8 +182,18 @@ export function createHandler(
 	// « Sur le PC » : adresse de la connexion en boucle locale ; jamais ouvert par défaut si l'appelant ne la fournit pas.
 	const isLocal = auth.isLocal ?? ((req: IncomingMessage) => isLoopback(req.socket.remoteAddress));
 	return (req, res) => {
+		// Pour le diagnostic d'une erreur interne : la route (format OpenAPI), jamais le texte de l'exception.
+		let routePath = "?";
+		let caller: Caller = { kind: "anonymous" };
+		// Historique : chaque refus (regroupé en rafale par le journal) ; l'IP n'est gardée que pour un refus réseau.
+		const deny = (reason: string, route?: string) =>
+			auth.journal?.audit("access_denied", sourceOf(caller), {
+				reason,
+				data: { ...(route ? { route } : {}), ...(reason === "lan" && req.socket.remoteAddress ? { ip: req.socket.remoteAddress } : {}) },
+			});
 		void (async () => {
 			if (!hostAllowed(req.headers.host)) {
+				deny("bad_host");
 				send(res, { status: 403, json: { error: "bad_host" } });
 				return;
 			}
@@ -179,6 +205,7 @@ export function createHandler(
 				const m = route.regex.exec(url.pathname);
 				if (m) {
 					match = { route, params: Object.fromEntries(route.names.map((n, i) => [n, decodeURIComponent(m[i + 1])])) };
+					routePath = route.path;
 					break;
 				}
 			}
@@ -186,7 +213,7 @@ export function createHandler(
 				if (!fallback?.(req, res)) send(res, { status: 404, json: { error: "not_found" } });
 				return;
 			}
-			let caller: Caller = { kind: "anonymous" };
+			const route = match.route.path;
 			if (!match.route.public) {
 				const given = tokenOf(req, url.searchParams);
 				const header = req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7).trim() : undefined;
@@ -195,20 +222,26 @@ export function createHandler(
 				else if (sameToken(given, auth.mobile())) caller = { kind: "mobile" };
 				else if (external) caller = { kind: "external", token: external };
 				else {
+					deny("unauthorized", route);
 					send(res, { status: 401, json: { error: "unauthorized" } });
 					return;
 				}
 				// Jeton admin : jamais hors du PC (un lien qui fuit ne donne pas l'administration).
 				if (caller.kind === "main" && !isLocal(req)) {
+					deny("pc_only", route);
 					send(res, forbidden("pc_only"));
 					return;
 				}
 				if (caller.kind === "mobile" && match.route.admin) {
+					// Une page de tablette lit ces routes pour savoir quels boutons montrer : une simple lecture refusée
+					// n'est pas un geste à retenir ; une tentative de modification, si.
+					if (method !== "GET") deny("pc_only", route);
 					send(res, forbidden("pc_only"));
 					return;
 				}
 			}
 			let sensitive = false;
+			let sensitiveAction: string | undefined;
 			const record = (status: number) => {
 				if (caller.kind !== "external") return;
 				const entry = { at: new Date().toISOString(), method, path: match.route.path, status, ...(sensitive ? { sensitive: true as const } : {}) };
@@ -232,6 +265,7 @@ export function createHandler(
 						: undefined;
 				if (refusal) {
 					record(403);
+					deny(refusal.json.reason, route);
 					send(res, refusal);
 					return;
 				}
@@ -255,13 +289,21 @@ export function createHandler(
 				req,
 				res,
 				caller,
-				mark: () => {
+				mark: (_tag, action) => {
 					sensitive = true;
+					sensitiveAction = action;
 				},
 			});
-			record("stream" in reply ? 200 : reply.status);
+			const status = "stream" in reply ? 200 : reply.status;
+			record(status);
+			if (sensitive) auth.journal?.audit("dangerous_action", sourceOf(caller), { data: { action: sensitiveAction ?? "?", status } });
+			// Refus décidé par la route elle-même (action protégée, route du PC seulement…).
+			const refused = "stream" in reply ? undefined : (reply.json as { error?: unknown; reason?: unknown } | undefined);
+			if ((status === 401 || status === 403) && refused?.error === "forbidden" && typeof refused.reason === "string") deny(refused.reason, route);
+			else if (status === 403 && refused?.error === "pc_only") deny("pc_only", route);
 			if (!("stream" in reply)) send(res, reply);
 		})().catch(() => {
+			auth.journal?.diag("error", "app", "internal", "Erreur interne / Internal error", { method: (req.method ?? "GET").toUpperCase(), route: routePath });
 			if (!res.headersSent) send(res, { status: 500, json: { error: "internal" } });
 			else res.end();
 		});

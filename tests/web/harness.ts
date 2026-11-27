@@ -53,6 +53,8 @@ export async function startTestServer(opts: { game?: FakeHandlers | null; extra?
 		latestRelease: async () => ({ version: "0.0.0-test", url: "https://example.invalid/release", publishedAt: null }),
 		// Dossier de plugins vide par défaut : toutes les routes du contrat existent, rien n'est lancé.
 		plugins: { dir: path.join(dir, "plugins"), finder: { node: () => process.execPath, python: () => undefined }, openFolder: () => {} },
+		// Jamais d'explorateur ouvert pendant les tests.
+		logsOpenFolder: () => {},
 		...opts.extra,
 	};
 	// Les plugins de test appellent l'API de ce serveur (port connu seulement après l'écoute).

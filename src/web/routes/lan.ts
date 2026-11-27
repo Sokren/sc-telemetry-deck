@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 import type { IncomingMessage } from "node:http";
 import qrcode from "qrcode-generator";
-import type { Route } from "../http.js";
+import { sourceOf, type Route } from "../http.js";
+import { NULL_JOURNAL, type JournalLike } from "../journal.js";
 import { isLoopback, type LanChange, type LanManager } from "../lan.js";
 
 const VIEW_ID = /^[A-Za-z0-9_-]{1,32}$/;
@@ -15,6 +16,8 @@ export type LanRoutesDeps = {
 	remotes: () => string[];
 	/** Nouveau jeton mobile : ferme les flux des mobiles (ils devront rescanner le lien). */
 	onToken: () => void;
+	/** Historique : accès réseau activé / coupé, nouveau jeton mobile (jamais sa valeur). */
+	journal?: JournalLike;
 };
 
 function parseChange(x: unknown): LanChange | undefined {
@@ -49,20 +52,25 @@ export function lanRoutes(deps: LanRoutesDeps): Route[] {
 		{
 			method: "PUT",
 			path: "/api/v1/lan",
-			handle: async ({ req, body }) => {
+			handle: async ({ req, body, caller }) => {
 				if (!deps.isLocal(req)) return pcOnly;
 				const change = parseChange(body);
 				if (!change) return { status: 400, json: { error: "invalid_lan" } };
+				const before = (await deps.lan.state()).enabled;
 				const result = await deps.lan.set(change);
-				return result === "ok" ? { status: 200, json: await state() } : { status: 500, json: { error: "listen_failed" } };
+				if (result !== "ok") return { status: 500, json: { error: "listen_failed" } };
+				const now = await state();
+				if (now.enabled !== before) (deps.journal ?? NULL_JOURNAL).audit(now.enabled ? "lan_enabled" : "lan_disabled", sourceOf(caller));
+				return { status: 200, json: now };
 			},
 		},
 		{
 			method: "POST",
 			path: "/api/v1/lan/token",
-			handle: async ({ req }) => {
+			handle: async ({ req, caller }) => {
 				if (!deps.isLocal(req)) return pcOnly;
 				const token = deps.lan.rotateMobileToken();
+				(deps.journal ?? NULL_JOURNAL).audit("mobile_token_renewed", sourceOf(caller));
 				// Après la réponse : seuls les flux ouverts avec le jeton mobile sont fermés (la page du PC reste connectée).
 				setImmediate(deps.onToken);
 				return { status: 200, json: { token } };

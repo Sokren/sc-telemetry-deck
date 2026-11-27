@@ -38,6 +38,25 @@ import type { SchemaField } from "../game/schema-tree.js";
 import { viewsRoutes, visibleViews } from "./routes/view.js";
 import { vitalRoutes } from "./routes/vitals.js";
 import { ViewStore, type NamedView } from "./view.js";
+import { NULL_JOURNAL, type JournalLike } from "./journal.js";
+import { logsRoutes } from "./routes/logs.js";
+
+/**
+ * Surveille l'arrivée des données du jeu : une ligne de diagnostic à chaque changement d'état (jamais à chaque
+ * sondage). Au démarrage, « pas de données » n'est pas une perte. Renvoie l'arrêt.
+ */
+export function watchGame(read: () => "live" | "no_data", journal: JournalLike, everyMs = 5000): () => void {
+	let last: "live" | "no_data" | undefined;
+	const timer = setInterval(() => {
+		const now = read();
+		if (now === last) return;
+		if (now === "live") journal.diag("info", "game", "game_data", "Données du jeu reçues / Game data received");
+		else if (last === "live") journal.diag("warn", "game", "game_data_lost", "Plus de données du jeu / No more game data");
+		last = now;
+	}, everyMs);
+	timer.unref?.();
+	return () => clearInterval(timer);
+}
 
 /** Ce dont l'appli a besoin ; complété au fil des étapes. */
 export type AppDeps = {
@@ -77,6 +96,10 @@ export type AppDeps = {
 	plugins?: { dir: string; finder: ExecFinder; apiUrl?: () => string; openFolder?: (dir: string) => void };
 	/** Fichiers statiques de la page (étape suivante). */
 	fallback?: (req: IncomingMessage, res: ServerResponse) => boolean;
+	/** Journaux sur disque (historique + diagnostic) ; absent → rien n'est écrit. */
+	journal?: JournalLike;
+	/** Ouvre le dossier des journaux (par défaut : explorateur Windows). */
+	logsOpenFolder?: (dir: string) => void;
 };
 
 export type App = {
@@ -168,12 +191,15 @@ export function createApp(deps: AppDeps): App {
 		return {
 			app: "sc-telemetry-web",
 			version: deps.version,
-			telemetry: live ? "live" : "no_data",
+			telemetry: live ? ("live" as const) : ("no_data" as const),
 			character: actor ? "spawned" : "unknown",
 			schema: deps.schemaVersion,
 			actions: capability.value,
 		};
 	};
+	const journal = deps.journal ?? NULL_JOURNAL;
+	// Diagnostic : données du jeu arrivées / perdues (lu ici, sans toucher au TelemetryHub du plugin Stream Deck).
+	const stopGameWatch = watchGame(() => status().telemetry, journal);
 	const save = deps.saveSettings ?? (() => {});
 	// Nouvelle version de l'appli : au démarrage puis chaque jour (désactivable), ou à la demande.
 	const updates = new UpdateChecker({
@@ -204,14 +230,14 @@ export function createApp(deps: AppDeps): App {
 				contract,
 				finder: deps.plugins.finder,
 				closeStreams: (id) => events.closeFor(id),
+				onEvent: (event, id, data) => journal.audit(event, `plugin:${id}`, data ? { data } : {}),
 			})
 		: undefined;
-	const openFolder =
-		deps.plugins?.openFolder ??
-		((dir: string) => {
-			fs.mkdirSync(dir, { recursive: true });
-			spawn("explorer.exe", [dir], { detached: true, stdio: "ignore", windowsHide: false }).unref();
-		});
+	const explorer = (dir: string) => {
+		fs.mkdirSync(dir, { recursive: true });
+		spawn("explorer.exe", [dir], { detached: true, stdio: "ignore", windowsHide: false }).unref();
+	};
+	const openFolder = deps.plugins?.openFolder ?? explorer;
 	// Vue enregistrée (depuis n'importe quel appareil) → renvoyée à toutes les pages connectées.
 	const stopView = views.onChange(() => events.refresh());
 	// Changement de capacité (jeu relancé dans une autre version) → état renvoyé aux pages connectées.
@@ -248,8 +274,26 @@ export function createApp(deps: AppDeps): App {
 		...morseRoutes({ morse }),
 		...updateRoutes({ updates }),
 		accessMeRoute({ source: deps.source }),
-		...adminOnly(accessRoutes({ store: access, isLocal, closeStreams: (id) => events.closeFor(id) })),
+		...adminOnly(accessRoutes({ store: access, isLocal, closeStreams: (id) => events.closeFor(id), journal })),
 		...adminOnly(plugins ? pluginRoutes({ plugins, access, isLocal, openFolder }) : []),
+		...adminOnly(
+			logsRoutes({
+				journal,
+				isLocal,
+				openFolder: deps.logsOpenFolder ?? explorer,
+				secrets: () => [deps.settings.token, deps.settings.mobileToken],
+				// Contexte pour le support : versions et réglages, jamais un jeton ni un nom choisi par le joueur.
+				info: () => ({
+					version: deps.version,
+					contract,
+					schema: deps.schemaVersion,
+					os: process.platform,
+					lan: deps.settings.lan,
+					tokens: access.list().length,
+					plugins: Object.entries(deps.settings.plugins ?? {}).filter(([, p]) => p.enabled).map(([id]) => id),
+				}),
+			}),
+		),
 		...viewsRoutes({ views, version: deps.version }),
 		...adminOnly(
 			lanRoutes({
@@ -257,6 +301,7 @@ export function createApp(deps: AppDeps): App {
 				isLocal,
 				remotes: () => events.remotes(),
 				onToken: () => events.closeFor(MOBILE_STREAMS),
+				journal,
 			}),
 		),
 		...layoutRoutes({ hub: deps.hub, game: loggedGame, morse, layout, onFeedback: (i, f) => events.feedback(i, f) }),
@@ -287,10 +332,11 @@ export function createApp(deps: AppDeps): App {
 		lan,
 		access,
 		...(plugins ? { plugins } : {}),
-		handler: createHandler(tracked, { main: () => deps.settings.token, mobile: () => deps.settings.mobileToken, store: access, isLocal }, deps.fallback),
+		handler: createHandler(tracked, { main: () => deps.settings.token, mobile: () => deps.settings.mobileToken, store: access, isLocal, journal }, deps.fallback),
 		close: () => {
 			// Filet : le serveur attend déjà `plugins.close()` avant ; ici, au cas où.
 			void plugins?.close();
+			stopGameWatch();
 			stopCapability();
 			stopView();
 			lan.stop();

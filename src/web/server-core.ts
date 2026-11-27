@@ -10,6 +10,7 @@ import { ActionSource, readSnapshot } from "../catalog/source.js";
 import { createGameApi } from "../game/create.js";
 import { TelemetryHub } from "../telemetry/hub.js";
 import { createApp } from "./app.js";
+import { Journal } from "./journal.js";
 import { loadSettings, saveSettings } from "./config.js";
 import { isLoopback, LanManager } from "./lan.js";
 import { staticFiles } from "./static-files.js";
@@ -159,6 +160,13 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	const openapi = JSON.parse(fs.readFileSync(o.openapiFile, "utf-8"));
 	// Première ligne, avant tout ce qui peut échouer (port occupé…) : de quoi s'y retrouver dans une capture.
 	o.log(`SC Telemetry Deck ${VERSION} — API ${openapi.info?.version ?? "?"} — schéma / schema ${schemaVersion}`);
+	// Journaux sur disque, à côté des réglages ; un échec d'écriture est signalé une fois et n'arrête pas l'appli.
+	const journal = new Journal({
+		dir: path.join(o.settingsDir, "logs"),
+		secrets: () => [settings.token, settings.mobileToken],
+		onFailure: (e) => o.log(`Journaux : écriture impossible / Logs: cannot write (${(e as NodeJS.ErrnoException).code ?? "?"})`),
+	});
+	journal.audit("app_start", "app", { data: { version: VERSION, contract: String(openapi.info?.version ?? "?"), schema: schemaVersion } });
 	let debugSchema: SchemaField[] | null = null;
 	try {
 		debugSchema = streamSchemaTree(loadSchema(path.join(o.dataDir, "sc_extrait.desc")));
@@ -182,10 +190,12 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		...(o.pluginsDir ? { plugins: { dir: o.pluginsDir, finder: defaultFinder(!!o.isSea), apiUrl: () => `http://127.0.0.1:${listener.port}` } } : {}),
 		lanFactory: (s, save) => new LanManager({ settings: s, save, listen: (hosts) => listener.listen(hosts), port: () => listener.port }),
 		fallback: staticFiles(o.staticDir),
+		journal,
 	});
 	// Accès réseau coupé : rien d'autre que le PC, même si une écoute réseau n'est pas encore fermée.
 	const guarded: http.RequestListener = (req, res) => {
 		if (!settings.lan && !isLoopback(req.socket.remoteAddress)) {
+			journal.audit("access_denied", "app", { reason: "lan_disabled", data: { ip: req.socket.remoteAddress ?? "" } });
 			res.writeHead(403, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
 			res.end(JSON.stringify({ error: "lan_disabled" }));
 			return;
@@ -196,8 +206,14 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	try {
 		await app.lan.start();
 	} catch (e) {
+		const code = (e as NodeJS.ErrnoException).code;
+		journal.diag("error", "app", code === "EADDRINUSE" ? "port_in_use" : "listen_failed", "L'appli n'a pas pu démarrer / The app could not start", {
+			port: listener.port || (o.port ?? settings.port),
+			...(code ? { code } : {}),
+		});
 		app.close();
 		game.close();
+		await journal.close();
 		throw e;
 	}
 	const url = `http://127.0.0.1:${listener.port}`;
@@ -226,6 +242,8 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 			app.close();
 			await listener.close();
 			game.close();
+			journal.audit("app_stop", "app");
+			await journal.close();
 		},
 	};
 }

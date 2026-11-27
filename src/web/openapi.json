@@ -3,7 +3,7 @@
 	"info": {
 		"title": "SC Telemetry Deck API",
 		"version": "1.14.0",
-		"description": "Local API to read Star Citizen's state and trigger game actions through SC Telemetry Deck. Requires the token shown by the app (Authorization: Bearer …). Sensitive actions (self destruct, eject, opening doors…) are sent like any other: check before calling them. — FR : API locale pour lire l'état de Star Citizen et déclencher des actions du jeu via SC Telemetry Deck. Demande le jeton affiché par l'appli (Authorization: Bearer …). Les actions sensibles (autodestruction, éjection, ouverture des portes…) sont envoyées comme les autres : vérifiez avant de les appeler. External tokens: besides the app token, you can create named tokens (POST /api/v1/access/tokens, from the PC) at one of three levels — read (game state, events), pilot (read + actions, ship functions, Morse, without the protected actions) or pilot_full (pilot + eject, self destruct and unlocking the ship). They are accepted only in the Authorization header, only from the PC unless their lan flag is set, and only on the routes of their level; anything else gets 403 forbidden with a reason. One exception: GET /api/v1/access/me answers every token in use, whatever its level (a stopped token, or one used off the PC without its lan flag, is still refused); rights are read on every call, so read them at start and again after a 403. Admin token and mobile token: the admin token (settings.json, every right) works only from the PC; the mobile token, shared by tablets and phones (QR code, link, ?t= accepted), has the page's rights without the administration routes (local network, tokens, plugins, update settings). Either one used where it is not allowed gets 403 forbidden, reason pc_only. Refusal codes (stable: new ones may be added, none renamed or removed): 401 unauthorized (missing or wrong token); 403 forbidden with a reason (level, lan, stopped, view, pc_only, dangerous_action); 403 bad_host (Host header with a domain name: only localhost or an IP address is accepted); 403 lan_disabled (call from the local network while that access is off). — FR : jetons externes : en plus du jeton de l’appli, tu peux créer des jetons nommés (POST /api/v1/access/tokens, depuis le PC) à l’un des trois niveaux — read (état du jeu, événements), pilot (lecture + actions, fonctions vaisseau, morse, sans les actions protégées) ou pilot_full (pilot + éjection, autodestruction et déverrouillage du vaisseau). Ils ne sont acceptés que dans l’en-tête Authorization, que depuis le PC sauf si leur option lan est cochée, et que sur les routes de leur niveau ; sinon 403 forbidden avec une raison. Une exception : GET /api/v1/access/me répond à tout jeton en marche, quel que soit son niveau (un jeton stoppé, ou utilisé hors du PC sans son option lan, reste refusé) ; les droits sont relus à chaque appel : lisez-les au démarrage, puis de nouveau après un 403. Jeton admin et jeton mobile : le jeton admin (settings.json, tous les droits) ne marche que depuis le PC ; le jeton mobile, commun aux tablettes et téléphones (QR code, lien, ?t= accepté), a les droits de la page sans les routes d’administration (réseau local, jetons, plugins, réglage des mises à jour). L’un ou l’autre utilisé là où il n’est pas permis reçoit 403 forbidden, raison pc_only. Codes de refus (stables : on peut en ajouter, aucun n’est renommé ni retiré) : 401 unauthorized (jeton absent ou faux) ; 403 forbidden avec une raison (level, lan, stopped, view, pc_only, dangerous_action) ; 403 bad_host (en-tête Host avec un nom de domaine : seuls localhost ou une adresse IP sont acceptés) ; 403 lan_disabled (appel depuis le réseau local alors que cet accès est coupé).",
+		"description": "Local API to read Star Citizen's state and trigger game actions through SC Telemetry Deck. Requires the token shown by the app (Authorization: Bearer …). Sensitive actions (self destruct, eject, opening doors…) are sent like any other: check before calling them. — FR : API locale pour lire l'état de Star Citizen et déclencher des actions du jeu via SC Telemetry Deck. Demande le jeton affiché par l'appli (Authorization: Bearer …). Les actions sensibles (autodestruction, éjection, ouverture des portes…) sont envoyées comme les autres : vérifiez avant de les appeler. External tokens: besides the app token, you can create named tokens (POST /api/v1/access/tokens, from the PC) at one of three levels — read (game state, events), pilot (read + actions, ship functions, Morse, without the protected actions) or pilot_full (pilot + eject, self destruct and unlocking the ship). They are accepted only in the Authorization header, only from the PC unless their lan flag is set, and only on the routes of their level; anything else gets 403 forbidden with a reason. One exception: GET /api/v1/access/me answers every token in use, whatever its level (a stopped token, or one used off the PC without its lan flag, is still refused); rights are read on every call, so read them at start and again after a 403. Admin token and mobile token: the admin token (settings.json, every right) works only from the PC; the mobile token, shared by tablets and phones (QR code, link, ?t= accepted), has the page's rights without the administration routes (local network, tokens, plugins, logs, update settings). Either one used where it is not allowed gets 403 forbidden, reason pc_only. Refusal codes (stable: new ones may be added, none renamed or removed): 401 unauthorized (missing or wrong token); 403 forbidden with a reason (level, lan, stopped, view, pc_only, dangerous_action); 403 bad_host (Host header with a domain name: only localhost or an IP address is accepted); 403 lan_disabled (call from the local network while that access is off). — FR : jetons externes : en plus du jeton de l’appli, tu peux créer des jetons nommés (POST /api/v1/access/tokens, depuis le PC) à l’un des trois niveaux — read (état du jeu, événements), pilot (lecture + actions, fonctions vaisseau, morse, sans les actions protégées) ou pilot_full (pilot + éjection, autodestruction et déverrouillage du vaisseau). Ils ne sont acceptés que dans l’en-tête Authorization, que depuis le PC sauf si leur option lan est cochée, et que sur les routes de leur niveau ; sinon 403 forbidden avec une raison. Une exception : GET /api/v1/access/me répond à tout jeton en marche, quel que soit son niveau (un jeton stoppé, ou utilisé hors du PC sans son option lan, reste refusé) ; les droits sont relus à chaque appel : lisez-les au démarrage, puis de nouveau après un 403. Jeton admin et jeton mobile : le jeton admin (settings.json, tous les droits) ne marche que depuis le PC ; le jeton mobile, commun aux tablettes et téléphones (QR code, lien, ?t= accepté), a les droits de la page sans les routes d’administration (réseau local, jetons, plugins, journaux, réglage des mises à jour). L’un ou l’autre utilisé là où il n’est pas permis reçoit 403 forbidden, raison pc_only. Codes de refus (stables : on peut en ajouter, aucun n’est renommé ni retiré) : 401 unauthorized (jeton absent ou faux) ; 403 forbidden avec une raison (level, lan, stopped, view, pc_only, dangerous_action) ; 403 bad_host (en-tête Host avec un nom de domaine : seuls localhost ou une adresse IP sont acceptés) ; 403 lan_disabled (appel depuis le réseau local alors que cet accès est coupé).",
 		"license": {
 			"name": "Unofficial community project — projet communautaire non officiel"
 		}
@@ -20,6 +20,231 @@
 		}
 	],
 	"paths": {
+		"/api/v1/logs": {
+			"get": {
+				"operationId": "getLogs",
+				"tags": [
+					"Logs"
+				],
+				"summary": "Logs on disk — journaux sur disque",
+				"description": "Where the logs are and how big they are: the history of actions (audit.jsonl: tokens, local network, plugins, dangerous actions, refusals) and the diagnostic (app.jsonl: errors, game data). They never contain a token, the player name, location, balance or plugin output. — FR : où sont les journaux et leur taille : l'historique des gestes (audit.jsonl : jetons, réseau local, plugins, actions dangereuses, refus) et le diagnostic (app.jsonl : erreurs, données du jeu). Ils ne contiennent jamais de jeton, ni pseudo, lieu, solde ou sortie des plugins. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Logs — journaux",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"dir",
+										"files",
+										"totalBytes",
+										"maxBytes",
+										"failed"
+									],
+									"properties": {
+										"dir": {
+											"type": "string"
+										},
+										"files": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"name",
+													"bytes"
+												],
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"bytes": {
+														"type": "integer"
+													}
+												}
+											}
+										},
+										"totalBytes": {
+											"type": "integer"
+										},
+										"maxBytes": {
+											"type": "integer",
+											"description": "About 11 MB: history 1 MB × 5, diagnostic 2 MB × 3 — environ 11 Mo"
+										},
+										"failed": {
+											"type": "boolean",
+											"description": "Writing failed (disk full?): the app runs without logs — écriture impossible : l'appli continue sans journal"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "clearLogs",
+				"tags": [
+					"Logs"
+				],
+				"summary": "Clear the logs — vider les journaux",
+				"description": "Deletes both logs; the history then starts with a logs_cleared line. — FR : efface les deux journaux ; l'historique recommence par une ligne logs_cleared. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"204": {
+						"description": "Cleared — vidés"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/logs/open-folder": {
+			"post": {
+				"operationId": "openLogsFolder",
+				"tags": [
+					"Logs"
+				],
+				"summary": "Open the logs folder — ouvrir le dossier des journaux",
+				"description": "Opens it in Windows Explorer. — FR : l'ouvre dans l'explorateur Windows. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"204": {
+						"description": "Opened — ouvert"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/logs/preview": {
+			"get": {
+				"operationId": "previewLogs",
+				"tags": [
+					"Logs"
+				],
+				"summary": "Latest log lines — dernières lignes des journaux",
+				"description": "The latest lines of both logs, newest first, without any IP address (what the support export contains). — FR : les dernières lignes des deux journaux, les plus récentes d'abord, sans adresse IP (ce que contient l'export pour le support). Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"parameters": [
+					{
+						"name": "limit",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 500,
+							"default": 200
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Lines — lignes",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"entries"
+									],
+									"properties": {
+										"entries": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/LogLine"
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/logs/export": {
+			"get": {
+				"operationId": "exportLogs",
+				"tags": [
+					"Logs"
+				],
+				"summary": "Export for support — exporter pour le support",
+				"description": "A zip with both logs (cleaned again, without IP addresses) and info.json (app, API and schema versions, local network on or off, number of tokens, enabled plugins). Writes a logs_exported line. — FR : un zip avec les deux journaux (nettoyés de nouveau, sans adresse IP) et info.json (versions de l'appli, de l'API et du schéma, réseau local activé ou non, nombre de jetons, plugins activés). Écrit une ligne logs_exported. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Zip",
+						"content": {
+							"application/zip": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/v1/status": {
 			"get": {
 				"operationId": "getStatus",
@@ -3049,6 +3274,54 @@
 			}
 		},
 		"schemas": {
+			"LogLine": {
+				"type": "object",
+				"required": [
+					"ts",
+					"source",
+					"event"
+				],
+				"properties": {
+					"ts": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"level": {
+						"enum": [
+							"error",
+							"warn",
+							"info"
+						]
+					},
+					"source": {
+						"type": "string",
+						"description": "app, game, api:admin, api:mobile, api:ext:<token id>, plugin:<id>"
+					},
+					"event": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer",
+						"description": "History only: a gap in the sequence means a line is missing — historique seulement : un trou dans la suite = une ligne disparue"
+					},
+					"reason": {
+						"type": "string"
+					},
+					"msg": {
+						"type": "string"
+					},
+					"data": {
+						"type": "object",
+						"additionalProperties": {
+							"type": [
+								"string",
+								"number",
+								"boolean"
+							]
+						}
+					}
+				}
+			},
 			"Error": {
 				"type": "object",
 				"required": [

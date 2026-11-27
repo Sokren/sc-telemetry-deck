@@ -13,7 +13,7 @@ afterEach(() => server.close());
 const PC_ONLY = { error: "forbidden", reason: "pc_only" };
 /** Routes d'administration : réseau local, jetons externes (sauf « ce jeton », `/access/me`), plugins, réglage des mises à jour. */
 const isAdminRoute = (r: { method: string; path: string }) =>
-	(/^\/api\/v1\/(lan|access|plugins)(\/|$)/.test(r.path) && r.path !== "/api/v1/access/me") || (r.path === "/api/v1/update" && r.method === "PUT") || r.path === "/api/v1/update/check";
+	(/^\/api\/v1\/(lan|access|plugins|logs)(\/|$)/.test(r.path) && r.path !== "/api/v1/access/me") || (r.path === "/api/v1/update" && r.method === "PUT") || r.path === "/api/v1/update/check";
 const concrete = (p: string) => p.replace(/\{[^}]+\}/g, "x");
 
 describe("jeton admin : PC seulement", () => {
@@ -74,7 +74,7 @@ describe("jetons externes : inchangés", () => {
 });
 
 describe("routes d'administration marquées", () => {
-	test("exactement les routes réseau, jetons, plugins et réglage des mises à jour", () => {
+	test("exactement les routes réseau, jetons, plugins, journaux et réglage des mises à jour", () => {
 		for (const r of server.routes) expect(r.admin === true, `${r.method} ${r.path}`).toBe(isAdminRoute(r));
 	});
 });
