@@ -20,6 +20,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 - [Highlights](#highlights)
   - [Tablet and phone](#tablet-and-phone)
   - [Debug tab](#debug-tab)
+  - [Logs](#logs)
   - [Public API](#public-api)
 - [Installation](#installation)
 - [Requirements](#requirements)
@@ -76,6 +77,17 @@ The Debug tab shows everything the game sends. Use it to check what your ship re
 To turn it on, go to **⚙ Options > Advanced (this device) > Debug mode**.
 
 <p align="center"><img src="docs/images/debug.png" width="800" alt="Debug tab: raw telemetry tree and log of the actions sent"></p>
+
+### Logs
+
+The web app keeps two logs on disk, in `%APPDATA%\SC Telemetry Deck\logs\`:
+
+- **the history** (`audit.jsonl`) says who did what: app started or stopped, tokens created, renewed or revoked, local network access, plugins, dangerous actions sent, refused access (a burst = one line with its count);
+- **the diagnostic** (`app.jsonl`) follows errors: game data lost or back, port in use, internal errors.
+
+They never contain a token, player name, location, balance, mission or plugin output. An IP address only appears truncated (`192.168.1.0/24`), on a refusal from the local network. They do not grow forever: about 11 MB at most (history 1 MB × 5, diagnostic 2 MB × 3 and 7 days).
+
+**⚙ Options > Logs** shows their size, opens the folder, and **Export for support…** makes a zip after a readable preview (without IP addresses). Send that zip rather than the folder.
 
 ### Public API
 

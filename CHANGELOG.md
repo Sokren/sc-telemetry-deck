@@ -12,6 +12,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 ## [Unreleased]
 
 ### Added
+- **Logs on disk** (`%APPDATA%\SC Telemetry Deck\logs`): the **history** of actions (tokens, local network, plugins, dangerous actions, grouped refusals) and the **diagnostic** (game data, errors), with no token or personal game data, about 11 MB at most. **⚙ Options → Logs** window: size, folder, **export for support** (zip, after a readable preview, without IP addresses), clear. API contract: `GET` / `DELETE /api/v1/logs`, `/api/v1/logs/open-folder`, `/api/v1/logs/preview`, `/api/v1/logs/export` (admin token, PC only).
 - **License**: the project is now distributed under the **Mozilla Public License 2.0** (`LICENSE`); the examples (`examples/`) are under the **MIT License**, to be copied freely; contribution guide in `CONTRIBUTING.md`. The plugin, the web app, the exe and the portable zip now ship `THIRD_PARTY_NOTICES.txt` (licenses of the bundled software, Node.js included).
 - **🧭 Instrument panel tab**: a built-in view for a tablet (quantum travel as a ring, notched gauges, functions, mission, performance), on top of the 10 views; the template of the same name (＋ New view) turns it into an editable view; new **« Instrument panel » look** for every view; opens directly from the QR code / the `?view=instrument` link.
 - **⛶ Full screen button** in the web app's top bar (tablet, Android phone, PC); hidden where the browser does not allow it (iPhone).

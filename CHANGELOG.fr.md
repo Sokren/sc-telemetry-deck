@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 ## [Non publié]
 
 ### Ajouté
+- **Journaux sur disque** (`%APPDATA%\SC Telemetry Deck\logs`) : l'**historique** des gestes (jetons, réseau local, plugins, actions dangereuses, refus regroupés) et le **diagnostic** (données du jeu, erreurs), sans jeton ni donnée de jeu personnelle, environ 11 Mo au plus. Fenêtre **⚙ Options → Journaux** : taille, dossier, **export pour le support** (zip, après un aperçu lisible, sans adresse IP), vider. Contrat d'API : `GET` / `DELETE /api/v1/logs`, `/api/v1/logs/open-folder`, `/api/v1/logs/preview`, `/api/v1/logs/export` (jeton admin, PC seulement).
 - **Licence** : le projet est désormais distribué sous la **Mozilla Public License 2.0** (`LICENSE`) ; les exemples (`examples/`) sont sous **licence MIT**, pour être copiés librement ; guide de contribution dans `CONTRIBUTING.fr.md`. Le plugin, l'appli web, l'exe et le zip portable contiennent désormais `THIRD_PARTY_NOTICES.txt` (licences des logiciels embarqués, Node.js compris).
 - **Onglet 🧭 Instrument de bord** : vue intégrée pour tablette (saut quantique en anneau, jauges à crans, fonctions, mission, performances), en plus des 10 vues ; le modèle du même nom (＋ Nouvelle vue) en fait une vue modifiable ; nouvel **habillage « Instrument de bord »** pour toutes les vues ; ouverture directe par le QR code / le lien `?view=instrument`.
 - **Bouton ⛶ Plein écran** dans la barre du haut de l'appli web (tablette, téléphone Android, PC) ; caché là où le navigateur ne le permet pas (iPhone).

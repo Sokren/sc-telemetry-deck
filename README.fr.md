@@ -20,6 +20,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 - [En bref](#en-bref)
   - [Tablette et téléphone](#tablette-et-téléphone)
   - [Onglet Debug](#onglet-debug)
+  - [Journaux](#journaux)
   - [API publique](#api-publique)
 - [Installation](#installation)
 - [Prérequis](#prérequis)
@@ -76,6 +77,17 @@ L'onglet Debug affiche tout ce que le jeu envoie. Sers-t'en pour vérifier ce qu
 Pour l'activer, va dans **⚙ Options > Avancé (cet appareil) > Mode debug**.
 
 <p align="center"><img src="docs/images/debug.png" width="800" alt="Onglet Debug : arbre brut de la télémétrie et journal des actions envoyées"></p>
+
+### Journaux
+
+L'appli web tient deux journaux sur disque, dans `%APPDATA%\SC Telemetry Deck\logs\` :
+
+- **l'historique** (`audit.jsonl`) dit qui a fait quoi : appli démarrée ou arrêtée, jetons créés, renouvelés ou révoqués, accès réseau local, plugins, actions dangereuses envoyées, accès refusés (une rafale = une ligne avec son compteur) ;
+- **le diagnostic** (`app.jsonl`) suit les erreurs : données du jeu perdues ou retrouvées, port occupé, erreurs internes.
+
+Ils ne contiennent jamais de jeton, ni pseudo, lieu, solde, mission ou sortie des plugins. Une adresse IP n'y figure que tronquée (`192.168.1.0/24`), sur un refus venant du réseau local. Ils ne grossissent pas sans fin : environ 11 Mo au plus (historique 1 Mo × 5, diagnostic 2 Mo × 3 et 7 jours).
+
+**⚙ Options > Journaux** montre leur taille, ouvre le dossier, et **Exporter pour le support…** fabrique un zip après un aperçu en phrases lisibles (sans adresse IP). Envoie ce zip plutôt que le dossier.
 
 ### API publique
 
