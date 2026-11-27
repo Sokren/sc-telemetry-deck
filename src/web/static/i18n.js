@@ -10,10 +10,10 @@ export const I18N = {
 		// Sur le PC : 3 lignes (#message garde les retours à la ligne) ; {origin} = adresse réelle de la page.
 		needToken:
 			"Appuie sur Entrée dans la fenêtre noire de SC Telemetry Deck : la page se rouvre avec ton jeton d'accès. Fenêtre fermée ? Relance l'appli.\nPas de fenêtre noire ? Win+R, colle %APPDATA%\\SC Telemetry Deck\\settings.json, copie la valeur de \"token\" sans les guillemets et ajoute-la à la fin de {origin}/?t=\nNe la montre pas (stream, capture).",
-		needTokenMobile: "Scanne le QR code de l'appli sur le PC (⚙ Options → Tablette / téléphone).",
+		needTokenMobile: "Scanne le QR code de l'appli sur le PC, ou ouvre le lien copié avec « Copier le lien » (⚙ Options → Tablette / téléphone).",
 		badToken:
 			"Jeton refusé (réglages effacés ou changés ?). Appuie sur Entrée dans la fenêtre noire de SC Telemetry Deck.\nSinon : Win+R, colle %APPDATA%\\SC Telemetry Deck\\settings.json, copie la valeur de \"token\" sans les guillemets et ajoute-la à la fin de {origin}/?t=\nNe la montre pas (stream, capture).",
-		mobileLinkInvalid: "Ce lien n'est plus valide : rescanne le QR code sur le PC (⚙ Options → Tablette / téléphone).",
+		mobileLinkInvalid: "Ce lien n'est plus valide (nouveau jeton mobile ?) : rescanne le QR code ou recopie le lien sur le PC (⚙ Options → Tablette / téléphone).",
 		api: "API / Swagger",
 		language: "English",
 		tabGrid: "Grille",
@@ -617,10 +617,10 @@ export const I18N = {
 		offline: "App unreachable — reconnecting…",
 		needToken:
 			"Press Enter in the SC Telemetry Deck black window: the page reopens with your access token. Window closed? Start the app again.\nNo black window? Press Win+R, paste %APPDATA%\\SC Telemetry Deck\\settings.json, copy the value of \"token\" without the quotes and add it to the end of {origin}/?t=\nDon't show it (stream, screenshot).",
-		needTokenMobile: "Scan the app's QR code on the PC (⚙ Options → Tablet / phone).",
+		needTokenMobile: "Scan the app's QR code on the PC, or open the link copied with \"Copy link\" (⚙ Options → Tablet / phone).",
 		badToken:
 			"Token refused (settings reset or changed?). Press Enter in the SC Telemetry Deck black window.\nOtherwise: press Win+R, paste %APPDATA%\\SC Telemetry Deck\\settings.json, copy the value of \"token\" without the quotes and add it to the end of {origin}/?t=\nDon't show it (stream, screenshot).",
-		mobileLinkInvalid: "This link no longer works: scan the QR code again on the PC (⚙ Options → Tablet / phone).",
+		mobileLinkInvalid: "This link no longer works (new mobile token?): scan the QR code or copy the link again on the PC (⚙ Options → Tablet / phone).",
 		api: "API / Swagger",
 		language: "Français",
 		tabGrid: "Grid",

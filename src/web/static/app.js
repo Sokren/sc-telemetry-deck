@@ -51,9 +51,13 @@ if (params.has("t") || params.has("view")) {
 let lang = storageGet(LANG_KEY) || (navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en");
 if (!(lang in I18N)) lang = "en";
 setNumberFormat(lang, storageGet(NUMBERS_KEY));
+// Page ouverte ailleurs que sur le PC (tablette, téléphone) : les messages de jeton parlent du QR code et du lien
+// copié, jamais de la fenêtre noire ni de settings.json — partout dans la page (vues, import…), via `t`.
+const ON_PC = ["127.0.0.1", "localhost", "[::1]", "::1"].includes(location.hostname);
+const DEVICE_KEYS = ON_PC ? {} : { badToken: "mobileLinkInvalid", needToken: "needTokenMobile" };
 // {origin} : adresse réelle de la page (bon port), pour les messages de jeton.
 const t = (key) => {
-	const text = I18N[lang][key];
+	const text = I18N[lang][DEVICE_KEYS[key] ?? key];
 	return typeof text === "string" ? text.replaceAll("{origin}", location.origin) : text;
 };
 
@@ -67,9 +71,8 @@ function setStatus(kind, text) {
 	$("status-text").textContent = text;
 }
 
-// Page ouverte ailleurs que sur le PC (tablette, téléphone) : un jeton refusé veut dire « rescanne le QR code ».
-const ON_PC = ["127.0.0.1", "localhost", "[::1]", "::1"].includes(location.hostname);
-const refusedText = () => t(ON_PC ? "badToken" : "mobileLinkInvalid");
+// Jeton refusé : texte du PC ou de la tablette selon l'appareil (voir DEVICE_KEYS).
+const refusedText = () => t("badToken");
 
 function showMessage(text) {
 	$("message").textContent = text;
@@ -1177,7 +1180,7 @@ const savedTab = storageGet(TAB_KEY);
 showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : savedTab === "myview" ? "view:main" : savedTab || "grid");
 if (!token) {
 	setStatus("off", "");
-	showMessage(t(ON_PC ? "needToken" : "needTokenMobile"));
+	showMessage(t("needToken"));
 } else {
 	connect();
 	lanPanel.check();
