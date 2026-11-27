@@ -5,6 +5,7 @@
 	"static/lan.js",
 	"static/access.js",
 	"static/plugins.js",
+	"static/logs.js",
 	"static/autoswitch.js",
 	"static/shipcard.js",
 	"static/situation.js",

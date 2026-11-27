@@ -4127,3 +4127,87 @@ dialog .opt-back {
 		font-size: 21px;
 	}
 }
+
+/* ---------- Fenêtre Journaux ---------- */
+.log-dlg {
+	display: grid;
+	gap: 12px;
+}
+.log-failed {
+	margin: 0;
+	padding: 8px 10px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--bad) 15%, var(--panel));
+	border: 1px solid var(--bad);
+	color: var(--bad-text);
+}
+.log-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	gap: 10px;
+}
+.log-card {
+	display: grid;
+	gap: 2px;
+	padding: 10px 12px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+}
+.log-card b {
+	font-size: 1.3rem;
+	font-weight: 500;
+}
+.log-card small,
+.log-hint {
+	color: var(--muted);
+}
+.log-dir {
+	color: var(--muted);
+	font-size: 0.8rem;
+	overflow-wrap: anywhere;
+}
+.log-danger {
+	color: var(--bad-text);
+}
+.log-preview {
+	display: grid;
+	gap: 8px;
+	border-top: 1px solid var(--line);
+	padding-top: 10px;
+}
+.log-preview h3 {
+	margin: 0;
+	font-size: 1rem;
+}
+.log-lines {
+	display: grid;
+	gap: 4px;
+	max-height: 18rem;
+	overflow-y: auto;
+	font-size: 0.9rem;
+}
+.log-line {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+}
+.log-when {
+	color: var(--muted);
+	white-space: nowrap;
+}
+.log-tag {
+	flex: none;
+	padding: 0 6px;
+	border-radius: 6px;
+	font-size: 0.75rem;
+	border: 1px solid var(--line);
+}
+.log-sensitive {
+	border-color: var(--warn-line);
+	background: color-mix(in srgb, var(--warn) 18%, var(--panel));
+}
+.log-denied,
+.log-error {
+	border-color: var(--bad);
+	color: var(--bad-text);
+}

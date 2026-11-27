@@ -7,6 +7,7 @@ import { missionSection, perfSection, quantumCard, whoLine } from "./situation.j
 import { createLan } from "./lan.js";
 import { createAccess } from "./access.js";
 import { createPlugins } from "./plugins.js";
+import { createLogs } from "./logs.js";
 import { holdToPress, HOLD_ACTIONS } from "./hold.js";
 import { createSetup } from "./setup.js";
 import { createDebug, failureText } from "./debug.js";
@@ -116,6 +117,7 @@ function applyTexts() {
 	lanPanel?.applyTexts();
 	accessPanel?.applyTexts();
 	pluginsPanel?.applyTexts();
+	logsPanel?.applyTexts();
 	renderAutoButton();
 	if ($("auto").open) renderAuto();
 }
@@ -1174,6 +1176,9 @@ const accessPanel = createAccess({ t, token: () => token, lang: () => lang });
 // ---------- Plugins : programmes lancés par l'appli, indicateur de la barre du haut (PC seulement) ----------
 const pluginsPanel = createPlugins({ t, token: () => token, lang: () => lang, onChange: () => myView.pluginsChanged() });
 
+// ---------- Journaux : historique et diagnostic sur disque, export pour le support (PC seulement) ----------
+const logsPanel = createLogs({ t, token: () => token, lang: () => lang });
+
 applyTexts();
 // Onglet de départ : lien `?view=`, sinon dernier choix de l'appareil (ancien « myview » → première vue).
 const savedTab = storageGet(TAB_KEY);
@@ -1186,4 +1191,5 @@ if (!token) {
 	lanPanel.check();
 	accessPanel.check();
 	pluginsPanel.check();
+	logsPanel.check();
 }
