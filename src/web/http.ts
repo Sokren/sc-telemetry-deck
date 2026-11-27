@@ -119,8 +119,17 @@ export function send(res: ServerResponse, reply: Exclude<Reply, { stream: true }
  */
 export type Auth = { main: () => string; mobile: () => string; store?: AccessStore; isLocal?: (req: IncomingMessage) => boolean };
 
+/**
+ * Codes de refus du contrat, gelés : on peut en ajouter, jamais en renommer ni en retirer (outils et plugins s'appuient
+ * dessus ; test `refusal-codes`). `reason` d'un 403 `forbidden` ; `dangerous_action` est renvoyée par les routes d'action.
+ */
+export const FORBIDDEN_REASONS = ["level", "lan", "stopped", "view", "pc_only", "dangerous_action"] as const;
+/** `error` d'un refus : 401 `unauthorized`, 403 `forbidden` / `bad_host` / `lan_disabled`. */
+export const REFUSAL_ERRORS = ["unauthorized", "forbidden", "bad_host", "lan_disabled"] as const;
+export type ForbiddenReason = (typeof FORBIDDEN_REASONS)[number];
+
 /** Refus (403), avec la raison. `pc_only` : jeton admin hors du PC, ou jeton mobile sur une route d'administration. */
-const forbidden = (reason: "level" | "lan" | "stopped" | "view" | "pc_only") => ({ status: 403, json: { error: "forbidden", reason } });
+const forbidden = (reason: Exclude<ForbiddenReason, "dangerous_action">) => ({ status: 403, json: { error: "forbidden", reason } });
 
 /**
  * En-tête `Host` accepté : `localhost` ou une adresse IP littérale (IPv4, `[IPv6]`), avec ou sans port. Un nom de
