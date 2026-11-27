@@ -213,6 +213,7 @@ main {
 #message {
 	color: var(--warn);
 	max-width: 40em;
+	white-space: pre-line;
 }
 .grid {
 	display: grid;
@@ -2252,6 +2253,15 @@ dialog .opt-back {
 	padding: 8px 12px;
 	margin-bottom: 12px;
 	font-size: 13px;
+}
+.dbg-recwarn {
+	flex-basis: 100%;
+	margin: 0;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--warn) 18%, var(--panel));
+	border: 1px solid var(--warn-line);
+	font-size: 0.85rem;
 }
 .dbg-recbar[hidden] {
 	display: none;

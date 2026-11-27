@@ -31,9 +31,16 @@ startServer({
 	isSea,
 	openBrowser: !noOpen,
 	log: (msg) => console.log(msg),
+	reopenHint: !!process.stdin.isTTY,
 }).then(
 	(server) => {
 		console.log("Ctrl+C pour arrêter / Ctrl+C to stop");
+		// Entrée dans la console : rouvre la page (jeton compris), sans jamais l'afficher.
+		if (process.stdin.isTTY) {
+			process.stdin.setEncoding("utf-8");
+			// Console en mode ligne : « data » n'arrive qu'à la touche Entrée.
+			process.stdin.on("data", () => server.openPage());
+		}
 		// Ctrl+C, Ctrl+Pause ou fenêtre fermée : arrêt propre (plugins compris) ; filet dans server-core sur « exit ».
 		for (const signal of ["SIGINT", "SIGBREAK", "SIGHUP"] as const)
 			process.once(signal, () => {

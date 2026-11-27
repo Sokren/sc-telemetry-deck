@@ -28,13 +28,22 @@ export type ServerOptions = {
 	gameAddress?: string;
 	openBrowser: boolean;
 	log: (msg: string) => void;
+	/** Console interactive : la ligne de la page dit qu'Entrée la rouvre (voir `openPage`). */
+	reopenHint?: boolean;
 	/** Dossier des plugins (à côté de l'exe) ; absent → pas de plugins. */
 	pluginsDir?: string;
 	/** Lancé depuis l'exe (Node SEA) : `node` des plugins cherché dans le PATH. */
 	isSea?: boolean;
 };
 
-export type RunningServer = { url: string; pageUrl: string; token: string; close(): Promise<void> };
+export type RunningServer = {
+	url: string;
+	pageUrl: string;
+	token: string;
+	/** Ouvre la page dans le navigateur, jeton compris (la console, elle, ne montre jamais le jeton). */
+	openPage(): void;
+	close(): Promise<void>;
+};
 
 /** Ouvre une adresse dans le navigateur par défaut (Windows). */
 function openInBrowser(url: string): void {
@@ -193,7 +202,8 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	}
 	const url = `http://127.0.0.1:${listener.port}`;
 	const pageUrl = `${url}/?t=${settings.token}`;
-	o.log(`Page : ${pageUrl}`);
+	// Jamais le jeton admin dans la console (captures d'écran, stream) : le navigateur le reçoit, la console non.
+	o.log(`Page : ${url}${o.reopenHint ? " — Entrée pour la rouvrir / Enter to reopen it" : ""}`);
 	o.log(`API : ${url}/api/docs`);
 	if (o.openBrowser) openInBrowser(pageUrl);
 	// Plugins activés et inchangés : lancés maintenant que l'API répond. Un nouveau plugin ne se lance jamais seul.
@@ -209,6 +219,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		url,
 		pageUrl,
 		token: settings.token,
+		openPage: () => openInBrowser(pageUrl),
 		async close() {
 			process.off("exit", killPlugins);
 			await app.plugins?.close();

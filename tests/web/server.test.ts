@@ -13,7 +13,7 @@ afterEach(async () => {
 	stop = undefined;
 });
 
-async function start(log: (msg: string) => void = () => {}) {
+async function start(log: (msg: string) => void = () => {}, reopenHint?: boolean) {
 	const settingsDir = fs.mkdtempSync(path.join(os.tmpdir(), "sc-srv-"));
 	const s = await startServer({
 		settingsDir,
@@ -24,6 +24,7 @@ async function start(log: (msg: string) => void = () => {}) {
 		gameAddress: "127.0.0.1:1",
 		openBrowser: false,
 		log,
+		reopenHint,
 	});
 	stop = async () => {
 		await s.close();
@@ -39,6 +40,20 @@ describe("serveur", () => {
 		const api = JSON.parse(fs.readFileSync(path.join(root, "src/web/openapi.json"), "utf-8")).info.version;
 		const schema = JSON.parse(fs.readFileSync(path.join(root, "schema/actions.json"), "utf-8")).game_version;
 		expect(lines[0]).toBe(`SC Telemetry Deck ${VERSION} — API ${api} — schéma / schema ${schema}`);
+	});
+
+	test("la console ne montre jamais le jeton admin : adresse de la page sans ?t=", async () => {
+		const lines: string[] = [];
+		const s = await start((m) => lines.push(m));
+		expect(lines.join(" | ")).not.toContain(s.token);
+		expect(lines).toContain(`Page : ${s.url}`);
+	});
+
+	test("console interactive : la ligne de la page dit qu'Entrée la rouvre", async () => {
+		const lines: string[] = [];
+		const s = await start((m) => lines.push(m), true);
+		expect(lines).toContain(`Page : ${s.url} — Entrée pour la rouvrir / Enter to reopen it`);
+		expect(typeof s.openPage).toBe("function");
 	});
 
 	test("démarre sur 127.0.0.1, répond à l'API avec le jeton créé", async () => {

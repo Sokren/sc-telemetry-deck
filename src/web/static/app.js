@@ -51,7 +51,11 @@ if (params.has("t") || params.has("view")) {
 let lang = storageGet(LANG_KEY) || (navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en");
 if (!(lang in I18N)) lang = "en";
 setNumberFormat(lang, storageGet(NUMBERS_KEY));
-const t = (key) => I18N[lang][key];
+// {origin} : adresse réelle de la page (bon port), pour les messages de jeton.
+const t = (key) => {
+	const text = I18N[lang][key];
+	return typeof text === "string" ? text.replaceAll("{origin}", location.origin) : text;
+};
 
 const $ = (id) => document.getElementById(id);
 const grid = $("grid");
@@ -1173,7 +1177,7 @@ const savedTab = storageGet(TAB_KEY);
 showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : savedTab === "myview" ? "view:main" : savedTab || "grid");
 if (!token) {
 	setStatus("off", "");
-	showMessage(t("needToken"));
+	showMessage(t(ON_PC ? "needToken" : "needTokenMobile"));
 } else {
 	connect();
 	lanPanel.check();

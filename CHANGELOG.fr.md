@@ -36,6 +36,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 - Le flux d'événements n'envoie plus les vues aux jetons externes, et seulement les vues permises à un plugin.
 
 ### Modifié
+- Appli web : la console **n'affiche plus le jeton d'accès** (captures d'écran, stream) ; **Entrée** dans la fenêtre noire rouvre la page. Si la page n'a pas de jeton, son message dit quoi faire (Entrée, ou le jeton de `settings.json` à ajouter à l'adresse) ; sur tablette ou téléphone, il renvoie au QR code.
+- Onglet **Debug** : pendant un enregistrement, un avertissement rappelle que le fichier contient tes données de jeu (pseudo, lieu, solde, mission).
+- Contrat d'API : les **codes de refus** (`unauthorized`, `forbidden` et ses raisons, `bad_host`, `lan_disabled`) sont décrits et gelés : on peut en ajouter, aucun n'est renommé ni retiré.
 - Appli web : la **première ligne de la console** donne la version de l'appli, celle du contrat d'API et celle du schéma du jeu, pour s'y retrouver dans une capture d'écran.
 - Vérification de version : seules les **versions principales** sont proposées (`x.y.z`). Préversions, bêtas et versions candidates sont ignorées, même si elles ne sont pas marquées « pre-release » sur GitHub, et une bêta n'est jamais comptée comme plus récente que la version du même numéro.
 - `GET /api/v1/game` (état du jeu et performances) est accessible aux jetons **Lecture**.

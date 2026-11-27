@@ -7,8 +7,12 @@ export const I18N = {
 		live: "Jeu connecté",
 		noData: "En attente du jeu (lancé, télémétrie activée, perso apparu ?)",
 		offline: "Appli injoignable — reconnexion…",
-		needToken: "Ouvre l'adresse affichée par l'appli SC Telemetry Deck (elle contient le jeton d'accès).",
-		badToken: "Jeton refusé : rouvre l'adresse affichée par l'appli.",
+		// Sur le PC : 3 lignes (#message garde les retours à la ligne) ; {origin} = adresse réelle de la page.
+		needToken:
+			"Appuie sur Entrée dans la fenêtre noire de SC Telemetry Deck : la page se rouvre avec ton jeton d'accès. Fenêtre fermée ? Relance l'appli.\nPas de fenêtre noire ? Win+R, colle %APPDATA%\\SC Telemetry Deck\\settings.json, copie la valeur de \"token\" sans les guillemets et ajoute-la à la fin de {origin}/?t=\nNe la montre pas (stream, capture).",
+		needTokenMobile: "Scanne le QR code de l'appli sur le PC (⚙ Options → Tablette / téléphone).",
+		badToken:
+			"Jeton refusé (réglages effacés ou changés ?). Appuie sur Entrée dans la fenêtre noire de SC Telemetry Deck.\nSinon : Win+R, colle %APPDATA%\\SC Telemetry Deck\\settings.json, copie la valeur de \"token\" sans les guillemets et ajoute-la à la fin de {origin}/?t=\nNe la montre pas (stream, capture).",
 		mobileLinkInvalid: "Ce lien n'est plus valide : rescanne le QR code sur le PC (⚙ Options → Tablette / téléphone).",
 		api: "API / Swagger",
 		language: "English",
@@ -188,6 +192,7 @@ export const I18N = {
 		dbgStopDownload: "Arrêter et télécharger",
 		dbgRecOn: "⏺ Enregistrement en cours — {s} s · {frames} trames",
 		dbgRecFull: "⏺ Plafond atteint ({frames} trames) : enregistrement arrêté, à télécharger",
+		dbgRecWarn: "⚠ Ce fichier contient tes données de jeu (pseudo, lieu, solde, mission) : ne le partage qu'avec qui tu fais confiance.",
 		dbgEvents: "Événements",
 		dbgActions: "Actions envoyées",
 		dbgErrorsOnly: "Erreurs seulement",
@@ -610,8 +615,11 @@ export const I18N = {
 		live: "Game connected",
 		noData: "Waiting for the game (running, telemetry enabled, character spawned?)",
 		offline: "App unreachable — reconnecting…",
-		needToken: "Open the address shown by the SC Telemetry Deck app (it contains the access token).",
-		badToken: "Token refused: reopen the address shown by the app.",
+		needToken:
+			"Press Enter in the SC Telemetry Deck black window: the page reopens with your access token. Window closed? Start the app again.\nNo black window? Press Win+R, paste %APPDATA%\\SC Telemetry Deck\\settings.json, copy the value of \"token\" without the quotes and add it to the end of {origin}/?t=\nDon't show it (stream, screenshot).",
+		needTokenMobile: "Scan the app's QR code on the PC (⚙ Options → Tablet / phone).",
+		badToken:
+			"Token refused (settings reset or changed?). Press Enter in the SC Telemetry Deck black window.\nOtherwise: press Win+R, paste %APPDATA%\\SC Telemetry Deck\\settings.json, copy the value of \"token\" without the quotes and add it to the end of {origin}/?t=\nDon't show it (stream, screenshot).",
 		mobileLinkInvalid: "This link no longer works: scan the QR code again on the PC (⚙ Options → Tablet / phone).",
 		api: "API / Swagger",
 		language: "Français",
@@ -791,6 +799,7 @@ export const I18N = {
 		dbgStopDownload: "Stop and download",
 		dbgRecOn: "⏺ Recording — {s} s · {frames} frames",
 		dbgRecFull: "⏺ Limit reached ({frames} frames): recording stopped, ready to download",
+		dbgRecWarn: "⚠ This file contains your game data (player name, location, balance, mission): only share it with people you trust.",
 		dbgEvents: "Events",
 		dbgActions: "Actions sent",
 		dbgErrorsOnly: "Errors only",

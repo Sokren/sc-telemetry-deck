@@ -36,6 +36,9 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - The event stream no longer sends views to external tokens, and only the allowed views to a plugin.
 
 ### Changed
+- Web app: the console **no longer shows the access token** (screenshots, stream); **Enter** in the black window reopens the page. When the page has no token, its message says what to do (Enter, or the token from `settings.json` added to the address); on a tablet or phone, it points to the QR code.
+- **Debug** tab: while recording, a warning reminds you that the file contains your game data (player name, location, balance, mission).
+- API contract: the **refusal codes** (`unauthorized`, `forbidden` and its reasons, `bad_host`, `lan_disabled`) are described and frozen: new ones may be added, none is renamed or removed.
 - Web app: the **first console line** shows the app version, the API contract version and the game schema version, to find your way in a screenshot.
 - Update check: only **main versions** are offered (`x.y.z`). Pre-releases, betas and release candidates are ignored, even when they are not flagged as pre-release on GitHub, and a beta is never counted as newer than the version of the same number.
 - `GET /api/v1/game` (game state and performance) is open to **Read** tokens.
