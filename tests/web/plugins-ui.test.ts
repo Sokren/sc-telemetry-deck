@@ -53,3 +53,69 @@ describe("fenêtre Plugins : avertissement Pilotage complet", () => {
 		expect(I18N.en.pluginsFullWarn).not.toContain("protected");
 	});
 });
+
+describe("fenêtre Plugins : droits choisis un par un", () => {
+	test("grantBody : sans rights dans le manifeste, pas de clé rights", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { grantBody } = await import("../../src/web/static/plugins.js");
+		expect(grantBody({ access: "pilot" }, {}, "pilot")).toEqual({ level: "pilot" });
+	});
+
+	test("grantBody : droits demandés et cochés → plafond et carte des clés demandées", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { grantBody } = await import("../../src/web/static/plugins.js");
+		const m = { access: "pilot", rights: ["read.ship", "actions.lights_controller"] };
+		expect(grantBody(m, { "read.ship": true, "actions.lights_controller": true, "actions.spaceship_power": true }, "pilot")).toEqual({
+			level: "pilot",
+			rights: { "read.ship": true, "actions.lights_controller": true },
+		});
+		expect(grantBody(m, { "read.ship": true }, "pilot")).toEqual({ level: "read", rights: { "read.ship": true, "actions.lights_controller": false } });
+	});
+
+	test("grantBody : jamais au-dessus du niveau du manifeste", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { grantBody } = await import("../../src/web/static/plugins.js");
+		const m = { access: "read", rights: ["read.ship", "actions.lights_controller"] };
+		expect(grantBody(m, { "read.ship": true, "actions.lights_controller": true }, "read")).toEqual({
+			level: "read",
+			rights: { "read.ship": true, "actions.lights_controller": false },
+		});
+	});
+});
+
+describe("fenêtre Plugins : badge de la carte", () => {
+	test("droits égaux à un niveau → ce niveau ; sinon Personnalisé ; sans droits → niveau accordé", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { grantBadge } = await import("../../src/web/static/plugins.js");
+		const m = { access: "pilot", rights: ["read.status", "read.ship", "actions.lights_controller"] };
+		expect(grantBadge(m, { level: "pilot", rights: { "read.status": true, "read.ship": true, "actions.lights_controller": true } })).toBe("pilot");
+		expect(grantBadge(m, { level: "read", rights: { "read.status": true, "read.ship": true, "actions.lights_controller": false } })).toBe("read");
+		expect(grantBadge(m, { level: "pilot", rights: { "read.status": false, "read.ship": true, "actions.lights_controller": true } })).toBe("custom");
+		expect(grantBadge({ access: "pilot" }, { level: "read" })).toBe("read");
+	});
+});
+
+describe("fenêtre Plugins : droits de départ", () => {
+	test("accord enregistré plafonné par son niveau ; morse sans phares jamais coché", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { startRights } = await import("../../src/web/static/plugins.js");
+		const m = { access: "pilot", rights: ["read.ship", "actions.lights_controller", "morse.send"] };
+		const kept = startRights(m, { level: "read", rights: { "read.ship": true, "actions.lights_controller": true } }, "read");
+		expect([kept["read.ship"], kept["actions.lights_controller"]]).toEqual([true, false]);
+		const fresh = startRights({ access: "pilot", rights: ["read.ship", "morse.send"] }, undefined, "pilot");
+		expect([fresh["read.ship"], fresh["morse.send"]]).toEqual([true, false]);
+	});
+});
+
+describe("fenêtre Plugins : modifier les droits d'un plugin activé", () => {
+	test("mode de la fenêtre d'accord selon l'état ; pas de case de confiance pour modifier", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { consentMode } = await import("../../src/web/static/plugins.js");
+		const g = { level: "pilot", views: { read: false, edit: false, create: false } };
+		expect(consentMode({ state: "new" })).toBe("enable");
+		expect(consentMode({ state: "disabled", grant: g })).toBe("enable");
+		expect(consentMode({ state: "changed", grant: g })).toBe("review");
+		for (const state of ["running", "stopped", "failed"]) expect(consentMode({ state, grant: g }), state).toBe("edit");
+		expect(consentMode({ state: "invalid", grant: g })).toBe(null);
+	});
+});

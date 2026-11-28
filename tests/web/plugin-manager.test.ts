@@ -361,3 +361,19 @@ describe("lanceur de plugins : relecture de l'étape 2", () => {
 		expect(settings.plugins!.d.grant.rights).toEqual({ "read.ship": true, "actions.lights_controller": true });
 	});
 });
+
+describe("lanceur de plugins : accord venu de la fenêtre Plugins", () => {
+	test("l'accord produit par grantBody est accepté, plafond compris", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { grantBody } = await import("../../src/web/static/plugins.js");
+		const manifest = { access: "pilot", rights: ["read.status", "actions.lights_controller", "morse.send"] };
+		write("g", KEEP_ALIVE, manifest);
+		await mgr.startEnabled();
+		const hash = info("g").hash!;
+		for (const rights of [{ "read.status": true, "actions.lights_controller": true, "morse.send": true }, { "read.status": true }, {}]) {
+			const body = grantBody(manifest, rights, "pilot");
+			expect(typeof mgr.enable("g", { hash, grant: { ...grant({ level: body.level }), rights: body.rights } }), JSON.stringify(rights)).toBe("object");
+			expect(settings.plugins!.g.grant.level).toBe(body.level);
+		}
+	});
+});

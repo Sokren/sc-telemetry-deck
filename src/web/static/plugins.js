@@ -4,6 +4,7 @@
 // ne se lance qu'après la fenêtre de consentement, qui montre la commande exacte, les fichiers et ce qu'il demande.
 
 import { isAlert } from "./access.js";
+import { canTick, capRights, ceilingOf, detectLevel, groupsFor, labelKey, presetRights, renderRights } from "./rights-ui.js";
 
 const LEVELS = ["read", "pilot", "pilot_full"];
 /** Liste et journaux pendant que la fenêtre est ouverte ; indicateur de la barre du haut sinon. */
@@ -23,6 +24,52 @@ const button = (cls, text) => {
 	b.type = "button";
 	return b;
 };
+
+/**
+ * Accord envoyé pour un plugin. Sans `rights` dans son manifeste : le niveau seul (le serveur refuserait tout droit).
+ * Sinon la carte des droits demandés, avec pour niveau le plafond de ce qui est coché, jamais au-dessus du manifeste ;
+ * un droit au-dessus de ce niveau part décoché.
+ */
+export function grantBody(manifest, rights, level) {
+	if (!manifest.rights) return { level };
+	const asked = Object.fromEntries(manifest.rights.map((k) => [k, rights[k] === true]));
+	const lv = LEVELS[Math.min(LEVELS.indexOf(ceilingOf(asked)), LEVELS.indexOf(manifest.access))];
+	const allowed = (k) => k.startsWith("read.") || (k === "actions.protected" ? lv === "pilot_full" : lv !== "read");
+	return { level: lv, rights: Object.fromEntries(manifest.rights.map((k) => [k, asked[k] && allowed(k)])) };
+}
+
+/** Badge d'un plugin accordé : le niveau dont ses droits sont le préréglage, sinon « custom ». */
+export function grantBadge(manifest, grant) {
+	if (!grant.rights || !manifest.rights) return grant.level;
+	const keys = pluginGroups(manifest).flatMap((g) => g.keys);
+	return detectLevel(capRights(grant.rights, grant.level), keys, tickable(manifest));
+}
+
+/** Cases cochables pour ce plugin : demandées, sous son niveau, et le morse seulement avec les phares. */
+const tickable = (manifest) => (k) => canTick(k, manifest.access, (x) => manifest.rights.includes(x));
+
+/** Droits cochés à l'ouverture de l'accord : ceux enregistrés vus à travers leur niveau, sinon le préréglage proposé. */
+export function startRights(manifest, grant, level) {
+	const keys = pluginGroups(manifest).flatMap((g) => g.keys);
+	const ok = tickable(manifest);
+	if (!grant?.rights) return presetRights(level, keys, ok);
+	const seen = capRights(grant.rights, grant.level);
+	return Object.fromEntries(keys.map((k) => [k, seen[k] === true && ok(k)]));
+}
+
+/** Groupes de l'écran des droits d'un plugin : les catégories qu'il demande y ont leur case, même inconnues. */
+export const pluginGroups = (manifest) => groupsFor((manifest.rights ?? []).filter((k) => k.startsWith("actions.")).map((k) => k.slice(8)));
+
+/**
+ * Ce que propose la fenêtre d'accord : activer (nouveau, désactivé), revoir (fichiers changés), modifier les droits
+ * (déjà activé, mêmes fichiers), ou rien (manifeste invalide).
+ */
+export function consentMode(p) {
+	if (p.state === "new" || p.state === "disabled") return "enable";
+	if (p.state === "changed") return "review";
+	if (p.grant && (p.state === "running" || p.state === "stopped" || p.state === "failed")) return "edit";
+	return null;
+}
 
 /**
  * Niveau coché à l'ouverture de la fenêtre d'accord : un accord existant au plus égal au niveau demandé est gardé ;
@@ -189,8 +236,14 @@ export function createPlugins(ctx) {
 			create: asked.has("create"),
 			// Modifier des vues : décoché tant que le joueur n'a rien choisi (rien n'est accordé d'office).
 			edit: asked.has("edit") ? (p.grant?.views.edit ?? false) : false,
-			trust: false,
+			mode: consentMode(p),
+			// Modifier les droits d'un plugin déjà activé : pas de nouvelle case de confiance (ses fichiers n'ont pas changé).
+			trust: consentMode(p) === "edit",
 		};
+		if (p.manifest.rights) {
+			consent.rights = startRights(p.manifest, p.grant, consent.level);
+			consent.open = Object.fromEntries(pluginGroups(p.manifest).map((g) => [g.id, g.open]));
+		}
 		notice = "";
 		views = [];
 		if (asked.has("edit")) {
@@ -211,21 +264,22 @@ export function createPlugins(ctx) {
 			notice = bad(t("pluginsTrustMissing"));
 			return render();
 		}
-		if (c.level === "pilot_full" && !confirm(t("accessFullConfirm"))) return;
+		const g = grantBody(c.p.manifest, c.rights ?? {}, c.level);
+		if (g.level === "pilot_full" && !confirm(t("accessFullConfirm"))) return;
 		busy = true;
 		render();
 		let r = null;
 		try {
 			r = await api(`/api/v1/plugins/${encodeURIComponent(c.p.id)}/enable`, {
 				method: "POST",
-				body: JSON.stringify({ hash: c.p.hash, level: c.level, views: { read: c.read, edit: c.edit === false || (Array.isArray(c.edit) && !c.edit.length) ? false : c.edit, create: c.create } }),
+				body: JSON.stringify({ hash: c.p.hash, level: g.level, ...(g.rights ? { rights: g.rights } : {}), views: { read: c.read, edit: c.edit === false || (Array.isArray(c.edit) && !c.edit.length) ? false : c.edit, create: c.create } }),
 			});
 		} catch {
 			/* appli arrêtée */
 		}
 		busy = false;
 		if (r?.status === 200) {
-			notice = fmt("pluginsEnabled", c.p.manifest.name);
+			notice = fmt(c.mode === "edit" ? "pluginsRightsSaved" : "pluginsEnabled", c.p.manifest.name);
 			consent = null;
 		} else {
 			const error = r ? (await r.json().catch(() => ({}))).error : null;
@@ -308,7 +362,12 @@ export function createPlugins(ctx) {
 		}
 		tags.append(el("span", `acc-badge acc-run ${stateClass[p.state] ?? ""}`, stateText(p)));
 		const level = p.grant?.level ?? p.manifest?.access;
-		if (level) tags.append(levelBadge(level));
+		if (p.grant && p.manifest && grantBadge(p.manifest, p.grant) === "custom") {
+			const on = p.manifest.rights.filter((k) => p.grant.rights[k] === true);
+			const b = el("span", "acc-badge acc-custom", `${t("rightsCustom")} · ${on.length}/${p.manifest.rights.length}`);
+			b.title = on.map((k) => t(labelKey(k)) ?? k).join("\n");
+			tags.append(b);
+		} else if (level) tags.append(levelBadge(level));
 		head.append(id, tags);
 		item.append(head);
 		if (p.manifest?.description) item.append(el("div", "acc-muted", p.manifest.description));
@@ -338,8 +397,10 @@ export function createPlugins(ctx) {
 			add(`↻ ${t("pluginsRestart")}`, "acc-primary", () => command(p, "start"));
 			add(t("pluginsDisable"), "", () => command(p, "disable"));
 		}
-		if (p.state === "new" || p.state === "disabled") add(`${t("pluginsEnable")}…`, "acc-primary", () => openConsent(p));
-		if (p.state === "changed") add(`${t("pluginsReview")}…`, "acc-primary", () => openConsent(p));
+		const mode = consentMode(p);
+		if (mode === "enable") add(`${t("pluginsEnable")}…`, "acc-primary", () => openConsent(p));
+		if (mode === "review") add(`${t("pluginsReview")}…`, "acc-primary", () => openConsent(p));
+		if (mode === "edit") add(`${t("pluginsEditRights")}…`, "", () => openConsent(p));
 		if (p.grant && p.state !== "invalid") {
 			add(openLog === p.id ? t("accessLogHide") : `${t("accessLog")}${errors ? " ⚠" : ""}`, errors ? "acc-log-warn" : "", () => {
 				openLog = openLog === p.id ? null : p.id;
@@ -355,7 +416,7 @@ export function createPlugins(ctx) {
 		const c = consent;
 		const p = c.p;
 		const box = el("div", "plg-consent");
-		box.append(el("h3", "", fmt("pluginsConsentTitle", p.manifest.name)));
+		box.append(el("h3", "", fmt(c.mode === "edit" ? "pluginsEditTitle" : "pluginsConsentTitle", p.manifest.name)));
 		const facts = el("dl", "plg-facts");
 		const fact = (k, v) => facts.append(el("dt", "", k), el("dd", "", v));
 		fact(t("pluginsVersion"), `${p.manifest.version}${p.manifest.author ? ` — ${p.manifest.author}` : ""}`);
@@ -366,22 +427,39 @@ export function createPlugins(ctx) {
 		if (p.state === "changed") box.append(el("p", "plg-why warn", t("pluginsChangedWhy")));
 
 		box.append(el("h4", "", t("pluginsLevelAsked")));
-		const levels = el("div", "acc-levels");
-		levels.setAttribute("role", "radiogroup");
-		for (const level of LEVELS) {
-			if (LEVELS.indexOf(level) > LEVELS.indexOf(p.manifest.access)) continue;
-			const card = button(`acc-level acc-${level}`);
-			card.setAttribute("role", "radio");
-			card.setAttribute("aria-checked", String(c.level === level));
-			card.append(el("b", "", t(`accessLevel_${level}`)), el("small", "", t(`accessLevelDesc_${level}`)));
-			card.addEventListener("click", () => {
-				c.level = level;
-				render();
-			});
-			levels.append(card);
+		if (p.manifest.rights) {
+			box.append(
+				renderRights({
+					t,
+					groups: pluginGroups(p.manifest),
+					rights: c.rights,
+					open: c.open,
+					maxLevel: p.manifest.access,
+					askable: (k) => p.manifest.rights.includes(k),
+					onChange: (r) => {
+						c.rights = r;
+						render();
+					},
+				}),
+			);
+		} else {
+			const levels = el("div", "acc-levels");
+			levels.setAttribute("role", "radiogroup");
+			for (const level of LEVELS) {
+				if (LEVELS.indexOf(level) > LEVELS.indexOf(p.manifest.access)) continue;
+				const card = button(`acc-level acc-${level}`);
+				card.setAttribute("role", "radio");
+				card.setAttribute("aria-checked", String(c.level === level));
+				card.append(el("b", "", t(`accessLevel_${level}`)), el("small", "", t(`accessLevelDesc_${level}`)));
+				card.addEventListener("click", () => {
+					c.level = level;
+					render();
+				});
+				levels.append(card);
+			}
+			box.append(levels, el("p", "acc-muted", t("pluginsLevelLower")));
+			if (c.level === "pilot_full") box.append(el("p", "acc-warn", t("pluginsFullWarn")));
 		}
-		box.append(levels, el("p", "acc-muted", t("pluginsLevelLower")));
-		if (c.level === "pilot_full") box.append(el("p", "acc-warn", t("pluginsFullWarn")));
 
 		const asked = new Set(p.manifest.views ?? []);
 		if (asked.size) {
@@ -429,15 +507,18 @@ export function createPlugins(ctx) {
 
 		box.append(el("p", p.protection === "node" ? "plg-shield" : "acc-warn", p.protection === "node" ? `🛡 ${t("pluginsShieldNode")}` : `⚠ ${t("pluginsShieldNone")}`));
 		box.append(el("p", "acc-warn", `⚠ ${t("pluginsProgramWarn")}`), el("p", "acc-muted", t("pluginsGameWarn")));
-		const trust = el("label", "opt-check plg-check");
-		const ti = el("input");
-		ti.type = "checkbox";
-		ti.checked = c.trust;
-		ti.addEventListener("change", () => (c.trust = ti.checked));
-		trust.append(ti, el("span", "", ` ${t("pluginsTrust")}`));
-		box.append(trust);
+		// Modifier les droits d'un plugin déjà activé (mêmes fichiers) : la confiance est déjà donnée.
+		if (c.mode !== "edit") {
+			const trust = el("label", "opt-check plg-check");
+			const ti = el("input");
+			ti.type = "checkbox";
+			ti.checked = c.trust;
+			ti.addEventListener("change", () => (c.trust = ti.checked));
+			trust.append(ti, el("span", "", ` ${t("pluginsTrust")}`));
+			box.append(trust);
+		}
 		const row = el("div", "lan-row");
-		const go = button("acc-primary", t("pluginsEnableStart"));
+		const go = button("acc-primary", c.mode !== "edit" ? t("pluginsEnableStart") : p.state === "running" ? t("accessSave") : t("pluginsSaveStart"));
 		go.disabled = busy;
 		go.addEventListener("click", enable);
 		const cancel = button("", t("accessCancel"));
