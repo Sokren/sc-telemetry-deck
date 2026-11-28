@@ -57,3 +57,15 @@ describe("historique : réseau local", () => {
 		expect(JSON.stringify(journal.audits)).not.toContain(s.deps.settings.mobileToken);
 	});
 });
+
+describe("history: rights chosen one by one (review)", () => {
+	test("custom token created: real level plus custom; level and rights changed together: a single line", async () => {
+		const c = await s.call("POST", "/api/v1/access/tokens", { body: { name: "Perso", level: "pilot", lan: false, rights: { "read.status": true } } });
+		const id = c.body.token.id;
+		await s.call("PUT", `/api/v1/access/tokens/${id}`, { body: { level: "read", rights: null } });
+		expect(journal.audits).toEqual([
+			{ event: "token_created", source: "api:admin", data: { token: id, level: "pilot", lan: false, custom: true } },
+			{ event: "token_level_changed", source: "api:admin", data: { token: id, from: "custom", to: "read" } },
+		]);
+	});
+});

@@ -207,7 +207,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		await app.lan.start();
 	} catch (e) {
 		const code = (e as NodeJS.ErrnoException).code;
-		journal.diag("error", "app", code === "EADDRINUSE" ? "port_in_use" : "listen_failed", "L'appli n'a pas pu démarrer / The app could not start", {
+		journal.diag("error", "app", code === "EADDRINUSE" ? "port_in_use" : "listen_failed", "The app could not start", {
 			port: listener.port || (o.port ?? settings.port),
 			...(code ? { code } : {}),
 		});

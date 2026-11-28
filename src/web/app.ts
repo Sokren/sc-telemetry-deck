@@ -52,8 +52,8 @@ export function watchGame(read: () => "live" | "no_data", journal: JournalLike, 
 	const timer = setInterval(() => {
 		const now = read();
 		if (now === last) return;
-		if (now === "live") journal.diag("info", "game", "game_data", "Données du jeu reçues / Game data received");
-		else if (last === "live") journal.diag("warn", "game", "game_data_lost", "Plus de données du jeu / No more game data");
+		if (now === "live") journal.diag("info", "game", "game_data", "Game data received");
+		else if (last === "live") journal.diag("warn", "game", "game_data_lost", "No more game data");
 		last = now;
 	}, everyMs);
 	timer.unref?.();

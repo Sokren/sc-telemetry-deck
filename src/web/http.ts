@@ -218,7 +218,15 @@ export function createHandler(
 				if (route.method !== method) continue;
 				const m = route.regex.exec(url.pathname);
 				if (m) {
-					match = { route, params: Object.fromEntries(route.names.map((n, i) => [n, decodeURIComponent(m[i + 1])])) };
+					let params: Record<string, string>;
+					try {
+						params = Object.fromEntries(route.names.map((n, i) => [n, decodeURIComponent(m[i + 1])]));
+					} catch {
+						// Invalid %-encoding in the path: a client error, not an internal error of the app.
+						send(res, { status: 400, json: { error: "bad_request" } });
+						return;
+					}
+					match = { route, params };
 					routePath = route.path;
 					break;
 				}
@@ -324,7 +332,7 @@ export function createHandler(
 			else if (status === 403 && refused?.error === "pc_only") deny("pc_only", route);
 			if (!("stream" in reply)) send(res, reply);
 		})().catch(() => {
-			auth.journal?.diag("error", "app", "internal", "Erreur interne / Internal error", { method: (req.method ?? "GET").toUpperCase(), route: routePath });
+			auth.journal?.diag("error", "app", "internal", "Internal error", { method: (req.method ?? "GET").toUpperCase(), route: routePath });
 			if (!res.headersSent) send(res, { status: 500, json: { error: "internal" } });
 			else res.end();
 		});

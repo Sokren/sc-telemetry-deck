@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import crypto from "node:crypto";
 import type { WebSettings } from "./config.js";
-import { cleanRights, parseRightsInput, type RightsMap } from "./rights.js";
+import { capRights, cleanRights, parseRightsInput, type RightsMap } from "./rights.js";
 
 /**
  * Jetons externes (VoiceAttack, overlay, bot, plugin…) : chacun a un niveau et peut servir ou non depuis le réseau
@@ -141,7 +141,8 @@ export class AccessStore {
 		const level = patch.level === undefined ? current.level : patch.level;
 		const lan = patch.lan === undefined ? current.lan : patch.lan;
 		if (!name || !isLevel(level) || typeof lan !== "boolean") return "invalid";
-		const rights = patch.rights === undefined ? (current.rights ?? null) : parseRightsInput(patch.rights, level);
+		// No rights given: keep the saved ones, capped to the new level (a right above it does not stay in the file).
+		const rights = patch.rights === undefined ? (current.rights ? capRights(current.rights, level) : null) : parseRightsInput(patch.rights, level);
 		if (rights === "invalid") return "invalid";
 		if (nameTaken(tokens, name, id)) return "name_taken";
 		const { rights: _old, ...rest } = current;

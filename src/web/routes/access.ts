@@ -45,7 +45,7 @@ export function accessRoutes(deps: {
 				if (r === "invalid") return invalid;
 				if (r === "too_many") return { status: 409, json: { error: "too_many" } };
 				if (r === "name_taken") return nameTaken;
-				journal.audit("token_created", sourceOf(caller), { data: { token: r.token.id, level: r.token.rights ? "custom" : r.token.level, lan: r.token.lan } });
+				journal.audit("token_created", sourceOf(caller), { data: { token: r.token.id, level: r.token.level, lan: r.token.lan, ...(r.token.rights ? { custom: true } : {}) } });
 				return { status: 201, json: { token: view(r.token), secret: r.secret } };
 			},
 		},
@@ -60,11 +60,9 @@ export function accessRoutes(deps: {
 				if (r === "unknown") return notFound;
 				if (r === "invalid") return invalid;
 				if (r === "name_taken") return nameTaken;
-				if (before && before.level !== r.level) journal.audit("token_level_changed", sourceOf(caller), { data: { token: r.id, from: before.level, to: r.level } });
-				// Droits choisis un par un : rangés dans le même événement (« custom » au lieu d'un niveau).
-				if (before && JSON.stringify(before.rights ?? null) !== JSON.stringify(r.rights ?? null)) {
-					const from = before.rights ? "custom" : before.level;
-					journal.audit("token_level_changed", sourceOf(caller), { data: { token: r.id, from, to: r.rights ? "custom" : r.level } });
+				// Level or one-by-one rights changed: a single line ("custom" instead of a level).
+				if (before && (before.level !== r.level || JSON.stringify(before.rights ?? null) !== JSON.stringify(r.rights ?? null))) {
+					journal.audit("token_level_changed", sourceOf(caller), { data: { token: r.id, from: before.rights ? "custom" : before.level, to: r.rights ? "custom" : r.level } });
 				}
 				deps.closeStreams?.(r.id);
 				return { status: 200, json: view(r) };

@@ -60,7 +60,7 @@ describe("/api/v1/logs", () => {
 	});
 
 	test("export : zip avec historique, diagnostic et info, sans secret ni IP ; trace logs_exported", async () => {
-		journal.diag("warn", "game", "game_data_lost", "Plus de données du jeu / No more game data");
+		journal.diag("warn", "game", "game_data_lost", "No more game data");
 		await journal.flush();
 		const res = await fetch(`${s.url}/api/v1/logs/export`, { headers: { authorization: `Bearer ${s.token}` } });
 		expect(res.status).toBe(200);

@@ -48,7 +48,7 @@ describe("journal branché à l'appli", () => {
 		cleanups.push(() => new Promise<void>((r) => server.close(() => r())));
 		const r = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1/boom`);
 		expect(r.status).toBe(500);
-		expect(journal.diags).toEqual([{ level: "error", source: "app", event: "internal", msg: "Erreur interne / Internal error", data: { method: "GET", route: "/api/v1/boom" } }]);
+		expect(journal.diags).toEqual([{ level: "error", source: "app", event: "internal", msg: "Internal error", data: { method: "GET", route: "/api/v1/boom" } }]);
 		expect(JSON.stringify(journal.diags)).not.toMatch(/quelqu-un|sct_ext/);
 	});
 
@@ -66,9 +66,26 @@ describe("journal branché à l'appli", () => {
 		stop();
 		state = "live";
 		vi.advanceTimersByTime(5000);
-		expect(journal.diags.map((d) => [d.level, d.source, d.event])).toEqual([
-			["info", "game", "game_data"],
-			["warn", "game", "game_data_lost"],
+		expect(journal.diags.map((d) => [d.level, d.source, d.event, d.msg])).toEqual([
+			["info", "game", "game_data", "Game data received"],
+			["warn", "game", "game_data_lost", "No more game data"],
 		]);
+	});
+});
+
+describe("wired journal: malformed address", () => {
+	test("invalid %-encoding in the path: 400 bad_request, no internal error", async () => {
+		const journal = new MemoryJournal();
+		const handler = createHandler([{ method: "GET", path: "/api/v1/views/{id}", public: true, handle: async () => ({ status: 200, json: {} }) }], {
+			main: () => "m".repeat(32),
+			mobile: () => "n".repeat(32),
+			journal,
+		});
+		const server = http.createServer(handler);
+		await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+		cleanups.push(() => new Promise<void>((r) => server.close(() => r())));
+		const r = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/api/v1/views/%E0%A4%A`);
+		expect([r.status, ((await r.json()) as { error?: string }).error]).toEqual([400, "bad_request"]);
+		expect(journal.diags).toEqual([]);
 	});
 });

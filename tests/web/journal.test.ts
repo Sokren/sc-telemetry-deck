@@ -164,6 +164,7 @@ describe("journal : fichiers", () => {
 		expect(lines(j, "audit").length).toBeLessThanOrEqual(11);
 		const warn = lines(j, "app").map((l) => JSON.parse(l)).find((l) => l.event === "journal_overflow");
 		expect(warn?.level).toBe("warn");
+		expect(warn?.msg).toBe("Log saturated: lines lost");
 		expect(warn?.data.dropped).toBeGreaterThanOrEqual(39);
 	});
 });
@@ -225,6 +226,37 @@ describe("journal : corrections de la relecture", () => {
 		expect(read(j, "audit")).toBe("");
 		const bad = lines(j, "app").map((l) => JSON.parse(l)).filter((l) => l.event === "journal_bad_line");
 		expect(bad).toHaveLength(1);
+		expect(bad[0].msg).toBe("Log line refused (bug)");
 		expect(bad[0].data?.repeat).toBeUndefined();
+	});
+});
+
+describe("journal: small review defects", () => {
+	test("clear while a line arrives: the line written after the request stays", async () => {
+		const j = open();
+		j.audit("token_created", "api:admin", { data: { token: "avant", level: "read" } });
+		const cleared = j.clear();
+		j.audit("token_created", "api:admin", { data: { token: "apres", level: "read" } });
+		await cleared;
+		await j.flush();
+		expect(lines(j, "audit").map((l) => JSON.parse(l).data.token)).toEqual(["apres"]);
+	});
+
+	test("after close nothing is written (no line, no grouping)", async () => {
+		const j = open();
+		await j.close();
+		j.audit("token_created", "api:admin", { data: { token: "tard", level: "read" } });
+		j.diag("warn", "app", "late", "Tard / Late");
+		await j.flush();
+		expect(read(j, "audit") + read(j, "app")).toBe("");
+	});
+
+	test("line cut at the end of the file (disk full): the next line stays readable", async () => {
+		const dir = tmp();
+		fs.writeFileSync(path.join(dir, "audit.jsonl"), '{"ts":"2026-11-27T19:00:00.000Z","source":"app","event":"app_start","seq":1}\n{"ts":"2026-11-27T19:00:01');
+		const j = open({ dir });
+		j.audit("token_created", "api:admin", { data: { token: "suite", level: "read" } });
+		await j.flush();
+		expect(readLines(dir, "audit").map((l) => l.event)).toEqual(["app_start", "token_created"]);
 	});
 });

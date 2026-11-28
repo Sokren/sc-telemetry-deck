@@ -140,7 +140,9 @@ export class Journal implements JournalLike {
 	readonly #now: () => Date;
 	readonly #max: Record<LogFile, number>;
 	readonly #size: Record<LogFile, number> = { audit: 0, app: 0 };
-	readonly #queue: { file: LogFile; line: LogLine }[] = [];
+	/** Lines to write, in order; "clear" takes its turn here so it never erases a line that arrived after the request. */
+	readonly #queue: ({ file: LogFile; line: LogLine } | { clear: () => void })[] = [];
+	#closed = false;
 	readonly #groups = new Map<string, Group>();
 	#seq = 0;
 	#dropped = 0;
@@ -156,7 +158,13 @@ export class Journal implements JournalLike {
 			fs.mkdirSync(o.dir, { recursive: true });
 			for (const f of ["audit", "app"] as const) {
 				try {
-					this.#size[f] = fs.statSync(path.join(o.dir, fileName(f, 0))).size;
+					const file = path.join(o.dir, fileName(f, 0));
+					this.#size[f] = fs.statSync(file).size;
+					// Line cut at the end of the file (disk full, hard stop): finish it so the next line stays readable.
+					if (this.#size[f] > 0 && !endsWithNewline(file, this.#size[f])) {
+						fs.appendFileSync(file, "\n");
+						this.#size[f] += 1;
+					}
 				} catch {
 					this.#size[f] = 0;
 				}
@@ -200,7 +208,7 @@ export class Journal implements JournalLike {
 	#bad(): void {
 		if (this.#badReported) return;
 		this.#badReported = true;
-		this.#enqueue("app", { ts: "", level: "warn", source: "app", event: "journal_bad_line", msg: "Ligne de journal refusée (bogue) / Log line refused (bug)" });
+		this.#enqueue("app", { ts: "", level: "warn", source: "app", event: "journal_bad_line", msg: "Log line refused (bug)" });
 	}
 
 	async flush(): Promise<void> {
@@ -213,6 +221,8 @@ export class Journal implements JournalLike {
 			this.#groups.delete(key);
 			if (g.count > 0) this.#enqueue(g.file, { ...g.line, data: { ...(g.line.data ?? {}), repeat: g.count } });
 		}
+		// Nothing after close (a late request or plugin never writes to a closed journal).
+		this.#closed = true;
 		await this.flush();
 	}
 
@@ -231,7 +241,15 @@ export class Journal implements JournalLike {
 	async clear(): Promise<void> {
 		for (const g of this.#groups.values()) clearTimeout(g.timer);
 		this.#groups.clear();
-		await this.flush();
+		if (this.#failed) return this.#removeAll();
+		// In its place in the queue: what came before is erased, what comes after stays.
+		await new Promise<void>((clear) => {
+			this.#queue.push({ clear });
+			this.#startDrain();
+		});
+	}
+
+	async #removeAll(): Promise<void> {
 		for (const f of this.files()) await fsp.rm(path.join(this.dir, f.name), { force: true });
 		this.#size.audit = 0;
 		this.#size.app = 0;
@@ -252,6 +270,7 @@ export class Journal implements JournalLike {
 	}
 
 	#grouped(key: string, file: LogFile, line: LogLine): void {
+		if (this.#closed) return;
 		const g = this.#groups.get(key);
 		if (g) {
 			g.count++;
@@ -285,7 +304,7 @@ export class Journal implements JournalLike {
 	}
 
 	#enqueue(file: LogFile, line: LogLine): void {
-		if (this.#failed) return;
+		if (this.#failed || this.#closed) return;
 		// Numéro donné à l'entrée dans la file : une ligne d'historique perdue (file pleine) laisse un trou visible.
 		if (file === "audit") line = { ...line, seq: ++this.#seq };
 		if (this.#queue.length >= (this.#o.maxQueue ?? 1000)) {
@@ -293,6 +312,10 @@ export class Journal implements JournalLike {
 			return;
 		}
 		this.#queue.push({ file, line: { ...line, ts: this.#now().toISOString() } });
+		this.#startDrain();
+	}
+
+	#startDrain(): void {
 		this.#draining ??= this.#drain().finally(() => {
 			this.#draining = undefined;
 		});
@@ -307,8 +330,16 @@ export class Journal implements JournalLike {
 				this.#dropped = 0;
 				this.#queue.push({
 					file: "app",
-					line: { ts: this.#now().toISOString(), level: "warn", source: "app", event: "journal_overflow", msg: "Journal saturé : lignes perdues / Log saturated: lines lost", data: { dropped } },
+					line: { ts: this.#now().toISOString(), level: "warn", source: "app", event: "journal_overflow", msg: "Log saturated: lines lost", data: { dropped } },
 				});
+				continue;
+			}
+			if ("clear" in item) {
+				try {
+					await this.#removeAll();
+				} finally {
+					item.clear();
+				}
 				continue;
 			}
 			if (this.#failed) {
@@ -387,5 +418,17 @@ export class Journal implements JournalLike {
 		for (const g of this.#groups.values()) clearTimeout(g.timer);
 		this.#groups.clear();
 		this.#o.onFailure?.(e instanceof Error ? e : new Error(String(e)));
+	}
+}
+
+/** Does the file end with a newline? (reads the last byte only) */
+function endsWithNewline(file: string, size: number): boolean {
+	const fd = fs.openSync(file, "r");
+	try {
+		const b = Buffer.alloc(1);
+		fs.readSync(fd, b, 0, 1, size - 1);
+		return b[0] === 0x0a;
+	} finally {
+		fs.closeSync(fd);
 	}
 }

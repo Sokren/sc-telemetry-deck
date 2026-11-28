@@ -47,6 +47,11 @@ export function cleanRights(raw: unknown): RightsMap | undefined {
 /** Ce droit peut-il être accordé à ce niveau ? (plafond : Lecture ⊂ Pilotage ⊂ Pilotage complet) */
 export const rightAllowedAt = (level: AccessLevel, k: string) => (isCategoryRight(k) ? level !== "read" : levelRights(level, [])[k] === true);
 
+/** Rights capped to a level: what is above it becomes `false` (same ceiling as when reading). */
+export function capRights(rights: RightsMap, level: AccessLevel): RightsMap {
+	return Object.fromEntries(Object.entries(rights).map(([k, v]) => [k, v && rightAllowedAt(level, k)]));
+}
+
 /**
  * Droits envoyés par l'API (création, modification d'un jeton, accord d'un plugin) : `null` = retour au niveau ; sinon
  * un objet de booléens sur des droits connus, sans rien accorder au-dessus du niveau (`invalid` sinon, rien n'est

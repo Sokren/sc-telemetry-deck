@@ -41,8 +41,8 @@ describe("fenêtre Journaux : phrases de l'aperçu", () => {
 		expect(sentenceOf({ ts: "", source: "api:ext:tk_gone", event: "token_revoked", data: { token: "tk_gone" } }, t, names)).toBe("Jeton tk_gone révoqué");
 	});
 
-	test("diagnostic : la moitié du message dans la langue de la page", () => {
-		const line = { ts: "", level: "warn", source: "game", event: "game_data_lost", msg: "Plus de données du jeu / No more game data" };
+	test("diagnostic: an older \"FR / EN\" line still shows the half in the page language", () => {
+		const line = { ts: "", level: "warn", source: "game", event: "old_event", msg: "Plus de données du jeu / No more game data" };
 		expect(sentenceOf(line, (k: string) => I18N.fr[k], names)).toBe("Plus de données du jeu");
 		expect(sentenceOf(line, (k: string) => I18N.en[k], names)).toBe("No more game data");
 	});
@@ -54,5 +54,45 @@ describe("fenêtre Journaux : phrases de l'aperçu", () => {
 		expect(tagOf({ source: "game", event: "game_data", level: "info" })).toBe("game");
 		expect(tagOf({ source: "plugin:x", event: "plugin_started" })).toBe("plugin");
 		expect(tagOf({ source: "api:admin", event: "token_created" })).toBe("admin");
+	});
+});
+
+describe("logs: custom token (review)", () => {
+	test("\"custom\" in a level change line: readable sentence, no error", () => {
+		const t = (k: string) => (I18N.fr as Record<string, string>)[k];
+		const s = sentenceOf({ ts: "2026-11-28T10:00:00.000Z", source: "api:admin", event: "token_level_changed", data: { token: "tk_1", from: "pilot", to: "custom" } }, t, { tokens: {}, plugins: {} });
+		expect(s).toContain("Pilotage");
+		expect(s).toContain("Personnalisé");
+	});
+});
+
+describe("logs: diagnostic lines written in English, shown in the page language", () => {
+	const DIAG: [string, Record<string, unknown>][] = [
+		["game_data", {}],
+		["game_data_lost", {}],
+		["internal", { method: "GET", route: "/api/v1/status" }],
+		["journal_bad_line", {}],
+		["journal_overflow", { dropped: 42 }],
+		["port_in_use", { port: 8765, code: "EADDRINUSE" }],
+		["listen_failed", { port: 8765 }],
+	];
+	test.each(["fr", "en"] as const)("every diagnostic event has its own sentence (%s)", (lang) => {
+		const t = (k: string) => (I18N[lang] as Record<string, string>)[k];
+		for (const [event, data] of DIAG) {
+			const text: string = sentenceOf({ ts: "", level: "warn", source: "app", event, msg: "English only", data }, t, names);
+			expect(text, event).not.toBe("English only");
+			expect(text, event).not.toMatch(/\{[a-z]+\}|undefined/);
+		}
+	});
+
+	test("French page: French sentence even though the file is in English", () => {
+		const fr = (k: string) => (I18N.fr as Record<string, string>)[k];
+		expect(sentenceOf({ ts: "", level: "warn", source: "game", event: "game_data_lost", msg: "No more game data" }, fr, names)).toBe("Plus de données du jeu");
+		expect(sentenceOf({ ts: "", level: "warn", source: "app", event: "journal_overflow", msg: "Log saturated: lines lost", data: { dropped: 42 } }, fr, names)).toContain("42");
+	});
+
+	test("unknown diagnostic event: its English message as is", () => {
+		const fr = (k: string) => (I18N.fr as Record<string, string>)[k];
+		expect(sentenceOf({ ts: "", level: "info", source: "app", event: "something_new", msg: "Something new happened" }, fr, names)).toBe("Something new happened");
 	});
 });

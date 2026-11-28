@@ -30,7 +30,8 @@ export function tagOf(line) {
 
 /**
  * Phrase lisible d'une ligne de journal, dans la langue de `t` ; les jetons et plugins par leur nom quand on le
- * connaît (sinon leur identifiant). Diagnostic : la moitié du message « FR / EN » qui correspond à la langue.
+ * connaît (sinon leur identifiant). Diagnostic lines are written in English: the page translates them by event
+ * (`logEvent_<event>`); an unknown event shows its message, and an older "FR / EN" message shows the matching half.
  * @param {{source: string, event: string, level?: string, reason?: string, msg?: string, data?: Record<string, unknown>}} line
  * @param {(key: string) => string} t
  * @param {{tokens: Record<string, string>, plugins: Record<string, string>}} names
@@ -38,12 +39,14 @@ export function tagOf(line) {
 export function sentenceOf(line, t, names) {
 	const data = line.data ?? {};
 	const repeat = typeof data.repeat === "number" && data.repeat > 0 ? fill(t("logRepeat"), { n: data.repeat }) : "";
-	if (line.msg !== undefined) {
+	const key = `logEvent_${line.event}`;
+	if (line.msg !== undefined && !t(key)) {
 		const [fr, en] = line.msg.split(" / ");
 		return (t("logLangEn") === "1" ? (en ?? fr) : fr) + repeat;
 	}
 	const token = (id) => (names.tokens[id] ? `« ${names.tokens[id]} »` : String(id));
-	const level = (l) => (l ? t(`accessLevel_${l}`).replace(" ⚠", "") : "");
+	// "custom": rights chosen one by one (an unknown level name is shown as is, never an error).
+	const level = (l) => (!l ? "" : l === "custom" ? t("rightsCustom") : (t(`accessLevel_${l}`) ?? String(l)).replace(" ⚠", ""));
 	const pluginId = String(line.source).startsWith("plugin:") ? String(line.source).slice(7) : "";
 	const who = (() => {
 		const s = String(line.source);
@@ -64,10 +67,12 @@ export function sentenceOf(line, t, names) {
 		action: data.action,
 		status: data.status,
 		route: data.route ?? "—",
+		method: data.method ?? "",
+		port: data.port ?? "—",
+		dropped: data.dropped ?? "?",
 		who,
 		reason: line.reason ? (t(`logReason_${line.reason}`) ?? line.reason) : "",
 	};
-	const key = `logEvent_${line.event}`;
 	const text = t(key);
 	return (text ? fill(text, vars) : line.event) + repeat;
 }

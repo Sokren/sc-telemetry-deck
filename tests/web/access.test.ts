@@ -201,3 +201,16 @@ describe("droits personnalisés dans settings.json", () => {
 		expect(junk.rights).toEqual({});
 	});
 });
+
+describe("external tokens: level lowered without new rights (review)", () => {
+	test("rights above the new level do not stay in the file", async () => {
+		const { AccessStore } = await import("../../src/web/access.js");
+		const settings: Record<string, unknown> = {};
+		const store = new AccessStore(settings as never, () => {});
+		const r = store.create({ name: "Bas", level: "pilot", lan: false, rights: { "read.ship": true, "actions.lights_controller": true } });
+		if (typeof r === "string") throw new Error(r);
+		const u = store.update(r.token.id, { level: "read" });
+		if (typeof u === "string") throw new Error(u);
+		expect(u.rights).toEqual({ "read.ship": true, "actions.lights_controller": false });
+	});
+});
