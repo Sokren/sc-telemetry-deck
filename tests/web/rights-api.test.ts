@@ -61,3 +61,19 @@ describe("droits personnalisés par l'API", () => {
 		expect((await token("read", { "actions.player": false, "read.status": true })).status).toBe(201);
 	});
 });
+
+describe("écran des droits : ce que la page envoie", () => {
+	test("tout décoché : plafond Lecture, accepté, /access/me sans aucun droit", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { bodyFor, groupsFor } = await import("../../src/web/static/rights-ui.js");
+		const keys: string[] = groupsFor([]).flatMap((g: { keys: string[] }) => g.keys);
+		const body = bodyFor({}, keys);
+		expect(body.level).toBe("read");
+		const c = await token("pilot");
+		const put = await s.call("PUT", `/api/v1/access/tokens/${c.body.token.id}`, { body: { name: c.body.token.name, lan: false, ...body } });
+		expect(put.status).toBe(200);
+		const m = (await me(c.body.secret)).body;
+		expect(m.custom).toBe(true);
+		expect(Object.values(m.can).filter((v) => v === true)).toEqual([]);
+	});
+});

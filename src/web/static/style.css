@@ -1382,6 +1382,109 @@ dialog.lan {
 .acc-lan {
 	margin-bottom: 8px;
 }
+.acc-badge.acc-custom {
+	border-style: dashed;
+	border-color: var(--accent);
+	color: var(--accent);
+}
+
+/* ---------- Écran des droits (jeton externe, plugin) ---------- */
+.rgt {
+	margin-bottom: 10px;
+}
+.rgt-hint {
+	color: var(--muted);
+	font-size: 12px;
+	margin: 2px 0 4px;
+}
+.rgt-seg {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 2px;
+}
+.rgt-lv {
+	height: auto;
+}
+.rgt-lv[aria-checked="true"] {
+	border-color: var(--accent);
+	color: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent) inset;
+}
+.rgt-lv.rgt-pilot_full[aria-checked="true"] {
+	border-color: var(--bad);
+	color: var(--bad-text);
+	box-shadow: 0 0 0 1px var(--bad) inset;
+}
+.rgt-lv.rgt-custom {
+	border-style: dashed;
+}
+.rgt-grp {
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	margin-top: 8px;
+}
+.rgt-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+	cursor: pointer;
+	user-select: none;
+}
+.rgt-toggle {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 8px;
+}
+.rgt-count {
+	margin-left: auto;
+	color: var(--muted);
+	font-size: 12px;
+}
+.rgt-chev {
+	color: var(--muted);
+	width: 12px;
+}
+.rgt-body {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+	gap: 0 12px;
+	padding: 0 10px 8px 34px;
+}
+.rgt-body label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+	padding: 3px 0;
+	cursor: pointer;
+}
+.rgt-body label.rgt-off {
+	color: var(--muted);
+	cursor: not-allowed;
+}
+.rgt-asked {
+	font-size: 10.5px;
+	border: 1px solid var(--accent);
+	color: var(--accent);
+	border-radius: 999px;
+	padding: 0 6px;
+}
+.rgt-danger {
+	border-color: var(--bad-strong);
+}
+.rgt-danger .rgt-head b {
+	color: var(--bad-text);
+}
+.rgt-danger input[type="checkbox"] {
+	accent-color: var(--bad);
+}
+.rgt + .acc-warn,
+.rgt .acc-warn {
+	margin-top: 10px;
+}
 .acc-warn {
 	color: var(--bad-text);
 	border: 1px solid var(--bad);

@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: MPL-2.0
+// Écran des droits d'un jeton externe ou d'un plugin : choisir un niveau, ou cocher les droits un par un
+// (« Personnalisé »). Ce fichier porte la logique (sans DOM) et le rendu partagé par les deux fenêtres.
+
+const LEVELS = ["read", "pilot", "pilot_full"];
+
+/** Groupes de l'écran, dans l'ordre. Les catégories d'actions du jeu absentes d'ici vont dans « news ». */
+export const RIGHT_GROUPS = [
+	{ id: "read", keys: ["read.status", "read.character", "read.ship", "read.game", "read.telemetry", "read.actions", "read.events"], open: false },
+	{
+		id: "ship",
+		keys: [
+			"actions.spaceship_movement",
+			"actions.lights_controller",
+			"actions.spaceship_power",
+			"actions.spaceship_general",
+			"actions.spaceship_quantum",
+			"actions.spaceship_docking",
+			"actions.spaceship_radar",
+			"actions.spaceship_target_hailing",
+		],
+		open: true,
+	},
+	{ id: "character", keys: ["actions.player", "actions.player_emotes", "actions.seat_general", "morse.send"], open: false },
+	{ id: "news", keys: ["actions.unknown"], open: false },
+	{ id: "sensitive", keys: ["actions.dangerous", "actions.protected"], open: true, danger: true },
+];
+
+/** Groupes avec les catégories vivantes du jeu qui n'ont pas encore de place (apparues après un patch). */
+export function groupsFor(categories) {
+	const placed = new Set(RIGHT_GROUPS.flatMap((g) => g.keys));
+	const extra = [...new Set(categories.map((c) => `actions.${c}`))].filter((k) => !placed.has(k)).sort();
+	return RIGHT_GROUPS.map((g) => ({ ...g, keys: g.id === "news" ? [...g.keys, ...extra] : [...g.keys] }));
+}
+
+/** Plus petit niveau qui accorde ce droit. */
+const minLevel = (k) => (k.startsWith("read.") ? "read" : k === "actions.protected" ? "pilot_full" : "pilot");
+const atLeast = (level, min) => LEVELS.indexOf(level) >= LEVELS.indexOf(min);
+
+/** Ce que donne un niveau, sur ces cases ; `askable` exclut ce qu'un plugin ne demande pas. */
+export function presetRights(level, keys, askable = () => true) {
+	return Object.fromEntries(keys.map((k) => [k, atLeast(level, minLevel(k)) && askable(k)]));
+}
+
+const allKeys = (rights, keys) => [...new Set([...keys, ...Object.keys(rights)])];
+
+/** Niveau dont ces droits sont exactement le préréglage, sinon « custom ». */
+export function detectLevel(rights, keys, askable = () => true) {
+	const all = allKeys(rights, keys);
+	for (const level of LEVELS) {
+		const p = presetRights(level, all, askable);
+		if (all.every((k) => (rights[k] === true) === p[k])) return level;
+	}
+	return "custom";
+}
+
+/** Plafond enregistré pour des droits personnalisés : le plus petit niveau qui contient ce qui est coché. */
+export function ceilingOf(rights) {
+	const on = Object.keys(rights).filter((k) => rights[k] === true);
+	if (on.includes("actions.protected")) return "pilot_full";
+	return on.some((k) => !k.startsWith("read.")) ? "pilot" : "read";
+}
+
+/** Coche ou décoche une case, avec les liens que le serveur impose aussi. Renvoie une nouvelle carte. */
+export function setRight(rights, key, value) {
+	const r = { ...rights, [key]: value };
+	if (key === "actions.protected" && value) r["actions.dangerous"] = true;
+	if (key === "actions.dangerous" && !value) r["actions.protected"] = false;
+	if (key === "morse.send" && value) r["actions.lights_controller"] = true;
+	if (key === "actions.lights_controller" && !value) r["morse.send"] = false;
+	return r;
+}
+
+/** Avertissements en clair (clés i18n), du plus grave au moins grave. */
+export function warningsOf(rights, lan) {
+	const w = [];
+	if (rights["actions.protected"]) w.push("rightsWarnProtected");
+	else if (rights["actions.dangerous"]) w.push("rightsWarnDangerous");
+	if (lan) w.push("rightsWarnLan");
+	if (!rights["read.status"] && !rights["read.events"]) w.push("rightsWarnBlind");
+	return w;
+}
+
+/** Ce qu'on envoie à l'API : un niveau seul, ou le plafond avec la carte complète des droits. */
+export function bodyFor(rights, keys, askable = () => true) {
+	const level = detectLevel(rights, keys, askable);
+	if (level !== "custom") return { level, rights: null };
+	const all = allKeys(rights, keys);
+	return { level: ceilingOf(rights), rights: Object.fromEntries(all.map((k) => [k, rights[k] === true && askable(k)])) };
+}
+
+/**
+ * Case cochable : demandée (plugin), permise au plus haut niveau proposé, et pour le morse avec les phares aussi
+ * cochables (le serveur demande les deux ; sinon le morse paraîtrait accordé sans marcher).
+ */
+export function canTick(k, maxLevel, askable = () => true) {
+	if (!askable(k) || !atLeast(maxLevel, minLevel(k))) return false;
+	return k !== "morse.send" || canTick("actions.lights_controller", maxLevel, askable);
+}
+
+/** État d'une case de groupe, compté sur ses cases cochables seulement. */
+export function groupState(group, rights, ok) {
+	const keys = group.keys.filter(ok);
+	const n = keys.filter((k) => rights[k] === true).length;
+	return { n, total: keys.length, all: keys.length > 0 && n === keys.length };
+}
+
+/** Droits enregistrés vus à travers le niveau, comme le serveur les applique (un droit au-dessus est ignoré). */
+export function capRights(rights, level) {
+	return Object.fromEntries(Object.entries(rights).map(([k, v]) => [k, v === true && atLeast(level, minLevel(k))]));
+}
+
+/** Clé i18n du libellé d'un droit : `read.status` → `right_read_status`. */
+export const labelKey = (k) => `right_${k.replace(/\./g, "_")}`;
+/** Libellé d'un droit ; une catégorie apparue après un patch prend son nom technique rendu lisible. */
+const labelOf = (t, k) => t(labelKey(k)) ?? k.replace(/^actions\./, "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+const el = (tag, cls, text) => {
+	const e = document.createElement(tag);
+	if (cls) e.className = cls;
+	if (text !== undefined) e.textContent = text;
+	return e;
+};
+const checkbox = (checked, disabled) => {
+	const i = el("input");
+	i.type = "checkbox";
+	i.checked = checked;
+	i.disabled = disabled;
+	return i;
+};
+
+/**
+ * Rangée des niveaux, groupes repliables et avertissements. L'appelant garde l'état et redessine à chaque `onChange`.
+ * @param {object} o
+ * @param {(key: string) => string | undefined} o.t
+ * @param {{id: string, keys: string[], danger?: boolean}[]} o.groups `groupsFor(…)`
+ * @param {Record<string, boolean>} o.rights
+ * @param {Record<string, boolean>} o.open groupes dépliés (modifié ici)
+ * @param {(rights: Record<string, boolean>) => void} o.onChange
+ * @param {string} [o.maxLevel] plus haut niveau proposé (plugin : celui que le manifeste demande)
+ * @param {(k: string) => boolean} [o.askable] plugin : seulement ce que le manifeste demande
+ * @param {{value: boolean, onChange: (v: boolean) => void}} [o.lan] jeton : case « réseau local » dans Sensible
+ */
+export function renderRights(o) {
+	const askable = o.askable ?? (() => true);
+	const maxLevel = o.maxLevel ?? "pilot_full";
+	// Cochable : demandé (plugin) et permis au plus haut niveau proposé. Sert aussi aux préréglages et à la détection.
+	const ok = (k) => canTick(k, maxLevel, askable);
+	const keys = o.groups.flatMap((g) => g.keys);
+	const level = detectLevel(o.rights, keys, ok);
+	const box = el("div", "rgt");
+
+	box.append(el("div", "rgt-hint", o.t("rightsLevel")));
+	const seg = el("div", "rgt-seg");
+	seg.setAttribute("role", "radiogroup");
+	seg.setAttribute("aria-label", o.t("rightsLevel"));
+	const max = LEVELS.indexOf(maxLevel);
+	for (const l of [...LEVELS.slice(0, max + 1), "custom"]) {
+		const b = el("button", `rgt-lv rgt-${l}`, l === "custom" ? o.t("rightsCustom") : o.t(`accessLevel_${l}`));
+		b.type = "button";
+		b.setAttribute("role", "radio");
+		b.setAttribute("aria-checked", String(level === l));
+		if (l !== "custom") b.title = o.t(`accessLevelDesc_${l}`) ?? "";
+		b.addEventListener("click", () => {
+			if (l === "custom") {
+				for (const g of o.groups) o.open[g.id] = true;
+				o.onChange(o.rights);
+			} else o.onChange(presetRights(l, keys, ok));
+		});
+		seg.append(b);
+	}
+	box.append(seg, el("div", "rgt-hint", o.t(level === "custom" ? "rightsNoteCustom" : "rightsNoteLevel")));
+
+	for (const g of o.groups) {
+		const { n, total, all } = groupState(g, o.rights, ok);
+		const name = o.t(`rightsGroup_${g.id}`);
+		const grp = el("div", `rgt-grp${g.danger ? " rgt-danger" : ""}`);
+		const head = el("div", "rgt-head");
+		const gcb = checkbox(all, total === 0);
+		gcb.indeterminate = n > 0 && !all;
+		gcb.setAttribute("aria-label", `${o.t("rightsGroupAll")} : ${name}`);
+		gcb.addEventListener("click", (e) => {
+			e.stopPropagation();
+			let r = o.rights;
+			for (const k of g.keys) if (ok(k)) r = setRight(r, k, !all);
+			o.onChange(r);
+		});
+		const toggle = el("span", "rgt-toggle");
+		toggle.setAttribute("role", "button");
+		toggle.tabIndex = 0;
+		toggle.setAttribute("aria-expanded", String(Boolean(o.open[g.id])));
+		toggle.append(el("b", "", name), el("span", "rgt-count", `${n} / ${total}`), el("span", "rgt-chev", o.open[g.id] ? "▴" : "▾"));
+		head.append(gcb, toggle);
+		const flip = () => {
+			o.open[g.id] = !o.open[g.id];
+			o.onChange(o.rights);
+		};
+		head.addEventListener("click", flip);
+		toggle.addEventListener("keydown", (e) => {
+			if (e.key !== "Enter" && e.key !== " ") return;
+			e.preventDefault();
+			flip();
+		});
+		grp.append(head);
+		if (o.open[g.id]) {
+			const body = el("div", "rgt-body");
+			for (const k of g.keys) {
+				const tick = ok(k);
+				const lab = el("label", tick ? "" : "rgt-off");
+				const cb = checkbox(o.rights[k] === true, !tick);
+				cb.addEventListener("change", () => o.onChange(setRight(o.rights, k, cb.checked)));
+				lab.append(cb, el("span", "", ` ${labelOf(o.t, k)}`));
+				if (o.askable && askable(k)) lab.append(el("span", "rgt-asked", o.t("rightsAsked")));
+				if (!tick) lab.title = o.t(askable(k) ? "rightsAboveLevel" : "rightsNotAsked") ?? "";
+				body.append(lab);
+			}
+			if (g.id === "sensitive" && o.lan) {
+				const lab = el("label");
+				const cb = checkbox(o.lan.value, false);
+				cb.addEventListener("change", () => o.lan.onChange(cb.checked));
+				lab.append(cb, el("span", "", ` ${o.t("accessLan")}`));
+				body.append(lab);
+			}
+			grp.append(body);
+		}
+		box.append(grp);
+	}
+
+	const warns = warningsOf(o.rights, o.lan?.value ?? false);
+	if (warns.length) box.append(el("p", "acc-warn", o.t("rightsWarn").replace("{0}", warns.map((w) => o.t(w)).join(o.t("rightsWarnSep")))));
+	return box;
+}

@@ -3,7 +3,8 @@
 // un niveau (Lecture, Pilotage, Pilotage complet) et l'option réseau local. Sur le PC seulement (l'API répond
 // 403 ailleurs). Un jeton n'est montré qu'une fois, juste après sa création.
 
-const LEVELS = ["read", "pilot", "pilot_full"];
+import { bodyFor, capRights, groupsFor, labelKey, presetRights, renderRights } from "./rights-ui.js";
+
 /** Rafraîchissement de la liste et des journaux pendant que la fenêtre est ouverte. */
 const POLL_MS = 2000;
 /** Indicateur de la barre du haut, fenêtre fermée. */
@@ -55,7 +56,13 @@ export function createAccess(ctx) {
 	let logs = {};
 	/** Formulaire ouvert : `null`, `"new"` ou l'id du jeton modifié. */
 	let form = null;
-	let draft = { name: "", level: "read", lan: false };
+	/** Formulaire : nom, droits cochés (un niveau ou personnalisés), réseau local. */
+	let draft = { name: "", rights: {}, lan: false };
+	/** Catégories d'actions du jeu lancé (sinon les 11 connues) et groupes dépliés de l'écran des droits. */
+	let categories = [];
+	let openGroups = {};
+	const groups = () => groupsFor(categories);
+	const keys = () => groups().flatMap((g) => g.keys);
 	/** Jeton tout juste créé ou renouvelé : `{name, secret, renewed?}`, montré une seule fois. */
 	let created = null;
 	let openLog = null;
@@ -139,8 +146,8 @@ export function createAccess(ctx) {
 			notice = bad(fmt("accessNameTaken", name));
 			return render();
 		}
-		if (draft.level === "pilot_full" && !confirm(draft.lan ? t("accessFullLanConfirm") : t("accessFullConfirm"))) return;
-		const body = { name, level: draft.level, lan: draft.lan };
+		const body = { name, lan: draft.lan, ...bodyFor(draft.rights, keys()) };
+		if (body.level === "pilot_full" && !confirm(draft.lan ? t("accessFullLanConfirm") : t("accessFullConfirm"))) return;
 		const isNew = form === "new";
 		const r = await send(isNew ? "/api/v1/access/tokens" : `/api/v1/access/tokens/${encodeURIComponent(form)}`, isNew ? "POST" : "PUT", body);
 		if (r && (r.status === 201 || r.status === 200)) {
@@ -219,6 +226,24 @@ export function createAccess(ctx) {
 	}
 
 	const levelBadge = (level) => el("span", `acc-badge acc-${level}`, t(`accessLevel_${level}`));
+	/** Badge d'un jeton : son niveau, ou « Personnalisé · n/total » avec la liste des droits au survol. */
+	function tokenBadge(tok) {
+		if (!tok.rights) return levelBadge(tok.level);
+		const r = rightsOf(tok);
+		const on = keys().filter((k) => r[k]);
+		const b = el("span", "acc-badge acc-custom", `${t("rightsCustom")} · ${on.length}/${keys().length}`);
+		b.title = on.map((k) => t(labelKey(k)) ?? k).join("\n");
+		return b;
+	}
+	/** Droits d'un jeton sur les cases de l'écran : une catégorie absente suit « actions.unknown », comme sur l'appli. */
+	function rightsOf(tok) {
+		if (!tok.rights) return presetRights(tok.level, keys());
+		const r = { ...tok.rights };
+		const special = ["actions.unknown", "actions.dangerous", "actions.protected"];
+		for (const k of keys()) if (!(k in r)) r[k] = k.startsWith("actions.") && !special.includes(k) ? tok.rights["actions.unknown"] === true : false;
+		// Vus à travers le niveau, comme l'appli les applique : un niveau baissé par l'API ne remonte pas à l'enregistrement.
+		return capRights(r, tok.level);
+	}
 
 	function renderForm() {
 		const box = el("div", "acc-form");
@@ -232,33 +257,25 @@ export function createAccess(ctx) {
 		nameLabel.append(name);
 		box.append(nameLabel);
 
-		const levels = el("div", "acc-levels");
-		levels.setAttribute("role", "radiogroup");
-		levels.setAttribute("aria-label", t("accessLevel"));
-		for (const level of LEVELS) {
-			const card = button(`acc-level acc-${level}`);
-			card.setAttribute("role", "radio");
-			card.setAttribute("aria-checked", String(draft.level === level));
-			card.append(el("b", "", t(`accessLevel_${level}`)), el("small", "", t(`accessLevelDesc_${level}`)));
-			card.addEventListener("click", () => {
-				draft.level = level;
-				render();
-			});
-			levels.append(card);
-		}
-		box.append(levels);
-
-		const lan = el("label", "opt-check acc-lan");
-		const lanInput = el("input");
-		lanInput.type = "checkbox";
-		lanInput.checked = draft.lan;
-		lanInput.addEventListener("change", () => {
-			draft.lan = lanInput.checked;
-			render();
-		});
-		lan.append(lanInput, el("span", "", ` ${t("accessLan")}`));
-		box.append(lan);
-		if (draft.level === "pilot_full") box.append(el("p", "acc-warn", draft.lan ? t("accessFullLanWarn") : t("accessFullWarn")));
+		box.append(
+			renderRights({
+				t,
+				groups: groups(),
+				rights: draft.rights,
+				open: openGroups,
+				onChange: (r) => {
+					draft.rights = r;
+					render();
+				},
+				lan: {
+					value: draft.lan,
+					onChange: (v) => {
+						draft.lan = v;
+						render();
+					},
+				},
+			}),
+		);
 
 		const row = el("div", "lan-row");
 		const ok = button("acc-primary", form === "new" ? t("accessCreate") : t("accessSave"));
@@ -346,7 +363,7 @@ export function createAccess(ctx) {
 		id.append(el("b", "", tok.name), el("span", "acc-last4", `…${tok.last4}`));
 		const tags = el("div", "acc-tags");
 		const left = stopLeft(tok);
-		tags.append(el("span", `acc-badge acc-run${left === 0 ? " on" : left === null ? " off" : " tmp"}`, stopText(tok)), levelBadge(tok.level));
+		tags.append(el("span", `acc-badge acc-run${left === 0 ? " on" : left === null ? " off" : " tmp"}`, stopText(tok)), tokenBadge(tok));
 		if (openLog === tok.id) markSeen(tok.id);
 		const errors = unseenErrors(tok.id);
 		if (errors) {
@@ -374,7 +391,8 @@ export function createAccess(ctx) {
 		edit.disabled = busy;
 		edit.addEventListener("click", () => {
 			form = tok.id;
-			draft = { name: tok.name, level: tok.level, lan: tok.lan };
+			draft = { name: tok.name, rights: rightsOf(tok), lan: tok.lan };
+			openGroups = freshOpen();
 			notice = "";
 			render();
 		});
@@ -451,7 +469,8 @@ export function createAccess(ctx) {
 			add.disabled = busy || tokens.length >= 20;
 			add.addEventListener("click", () => {
 				form = "new";
-				draft = { name: "", level: "read", lan: false };
+				draft = { name: "", rights: presetRights("read", keys()), lan: false };
+				openGroups = freshOpen();
 				notice = "";
 				render();
 			});
@@ -477,7 +496,24 @@ export function createAccess(ctx) {
 		if (entries) entries.scrollTop = logScroll;
 	}
 
+	const freshOpen = () => Object.fromEntries(groups().map((g) => [g.id, g.open]));
+
+	/** Catégories du jeu lancé, pour l'écran des droits ; jeu fermé : les 11 connues suffisent. */
+	async function loadCategories() {
+		try {
+			const r = await api("/api/v1/actions");
+			if (!r.ok) return;
+			categories = ((await r.json()).groups ?? []).map((g) => g.category);
+			// Formulaire déjà ouvert : une catégorie qui arrive suit « actions.unknown », comme sur l'appli.
+			for (const k of keys()) if (!(k in draft.rights)) draft.rights = { ...draft.rights, [k]: draft.rights["actions.unknown"] === true };
+			render();
+		} catch {
+			/* appli arrêtée */
+		}
+	}
+
 	async function open() {
+		void loadCategories();
 		form = null;
 		created = null;
 		openLog = null;
