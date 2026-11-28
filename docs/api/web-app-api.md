@@ -151,7 +151,8 @@ These codes are stable: new ones may be added, none is renamed or removed.
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/layout` | Button grid of the page |
+| `GET` | `/api/v1/layout` | Buttons of the former Grid tab (for tools) |
+| `GET` | `/api/v1/keys/image` | “Stream Deck key” image of a view item (page only) |
 | `POST` | `/api/v1/layout/tiles/{index}/press` | Press a tile |
 | `GET` | `/api/v1/views` | List the views (10 at most) |
 | `POST` | `/api/v1/views` | Create a view, blank or from a template (`{"template": "instrument_panel", "name": "…"}`) |

@@ -151,7 +151,8 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
-| `GET` | `/api/v1/layout` | Grille de boutons de la page |
+| `GET` | `/api/v1/layout` | Boutons de l’ancien onglet Grille (pour les outils) |
+| `GET` | `/api/v1/keys/image` | Image « Touche Stream Deck » d’une case de vue (page seulement) |
 | `POST` | `/api/v1/layout/tiles/{index}/press` | Appuyer sur une tuile |
 | `GET` | `/api/v1/views` | Lister les vues (10 au plus) |
 | `POST` | `/api/v1/views` | Créer une vue, vide ou depuis un modèle (`{"template": "instrument_panel", "name": "…"}`) |

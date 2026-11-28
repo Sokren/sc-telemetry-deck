@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { renderShipKey, toShipView } from "../../src/ship/render.js";
 import { readShipState } from "../../src/ship/state.js";
 import { DEFAULT_LAYOUT, type Tile } from "../../src/web/layout.js";
-import { pressTile, renderTile, tileNeedsHold } from "../../src/web/tiles.js";
+import { pressTile, renderTile, tileForItem, tileNeedsHold } from "../../src/web/tiles.js";
 import { MorseControl } from "../../src/web/morse-control.js";
 import type { TriggerRequest } from "../game/fake-server.js";
 import { startTestServer, validateResponse, type TestServer } from "./harness.js";
@@ -153,5 +153,52 @@ describe("tuile à maintenir (éjection)", () => {
 		expect(tileNeedsHold({ type: "ship-action", settings: { action: "v_self_destruct" } })).toBe(false);
 		expect(tileNeedsHold({ type: "ship-toggle", settings: { function: "doors_closed" } })).toBe(false);
 		expect(tileNeedsHold({ type: "ship-action", settings: {} })).toBe(false);
+	});
+});
+
+describe("view items drawn as Stream Deck keys (« Key » style)", () => {
+	test("item → same tile as the plugin key", () => {
+		expect(tileForItem({ kind: "ship_function", ref: "gear", display: { style: "key", keyLook: "led", mode: "on" } })).toEqual({
+			type: "ship-toggle",
+			settings: { function: "gear", style: "led", mode: "on" },
+		});
+		expect(tileForItem({ kind: "ship_function", ref: "lights" })).toEqual({ type: "ship-toggle", settings: { function: "lights", style: "text", mode: "toggle" } });
+		expect(tileForItem({ kind: "vital", ref: "oxygen" })).toEqual({ type: "actor-display", settings: { value: "oxygen" } });
+		expect(tileForItem({ kind: "action", ref: "emote_wave" })).toEqual({ type: "actor-action", settings: { action: "emote_wave" } });
+		expect(tileForItem({ kind: "action", ref: "v_flightready" })).toEqual({ type: "ship-action", settings: { action: "v_flightready" } });
+		expect(tileForItem({ kind: "morse", ref: "SOS" })).toEqual({ type: "morse", settings: { text: "SOS" } });
+	});
+
+	test("a key that only turns on or off says so (ON / OFF badge); toggle and the plugin keys unchanged", () => {
+		const key = (mode: string) => svg(renderTile({ type: "ship-toggle", settings: { function: "gear", mode } }, ctx("fr")));
+		expect(key("on")).toContain(">ON</text>");
+		expect(key("off")).toContain(">OFF</text>");
+		expect(key("toggle")).not.toMatch(/>O(N|FF)<\/text>/);
+		expect(key("toggle")).toBe(svg(renderShipKey(toShipView("gear", readShipState("gear", titan.vehicle, titan.actor), "fr"), "text")));
+	});
+
+	test("nothing to draw: unknown function or value, other kinds", () => {
+		expect(tileForItem({ kind: "ship_function", ref: "warp" })).toBeUndefined();
+		expect(tileForItem({ kind: "vital", ref: "mana" })).toBeUndefined();
+		expect(tileForItem({ kind: "action", ref: "Bad Name" })).toBeUndefined();
+		expect(tileForItem({ kind: "instrument", ref: "speed" })).toBeUndefined();
+		expect(tileForItem({ kind: "morse", ref: "" })).toBeUndefined();
+		expect(tileForItem({ kind: "morse", ref: "x".repeat(61) })).toBeUndefined();
+	});
+
+	test("GET /api/v1/keys/image: key image of an item; not drawable → 400", async () => {
+		const s = await startTestServer({ game: null });
+		try {
+			const r = await s.call("GET", "/api/v1/keys/image?kind=ship_function&ref=gear&keyLook=fill&mode=off&lang=fr");
+			expect(r.status).toBe(200);
+			validateResponse("/api/v1/keys/image", "GET", 200, r.body);
+			expect(r.body.image).toMatch(/^data:image\/svg\+xml/);
+			const bad = await s.call("GET", "/api/v1/keys/image?kind=instrument&ref=speed");
+			expect(bad.status).toBe(400);
+			validateResponse("/api/v1/keys/image", "GET", 400, bad.body);
+			expect(bad.body).toEqual({ error: "invalid_key" });
+		} finally {
+			await s.close();
+		}
 	});
 });

@@ -20,10 +20,12 @@ const SVG = "http://www.w3.org/2000/svg";
 export function stylesFor(kind, isGauge, ref) {
 	if (!STYLED_KINDS.includes(kind)) return ["card"];
 	// Mêmes règles que l'appli (stylesAllowed dans src/web/view.ts).
-	if (kind === "ship_function") return ["card", "switch"];
-	if (kind === "action") return ["card", "slide", "hold"];
+	// « key » : drawn like the Stream Deck key (vitals, ship functions, actions).
+	if (kind === "ship_function") return ["card", "switch", "key"];
+	if (kind === "action") return ["card", "slide", "hold", "key"];
 	if (kind === "ship_info" && ref === "boost") return ["card"];
 	const base = isGauge === false ? ["card", "number", "line"] : [...STYLES];
+	if (kind === "vital") return [...base, "key"];
 	return kind === "instrument" && ref === "heading" ? [...base, "tape"] : base;
 }
 

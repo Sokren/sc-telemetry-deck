@@ -41,6 +41,32 @@ function commandOf(tile: Tile): string | undefined {
 	return group ? commandFor(group, modeOf(tile.settings.mode)) : action;
 }
 
+const ACTION_NAME = /^[a-z0-9_]{1,64}$/;
+
+/**
+ * View item drawn as a Stream Deck key (« Key » style): the plugin tile it looks like (ship function, vital or
+ * action); `undefined` when there is nothing to draw. Ship actions (`v_…`) get the ship icon.
+ */
+export function tileForItem(item: { kind: string; ref?: unknown; display?: { style?: unknown; keyLook?: unknown; mode?: unknown } }): Tile | undefined {
+	switch (item.kind) {
+		case "ship_function": {
+			if (!(SHIP_FUNCTION_IDS as readonly unknown[]).includes(item.ref)) return undefined;
+			const style = STYLES.includes(item.display?.keyLook as ShipStyle) ? item.display?.keyLook : "text";
+			return { type: "ship-toggle", settings: { function: item.ref, style, mode: modeOf(item.display?.mode) } };
+		}
+		case "vital":
+			return isDisplayValueId(item.ref) ? { type: "actor-display", settings: { value: item.ref } } : undefined;
+		case "morse":
+			// Saved message (`ref` = its text), like the plugin's Morse Code key.
+			return typeof item.ref === "string" && item.ref.trim() && item.ref.length <= 60 ? { type: "morse", settings: { text: item.ref.trim() } } : undefined;
+		case "action":
+			if (typeof item.ref !== "string" || !ACTION_NAME.test(item.ref)) return undefined;
+			return { type: item.ref.startsWith("v_") ? "ship-action" : "actor-action", settings: { action: item.ref } };
+		default:
+			return undefined;
+	}
+}
+
 /** Tuile dont l'appui doit être maintenu (éjection), comme la touche du plugin. */
 export function tileNeedsHold(tile: Tile): boolean {
 	if (tile.type !== "actor-action" && tile.type !== "ship-action") return false;
@@ -56,7 +82,8 @@ export function renderTile(tile: Tile, ctx: Omit<TileContext, "game">): string {
 			const style = STYLES.includes(tile.settings.style as ShipStyle) ? (tile.settings.style as ShipStyle) : "text";
 			const state = readShipState(id, ctx.hub.section("vehicle"), ctx.hub.section("actor"));
 			const danger = tile.settings.dangerAlert !== false && isDangerState(id, state);
-			return renderShipKey(toShipView(id, state, ctx.lang), style, danger);
+			const mode = modeOf(tile.settings.mode);
+			return renderShipKey(toShipView(id, state, ctx.lang), style, danger, mode === "toggle" ? undefined : mode);
 		}
 		case "actor-display": {
 			const id = isDisplayValueId(tile.settings.value) ? tile.settings.value : "oxygen";

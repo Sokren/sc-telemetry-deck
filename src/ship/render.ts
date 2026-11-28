@@ -60,7 +60,8 @@ const TONE_TEXT: Record<Tone, string> = { on: SHIP_COLORS.on, moving: SHIP_COLOR
 
 /** Image de touche 144×144 (data URI SVG) d'un interrupteur vaisseau, dans le style choisi. */
 /** `danger` : état dangereux (portes ouvertes…) → contour rouge, mot en rouge, ⚠ (fond rouge en style C). */
-export function renderShipKey(view: ShipView, style: ShipStyle, danger = false): string {
+/** `only`: key that only turns on or only turns off (web app views) → « ON » / « OFF » badge at the top left. */
+export function renderShipKey(view: ShipView, style: ShipStyle, danger = false, only?: "on" | "off"): string {
 	const filled = style === "fill" && (view.tone === "on" || view.tone === "moving" || danger);
 	const bg = !filled
 		? SHIP_COLORS.background
@@ -90,6 +91,16 @@ export function renderShipKey(view: ShipView, style: ShipStyle, danger = false):
 		parts.push(`<rect x="3" y="3" width="138" height="138" rx="12" fill="none" stroke="${SHIP_COLORS.danger}" stroke-width="5"/>`);
 		// ⚠ en haut à gauche (le voyant du style B est en haut à droite).
 		parts.push(`<text x="22" y="32" font-family="${FONT}" font-size="22" fill="${SHIP_COLORS.danger}" text-anchor="middle">⚠</text>`);
+	}
+	if (only) {
+		// After the ⚠ when there is one.
+		const x = danger ? 40 : 8;
+		const text = only === "on" ? "ON" : "OFF";
+		const width = only === "on" ? 36 : 46;
+		parts.push(
+			`<rect x="${x}" y="8" width="${width}" height="22" rx="6" fill="${filled ? SHIP_COLORS.background : SHIP_COLORS.label}" opacity="0.9"/>`,
+			`<text x="${x + width / 2}" y="24" font-family="${FONT}" font-size="15" font-weight="bold" fill="${filled ? SHIP_COLORS.white : SHIP_COLORS.background}" text-anchor="middle">${text}</text>`,
+		);
 	}
 	if (style === "led") {
 		if (view.tone === "none") {

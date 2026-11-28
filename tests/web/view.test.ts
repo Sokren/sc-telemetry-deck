@@ -74,14 +74,14 @@ describe("parseViewInput", () => {
 
 	test("build 13273298 : encarts sans ref ni nom (≥ 1×), nouvelles infos, styles chiffre / ligne", () => {
 		const v = input();
-		for (const kind of ["quantum_card", "who_card", "mission_card", "perf_card"]) v.sections[0].items.push({ id: kind, kind, ref: "x", size: 0.5, label: "x" });
+		for (const kind of ["quantum_card", "who_card", "mission_card", "perf_card", "effects_card"]) v.sections[0].items.push({ id: kind, kind, ref: "x", size: 0.5, label: "x" });
 		v.sections[0].items.push({ id: "qt", kind: "ship_info", ref: "qt_eta", size: 1 });
 		v.sections[0].items.push({ id: "cs", kind: "character_info", ref: "crime_stat", size: 1, display: { style: "number" } });
 		v.sections[0].items.push({ id: "fps", kind: "game_info", ref: "fps", size: 0.5, display: { style: "line" } });
 		v.sections[0].items.push({ id: "bad", kind: "game_info", ref: "fps", size: 1, display: { style: "ring" } });
 		const p = parseViewInput(v, "fr")!;
 		const items = p.sections[0].items;
-		for (const kind of ["quantum_card", "who_card", "mission_card", "perf_card"]) expect(items.find((i) => i.id === kind)).toEqual({ id: kind, kind, size: 1 });
+		for (const kind of ["quantum_card", "who_card", "mission_card", "perf_card", "effects_card"]) expect(items.find((i) => i.id === kind)).toEqual({ id: kind, kind, size: 1 });
 		expect(items.find((i) => i.id === "qt")).toEqual({ id: "qt", kind: "ship_info", ref: "qt_eta", size: 1 });
 		expect(items.find((i) => i.id === "cs")?.display).toEqual({ style: "number" });
 		expect(items.find((i) => i.id === "fps")).toEqual({ id: "fps", kind: "game_info", ref: "fps", size: 0.5, display: { style: "line" } });
@@ -387,6 +387,38 @@ describe("habillage cockpit et sections hautes", () => {
 	test("look cockpit gardé ; inconnu retiré", () => {
 		expect(parseViewInput({ name: "X", sections: [], look: "cockpit" }, "fr")?.look).toBe("cockpit");
 		expect(parseViewInput({ name: "X", sections: [], look: "neon" }, "fr")).toEqual({ name: "X", sections: [] });
+	});
+	test("« Key » style: on ship functions, vitals and actions; key look and on / off mode on ship functions only", () => {
+		const v = input();
+		v.sections[0].items.push({ id: "k1", kind: "ship_function", ref: "gear", size: 1, display: { style: "key", keyLook: "led", mode: "on" } });
+		v.sections[0].items.push({ id: "k2", kind: "vital", ref: "oxygen", size: 1, display: { style: "key", keyLook: "led", mode: "on" } });
+		v.sections[0].items.push({ id: "k3", kind: "action", ref: "emote_wave", size: 1, display: { style: "key" } });
+		v.sections[0].items.push({ id: "k4", kind: "instrument", ref: "speed", size: 1, display: { style: "key" } });
+		v.sections[0].items.push({ id: "k5", kind: "ship_function", ref: "lights", size: 1, display: { keyLook: "fill", mode: "off" } });
+		v.sections[0].items.push({ id: "k6", kind: "ship_function", ref: "vtol", size: 1, display: { style: "key", keyLook: "neon", mode: "toggle" } });
+		const items = parseViewInput(v, "fr")!.sections[0].items;
+		const d = (id: string) => items.find((i) => i.id === id)?.display;
+		expect(d("k1")).toEqual({ style: "key", keyLook: "led", mode: "on" });
+		expect(d("k2")).toEqual({ style: "key" });
+		expect(d("k3")).toEqual({ style: "key" });
+		expect(d("k4")).toBeUndefined();
+		// Key look without the key style: dropped; the mode works with any style.
+		expect(d("k5")).toEqual({ mode: "off" });
+		expect(d("k6")).toEqual({ style: "key" });
+	});
+
+	test("Morse message drawn as a key; free Morse field never", () => {
+		const v = input();
+		const settings = { text: "SOS", light: "flashlight", unitMs: 400, repeat: 1 };
+		v.sections[0].items.push({ id: "m1", kind: "morse", size: 0.5, settings, display: { style: "key" } });
+		v.sections[0].items.push({ id: "m2", kind: "morse_free", size: 1, settings: { light: "flashlight", unitMs: 400, repeat: 1 }, display: { style: "key" } });
+		const items = parseViewInput(v, "fr")!.sections[0].items;
+		expect(items.find((i) => i.id === "m1")).toEqual({ id: "m1", kind: "morse", size: 0.5, settings, display: { style: "key" } });
+		expect(items.find((i) => i.id === "m2")).not.toHaveProperty("display");
+	});
+
+	test("rpg look kept", () => {
+		expect(parseViewInput({ name: "X", sections: [], look: "rpg" }, "fr")?.look).toBe("rpg");
 	});
 	test("look instrument gardé", () => {
 		expect(parseViewInput({ name: "X", sections: [], look: "instrument" }, "fr")?.look).toBe("instrument");

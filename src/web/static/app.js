@@ -17,6 +17,7 @@ import { createView } from "./view.js";
 import { num, setNumberFormat } from "./numbers.js";
 import { pauseWhenHidden, watchSlowRequests } from "./connection-guard.js";
 import { partsFor } from "./tab-parts.js";
+import { quickCommandsFor } from "./grid-migration.js";
 
 const TOKEN_KEY = "sctd-token";
 const LANG_KEY = "sctd-lang";
@@ -65,7 +66,6 @@ const t = (key) => {
 };
 
 const $ = (id) => document.getElementById(id);
-const grid = $("grid");
 let source;
 let lastState;
 
@@ -98,7 +98,6 @@ function applyTexts() {
 	$("title").textContent = t("title");
 	renderLangOption();
 	$("api").textContent = t("api");
-	$("tab-grid").textContent = t("tabGrid");
 	$("tab-character").textContent = t("tabCharacter");
 	$("tab-ship").textContent = t("tabShip");
 	$("tab-instrument").textContent = t("tabInstrument");
@@ -322,7 +321,7 @@ $("opt-debug").addEventListener("change", (e) => {
 	debugOn = e.target.checked;
 	storageSet(DEBUG_KEY, debugOn ? "1" : "0");
 	$("tab-debug").hidden = !debugOn;
-	if (!debugOn && currentTab === "debug") showTab("grid");
+	if (!debugOn && currentTab === "debug") showTab(HOME);
 	else renderTabs();
 });
 
@@ -471,13 +470,20 @@ $("about-open").addEventListener("click", () => {
 
 // ---------- Onglets ----------
 // Onglets fixes, puis un onglet par vue (« view:<id> ») ; « ＋ » crée une vue. Téléphone : liste déroulante.
-const TABS = ["grid", "character", "ship", "instrument", "debug"];
-const TAB_TEXT = { grid: "tabGrid", character: "tabCharacter", ship: "tabShip", instrument: "tabInstrument", debug: "tabDebug" };
+const TABS = ["character", "ship", "instrument", "debug"];
+const TAB_TEXT = { character: "tabCharacter", ship: "tabShip", instrument: "tabInstrument", debug: "tabDebug" };
 const MAX_VIEWS = 10;
 const ADD = "__add";
 /** Vues connues (nom et id), dans l'ordre des onglets ; `null` tant que l'appli ne les a pas envoyées. */
 let viewTabs = null;
-let currentTab = "grid";
+/**
+ * Tab opened when the asked one does not exist (former Grid tab, Debug turned off…): the first view, checked against the
+ * views once they are known (Character when there is none).
+ */
+const HOME = "view:main";
+let currentTab = HOME;
+/** Former Grid tab open on this device (read before the first tab choice overwrites it): « Quick commands » replaces it. */
+let formerGrid = !viewParam && storageGet(TAB_KEY) === "grid";
 
 const viewId = (tab) => (tab.startsWith("view:") ? tab.slice(5) : null);
 
@@ -525,9 +531,9 @@ function renderTabs() {
 
 function showTab(name) {
 	const id = viewId(name);
-	if ((!TABS.includes(name) && id === null) || (name === "debug" && !debugOn)) name = "grid";
+	if ((!TABS.includes(name) && id === null) || (name === "debug" && !debugOn)) name = viewTabs?.[0] ? `view:${viewTabs[0].id}` : HOME;
 	// Vue inconnue (supprimée, lien périmé) : première vue, dès que la liste est connue.
-	if (id !== null && viewTabs && !viewTabs.some((v) => v.id === id)) name = viewTabs[0] ? `view:${viewTabs[0].id}` : "grid";
+	if (id !== null && viewTabs && !viewTabs.some((v) => v.id === id)) name = viewTabs[0] ? `view:${viewTabs[0].id}` : "character";
 	currentTab = name;
 	for (const tab of TABS) {
 		$(`panel-${tab}`).hidden = tab !== name;
@@ -543,7 +549,10 @@ function showTab(name) {
 	if (lastState) renderState(lastState);
 }
 /** Onglet choisi à la main : le changement de vue automatique le respecte jusqu'au prochain changement de position. */
+/** Tabs chosen by hand so far (an automatic opening never overrides a newer choice). */
+let userMoves = 0;
 function userShowTab(name) {
+	userMoves++;
 	autoSwitch?.userNavigated();
 	showTab(name);
 }
@@ -559,45 +568,36 @@ function addView() {
 $("view-add").addEventListener("click", addView);
 $("tab-select").addEventListener("change", (e) => (e.target.value === ADD ? addView() : userShowTab(e.target.value)));
 
-// ---------- Grille ----------
-function tileButton(index) {
-	let el = grid.children[index];
-	while (!el) {
-		const b = document.createElement("button");
-		b.className = "tile";
-		b.type = "button";
-		b.innerHTML = '<img alt=""><span class="flash"></span>';
-		const i = grid.children.length;
-		b.addEventListener("click", () => press(i));
-		// Tuile d'éjection : il faut rester appuyé (anneau rouge), le clic seul ne fait rien.
-		holdToPress(b, () => press(i), () => b.dataset.hold === "1");
-		grid.append(b);
-		el = grid.children[index];
-	}
-	return el;
+/** Former Grid tab: open « Quick commands » (created from its template the first time), unless the player moved on. */
+async function openQuickCommands(views) {
+	const moves = userMoves;
+	const id = await quickCommandsFor({
+		savedTab: "grid",
+		views,
+		create: async (body) => {
+			const r = await fetch(`/api/v1/views?lang=${lang}`, {
+				method: "POST",
+				headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+				body: JSON.stringify(body),
+			});
+			if (!r.ok) throw new Error(String(r.status));
+			return r.json();
+		},
+	});
+	if (!id || userMoves !== moves) return;
+	// Just created: opened when the views list (« views » event) brings it, not before (it would count as deleted).
+	if (viewTabs?.some((v) => v.id === id)) showTab(`view:${id}`);
+	else pendingQuick = { id, moves };
 }
+/** « Quick commands » created, waiting for the views list to open it. */
+let pendingQuick = null;
 
+// ---------- Retour ✔ / ⚠ sur un bouton ----------
 function flashOn(el, kind) {
 	const f = el.querySelector(".flash");
 	f.textContent = kind === "ok" ? "✔" : "⚠";
 	f.className = `flash ${kind}`;
 	setTimeout(() => (f.className = "flash"), 600);
-}
-
-// Appuis faits depuis cette page : leur retour diffusé à tous (événement « feedback ») est ignoré ici,
-// la réponse de l'appui suffit (sinon ✔ / ⚠ clignoterait deux fois).
-const ownPresses = new Map();
-
-async function press(index) {
-	ownPresses.set(index, Date.now());
-	try {
-		const r = await fetch(`/api/v1/layout/tiles/${index}/press`, { method: "POST", headers: { authorization: `Bearer ${token}`, "x-sctd-origin": "grid" } });
-		if (r.status === 401) return showMessage(refusedText());
-		const body = await r.json();
-		flashOn(tileButton(index), body.feedback === "ok" ? "ok" : "alert");
-	} catch {
-		flashOn(tileButton(index), "alert");
-	}
 }
 
 // ---------- Cartes (constantes, instruments) ----------
@@ -784,12 +784,12 @@ async function sendMorse(body, el) {
 }
 
 // ---------- Vaisseau ----------
-async function pressFunction(id, el, origin = "ship") {
+async function pressFunction(id, el, origin = "ship", mode = "toggle") {
 	try {
 		const r = await fetch(`/api/v1/ship/functions/${id}/press?lang=${lang}`, {
 			method: "POST",
 			headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-sctd-origin": origin },
-			body: JSON.stringify({ mode: "toggle" }),
+			body: JSON.stringify({ mode }),
 		});
 		if (r.status === 401) return showMessage(refusedText());
 		const ok = r.status === 200;
@@ -909,12 +909,6 @@ function connect() {
 		$("notice").textContent = t("actionsUnsupported");
 		$("notice").hidden = s.actions !== "unsupported";
 	});
-	source.addEventListener("tile", (e) => {
-		const { index, image, hold } = JSON.parse(e.data);
-		tileButton(index).dataset.hold = hold ? "1" : "";
-		const img = tileButton(index).querySelector("img");
-		if (img.src !== image) img.src = image;
-	});
 	source.addEventListener("state", (e) => {
 		lastState = JSON.parse(e.data);
 		renderState(lastState);
@@ -923,15 +917,6 @@ function connect() {
 		if (currentTab !== "debug") autoSwitch?.update(situationOf(lastState.character.locomotion, lastState.character.mode, autoSettings));
 	});
 	source.addEventListener("views", (e) => myView?.setViews(JSON.parse(e.data).views));
-	source.addEventListener("feedback", (e) => {
-		const { index, feedback } = JSON.parse(e.data);
-		const mine = ownPresses.get(index);
-		if (mine !== undefined && Date.now() - mine < 3000) {
-			ownPresses.delete(index);
-			return;
-		}
-		flashOn(tileButton(index), feedback === "ok" ? "ok" : "alert");
-	});
 	// Flux remplacé entre-temps (nouveau jeton, langue) : ses erreurs ne concernent plus la page.
 	const mine = source;
 	source.onerror = async () => {
@@ -984,7 +969,6 @@ function setLang(next) {
 	storageSet(LANG_KEY, lang);
 	setNumberFormat(lang, storageGet(NUMBERS_KEY));
 	applyTexts();
-	grid.replaceChildren();
 	$("ship-functions").replaceChildren();
 	connect();
 }
@@ -1023,7 +1007,7 @@ const viewCtx = {
 	token: () => token,
 	lang: () => lang,
 	card,
-	pressFunction: (id, el) => pressFunction(id, el, "view"),
+	pressFunction: (id, el, mode) => pressFunction(id, el, "view", mode),
 	triggerAction: (name, el) => triggerEmote(name, el, "view"),
 	holdToPress,
 	holdActions: HOLD_ACTIONS,
@@ -1040,6 +1024,17 @@ const myView = createView({
 	onViewsChanged(list) {
 		const first = !viewTabs;
 		viewTabs = list.map((v) => ({ id: v.id, name: v.name }));
+		if (pendingQuick && list.some((v) => v.id === pendingQuick.id)) {
+			const { id, moves } = pendingQuick;
+			pendingQuick = null;
+			renderTabs();
+			// After the view module has taken the new list (this runs in the middle of it).
+			if (userMoves === moves) setTimeout(() => userMoves === moves && showTab(`view:${id}`));
+		}
+		if (first && formerGrid) {
+			formerGrid = false;
+			openQuickCommands(list);
+		}
 		// Première liste : l'onglet demandé (lien ou dernier choix) peut maintenant être vérifié.
 		if (first && viewId(currentTab) !== null) return showTab(currentTab);
 		renderTabs();
@@ -1049,7 +1044,7 @@ const myView = createView({
 	pluginState: (id) => pluginsPanel?.state(id),
 	onMissing() {
 		if (viewTabs?.[0]) showTab(`view:${viewTabs[0].id}`);
-		else showTab("grid");
+		else showTab("character");
 	},
 });
 
@@ -1207,9 +1202,10 @@ const pluginsPanel = createPlugins({ t, token: () => token, lang: () => lang, on
 const logsPanel = createLogs({ t, token: () => token, lang: () => lang });
 
 applyTexts();
-// Onglet de départ : lien `?view=`, sinon dernier choix de l'appareil (ancien « myview » → première vue).
+// Onglet de départ : lien `?view=`, sinon dernier choix de l'appareil (ancien « myview » → première vue ; ancienne
+// Grille → « Commandes rapides » dès que les vues sont connues ; rien → première vue).
 const savedTab = storageGet(TAB_KEY);
-showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : savedTab === "myview" ? "view:main" : savedTab || "grid");
+showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : savedTab === "myview" ? "view:main" : savedTab || HOME);
 if (!token) {
 	setStatus("off", "");
 	showMessage(t("needToken"));

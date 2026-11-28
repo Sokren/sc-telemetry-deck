@@ -4,7 +4,7 @@
 
 /**
  * Parts of the page drawn from the live state for this tab.
- * @param {string} tab `grid`, `character`, `ship`, `instrument`, `debug` or `view:<id>`
+ * @param {string} tab `character`, `ship`, `instrument`, `debug` or `view:<id>`
  * @returns {Set<"character" | "ship" | "instrument" | "debug" | "view">}
  */
 export function partsFor(tab) {

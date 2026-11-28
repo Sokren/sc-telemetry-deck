@@ -959,6 +959,123 @@
 				}
 			}
 		},
+		"/api/v1/keys/image": {
+			"get": {
+				"operationId": "getKeyImage",
+				"tags": [
+					"Layout"
+				],
+				"summary": "Key image of a view item — image de touche d’une case de vue",
+				"description": "“Key” style of a view item: the same drawing as the Stream Deck plugin key, with the current state (ship function, vital or action). Web page only (external tokens: 403). — FR : style « Touche » d’une case de vue : le même dessin que la touche du plugin Stream Deck, avec l’état actuel (fonction vaisseau, constante ou action). Page web seulement (jetons externes : 403).",
+				"parameters": [
+					{
+						"name": "kind",
+						"in": "query",
+						"required": true,
+						"schema": {
+							"enum": [
+								"ship_function",
+								"vital",
+								"action",
+								"morse"
+							]
+						},
+						"description": "Item kind — FR : type de case"
+					},
+					{
+						"name": "ref",
+						"in": "query",
+						"required": true,
+						"schema": {
+							"type": "string"
+						},
+						"description": "Ship function id, vital id, game action name or Morse message text — FR : fonction vaisseau, constante, nom d’action du jeu ou texte du message morse"
+					},
+					{
+						"name": "keyLook",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"enum": [
+								"text",
+								"led",
+								"fill"
+							]
+						},
+						"description": "ship_function only: text (default), led or fill, like the plugin key — FR : ship_function seulement : texte (défaut), voyant ou remplissage, comme la touche du plugin"
+					},
+					{
+						"name": "mode",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"enum": [
+								"toggle",
+								"on",
+								"off"
+							]
+						},
+						"description": "ship_function only: what the button sends (default toggle) — FR : ship_function seulement : ce que le bouton envoie (bascule par défaut)"
+					},
+					{
+						"name": "lang",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"enum": [
+								"fr",
+								"en"
+							]
+						},
+						"description": "Label language (default: Accept-Language) — FR : langue des libellés (par défaut : Accept-Language)"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Image — image",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"additionalProperties": false,
+									"required": [
+										"image"
+									],
+									"properties": {
+										"image": {
+											"type": "string",
+											"description": "SVG data URL, 144×144 — FR : URL de données SVG, 144×144"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Nothing to draw (unknown kind, function, vital or action name) — rien à dessiner (type, fonction, constante ou nom d’action inconnus)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"additionalProperties": false,
+									"required": [
+										"error"
+									],
+									"properties": {
+										"error": {
+											"const": "invalid_key"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					}
+				}
+			}
+		},
 		"/api/v1/layout/tiles/{index}/press": {
 			"post": {
 				"operationId": "pressTile",
@@ -4201,12 +4318,13 @@
 							"who_card",
 							"mission_card",
 							"perf_card",
-							"game_info"
+							"game_info",
+							"effects_card"
 						]
 					},
 					"ref": {
 						"type": "string",
-						"description": "vital: a vital id; instrument: shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost; ship_card: the “My ship” card (no ref); ship_info: name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration; character_info: position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress; game_info: state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard; quantum_card, who_card, mission_card, perf_card: cards (no ref); ship_function: a ship function id; action: a game action name; none for annunciators, morse and morse_free — FR : vital : une constante ; instrument : shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost ; ship_card : l’encart « Mon vaisseau » (sans ref) ; ship_info : name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration ; character_info : position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress ; game_info : state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard ; quantum_card, who_card, mission_card, perf_card : encarts (sans ref) ; ship_function : une fonction vaisseau ; action : nom d’action du jeu ; rien pour annunciators, morse et morse_free"
+						"description": "vital: a vital id; instrument: shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost; ship_card: the “My ship” card (no ref); ship_info: name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration; character_info: position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress; game_info: state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard; quantum_card, who_card, mission_card, perf_card, effects_card: cards (no ref; effects_card = effects on the character and wanted level, computed from existing values); ship_function: a ship function id; action: a game action name; none for annunciators, morse and morse_free — FR : vital : une constante ; instrument : shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost ; ship_card : l’encart « Mon vaisseau » (sans ref) ; ship_info : name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration ; character_info : position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress ; game_info : state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard ; quantum_card, who_card, mission_card, perf_card, effects_card : encarts (sans ref ; effects_card = effets sur le perso et niveau de recherche, calculés à partir des valeurs existantes) ; ship_function : une fonction vaisseau ; action : nom d’action du jeu ; rien pour annunciators, morse et morse_free"
 					},
 					"size": {
 						"enum": [
@@ -4218,7 +4336,7 @@
 							3,
 							4
 						],
-						"description": "Width counted in 1× items: one slot = 0.25. A full-width section has 16 slots (4), a half or third section 8 (2); wider items take the whole row. annunciators and cards (ship_card, quantum_card, who_card, mission_card, perf_card): at least 1. — FR : largeur comptée en cases 1× : un emplacement = 0.25. Une section pleine largeur fait 16 emplacements (4), une demi-section ou un tiers 8 (2) ; une case plus large prend toute la ligne. annunciators et encarts (ship_card, quantum_card, who_card, mission_card, perf_card) : 1 minimum."
+						"description": "Width counted in 1× items: one slot = 0.25. A full-width section has 16 slots (4), a half or third section 8 (2); wider items take the whole row. annunciators and cards (ship_card, quantum_card, who_card, mission_card, perf_card, effects_card): at least 1. — FR : largeur comptée en cases 1× : un emplacement = 0.25. Une section pleine largeur fait 16 emplacements (4), une demi-section ou un tiers 8 (2) ; une case plus large prend toute la ligne. annunciators et encarts (ship_card, quantum_card, who_card, mission_card, perf_card, effects_card) : 1 minimum."
 					},
 					"col": {
 						"type": "integer",
@@ -4268,7 +4386,7 @@
 					"display": {
 						"type": "object",
 						"additionalProperties": false,
-						"description": "Display settings: style — gauges for vital and instrument (plus tape on heading), number or line for character_info, ship_info and game_info (none on boost), switch for ship_function, slide or hold (confirm before sending) for action; unknown or unsuitable values are dropped, absent = card — FR : réglages d’affichage : style — jauges pour vital et instrument (plus tape, règle, sur le cap), number ou line pour character_info, ship_info et game_info (aucun sur boost), switch (interrupteur) pour ship_function, slide ou hold (glisser / maintenir pour confirmer) pour action ; valeur inconnue ou inadaptée retirée, absent = carte",
+						"description": "Display settings: style — gauges for vital and instrument (plus tape on heading), number or line for character_info, ship_info and game_info (none on boost), switch for ship_function, slide or hold (confirm before sending) for action, key (drawn like the Stream Deck key) for vital, ship_function, action and morse; unknown or unsuitable values are dropped, absent = card — FR : réglages d’affichage : style — jauges pour vital et instrument (plus tape, règle, sur le cap), number ou line pour character_info, ship_info et game_info (aucun sur boost), switch (interrupteur) pour ship_function, slide ou hold (glisser / maintenir pour confirmer) pour action, key (dessinée comme la touche Stream Deck) pour vital, ship_function, action et morse ; valeur inconnue ou inadaptée retirée, absent = carte",
 						"properties": {
 							"style": {
 								"enum": [
@@ -4283,7 +4401,8 @@
 									"tape",
 									"switch",
 									"slide",
-									"hold"
+									"hold",
+									"key"
 								]
 							},
 							"length": {
@@ -4293,6 +4412,20 @@
 									"m"
 								],
 								"description": "balance only: full = every digit, k = thousands, m = millions (truncated); absent = compact — FR : solde seulement : full = tous les chiffres, k = milliers, m = millions (tronqués) ; absent = compact"
+							},
+							"keyLook": {
+								"enum": [
+									"led",
+									"fill"
+								],
+								"description": "ship_function with style key only: led or fill, like the plugin key; absent = text — FR : ship_function en style key seulement : voyant ou remplissage, comme la touche du plugin ; absent = texte"
+							},
+							"mode": {
+								"enum": [
+									"on",
+									"off"
+								],
+								"description": "ship_function only: the button only turns on, or only turns off; absent = toggle — FR : ship_function seulement : le bouton ne fait qu’allumer, ou qu’éteindre ; absent = bascule"
 							}
 						}
 					}
@@ -4357,9 +4490,10 @@
 						"enum": [
 							"hud",
 							"cockpit",
-							"instrument"
+							"instrument",
+							"rpg"
 						],
-						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; absent = standard ; autres valeurs ignorées"
+						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; absent = standard ; autres valeurs ignorées"
 					}
 				}
 			},
@@ -4392,9 +4526,10 @@
 						"enum": [
 							"hud",
 							"cockpit",
-							"instrument"
+							"instrument",
+							"rpg"
 						],
-						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; absent = standard ; autres valeurs ignorées"
+						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; absent = standard ; autres valeurs ignorées"
 					},
 					"plugin": {
 						"type": "string",
@@ -4429,7 +4564,7 @@
 				"properties": {
 					"template": {
 						"type": "string",
-						"description": "Template id: xeneon_pilot (Xeneon Edge pilot station) or instrument_panel (the built-in Instrument panel view, look instrument) — FR : identifiant du modèle : xeneon_pilot (poste Xeneon Edge) ou instrument_panel (vue intégrée Instrument de bord, habillage instrument)"
+						"description": "Template id: xeneon_pilot (Xeneon Edge pilot station), instrument_panel (the built-in Instrument panel view, look instrument), character_sheet (RPG sheet, look rpg) or quick_commands (the former Grid tab's buttons) — FR : identifiant du modèle : xeneon_pilot (poste Xeneon Edge), instrument_panel (vue intégrée Instrument de bord, habillage instrument), character_sheet (fiche RPG, habillage rpg) ou quick_commands (les boutons de l’ancien onglet Grille)"
 					},
 					"name": {
 						"type": "string",
@@ -4938,9 +5073,10 @@
 									"enum": [
 										"hud",
 										"cockpit",
-										"instrument"
+										"instrument",
+										"rpg"
 									],
-									"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; absent = standard ; autres valeurs ignorées"
+									"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; absent = standard ; autres valeurs ignorées"
 								}
 							}
 						},

@@ -7,6 +7,7 @@ import { renderGauge, stylesFor } from "./gauges.js";
 import { moneyText } from "./numbers.js";
 import { openExport, openImport, openNewView } from "./share.js";
 import { shipCard } from "./shipcard.js";
+import { effectsCard } from "./effects.js";
 import { gameInfoText, missionCard, perfCard, quantumCard, whoCard } from "./situation.js";
 
 const MAX_SECTIONS = 20;
@@ -38,9 +39,9 @@ const VALUE_KINDS = ["vital", "instrument", "character_info", "ship_info", "game
 /** Cases d'information en texte (pas de jauge). */
 const INFO_KINDS = ["character_info", "ship_info", "game_info"];
 /** Encarts (comme l'appli) : sans nom modifiable, jamais plus petits que 1×, 2× à l'ajout. */
-const CARD_KINDS = ["ship_card", "quantum_card", "who_card", "mission_card", "perf_card"];
+const CARD_KINDS = ["ship_card", "quantum_card", "who_card", "mission_card", "perf_card", "effects_card"];
 /** Encarts du build 13273298 et leur dessin. */
-const CARDS = { quantum_card: quantumCard, who_card: whoCard, mission_card: missionCard, perf_card: perfCard };
+const CARDS = { quantum_card: quantumCard, who_card: whoCard, mission_card: missionCard, perf_card: perfCard, effects_card: effectsCard };
 /** Nom libre : `base`, sinon « base 2 », « base 3 »… (coupé pour tenir en 24 caractères). */
 export function uniqueName(base, names) {
 	const taken = new Set(names);
@@ -122,10 +123,21 @@ const ordered = ({ id, kind, ref, size, col, settings, label, display }) => ({
 	...(display ? { display: orderedDisplay(display) } : {}),
 });
 /** Réglages d'affichage dans l'ordre de l'appli (`style`, `length`), sans clé vide. */
-function orderedDisplay({ style, length }) {
-	const d = { ...(style ? { style } : {}), ...(length ? { length } : {}) };
+/** Display settings in the app's order (style, length, keyLook, mode); key look only with the « key » style. */
+export function orderedDisplay({ style, length, keyLook, mode }) {
+	const d = { ...(style ? { style } : {}), ...(length ? { length } : {}), ...(keyLook && style === "key" ? { keyLook } : {}), ...(mode ? { mode } : {}) };
 	return Object.keys(d).length ? d : undefined;
 }
+/** Address of the key image of an item drawn in the « key » style (same drawing as the Stream Deck key). */
+export function keyImagePath(item, lang) {
+	// Morse message: its text is the reference.
+	const q = new URLSearchParams({ kind: item.kind, ref: item.ref ?? item.settings?.text ?? "" });
+	if (item.display?.keyLook) q.set("keyLook", item.display.keyLook);
+	if (item.display?.mode) q.set("mode", item.display.mode);
+	q.set("lang", lang);
+	return `/api/v1/keys/image?${q}`;
+}
+const KEY_KINDS = ["ship_function", "vital", "action", "morse"];
 const GAUGES = ["health", "oxygen", "hunger", "thirst", "body_temperature", "shields", "hull", "decoys", "noise", "weapons_ready", "hydrogen", "quantum"];
 
 const el = (tag, cls, text) => {
@@ -152,7 +164,7 @@ const button = (cls, text, title) => {
  * @param {(views: {id: string, name: string}[]) => void} ctx.onViewsChanged liste à jour (onglets)
  * @param {() => void} ctx.onMissing la vue affichée n'existe plus (supprimée ailleurs)
  * @param {(item: object) => HTMLElement} ctx.card carte (constante, instrument) commune aux onglets
- * @param {(id: string, el: HTMLElement) => void} ctx.pressFunction
+ * @param {(id: string, el: HTMLElement, mode?: "on" | "off") => void} ctx.pressFunction
  * @param {(name: string, el: HTMLElement) => void} ctx.triggerAction
  * @param {(body: object, el: HTMLElement) => void} ctx.morse envoie un message morse (ou arrête celui en cours)
  * @param {(text: string) => void} ctx.showMessage
@@ -220,7 +232,7 @@ export function createView(ctx) {
 			shard: "perfShard",
 		},
 	};
-	const CARD_TITLES = { ship_card: "shipCard", quantum_card: "qtTitle", who_card: "whoCard", mission_card: "missionTitle", perf_card: "perfTitle" };
+	const CARD_TITLES = { ship_card: "shipCard", quantum_card: "qtTitle", who_card: "whoCard", mission_card: "missionTitle", perf_card: "perfTitle", effects_card: "fxTitle" };
 	function actionLabel(name) {
 		for (const g of actionGroups) for (const a of g.actions) if (a.name === name) return a.label;
 		return name;
@@ -242,6 +254,7 @@ export function createView(ctx) {
 			case "who_card":
 			case "mission_card":
 			case "perf_card":
+			case "effects_card":
 				return t(CARD_TITLES[item.kind]);
 			case "action":
 				return actionLabel(item.ref);
@@ -386,6 +399,7 @@ export function createView(ctx) {
 			return s;
 		}
 		if (style === "hold") return el("div", "card function vhold-prev", `⏱ ${label}`);
+		if (style === "key") return el("div", "card function vkey-prev", `▣ ${label}`);
 		return el("div", "card function", label);
 	}
 
@@ -398,7 +412,7 @@ export function createView(ctx) {
 		const label = el("span", "vsw-label");
 		sw.append(knob, off, on, label, el("span", "flash"));
 		sw.addEventListener("click", () => {
-			if (!unlocked && sw.dataset.readonly !== "1") ctx.pressFunction(item.ref, sw);
+			if (!unlocked && sw.dataset.readonly !== "1") ctx.pressFunction(item.ref, sw, item.display?.mode);
 		});
 		box.append(sw);
 		const update = () => {
@@ -473,9 +487,79 @@ export function createView(ctx) {
 		return { box, update };
 	}
 
+	/** What the key image shows: redrawn (asked to the app) only when it changes. */
+	function keySignature(item) {
+		if (item.kind === "ship_function") {
+			const f = state?.ship.find((x) => x.id === item.ref);
+			return `${f?.state}|${!!f?.danger}`;
+		}
+		if (item.kind === "vital") {
+			const v = state?.vitals.find((x) => x.id === item.ref);
+			return `${v?.text}|${v?.level}`;
+		}
+		if (item.kind === "morse") {
+			const m = state?.morse;
+			return m?.playing ? `${m.text}|${m.progress?.letter}|${m.progress?.sign}|${m.progress?.wordGap}` : "idle";
+		}
+		return "";
+	}
+
+	/** « Key » style: the Stream Deck key drawing (from the app), pressed like the other buttons. */
+	function keyContent(item, box) {
+		const b = button("vkey");
+		const img = el("img");
+		img.alt = "";
+		b.append(img, el("span", "flash"));
+		if (item.kind === "ship_function")
+			b.addEventListener("click", () => {
+				if (!unlocked && b.dataset.readonly !== "1") ctx.pressFunction(item.ref, b, item.display?.mode);
+			});
+		else if (item.kind === "action" && confirmModeFor(item.ref, undefined, ctx.holdActions) === "hold") {
+			b.classList.add("hold-action");
+			b.title = item.ref === "v_eject" ? t("holdToEject") : t("holdToSend");
+			ctx.holdToPress(b, () => ctx.triggerAction(item.ref, b), () => !unlocked);
+		} else if (item.kind === "action")
+			b.addEventListener("click", () => {
+				if (!unlocked) ctx.triggerAction(item.ref, b);
+			});
+		else if (item.kind === "morse")
+			b.addEventListener("click", () => {
+				if (!unlocked) ctx.morse(morseBody(item.settings, item.settings.text), b);
+			});
+		else b.classList.add("vkey-value");
+		box.append(b);
+		let want = null;
+		let shown = null;
+		let busy = false;
+		const refresh = async () => {
+			if (busy) return;
+			busy = true;
+			while (want !== shown) {
+				const asked = want;
+				try {
+					const r = await api(keyImagePath(item, ctx.lang()));
+					if (r.ok) img.src = (await r.json()).image;
+				} catch {
+					/* app stopped: the next update asks again */
+				}
+				shown = asked;
+			}
+			busy = false;
+		};
+		const update = () => {
+			const f = item.kind === "ship_function" ? state?.ship.find((x) => x.id === item.ref) : undefined;
+			b.dataset.readonly = f?.readOnly ? "1" : "";
+			b.setAttribute("aria-label", shownLabel(item));
+			want = `${ctx.lang()}|${JSON.stringify(item.display ?? {})}|${keySignature(item)}`;
+			refresh();
+		};
+		return { box, update };
+	}
+
 	/** Contenu d'une case et sa fonction de mise à jour. */
 	function itemContent(item) {
 		const box = el("div", "vcontent");
+		if (item.display?.style === "key" && KEY_KINDS.includes(item.kind)) return keyContent(item, box);
 		switch (item.kind) {
 			case "ship_info":
 				if (item.ref === "boost") return boostContent(item, box);
@@ -492,7 +576,8 @@ export function createView(ctx) {
 			case "quantum_card":
 			case "who_card":
 			case "mission_card":
-			case "perf_card": {
+			case "perf_card":
+			case "effects_card": {
 				const update = () => box.replaceChildren(CARDS[item.kind](state, t));
 				return { box, update };
 			}
@@ -518,8 +603,10 @@ export function createView(ctx) {
 				if (item.display?.style === "switch") return switchContent(item, box);
 				const b = button("card function");
 				b.append(el("div", "label"), el("div", "value"), el("span", "flash"));
+				// Only turns on / only turns off: « ON » / « OFF » badge, like the key drawing.
+				if (item.display?.mode) b.append(el("span", `vonly vonly-${item.display.mode}`, item.display.mode === "on" ? "ON" : "OFF"));
 				b.addEventListener("click", () => {
-					if (!unlocked && b.dataset.readonly !== "1") ctx.pressFunction(item.ref, b);
+					if (!unlocked && b.dataset.readonly !== "1") ctx.pressFunction(item.ref, b, item.display?.mode);
 				});
 				box.append(b);
 				const update = () => {
@@ -678,6 +765,8 @@ export function createView(ctx) {
 	function renderItem(section, item) {
 		const wrap = el("div", `vitem ${sizeClass(item.size)}`);
 		wrap.dataset.id = item.id;
+		// Value shown (vital id…): lets a look color each bar (RPG sheet: health red, oxygen blue…).
+		if (item.ref) wrap.dataset.ref = item.ref;
 		// Colonne de départ : les emplacements d'avant restent vides (placement libre).
 		const col = fitCol(item.col, sizeSlots(item.size), sectionSlots(section.width));
 		if (col !== undefined) wrap.style.gridColumnStart = String(col);
@@ -817,6 +906,7 @@ export function createView(ctx) {
 		root.classList.toggle("hud", view?.look === "hud" || view?.look === "cockpit");
 		root.classList.toggle("cockpit", view?.look === "cockpit");
 		root.classList.toggle("instrument", view?.look === "instrument");
+		root.classList.toggle("rpg", view?.look === "rpg");
 		if (!view) return root.replaceChildren(el("p", "hint", t("connecting")));
 		const list = el("div", "vsections");
 		list.append(...view.sections.map(renderSection));
@@ -893,6 +983,7 @@ export function createView(ctx) {
 			["hud", "lookHud"],
 			["cockpit", "lookCockpit"],
 			["instrument", "lookInstrument"],
+			["rpg", "lookRpg"],
 		]) {
 			const b = button("vlook-opt", t(key));
 			b.setAttribute("role", "radio");
@@ -1025,6 +1116,7 @@ export function createView(ctx) {
 					...state.vitals.map((v) => ({ kind: "vital", ref: v.id, label: v.label, type: kindText(GAUGES.includes(v.id) ? "kindGauge" : "kindValue") })),
 					{ kind: "who_card", label: t("whoCard"), type: kindText("kindCard") },
 					{ kind: "mission_card", label: t("missionTitle"), type: kindText("kindCard") },
+					{ kind: "effects_card", label: t("fxTitle"), type: kindText("kindCard") },
 					...Object.keys(INFO.character_info).map((ref) => ({ kind: "character_info", ref, label: t(INFO.character_info[ref]), type: kindText("kindState") })),
 				];
 			case "game":
@@ -1170,7 +1262,7 @@ export function createView(ctx) {
 			b.setAttribute("role", "radio");
 			b.setAttribute("aria-checked", String(style === current));
 			const preview = el("div", "vsprev");
-			preview.append(VALUE_KINDS.includes(item.kind) ? (renderGauge(style, data, 1)?.el ?? ctx.card(data)) : controlPreview(style, item));
+			preview.append(style !== "key" && VALUE_KINDS.includes(item.kind) ? (renderGauge(style, data, 1)?.el ?? ctx.card(data)) : controlPreview(style, item));
 			b.append(preview, el("span", "", t(`style_${style}`)));
 			b.addEventListener("click", () => {
 				const display = orderedDisplay({ ...item.display, style: style === "card" ? undefined : style });
@@ -1207,6 +1299,32 @@ export function createView(ctx) {
 				row.append(b);
 			}
 			parts.push(row);
+		}
+		/** Row of choices for one display setting (`undefined` = the default). */
+		const choiceRow = (labelKey, field, choices) => {
+			const row = el("div", "vlook");
+			row.setAttribute("role", "radiogroup");
+			row.setAttribute("aria-label", t(labelKey));
+			row.append(el("span", "vlook-label", t(labelKey)));
+			for (const [value, key] of choices) {
+				const b = button("vlook-opt", t(key));
+				b.setAttribute("role", "radio");
+				b.setAttribute("aria-checked", String(item.display?.[field] === value));
+				b.addEventListener("click", () => {
+					const display = orderedDisplay({ ...item.display, [field]: value });
+					if (display) item.display = display;
+					else delete item.display;
+					reorder();
+					changedKeepMenu();
+				});
+				row.append(b);
+			}
+			return row;
+		};
+		// Ship function: what the button sends (toggle, only on, only off); drawn as a key: text, LED or fill.
+		if (item.kind === "ship_function") {
+			parts.push(choiceRow("pressMode", "mode", [[undefined, "pressToggle"], ["on", "pressOn"], ["off", "pressOff"]]));
+			if (item.display?.style === "key") parts.push(choiceRow("keyLook", "keyLook", [[undefined, "keyLookText"], ["led", "keyLookLed"], ["fill", "keyLookFill"]]));
 		}
 		menu.replaceChildren(...parts, el("p", "vstitle", t("itemStyle")), list);
 		showStyleMenu(anchor, list.querySelector('[aria-checked="true"]'));

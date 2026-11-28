@@ -24,9 +24,11 @@ export const ITEM_KINDS = [
 	"mission_card",
 	"perf_card",
 	"game_info",
+	// RPG sheet: effects computed from existing values, wanted level.
+	"effects_card",
 ] as const;
 /** Encarts sans `ref` ni nom modifiable, jamais plus petits que 1×. */
-export const CARD_KINDS: readonly ItemKind[] = ["ship_card", "quantum_card", "who_card", "mission_card", "perf_card"];
+export const CARD_KINDS: readonly ItemKind[] = ["ship_card", "quantum_card", "who_card", "mission_card", "perf_card", "effects_card"];
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 /**
@@ -36,10 +38,10 @@ export type ItemKind = (typeof ITEM_KINDS)[number];
 export type MorseItemSettings = { text?: string; light: MorseLight; unitMs: number; repeat: number };
 
 /** Styles d'affichage d'une case de valeur (`card` = carte, le défaut, jamais enregistré). */
-export const ITEM_STYLES = ["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line", "tape", "switch", "slide", "hold"] as const;
+export const ITEM_STYLES = ["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line", "tape", "switch", "slide", "hold", "key"] as const;
 export type ItemStyle = (typeof ITEM_STYLES)[number];
 /** Habillages d'une vue (`standard` = le défaut, jamais enregistré). */
-export const VIEW_LOOKS = ["standard", "hud", "cockpit", "instrument"] as const;
+export const VIEW_LOOKS = ["standard", "hud", "cockpit", "instrument", "rpg"] as const;
 /** Habillage enregistré (le défaut `standard` ne l'est jamais). */
 export type SavedLook = Exclude<(typeof VIEW_LOOKS)[number], "standard">;
 export type ViewLook = (typeof VIEW_LOOKS)[number];
@@ -55,7 +57,7 @@ const GAUGE_STYLES = ["ring", "arc", "bar", "vbar", "segments", "vsegments", "nu
 export function stylesAllowed(kind: ItemKind, ref?: unknown): readonly Exclude<ItemStyle, "card">[] {
 	switch (kind) {
 		case "vital":
-			return GAUGE_STYLES;
+			return [...GAUGE_STYLES, "key"];
 		case "instrument":
 			return ref === "heading" ? [...GAUGE_STYLES, "tape"] : GAUGE_STYLES;
 		case "character_info":
@@ -64,9 +66,11 @@ export function stylesAllowed(kind: ItemKind, ref?: unknown): readonly Exclude<I
 		case "ship_info":
 			return ref === "boost" ? [] : ["number", "line"];
 		case "ship_function":
-			return ["switch"];
+			return ["switch", "key"];
 		case "action":
-			return ["slide", "hold"];
+			return ["slide", "hold", "key"];
+		case "morse":
+			return ["key"];
 		default:
 			return [];
 	}
@@ -74,7 +78,16 @@ export function stylesAllowed(kind: ItemKind, ref?: unknown): readonly Exclude<I
 /** Échelle du solde : `full` tous les chiffres, `k` en milliers, `m` en millions ; absent = compact automatique. */
 export const MONEY_LENGTHS = ["full", "k", "m"] as const;
 /** Réglages d'affichage d'une case : style (jauges, chiffre) et échelle du solde. */
-export type ItemDisplay = { style?: Exclude<ItemStyle, "card">; length?: (typeof MONEY_LENGTHS)[number] };
+/** Look of a ship function drawn as a Stream Deck key (`text` = the default, never saved). */
+export const KEY_LOOKS = ["led", "fill"] as const;
+/** What a ship function button sends: `on` / `off` only (absent = toggle). */
+export const PRESS_MODES = ["on", "off"] as const;
+export type ItemDisplay = {
+	style?: Exclude<ItemStyle, "card">;
+	length?: (typeof MONEY_LENGTHS)[number];
+	keyLook?: (typeof KEY_LOOKS)[number];
+	mode?: (typeof PRESS_MODES)[number];
+};
 
 /**
  * Largeur d'une case, comptée en cases 1× : un emplacement = 0.25. Une section pleine largeur fait 16 emplacements
@@ -209,11 +222,16 @@ function parseDisplay(kind: ItemKind, ref: unknown, x: unknown): ItemDisplay | u
 	const style = o.style;
 	if ((stylesAllowed(kind, ref) as readonly unknown[]).includes(style)) display.style = style as ItemDisplay["style"];
 	if (kind === "vital" && ref === "balance" && (MONEY_LENGTHS as readonly unknown[]).includes(o.length)) display.length = o.length as ItemDisplay["length"];
+	if (kind === "ship_function") {
+		if (display.style === "key" && (KEY_LOOKS as readonly unknown[]).includes(o.keyLook)) display.keyLook = o.keyLook as ItemDisplay["keyLook"];
+		if ((PRESS_MODES as readonly unknown[]).includes(o.mode)) display.mode = o.mode as ItemDisplay["mode"];
+	}
 	return Object.keys(display).length ? display : undefined;
 }
 
 /** `look` normalisé : habillages connus gardés (le défaut et les valeurs inconnues sont omis). */
-export const lookOf = (x: unknown): { look?: SavedLook } => (x === "hud" || x === "cockpit" || x === "instrument" ? { look: x } : {});
+export const lookOf = (x: unknown): { look?: SavedLook } =>
+	x !== "standard" && (VIEW_LOOKS as readonly unknown[]).includes(x) ? { look: x as SavedLook } : {};
 
 /** Nom affiché : 1 à 24 caractères (un emoji compte pour un), espaces autour retirés ; sinon rien. */
 function parseLabel(kind: ItemKind, x: unknown): { label?: string } {
@@ -243,7 +261,7 @@ function parseItem(x: unknown): ViewItem | undefined {
 	if (kind === "annunciators" || CARD_KINDS.includes(kind)) return { id: o.id, kind, size, ...col, ...extras(kind, o) };
 	if (kind === "morse" || kind === "morse_free") {
 		const settings = parseMorseSettings(o.settings, kind === "morse");
-		return settings ? { id: o.id, kind, size, ...col, settings } : undefined;
+		return settings ? { id: o.id, kind, size, ...col, settings, ...extras(kind, o) } : undefined;
 	}
 	if (typeof o.ref !== "string") return undefined;
 	if (kind === "action") {

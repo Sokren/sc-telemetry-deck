@@ -5,18 +5,19 @@ import { gaugeModel, gaugeText, litSegments, STYLES, stylesFor, tapeOffset, unwr
 describe("jauges : styles permis", () => {
 	test("9 styles pour une jauge ou une donnée encore inconnue", () => {
 		expect(STYLES).toEqual(["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line"]);
-		expect(stylesFor("vital", true)).toHaveLength(9);
+		expect(stylesFor("vital", true)).toHaveLength(10);
 		expect(stylesFor("instrument", null)).toHaveLength(9);
 	});
 	test("valeur sans maximum : carte, chiffre ou ligne ; bouton : carte seulement", () => {
-		expect(stylesFor("vital", false)).toEqual(["card", "number", "line"]);
+		expect(stylesFor("vital", false)).toEqual(["card", "number", "line", "key"]);
 		expect(stylesFor("ship_info", false)).toEqual(["card", "number", "line"]);
-		expect(stylesFor("ship_function", true)).toEqual(["card", "switch"]);
+		expect(stylesFor("ship_function", true)).toEqual(["card", "switch", "key"]);
+		expect(stylesFor("instrument", true)).not.toContain("key");
 	});
 	test("règle seulement sur le cap ; glisser / maintenir sur une action ; rien sur le voyant boost", () => {
 		expect(stylesFor("instrument", true, "heading")).toContain("tape");
 		expect(stylesFor("instrument", true, "speed")).not.toContain("tape");
-		expect(stylesFor("action", null)).toEqual(["card", "slide", "hold"]);
+		expect(stylesFor("action", null)).toEqual(["card", "slide", "hold", "key"]);
 		expect(stylesFor("ship_info", false, "boost")).toEqual(["card"]);
 	});
 	test("règle de cap sans fin : on passe 359 → 0 par le plus court, sans repartir en arrière", () => {

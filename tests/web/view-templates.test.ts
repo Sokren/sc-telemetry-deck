@@ -53,6 +53,62 @@ describe("modèles de vues", () => {
 		expect(templateSummary(templateById("instrument_panel")!, "fr")).toMatchObject({ name: "Instrument de bord", size: { width: 1280, height: 800 } });
 	});
 
+	test("quick commands: the former Grid's 10 buttons and more ship and character commands", () => {
+		const fr = templateById("quick_commands")!.build("fr");
+		const en = templateById("quick_commands")!.build("en");
+		expect([fr.name, en.name]).toEqual(["Commandes rapides", "Quick commands"]);
+		expect(fr.look).toBeUndefined();
+		const refs = fr.sections.map((s) => s.items.map((i) => `${i.kind}:${i.ref ?? i.settings?.text}`));
+		expect(refs).toEqual([
+			[
+				"action:v_flightready",
+				"ship_function:gear",
+				"ship_function:lights",
+				"ship_function:vtol",
+				"ship_function:decoupled",
+				"ship_function:master_nav",
+				"ship_function:power_engines",
+				"ship_function:power_main",
+				"action:v_toggle_qdrive_engagement",
+				"action:v_atc_request",
+				"action:v_toggle_docking_request",
+				"ship_function:night_vision",
+			],
+			[
+				"vital:oxygen",
+				"vital:health",
+				"vital:hunger",
+				"vital:thirst",
+				"vital:body_temperature",
+				"action:toggle_flashlight",
+				"action:visor_wipe",
+				"action:mobiglas",
+				"action:emote_wave",
+				"morse:SOS",
+			],
+		]);
+		// Drawn like the former Grid: Stream Deck keys, 8 per row.
+		const all = fr.sections.flatMap((s) => s.items);
+		expect(all.every((i) => i.display?.style === "key" && i.size === 0.5)).toBe(true);
+		expect(fr.sections.map((s) => s.title)).toEqual(["Vaisseau", "Personnage"]);
+		expect(en.sections.map((s) => s.title)).toEqual(["Ship", "Character"]);
+	});
+
+	test("RPG sheet: rpg look, character sections, no ship by default", () => {
+		const fr = templateById("character_sheet")!.build("fr");
+		const en = templateById("character_sheet")!.build("en");
+		expect(fr.look).toBe("rpg");
+		expect([fr.name, en.name]).toEqual(["Fiche RPG", "RPG sheet"]);
+		expect(fr.sections.map((s) => s.id)).toEqual(["hero", "resources", "stats", "effects", "quest", "environment"]);
+		expect(fr.sections.map((s) => s.title)).toEqual(["Personnage", "Ressources", "Caractéristiques", "Effets", "Quête en cours", "Environnement"]);
+		expect(en.sections.map((s) => s.title)).toEqual(["Character", "Resources", "Stats", "Effects", "Current quest", "Environment"]);
+		const all = fr.sections.flatMap((s) => s.items);
+		expect(all.some((i) => ["ship_card", "ship_info", "ship_function", "instrument", "action"].includes(i.kind))).toBe(false);
+		expect(all.filter((i) => i.kind === "vital" && i.display?.style === "bar").map((i) => i.ref)).toEqual(["health", "oxygen", "hunger", "thirst"]);
+		expect(all.map((i) => i.kind)).toEqual(expect.arrayContaining(["who_card", "effects_card", "mission_card"]));
+		expect(templateSummary(templateById("character_sheet")!, "fr")).toMatchObject({ name: "Fiche RPG", size: { width: 1280, height: 800 } });
+	});
+
 	test("résumé pour l'API ; modèle inconnu", () => {
 		expect(templateSummary(templateById("xeneon_pilot")!, "en")).toMatchObject({
 			id: "xeneon_pilot",
