@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { FORBIDDEN_REASONS, REFUSAL_ERRORS } from "../../src/web/http.js";
 import { OPENAPI } from "./harness.js";
@@ -8,7 +9,7 @@ const FROZEN_REASONS = ["level", "lan", "stopped", "view", "pc_only", "dangerous
 const FROZEN_ERRORS = ["unauthorized", "forbidden", "bad_host", "lan_disabled"];
 
 const contractReasons: string[] = OPENAPI.components.schemas.Forbidden.properties.reason.enum;
-const description: string = OPENAPI.info.description;
+const guides = ["docs/api/web-app-api.md", "docs/api/web-app-api.fr.md"].map((f) => readFileSync(f, "utf8"));
 
 describe("codes de refus gelés", () => {
 	test("aucune raison de 403 n'a disparu du code ni du contrat", () => {
@@ -22,8 +23,8 @@ describe("codes de refus gelés", () => {
 		for (const r of FORBIDDEN_REASONS) expect(contractReasons, r).toContain(r);
 	});
 
-	test("aucun code d'erreur de refus n'a disparu du code ; le contrat les nomme tous (EN et FR)", () => {
+	test("aucun code d'erreur de refus n'a disparu du code ; le guide de l'API les nomme tous (EN et FR)", () => {
 		for (const e of FROZEN_ERRORS) expect(REFUSAL_ERRORS, e).toContain(e);
-		for (const e of REFUSAL_ERRORS) expect(description.match(new RegExp(`\\b${e}\\b`, "g"))?.length ?? 0, e).toBeGreaterThanOrEqual(2);
+		for (const e of REFUSAL_ERRORS) for (const g of guides) expect(g, e).toMatch(new RegExp(`\\b${e}\\b`));
 	});
 });

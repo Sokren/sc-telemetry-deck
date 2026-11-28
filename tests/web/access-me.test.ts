@@ -161,11 +161,21 @@ describe("clés actions.<catégorie> stables", () => {
 });
 
 describe("contrat : l'exception est nommée", () => {
-	test("la description générale cite GET /api/v1/access/me (EN et FR) et le conseil de relecture", async () => {
+	test("le guide de l'API cite GET /api/v1/access/me (EN et FR) et le conseil de relecture", async () => {
+		const { readFileSync } = await import("node:fs");
+		const en = readFileSync("docs/api/web-app-api.md", "utf8");
+		const fr = readFileSync("docs/api/web-app-api.fr.md", "utf8");
+		expect(en).toContain("GET /api/v1/access/me");
+		expect(fr).toContain("GET /api/v1/access/me");
+		expect(en).toContain("after a 403");
+		expect(fr).toContain("après un 403");
+	});
+
+	test("Swagger reste court : la description renvoie au guide, dans les deux langues", async () => {
 		const { OPENAPI } = await import("./harness.js");
 		const d: string = OPENAPI.info.description;
-		expect(d.match(/GET \/api\/v1\/access\/me/g)?.length).toBe(2);
-		expect(d).toContain("after a 403");
-		expect(d).toContain("après un 403");
+		expect(d.length).toBeLessThan(800);
+		expect(d).toContain("docs/api/web-app-api.md");
+		expect(d).toContain("docs/api/web-app-api.fr.md");
 	});
 });

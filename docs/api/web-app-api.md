@@ -10,7 +10,7 @@ The full contract is the OpenAPI file that the app serves.
 | Property | Value |
 |---|---|
 | Base URL | `http://127.0.0.1:8743` |
-| Contract | OpenAPI 3, version **1.13.0** (unreleased batch for 0.4.0) |
+| Contract | OpenAPI 3, version **1.14.0** (unreleased batch for 0.4.0) |
 | Contract file | `GET /api/v1/openapi.json` (no token needed) |
 | Interactive docs | Swagger UI at `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -29,15 +29,36 @@ Every endpoint except `/api/v1/openapi.json` needs a token.
 |---|---|---|
 | Admin token | This PC only | Everything |
 | Mobile token | Everywhere (QR code, tablet link) | The page's rights, without the administration routes |
-| External token (`sct_ext_…`) | This PC, or the network if its option is set | Its level: Read, Pilot or Full pilot |
+| External token (`sct_ext_…`) | This PC, or the network if its option is set | Its level, or rights chosen one by one (see below) |
 
 - Send the token in a header: `Authorization: Bearer <TOKEN>`.
 - The app stores the admin and mobile tokens in `%APPDATA%\SC Telemetry Deck\settings.json`.
 - Browsers cannot add headers to `EventSource` or to a page link: pass the admin or mobile token as `?t=<TOKEN>` instead.
+- External tokens work only in the `Authorization` header, and only on the routes their rights allow. They are created from the PC with `POST /api/v1/access/tokens`.
 - Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*`, `PUT /api/v1/update`, `POST /api/v1/update/check`.
 - **New token** in ⚙ Options → Tablet / phone replaces the mobile token. Tablets and phones must scan the QR code again; the PC stays connected.
 
 A request without a valid token gets `401`. The admin token used off the PC, or the mobile token on an administration route, gets `403` `{"error": "forbidden", "reason": "pc_only"}`.
+
+### Levels of external tokens
+
+| Level | Allows |
+|---|---|
+| `read` (Read) | Game state, events |
+| `pilot` (Pilot) | Read, plus actions, ship functions and Morse, without the protected actions |
+| `pilot_full` (Full pilot) | Pilot, plus eject, self-destruct and unlocking the ship |
+
+A token can also have rights chosen one by one (`rights`), never above its level.
+An action category added by a game patch stays closed for such a token, unless its `actions.unknown` right is set.
+
+### Your rights
+
+`GET /api/v1/access/me` answers every running token, whatever its level.
+A stopped token, or one used off the PC without its `lan` option, is still refused.
+
+- Rights are checked on every call: read them at start, and again after a 403.
+- Test the rights in `can`, not the level name. Ignore keys you do not know.
+- `rev` changes when the rights change. The events stream sends it first, in an `access` event.
 
 ## Network access
 
@@ -59,11 +80,22 @@ Errors return a JSON body:
 |---|---|
 | `400` | Invalid body or parameter |
 | `401` | Token missing or wrong |
-| `403` | Not allowed for this token (`reason`: `pc_only`, `level`, `lan`, `stopped`…) |
+| `403` | Refused: see [Refusal codes](#refusal-codes) |
 | `404` | Unknown name or ID |
 | `409` | Not possible now (for example the ship lacks the function, or 10 views already exist) |
 | `422` | Nothing to send (empty Morse message) |
 | `502` | The game refused the action or cannot be reached |
+
+### Refusal codes
+
+These codes are stable: new ones may be added, none is renamed or removed.
+
+| Status | `error` | Meaning |
+|---|---|---|
+| `401` | `unauthorized` | Token missing or wrong |
+| `403` | `forbidden` | Not allowed, with a `reason`: `level`, `lan`, `stopped`, `view`, `pc_only`, `dangerous_action` |
+| `403` | `bad_host` | `Host` header with a domain name: only localhost or an IP address is accepted |
+| `403` | `lan_disabled` | Call from the local network while that access is off |
 
 ## Endpoints
 

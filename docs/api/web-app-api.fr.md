@@ -10,7 +10,7 @@ Le contrat complet est le fichier OpenAPI servi par l'appli.
 | Propriété | Valeur |
 |---|---|
 | URL de base | `http://127.0.0.1:8743` |
-| Contrat | OpenAPI 3, version **1.13.0** (lot non publié, pour la 0.4.0) |
+| Contrat | OpenAPI 3, version **1.14.0** (lot non publié, pour la 0.4.0) |
 | Fichier du contrat | `GET /api/v1/openapi.json` (sans jeton) |
 | Doc interactive | Swagger UI sur `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -29,15 +29,36 @@ Tous les points d'accès sauf `/api/v1/openapi.json` demandent un jeton.
 |---|---|---|
 | Jeton admin | Ce PC seulement | Tout |
 | Jeton mobile | Partout (QR code, lien de la tablette) | Ceux de la page, sans les routes d'administration |
-| Jeton externe (`sct_ext_…`) | Ce PC, ou le réseau si son option est cochée | Son niveau : Lecture, Pilotage ou Pilotage complet |
+| Jeton externe (`sct_ext_…`) | Ce PC, ou le réseau si son option est cochée | Son niveau, ou des droits choisis un par un (voir plus bas) |
 
 - Envoie le jeton dans un en-tête : `Authorization: Bearer <JETON>`.
 - L'appli enregistre les jetons admin et mobile dans `%APPDATA%\SC Telemetry Deck\settings.json`.
 - Les navigateurs ne peuvent pas ajouter d'en-tête à un `EventSource` ni à un lien : passe alors le jeton admin ou mobile en `?t=<JETON>`.
+- Les jetons externes ne marchent que dans l'en-tête `Authorization`, et seulement sur les routes que leurs droits permettent. Ils se créent depuis le PC avec `POST /api/v1/access/tokens`.
 - Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*`, `PUT /api/v1/update`, `POST /api/v1/update/check`.
 - **Nouveau jeton**, dans ⚙ Options → Tablette / téléphone, remplace le jeton mobile. Les tablettes et téléphones doivent rescanner le QR code ; le PC reste connecté.
 
 Une requête sans jeton valide reçoit `401`. Le jeton admin utilisé hors du PC, ou le jeton mobile sur une route d'administration, reçoit `403` `{"error": "forbidden", "reason": "pc_only"}`.
+
+### Niveaux des jetons externes
+
+| Niveau | Permet |
+|---|---|
+| `read` (Lecture) | État du jeu, événements |
+| `pilot` (Pilotage) | Lecture, plus actions, fonctions vaisseau et morse, sans les actions protégées |
+| `pilot_full` (Pilotage complet) | Pilotage, plus éjection, autodestruction et déverrouillage du vaisseau |
+
+Un jeton peut aussi avoir des droits choisis un par un (`rights`), jamais au-dessus de son niveau.
+Une catégorie d'actions apparue après un patch du jeu reste fermée pour ce jeton, sauf si son droit `actions.unknown` est coché.
+
+### Tes droits
+
+`GET /api/v1/access/me` répond à tout jeton en marche, quel que soit son niveau.
+Un jeton stoppé, ou utilisé hors du PC sans son option `lan`, reste refusé.
+
+- Les droits sont vérifiés à chaque appel : lis-les au démarrage, puis de nouveau après un 403.
+- Teste les droits dans `can`, pas le nom du niveau. Ignore les clés que tu ne connais pas.
+- `rev` change quand les droits changent. Le flux d'événements l'envoie en premier, dans un événement `access`.
 
 ## Accès réseau
 
@@ -59,11 +80,22 @@ Les erreurs renvoient un corps JSON :
 |---|---|
 | `400` | Corps ou paramètre invalide |
 | `401` | Jeton absent ou faux |
-| `403` | Non permis pour ce jeton (`reason` : `pc_only`, `level`, `lan`, `stopped`…) |
+| `403` | Refusé : voir [Codes de refus](#codes-de-refus) |
 | `404` | Nom ou identifiant inconnu |
 | `409` | Impossible maintenant (par exemple le vaisseau n'a pas la fonction, ou il y a déjà 10 vues) |
 | `422` | Rien à émettre (message morse vide) |
 | `502` | Le jeu a refusé l'action ou est injoignable |
+
+### Codes de refus
+
+Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
+
+| Statut | `error` | Signification |
+|---|---|---|
+| `401` | `unauthorized` | Jeton absent ou faux |
+| `403` | `forbidden` | Refusé, avec une raison (`reason`) : `level`, `lan`, `stopped`, `view`, `pc_only`, `dangerous_action` |
+| `403` | `bad_host` | En-tête `Host` avec un nom de domaine : seuls localhost ou une adresse IP sont acceptés |
+| `403` | `lan_disabled` | Appel depuis le réseau local alors que cet accès est coupé |
 
 ## Points d'accès
 
