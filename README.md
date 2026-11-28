@@ -58,6 +58,7 @@ No Stream Deck? Use your phone or an old tablet as a touch panel for the game. Y
 - Use the same buttons and live gauges as on the PC. Buttons show the ship's real state (landing gear, lights, VTOL, power…), so they stay in sync with the game.
 - Give each device its own view: ship on the tablet, character on the phone. Build views by drag and drop, and give them a **ship HUD** look with rings, arcs and gauges. **🔁 Auto** switches the view when you leave your seat or start an extravehicular activity (EVA).
 - Access is off by default and limited to your local network. The QR code and the IP address stay hidden until you click **👁 Show**, so you can stream safely.
+- The page does not load on the device? On the PC, the Windows network must be **Private** (not Public), and the firewall must have no **Block** rule for the app: check *Windows Firewall → Allow an app through the firewall*.
 
 <p align="center">
   <img src="docs/images/phone.png" height="420" alt="Web app on a phone, Ship tab">

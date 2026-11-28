@@ -30,11 +30,13 @@ Every endpoint except `/api/v1/openapi.json` needs a token.
 | Admin token | This PC only | Everything |
 | Mobile token | Everywhere (QR code, tablet link) | The page's rights, without the administration routes |
 | External token (`sct_ext_…`) | This PC, or the network if its option is set | Its level, or rights chosen one by one (see below) |
+| Plugin token (`sct_plg_…`) | This PC only | What the player granted the plugin: a level or rights chosen one by one, plus the allowed views |
 
 - Send the token in a header: `Authorization: Bearer <TOKEN>`.
 - The app stores the admin and mobile tokens in `%APPDATA%\SC Telemetry Deck\settings.json`.
 - Browsers cannot add headers to `EventSource` or to a page link: pass the admin or mobile token as `?t=<TOKEN>` instead.
 - External tokens work only in the `Authorization` header, and only on the routes their rights allow. They are created from the PC with `POST /api/v1/access/tokens`.
+- The app gives a plugin token when it starts the plugin, in the `SC_TELEMETRY_TOKEN` environment variable (with `SC_TELEMETRY_URL`). It is new at each start, kept in memory only, and works like an external token: in the `Authorization` header, on this PC, within its rights (`GET /api/v1/access/me`).
 - Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*`, `PUT /api/v1/update`, `POST /api/v1/update/check`.
 - **New token** in ⚙ Options → Tablet / phone replaces the mobile token. Tablets and phones must scan the QR code again; the PC stays connected.
 

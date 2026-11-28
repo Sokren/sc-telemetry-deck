@@ -58,6 +58,7 @@ Pas de Stream Deck ? Utilise ton téléphone ou une vieille tablette comme pann
 - Utilise les mêmes boutons et jauges en direct que sur le PC. Les boutons affichent l'état réel du vaisseau (train, phares, VTOL, alimentation…) et restent synchronisés avec le jeu.
 - Donne à chaque appareil sa propre vue : vaisseau sur la tablette, perso sur le téléphone. Construis tes vues en glisser-déposer et donne-leur un habillage **HUD vaisseau** avec anneaux, arcs et jauges. **🔁 Auto** change de vue quand tu quittes ton siège ou que tu sors en activité extravéhiculaire (EVA).
 - L'accès est désactivé par défaut et limité à ton réseau local. Le QR code et l'adresse IP restent masqués jusqu'à ce que tu cliques sur **👁 Afficher** : tu peux streamer sans risque.
+- La page ne se charge pas sur l'appareil ? Sur le PC, le réseau Windows doit être en **Privé** (pas Public), et le pare-feu ne doit pas avoir de règle **Bloquer** pour l'appli : vérifie dans *Pare-feu Windows → Autoriser une application via le pare-feu*.
 
 <p align="center">
   <img src="docs/images/phone.png" height="420" alt="Appli web sur un téléphone, onglet Vaisseau">

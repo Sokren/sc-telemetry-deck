@@ -30,11 +30,13 @@ Tous les points d'accès sauf `/api/v1/openapi.json` demandent un jeton.
 | Jeton admin | Ce PC seulement | Tout |
 | Jeton mobile | Partout (QR code, lien de la tablette) | Ceux de la page, sans les routes d'administration |
 | Jeton externe (`sct_ext_…`) | Ce PC, ou le réseau si son option est cochée | Son niveau, ou des droits choisis un par un (voir plus bas) |
+| Jeton de plugin (`sct_plg_…`) | Ce PC seulement | Ce que le joueur a accordé au plugin : niveau ou droits choisis un par un, plus les vues permises |
 
 - Envoie le jeton dans un en-tête : `Authorization: Bearer <JETON>`.
 - L'appli enregistre les jetons admin et mobile dans `%APPDATA%\SC Telemetry Deck\settings.json`.
 - Les navigateurs ne peuvent pas ajouter d'en-tête à un `EventSource` ni à un lien : passe alors le jeton admin ou mobile en `?t=<JETON>`.
 - Les jetons externes ne marchent que dans l'en-tête `Authorization`, et seulement sur les routes que leurs droits permettent. Ils se créent depuis le PC avec `POST /api/v1/access/tokens`.
+- Un jeton de plugin est donné par l'appli au lancement du plugin, dans la variable d'environnement `SC_TELEMETRY_TOKEN` (avec `SC_TELEMETRY_URL`). Il est nouveau à chaque lancement, gardé en mémoire seulement, et marche comme un jeton externe : dans l'en-tête `Authorization`, sur ce PC, selon ses droits (`GET /api/v1/access/me`).
 - Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*`, `PUT /api/v1/update`, `POST /api/v1/update/check`.
 - **Nouveau jeton**, dans ⚙ Options → Tablette / téléphone, remplace le jeton mobile. Les tablettes et téléphones doivent rescanner le QR code ; le PC reste connecté.
 
