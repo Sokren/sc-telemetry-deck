@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
 import { DANGEROUS_ACTIONS, PROTECTED_ACTIONS } from "../../game/dangerous.js";
-import { mayTriggerDangerous } from "../access.js";
 import type { Lang } from "../../catalog/labels.js";
 import type { GameApi } from "../../game/types.js";
 import { isDangerState, isReadOnly, SHIP_FUNCTION_IDS, shipFunction, type ShipFunctionId } from "../../ship/functions.js";
@@ -9,6 +8,8 @@ import { shipFunctionName, toShipView } from "../../ship/render.js";
 import { readShipState, type ShipState } from "../../ship/state.js";
 import type { TelemetryHub } from "../../telemetry/hub.js";
 import type { Route } from "../http.js";
+import { actionRights, isCategoryRight, type TriggerCheck } from "../rights.js";
+import type { ActionSource } from "../../catalog/source.js";
 import { TRIGGER_TIMEOUT_MS } from "./actions.js";
 
 /** `readOnly` (seulement s'il est vrai) : aucune commande du jeu, l'état se lit mais un appui ne fait rien. */
@@ -49,7 +50,7 @@ const REFUSALS: Record<RefusalCode, Record<Lang, string>> = {
 };
 
 export type PressOutcome =
-	| { status: 403; json: { error: "forbidden"; reason: "dangerous_action" } }
+	| { status: 403; json: { error: "forbidden"; reason: "dangerous_action" | "level" } }
 	| { status: 200; json: { decision: "sent"; action: string; ok: true } | { decision: "noop" } }
 	| { status: 409; json: { decision: "refused"; code: RefusalCode; reason: string } }
 	| { status: 502; json: { decision: "sent"; action: string; ok: false; reason: string; message?: string } };
@@ -64,7 +65,7 @@ export async function pressShipFunction(
 	 * `allowProtected: false` : une commande protégée (déverrouillage) est refusée sans rien envoyer.
 	 * `onSensitive` : appelé juste avant l'envoi de toute commande dangereuse (protégée ou non).
 	 */
-	guard: { allowProtected: boolean; onSensitive?: (action: string) => void } = { allowProtected: true },
+	guard: { allowProtected: boolean; onSensitive?: (action: string) => void; allow?: (action: string) => TriggerCheck } = { allowProtected: true },
 ): Promise<PressOutcome> {
 	const fn = shipFunction(id);
 	const state = readShipState(id, deps.hub.section("vehicle"), deps.hub.section("actor"));
@@ -76,6 +77,9 @@ export async function pressShipFunction(
 		return { status: 409, json: { decision: "refused", code, reason: REFUSALS[code][lang] } };
 	}
 	if (PROTECTED_ACTIONS.has(decision.action) && !guard.allowProtected) return { status: 403, json: { error: "forbidden", reason: "dangerous_action" } };
+	// Droits de l'appelant sur l'action réellement envoyée (catégorie, dangereuse, protégée).
+	const allowed = guard.allow?.(decision.action) ?? "ok";
+	if (allowed !== "ok") return { status: 403, json: { error: "forbidden", reason: allowed } };
 	if (DANGEROUS_ACTIONS.has(decision.action)) guard.onSensitive?.(decision.action);
 	const result = await deps.game.trigger(decision.action, TRIGGER_TIMEOUT_MS);
 	return result.ok
@@ -83,31 +87,40 @@ export async function pressShipFunction(
 		: { status: 502, json: { decision: "sent", action: decision.action, ok: false, reason: result.reason, ...(result.message ? { message: result.message } : {}) } };
 }
 
-export function shipRoutes(deps: { hub: Pick<TelemetryHub, "section">; game: Pick<GameApi, "trigger"> }): Route[] {
+export function shipRoutes(deps: { hub: Pick<TelemetryHub, "section">; game: Pick<GameApi, "trigger">; source: Pick<ActionSource, "getActions" | "getSnapshot"> }): Route[] {
 	return [
 		{
 			method: "GET",
 			path: "/api/v1/ship/functions",
-			access: "read",
+			right: "read.ship",
 			handle: async ({ lang }) => ({ status: 200, json: SHIP_FUNCTION_IDS.map((id) => shipStateOf(id, deps.hub, lang)) }),
 		},
 		{
 			method: "GET",
 			path: "/api/v1/ship/functions/{id}",
-			access: "read",
+			right: "read.ship",
 			handle: async ({ params, lang }) =>
 				isId(params.id) ? { status: 200, json: shipStateOf(params.id, deps.hub, lang) } : { status: 404, json: { error: "not_found" } },
 		},
 		{
 			method: "POST",
 			path: "/api/v1/ship/functions/{id}/press",
-			access: "pilot",
+			right: "dynamic",
 			handle: async ({ params, body, lang, caller, mark }) => {
+				await deps.source.getActions();
+				const { can, check } = actionRights(caller, deps.source.getSnapshot());
+				// Aucune catégorie d'actions accordée (jeton Lecture) : refusé avant même de chercher la fonction.
+				if (!Object.entries(can).some(([k, v]) => v === true && isCategoryRight(k)) && can["actions.unknown"] !== true) return { status: 403, json: { error: "forbidden", reason: "level" } };
 				if (!isId(params.id)) return { status: 404, json: { error: "not_found" } };
 				const asked = (body as { mode?: unknown } | undefined)?.mode;
 				if (asked !== undefined && !MODES.includes(asked as ShipMode)) return { status: 400, json: { error: "bad_request" } };
+				// La fonction suit la catégorie de ses actions (Q2) : refusée d'emblée si l'une d'elles est hors des droits,
+				// quel que soit l'état du vaisseau ; puis l'action choisie est vérifiée (dangereuse, protégée).
+				const fn = shipFunction(params.id);
+				if ([fn.on, fn.off, fn.toggle].some((a) => a !== undefined && check(a) === "level")) return { status: 403, json: { error: "forbidden", reason: "level" } };
 				return pressShipFunction(params.id, (asked as ShipMode | undefined) ?? "toggle", deps, lang, {
-					allowProtected: mayTriggerDangerous(caller),
+					allowProtected: true,
+					allow: check,
 					onSensitive: (action) => mark("sensitive", action),
 				});
 			},

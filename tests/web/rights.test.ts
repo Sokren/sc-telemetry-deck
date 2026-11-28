@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { AccessLevel, AccessToken, Caller } from "../../src/web/access.js";
-import { READ_RIGHTS, capabilitiesOf, describeCaller } from "../../src/web/rights.js";
+import { READ_RIGHTS, capabilitiesOf, cleanRights, describeCaller, levelRights } from "../../src/web/rights.js";
 
 const CATS = ["spaceship_power", "lights_controller"];
 const ext = (level: AccessLevel, over: Partial<AccessToken> = {}): Caller => ({
@@ -73,5 +73,50 @@ describe("describeCaller", () => {
 		expect(describeCaller({ kind: "mobile" }, CATS)).toMatchObject({ kind: "mobile", level: null });
 		const text = JSON.stringify(describeCaller(ext("read", { stopped: { until: null } }), CATS));
 		for (const s of ["abcd", "0".repeat(64), "\"id\"", "created", "stopped", "hash"]) expect(text).not.toContain(s);
+	});
+});
+
+describe("droits personnalisés (étape 2)", () => {
+	test("seuls les droits cochés, jamais au-dessus du niveau", () => {
+		const can = capabilitiesOf(ext("read", { rights: { "read.status": true, "actions.spaceship_power": true, "actions.protected": true } }), CATS);
+		expect(can["read.status"]).toBe(true);
+		expect(can["read.ship"]).toBe(false);
+		expect(can["actions.spaceship_power"]).toBe(false);
+		expect(can["actions.protected"]).toBe(false);
+		expect(can["read.debug"]).toBe(false);
+		expect(can.admin).toBe(false);
+	});
+
+	test("Pilotage personnalisé : catégories choisies ; catégorie inconnue fermée, sauf actions.unknown coché", () => {
+		const one = capabilitiesOf(ext("pilot", { rights: { "actions.lights_controller": true } }), [...CATS, "new_cat"]);
+		expect(one).toMatchObject({ "actions.lights_controller": true, "actions.spaceship_power": false, "actions.new_cat": false, "actions.unknown": false });
+		const open = capabilitiesOf(ext("pilot", { rights: { "actions.unknown": true } }), [...CATS, "new_cat"]);
+		expect(open).toMatchObject({ "actions.new_cat": true, "actions.unknown": true, "actions.spaceship_power": true });
+		// Jeton de niveau : une catégorie nouvelle suit le niveau, comme avant.
+		expect(capabilitiesOf(ext("pilot"), [...CATS, "new_cat"])["actions.new_cat"]).toBe(true);
+	});
+
+	test("actions.protected implique actions.dangerous (sous le plafond)", () => {
+		expect(capabilitiesOf(ext("pilot_full", { rights: { "actions.protected": true } }), CATS)).toMatchObject({ "actions.protected": true, "actions.dangerous": true });
+		expect(capabilitiesOf(ext("pilot", { rights: { "actions.protected": true } }), CATS)).toMatchObject({ "actions.protected": false, "actions.dangerous": false });
+	});
+
+	test("custom vrai seulement avec des droits personnalisés ; main et mobile inchangés", () => {
+		expect(describeCaller(ext("pilot", { rights: { "read.status": true } }), CATS).custom).toBe(true);
+		expect(describeCaller(ext("pilot"), CATS).custom).toBe(false);
+		expect(capabilitiesOf({ kind: "main" }, CATS)).toMatchObject({ "actions.protected": true, "read.debug": true, admin: true });
+	});
+
+	test("cleanRights : booléens seulement, clés inconnues ignorées ; un objet vide reste personnalisé (tout refusé)", () => {
+		expect(cleanRights({ "read.status": true, "actions.player": false, "admin": true, "read.debug": true, "nope": true, "morse.send": "oui" })).toEqual({ "read.status": true, "actions.player": false });
+		expect(cleanRights({})).toEqual({});
+		expect(cleanRights("x")).toEqual({});
+		expect(cleanRights(undefined)).toBeUndefined();
+	});
+
+	test("levelRights : la table des trois niveaux", () => {
+		expect(levelRights("read", CATS)).toMatchObject({ "read.ship": true, "actions.spaceship_power": false, "morse.send": false });
+		expect(levelRights("pilot", CATS)).toMatchObject({ "actions.spaceship_power": true, "actions.dangerous": true, "actions.protected": false });
+		expect(levelRights("pilot_full", CATS)).toMatchObject({ "actions.protected": true });
 	});
 });

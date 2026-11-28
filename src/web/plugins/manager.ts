@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ACCESS_LEVELS, type AccessStore, type PluginGrant, type ViewGrant } from "../access.js";
 import type { WebSettings } from "../config.js";
+import { cleanRights, parseRightsInput, rightAllowedAt } from "../rights.js";
 import type { AuditEvent, LogData } from "../journal.js";
 import { fingerprint, readPlugin, validPluginId, type ExecFinder, type PluginManifest, type PluginRead } from "./manifest.js";
 
@@ -62,7 +63,8 @@ export function parseGrant(x: unknown): PluginGrant | undefined {
 	const o = obj(x);
 	const views = parseViewGrant(o?.views);
 	if (!o || !(ACCESS_LEVELS as readonly unknown[]).includes(o.level) || !views) return undefined;
-	return { level: o.level as PluginGrant["level"], views };
+	const rights = cleanRights(o.rights);
+	return { level: o.level as PluginGrant["level"], views, ...(rights ? { rights } : {}) };
 }
 
 /** Plugins enregistrés dans `settings.json` ; une entrée invalide est ignorée. */
@@ -236,9 +238,21 @@ export class PluginManager {
 		const e = this.#readOne(id);
 		if (!e.read.ok || "error" in e.fp) return "invalid";
 		if (input.hash !== e.fp.hash) return "hash_mismatch";
-		const grant = parseGrant(input.grant);
-		if (!grant) return "invalid";
+		const parsed = parseGrant(input.grant);
+		if (!parsed) return "invalid";
 		const m = e.read.manifest;
+		// Droits un par un : seulement parmi ceux que le manifeste demande, jamais au-dessus du niveau accordé. Absents de
+		// l'accord (fenêtre Plugins) : ceux déjà accordés restent.
+		const rawRights = (input.grant as { rights?: unknown }).rights;
+		const wanted = rawRights === undefined ? null : parseRightsInput(rawRights, parsed.level);
+		if (wanted === "invalid") return "invalid";
+		if (wanted && Object.entries(wanted).some(([k, v]) => v && !(m.rights ?? []).includes(k))) return "invalid";
+		const { rights: _r, ...base } = parsed;
+		// Sans droits dans l'accord : ceux déjà accordés restent ; à la première activation d'un plugin qui en demande,
+		// ceux qu'il demande (sous le niveau), jamais tout le niveau.
+		const requested = m.rights ? Object.fromEntries(m.rights.filter((k) => rightAllowedAt(parsed.level, k)).map((k) => [k, true])) : undefined;
+		const kept = rawRights === undefined ? (this.#saved(id)?.grant.rights ?? requested) : (wanted ?? undefined);
+		const grant: PluginGrant = { ...base, ...(kept ? { rights: kept } : {}) };
 		const asked = new Set(m.views ?? []);
 		if (ACCESS_LEVELS.indexOf(grant.level) > ACCESS_LEVELS.indexOf(m.access)) return "invalid";
 		if ((grant.views.read && !asked.has("read")) || (grant.views.edit !== false && !asked.has("edit")) || (grant.views.create && !asked.has("create"))) return "invalid";
@@ -247,7 +261,11 @@ export class PluginManager {
 		e.crashes = [];
 		this.o.onEvent?.(e.proc ? "plugin_rights_changed" : "plugin_enabled", id, { level: grant.level });
 		// Déjà en marche : les nouveaux droits s'appliquent tout de suite à son jeton (un niveau baissé compte aussitôt).
-		if (e.proc) this.o.access.regrantPlugin(id, grant);
+		if (e.proc) {
+			this.o.access.regrantPlugin(id, grant);
+			// Ses flux d'événements gardaient les anciens droits : fermés, ils se rouvrent avec les nouveaux.
+			this.o.closeStreams?.(`plugin:${id}`);
+		}
 		else this.#launch(id, e);
 		return this.#info(id, e);
 	}

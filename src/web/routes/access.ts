@@ -41,11 +41,11 @@ export function accessRoutes(deps: {
 			handle: async ({ req, body: raw, caller }) => {
 				if (!deps.isLocal(req)) return pcOnly;
 				const b = body(raw);
-				const r = store.create({ name: b.name, level: b.level, lan: b.lan });
+				const r = store.create({ name: b.name, level: b.level, lan: b.lan, rights: b.rights });
 				if (r === "invalid") return invalid;
 				if (r === "too_many") return { status: 409, json: { error: "too_many" } };
 				if (r === "name_taken") return nameTaken;
-				journal.audit("token_created", sourceOf(caller), { data: { token: r.token.id, level: r.token.level, lan: r.token.lan } });
+				journal.audit("token_created", sourceOf(caller), { data: { token: r.token.id, level: r.token.rights ? "custom" : r.token.level, lan: r.token.lan } });
 				return { status: 201, json: { token: view(r.token), secret: r.secret } };
 			},
 		},
@@ -55,12 +55,17 @@ export function accessRoutes(deps: {
 			handle: async ({ req, params, body: raw, caller }) => {
 				if (!deps.isLocal(req)) return pcOnly;
 				const b = body(raw);
-				const before = store.list().find((t) => t.id === params.id)?.level;
-				const r = store.update(params.id, { name: b.name, level: b.level, lan: b.lan });
+				const before = store.list().find((t) => t.id === params.id);
+				const r = store.update(params.id, { name: b.name, level: b.level, lan: b.lan, rights: b.rights });
 				if (r === "unknown") return notFound;
 				if (r === "invalid") return invalid;
 				if (r === "name_taken") return nameTaken;
-				if (before && before !== r.level) journal.audit("token_level_changed", sourceOf(caller), { data: { token: r.id, from: before, to: r.level } });
+				if (before && before.level !== r.level) journal.audit("token_level_changed", sourceOf(caller), { data: { token: r.id, from: before.level, to: r.level } });
+				// Droits choisis un par un : rangés dans le même événement (« custom » au lieu d'un niveau).
+				if (before && JSON.stringify(before.rights ?? null) !== JSON.stringify(r.rights ?? null)) {
+					const from = before.rights ? "custom" : before.level;
+					journal.audit("token_level_changed", sourceOf(caller), { data: { token: r.id, from, to: r.rights ? "custom" : r.level } });
+				}
 				deps.closeStreams?.(r.id);
 				return { status: 200, json: view(r) };
 			},

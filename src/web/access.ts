@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import crypto from "node:crypto";
 import type { WebSettings } from "./config.js";
+import { cleanRights, parseRightsInput, type RightsMap } from "./rights.js";
 
 /**
  * Jetons externes (VoiceAttack, overlay, bot, plugin…) : chacun a un niveau et peut servir ou non depuis le réseau
@@ -22,11 +23,13 @@ export type AccessToken = {
 	stopped?: { until: string | null };
 	/** Jeton d'un plugin lancé par l'appli (en mémoire seulement) : son dossier et ses droits sur les vues. */
 	plugin?: { id: string; views: ViewGrant };
+	/** Droits choisis un par un (absent = ceux du niveau), toujours plafonnés par le niveau. */
+	rights?: RightsMap;
 };
 /** Droits d'un plugin sur les vues : lire toutes, modifier (toutes ou une liste d'ids), créer les siennes. */
 export type ViewGrant = { read: boolean; edit: false | "all" | string[]; create: boolean };
 /** Ce que le joueur accorde à un plugin à son activation. */
-export type PluginGrant = { level: AccessLevel; views: ViewGrant };
+export type PluginGrant = { level: AccessLevel; views: ViewGrant; rights?: RightsMap };
 /** Appelant d'une requête : jeton principal, jeton externe, ou anonyme (routes publiques : documentation). */
 export type Caller = { kind: "main" } | { kind: "mobile" } | { kind: "external"; token: AccessToken } | { kind: "anonymous" };
 export type AccessLogEntry = { at: string; method: string; path: string; status: number; sensitive?: true };
@@ -72,7 +75,8 @@ export function parseAccess(raw: unknown): AccessToken[] {
 		if (typeof o.hash !== "string" || !HASH.test(o.hash) || typeof o.last4 !== "string" || typeof o.created !== "string") continue;
 		const stop = obj(o.stopped);
 		const stopped = stop && (stop.until === null || (typeof stop.until === "string" && !Number.isNaN(Date.parse(stop.until)))) ? { until: stop.until as string | null } : undefined;
-		out.push({ id: o.id, name, level: o.level, lan: o.lan, hash: o.hash, last4: o.last4, created: o.created, ...(stopped ? { stopped } : {}) });
+		const rights = cleanRights(o.rights);
+		out.push({ id: o.id, name, level: o.level, lan: o.lan, hash: o.hash, last4: o.last4, created: o.created, ...(stopped ? { stopped } : {}), ...(rights ? { rights } : {}) });
 	}
 	return out;
 }
@@ -96,16 +100,6 @@ export function viewRightAllows(views: ViewGrant, needed: "read" | "create" | "e
 	return views.read || views.edit !== false || views.create;
 }
 
-/** Le niveau donne-t-il accès à une route de ce niveau ? Lecture ⊂ Pilotage ⊂ Pilotage complet. */
-export function levelAllows(level: AccessLevel, needed: "read" | "pilot"): boolean {
-	return needed === "read" || level !== "read";
-}
-
-/** Actions protégées (éjection, autodestruction, déverrouillage) : jetons admin et mobile, et Pilotage complet. */
-export function mayTriggerDangerous(caller: Caller): boolean {
-	return caller.kind === "main" || caller.kind === "mobile" || (caller.kind === "external" && caller.token.level === "pilot_full");
-}
-
 export class AccessStore {
 	readonly #logs = new Map<string, { entries: AccessLogEntry[]; kept: AccessLogEntry[]; keptSensitive: AccessLogEntry[]; refused: number }>();
 	/** Jetons des plugins en marche, par dossier de plugin : jamais enregistrés. */
@@ -120,9 +114,11 @@ export class AccessStore {
 		return this.settings.access ?? [];
 	}
 
-	create(input: { name: unknown; level: unknown; lan: unknown }): { token: AccessToken; secret: string } | "invalid" | "too_many" | "name_taken" {
+	create(input: { name: unknown; level: unknown; lan: unknown; rights?: unknown }): { token: AccessToken; secret: string } | "invalid" | "too_many" | "name_taken" {
 		const name = cleanName(input.name);
 		if (!name || !isLevel(input.level) || typeof input.lan !== "boolean") return "invalid";
+		const rights = input.rights === undefined ? null : parseRightsInput(input.rights, input.level);
+		if (rights === "invalid") return "invalid";
 		const tokens = this.list();
 		if (nameTaken(tokens, name)) return "name_taken";
 		if (tokens.length >= MAX_TOKENS) return "too_many";
@@ -130,13 +126,14 @@ export class AccessStore {
 		let id: string;
 		do id = crypto.randomBytes(6).toString("base64url");
 		while (tokens.some((t) => t.id === id));
-		const token: AccessToken = { id, name, level: input.level, lan: input.lan, hash: sha256(secret), last4: secret.slice(-4), created: new Date().toISOString() };
+		const token: AccessToken = { id, name, level: input.level, lan: input.lan, hash: sha256(secret), last4: secret.slice(-4), created: new Date().toISOString(), ...(rights ? { rights } : {}) };
 		this.settings.access = [...tokens, token];
 		this.save();
 		return { token, secret };
 	}
 
-	update(id: string, patch: { name?: unknown; level?: unknown; lan?: unknown }): AccessToken | "invalid" | "unknown" | "name_taken" {
+	/** `rights` absent : droits inchangés (encore plafonnés par le nouveau niveau à la lecture) ; `null` : retour au niveau. */
+	update(id: string, patch: { name?: unknown; level?: unknown; lan?: unknown; rights?: unknown }): AccessToken | "invalid" | "unknown" | "name_taken" {
 		const tokens = this.list();
 		const current = tokens.find((t) => t.id === id);
 		if (!current) return "unknown";
@@ -144,8 +141,11 @@ export class AccessStore {
 		const level = patch.level === undefined ? current.level : patch.level;
 		const lan = patch.lan === undefined ? current.lan : patch.lan;
 		if (!name || !isLevel(level) || typeof lan !== "boolean") return "invalid";
+		const rights = patch.rights === undefined ? (current.rights ?? null) : parseRightsInput(patch.rights, level);
+		if (rights === "invalid") return "invalid";
 		if (nameTaken(tokens, name, id)) return "name_taken";
-		const token = { ...current, name, level, lan };
+		const { rights: _old, ...rest } = current;
+		const token: AccessToken = { ...rest, name, level, lan, ...(rights ? { rights } : {}) };
 		this.settings.access = tokens.map((t) => (t.id === id ? token : t));
 		this.save();
 		return token;
@@ -221,6 +221,7 @@ export class AccessStore {
 			last4: secret.slice(-4),
 			created: new Date().toISOString(),
 			plugin: { id: pluginId, views: grant.views },
+			...(grant.rights ? { rights: grant.rights } : {}),
 		});
 		return secret;
 	}
@@ -228,7 +229,9 @@ export class AccessStore {
 	/** Droits changés pendant que le plugin tourne : appliqués tout de suite à son jeton en cours. */
 	regrantPlugin(pluginId: string, grant: PluginGrant): void {
 		const tok = this.#plugins.get(pluginId);
-		if (tok) this.#plugins.set(pluginId, { ...tok, level: grant.level, plugin: { id: pluginId, views: grant.views } });
+		if (!tok) return;
+		const { rights: _old, ...rest } = tok;
+		this.#plugins.set(pluginId, { ...rest, level: grant.level, plugin: { id: pluginId, views: grant.views }, ...(grant.rights ? { rights: grant.rights } : {}) });
 	}
 
 	/** Le jeton du plugin ne marche plus (arrêt, relance, fermeture de l'appli). */

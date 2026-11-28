@@ -4,8 +4,9 @@ import net from "node:net";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { toLang, type Lang } from "../catalog/labels.js";
 import { isLoopback } from "./lan.js";
-import { isStopped, levelAllows, PLUGIN_PREFIX, TOKEN_PREFIX, viewRightAllows, type AccessStore, type Caller } from "./access.js";
+import { isStopped, PLUGIN_PREFIX, TOKEN_PREFIX, viewRightAllows, type AccessStore, type AccessToken, type Caller } from "./access.js";
 import type { JournalLike, LogSource } from "./journal.js";
+import { capabilitiesOf, isCategoryRight } from "./rights.js";
 
 export type Method = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -31,8 +32,12 @@ export type Route = {
 	path: string;
 	/** Accessible sans jeton (documentation, page). */
 	public?: boolean;
-	/** Niveau minimal d'un jeton externe ; absent = jetons admin et mobile seulement (liste blanche). */
-	access?: "read" | "pilot";
+	/**
+	 * Droit (`can`) qu'un jeton externe doit avoir pour cette route (`read.ship`…), ou `dynamic` : la route vérifie
+	 * elle-même le droit de ce qu'elle envoie (catégorie de l'action, dangereuse, morse). Absent = jetons admin et
+	 * mobile seulement (liste blanche).
+	 */
+	right?: string;
 	/** Route d'administration (réseau local, jetons, plugins, réglage des mises à jour) : jeton admin seulement. */
 	admin?: true;
 	/** Route des vues : ouverte aux seuls jetons de plugin qui ont ce droit (jamais aux jetons externes). */
@@ -135,6 +140,15 @@ export const FORBIDDEN_REASONS = ["level", "lan", "stopped", "view", "pc_only", 
 /** `error` d'un refus : 401 `unauthorized`, 403 `forbidden` / `bad_host` / `lan_disabled`. */
 export const REFUSAL_ERRORS = ["unauthorized", "forbidden", "bad_host", "lan_disabled"] as const;
 export type ForbiddenReason = (typeof FORBIDDEN_REASONS)[number];
+
+/** Le jeton peut-il envoyer au moins une action (une catégorie ouverte, ou `actions.unknown`) ? */
+function mayAct(token: AccessToken): boolean {
+	const categories = Object.keys(token.rights ?? {})
+		.filter(isCategoryRight)
+		.map((k) => k.slice("actions.".length));
+	const can = capabilitiesOf({ kind: "external", token }, categories);
+	return Object.entries(can).some(([k, v]) => v === true && (isCategoryRight(k) || k === "actions.unknown"));
+}
 
 /** Source d'une ligne de journal : un jeton est désigné par son identifiant, jamais par son nom ni sa valeur. */
 export function sourceOf(caller: Caller): LogSource {
@@ -260,9 +274,16 @@ export function createHandler(
 							: !viewRightAllows(caller.token.plugin.views, match.route.views)
 								? forbidden("view")
 								: undefined
-					: !match.route.access || !levelAllows(caller.token.level, match.route.access)
+					: !match.route.right
 						? forbidden("level")
-						: undefined;
+						: match.route.right === "dynamic"
+							? // Route d'action : au moins une catégorie d'actions ouverte, sinon refusé avant même de lire le corps.
+								mayAct(caller.token)
+								? undefined
+								: forbidden("level")
+							: capabilitiesOf(caller, [])[match.route.right] === true
+								? undefined
+								: forbidden("level");
 				if (refusal) {
 					record(403);
 					deny(refusal.json.reason, route);

@@ -325,3 +325,39 @@ describe("lanceur de plugins : historique", () => {
 		expect(JSON.stringify(events)).not.toContain("secret");
 	});
 });
+
+describe("lanceur de plugins : droits choisis un par un", () => {
+	test("accord d'un sous-ensemble des droits demandés ; hors demande ou au-dessus du niveau refusé ; réaccord sans droits = inchangés", async () => {
+		write("r", KEEP_ALIVE, { access: "pilot", rights: ["read.status", "actions.lights_controller", "actions.spaceship_power"] });
+		await mgr.startEnabled();
+		const hash = info("r").hash!;
+		expect(mgr.enable("r", { hash, grant: { ...grant({ level: "pilot" }), rights: { "read.ship": true } } })).toBe("invalid");
+		expect(mgr.enable("r", { hash, grant: { ...grant({ level: "read" }), rights: { "actions.lights_controller": true } } })).toBe("invalid");
+		const ok = mgr.enable("r", { hash, grant: { ...grant({ level: "pilot" }), rights: { "read.status": true, "actions.lights_controller": true } } });
+		expect(typeof ok).toBe("object");
+		expect(settings.plugins!.r.grant.rights).toEqual({ "read.status": true, "actions.lights_controller": true });
+		await waitFor(() => info("r").state === "running");
+		// La fenêtre Plugins réaccorde sans connaître les droits : ils restent.
+		mgr.enable("r", { hash, grant: grant({ level: "pilot" }) });
+		expect(settings.plugins!.r.grant.rights).toEqual({ "read.status": true, "actions.lights_controller": true });
+	});
+});
+
+describe("lanceur de plugins : relecture de l'étape 2", () => {
+	test("droits changés pendant que le plugin tourne : ses flux d'événements sont fermés (ils se rouvrent avec les nouveaux droits)", async () => {
+		write("s", KEEP_ALIVE);
+		await mgr.startEnabled();
+		enable("s");
+		await waitFor(() => info("s").state === "running");
+		closed.length = 0;
+		enable("s", grant({ level: "read" }));
+		expect(closed).toEqual(["plugin:s"]);
+	});
+
+	test("première activation d'un plugin qui demande des droits précis : seulement ceux-là (sous le niveau), pas tout le niveau", async () => {
+		write("d", KEEP_ALIVE, { access: "pilot", rights: ["read.ship", "actions.lights_controller", "actions.protected"] });
+		await mgr.startEnabled();
+		enable("d", grant({ level: "pilot" }));
+		expect(settings.plugins!.d.grant.rights).toEqual({ "read.ship": true, "actions.lights_controller": true });
+	});
+});

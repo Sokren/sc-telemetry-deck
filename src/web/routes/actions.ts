@@ -4,23 +4,26 @@ import { groupLabel, labelFor } from "../../catalog/labels.js";
 import type { ActionSource } from "../../catalog/source.js";
 import { DANGEROUS_ACTIONS, PROTECTED_ACTIONS } from "../../game/dangerous.js";
 import type { GameApi } from "../../game/types.js";
-import { mayTriggerDangerous } from "../access.js";
 import type { Route } from "../http.js";
+import { actionRights } from "../rights.js";
 
 export const TRIGGER_TIMEOUT_MS = 2000;
 /** Ordre des groupes : perso, vaisseau, puis les autres catégories par ordre alphabétique. */
 const KNOWN_ORDER = [...ACTOR_GROUPS, ...SHIP_GROUPS].map((g) => g.category);
 
-export function actionRoutes(deps: { game: Pick<GameApi, "trigger">; source: ActionSource }): Route[] {
+export function actionRoutes(deps: { game: Pick<GameApi, "trigger">; source: Pick<ActionSource, "getActions" | "getSnapshot"> }): Route[] {
 	return [
 		{
 			method: "GET",
 			path: "/api/v1/actions",
-			access: "read",
+			right: "read.actions",
 			handle: async ({ lang, caller }) => {
 				const { actions, live } = await deps.source.getActions();
-				// Un jeton externe sans « Pilotage complet » ne voit pas les actions protégées.
-				const offered = mayTriggerDangerous(caller) ? actions : actions.filter((a) => !PROTECTED_ACTIONS.has(a.name));
+				const { can, check } = actionRights(caller, deps.source.getSnapshot());
+				// Jeton personnalisé : seulement ce qu'il peut envoyer. Jeton de niveau (comme avant) : tout, sauf les actions
+				// protégées sans « Pilotage complet ».
+				const custom = caller.kind === "external" && caller.token.rights !== undefined;
+				const offered = custom ? actions.filter((a) => check(a.name) === "ok") : actions.filter((a) => !PROTECTED_ACTIONS.has(a.name) || can["actions.protected"] === true);
 				const categories = [...new Set(offered.map((a) => a.category))].sort((a, b) => {
 					const ia = KNOWN_ORDER.indexOf(a);
 					const ib = KNOWN_ORDER.indexOf(b);
@@ -40,11 +43,14 @@ export function actionRoutes(deps: { game: Pick<GameApi, "trigger">; source: Act
 		{
 			method: "POST",
 			path: "/api/v1/actions/{name}/trigger",
-			access: "pilot",
+			right: "dynamic",
 			handle: async ({ params, caller, mark }) => {
 				// Comparaison sans casse ni espaces : le jeu pourrait accepter « V_EJECT » ou « v_eject ».
 				const name = params.name.trim().toLowerCase();
-				if (PROTECTED_ACTIONS.has(name) && !mayTriggerDangerous(caller)) return { status: 403, json: { error: "forbidden", reason: "dangerous_action" } };
+				// Catégorie de l'action (liste connue du jeu), puis dangereuse / protégée : une seule règle, `can`.
+				await deps.source.getActions();
+				const allowed = actionRights(caller, deps.source.getSnapshot()).check(name);
+				if (allowed !== "ok") return { status: 403, json: { error: "forbidden", reason: allowed } };
 				// Toute action dangereuse envoyée (protégée ou non) est marquée « sensible » au journal du jeton.
 				if (DANGEROUS_ACTIONS.has(name)) mark("sensitive", name);
 				const result = await deps.game.trigger(params.name, TRIGGER_TIMEOUT_MS);

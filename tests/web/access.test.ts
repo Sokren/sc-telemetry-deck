@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { describe, expect, test } from "vitest";
-import { AccessStore, isStopped, levelAllows, mayTriggerDangerous, MAX_TOKENS, parseAccess, type AccessToken } from "../../src/web/access.js";
+import { AccessStore, isStopped, MAX_TOKENS, parseAccess, type AccessToken } from "../../src/web/access.js";
 import type { WebSettings } from "../../src/web/config.js";
 
 const settings = (): WebSettings => ({ port: 8743, lan: false, token: "x".repeat(32), mobileToken: "m".repeat(32) });
@@ -114,24 +114,6 @@ describe("jetons externes : stop", () => {
 	});
 });
 
-describe("jetons externes : niveaux", () => {
-	test("Lecture ⊂ Pilotage ⊂ Pilotage complet", () => {
-		expect(levelAllows("read", "read")).toBe(true);
-		expect(levelAllows("read", "pilot")).toBe(false);
-		expect(levelAllows("pilot", "pilot")).toBe(true);
-		expect(levelAllows("pilot_full", "pilot")).toBe(true);
-	});
-	test("actions protégées : jeton principal et Pilotage complet seulement", () => {
-		const tok = (level: AccessToken["level"]): AccessToken => ({ id: "i", name: "n", level, lan: false, hash: "h", last4: "abcd", created: "c" });
-		expect(mayTriggerDangerous({ kind: "main" })).toBe(true);
-		// Jeton mobile : mêmes droits que la page (actions sensibles comprises, éjection maintenue côté page).
-		expect(mayTriggerDangerous({ kind: "mobile" })).toBe(true);
-		expect(mayTriggerDangerous({ kind: "external", token: tok("pilot") })).toBe(false);
-		expect(mayTriggerDangerous({ kind: "external", token: tok("read") })).toBe(false);
-		expect(mayTriggerDangerous({ kind: "external", token: tok("pilot_full") })).toBe(true);
-	});
-});
-
 describe("jetons externes : journal en mémoire", () => {
 	test("100 dernières entrées, refus comptés, dernière utilisation", () => {
 		const store = new AccessStore(settings(), () => {});
@@ -202,5 +184,20 @@ describe("jetons externes : lecture de settings.json", () => {
 		expect(parseAccess([ok, { id: "x" }, { ...ok, id: "def", level: "god" }, "zzz", { ...ok, id: "ghi", hash: "court" }])).toEqual([ok]);
 		expect(parseAccess(undefined)).toEqual([]);
 		expect(parseAccess({})).toEqual([]);
+	});
+});
+
+describe("droits personnalisés dans settings.json", () => {
+	test("lus s'ils sont valides, nettoyés sinon ; ancien fichier sans rights inchangé", () => {
+		const base = { id: "a1", name: "VA", level: "pilot", lan: false, hash: "0".repeat(64), last4: "abcd", created: "t" };
+		const [withRights, without, junk] = parseAccess([
+			{ ...base, rights: { "read.status": true, "admin": true, "x": 1 } },
+			{ ...base, id: "a2", name: "VB" },
+			{ ...base, id: "a3", name: "VC", rights: "n'importe quoi" },
+		]);
+		expect(withRights.rights).toEqual({ "read.status": true });
+		expect(without).not.toHaveProperty("rights");
+		// Abîmé : personnalisé sans aucun droit, jamais ceux du niveau.
+		expect(junk.rights).toEqual({});
 	});
 });

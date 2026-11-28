@@ -534,7 +534,7 @@
 					"Telemetry"
 				],
 				"summary": "Raw telemetry section — section brute du flux",
-				"description": "Last raw section of the game's telemetry stream (actor, vehicle, weapons…) as decoded with the game schema, if received in the last 3 s. For advanced uses; the structure follows the game and may change with patches. — FR : dernière section brute du flux de télémétrie (actor, vehicle, weapons…) telle que décodée avec le schéma du jeu, si reçue dans les 3 dernières secondes. Pour usages avancés ; la structure suit le jeu et peut changer à chaque patch.",
+				"description": "Last raw section of the game's telemetry stream (actor, vehicle, weapons…) as decoded with the game schema, if received in the last 3 s. For advanced uses; the structure follows the game and may change with patches. — FR : dernière section brute du flux de télémétrie (actor, vehicle, weapons…) telle que décodée avec le schéma du jeu, si reçue dans les 3 dernières secondes. Pour usages avancés ; la structure suit le jeu et peut changer à chaque patch. An external token also needs the matching read right: actor → read.character; vehicle, weapons, turret, force_feedback → read.ship; game → read.game (403 forbidden, reason level otherwise). — FR : un jeton externe a aussi besoin du droit de lecture correspondant : actor → read.character ; vehicle, weapons, turret, force_feedback → read.ship ; game → read.game (sinon 403 forbidden, raison level).",
 				"parameters": [
 					{
 						"name": "section",
@@ -1741,7 +1741,7 @@
 					"Realtime"
 				],
 				"summary": "Real-time events (SSE) — événements temps réel (SSE)",
-				"description": "Server-Sent Events stream. Events: status (same object as /status, when it changes), tile {index, image, hold?} (only tiles whose image changed), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (at most 4 per second, only when changed), feedback {index, feedback, detail?} after a tile press, views (same object as GET /views) on connection and whenever a view is created, saved or deleted. morse.progress: null, or the letter being sent {letter, code ('.' and '-'), sign (index of the lit sign, -1 between signs), round, rounds, wordGap (pause before the next word)}. tile.hold: true when the tile must be held 1.5 s before its press is sent (eject). A ': ping' comment every 15 s. Browsers' EventSource cannot send headers: pass the token as ?t=. — FR : flux Server-Sent Events. Événements : status (même objet que /status, quand il change), tile {index, image, hold?} (seulement les tuiles dont l'image change), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (au plus 4 par seconde, seulement si changé), feedback {index, feedback, detail?} après un appui de tuile, views (même objet que GET /views) à la connexion et à chaque création, enregistrement ou suppression d’une vue. morse.progress : null, ou la lettre en cours {letter, code (« . » et « - »), sign (indice du signe allumé, -1 entre deux signes), round, rounds, wordGap (pause avant le mot suivant)}. tile.hold : vrai quand la tuile doit être maintenue 1,5 s avant l’envoi de l’appui (éjection). Un commentaire « : ping » toutes les 15 s. EventSource ne peut pas envoyer d'en-tête : passer le jeton en ?t=.",
+				"description": "Server-Sent Events stream. Events: status (same object as /status, when it changes), tile {index, image, hold?} (only tiles whose image changed), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (at most 4 per second, only when changed), feedback {index, feedback, detail?} after a tile press, views (same object as GET /views) on connection and whenever a view is created, saved or deleted. morse.progress: null, or the letter being sent {letter, code ('.' and '-'), sign (index of the lit sign, -1 between signs), round, rounds, wordGap (pause before the next word)}. tile.hold: true when the tile must be held 1.5 s before its press is sent (eject). A ': ping' comment every 15 s. Browsers' EventSource cannot send headers: pass the token as ?t=. — FR : flux Server-Sent Events. Événements : status (même objet que /status, quand il change), tile {index, image, hold?} (seulement les tuiles dont l'image change), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (au plus 4 par seconde, seulement si changé), feedback {index, feedback, detail?} après un appui de tuile, views (même objet que GET /views) à la connexion et à chaque création, enregistrement ou suppression d’une vue. morse.progress : null, ou la lettre en cours {letter, code (« . » et « - »), sign (indice du signe allumé, -1 entre deux signes), round, rounds, wordGap (pause avant le mot suivant)}. tile.hold : vrai quand la tuile doit être maintenue 1,5 s avant l’envoi de l’appui (éjection). Un commentaire « : ping » toutes les 15 s. EventSource ne peut pas envoyer d'en-tête : passer le jeton en ?t=. External and plugin tokens first receive an access event { rev } (see GET /api/v1/access/me), and the stream only carries what their read.* rights allow (state parts absent, not null). — FR : les jetons externes et de plugin reçoivent d'abord un événement access { rev } (voir GET /api/v1/access/me), et le flux ne transporte que ce que leurs droits read.* permettent (parties de state absentes, pas null).",
 				"parameters": [
 					{
 						"name": "lang",
@@ -5070,10 +5070,16 @@
 						"plugin",
 						"level",
 						"custom",
+						"rev",
 						"can"
 					],
 					"additionalProperties": false,
 					"properties": {
+						"rev": {
+							"type": "string",
+							"pattern": "^[0-9a-f]{12}$",
+							"description": "Short fingerprint of the rights: it changes as soon as they change. The event stream sends it first (event access); compare it instead of reading can again. — FR : empreinte courte des droits : elle change dès qu'ils changent. Le flux d'événements l'envoie en premier (événement access) ; comparez-la au lieu de relire can."
+						},
 						"kind": {
 							"enum": [
 								"main",
@@ -5108,7 +5114,7 @@
 						},
 						"custom": {
 							"type": "boolean",
-							"description": "Rights chosen one by one instead of a level (always false for now) — FR : droits choisis un par un au lieu d'un niveau (toujours false pour l'instant)"
+							"description": "Rights chosen one by one instead of the level's (see rights of the token) — FR : droits choisis un par un au lieu de ceux du niveau (voir rights du jeton)"
 						},
 						"can": {
 							"type": "object",
@@ -5132,6 +5138,13 @@
 						}
 					}
 				},
+			"Rights": {
+				"type": "object",
+				"additionalProperties": {
+					"type": "boolean"
+				},
+				"description": "Rights chosen one by one (keys of can: read.status… read.events, actions.<category>, actions.unknown, actions.dangerous, actions.protected, morse.send). Never above the token level; a category of the game not listed follows actions.unknown (closed by default). — FR : droits choisis un par un (clés de can : read.status… read.events, actions.<catégorie>, actions.unknown, actions.dangerous, actions.protected, morse.send). Jamais au-dessus du niveau du jeton ; une catégorie du jeu absente suit actions.unknown (fermée par défaut)."
+			},
 			"AccessToken": {
 				"type": "object",
 				"required": [
@@ -5144,6 +5157,9 @@
 				],
 				"additionalProperties": false,
 				"properties": {
+					"rights": {
+						"$ref": "#/components/schemas/Rights"
+					},
 					"id": {
 						"type": "string"
 					},
@@ -5194,6 +5210,17 @@
 				"type": "object",
 				"additionalProperties": false,
 				"properties": {
+					"rights": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/Rights"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Absent: unchanged; null: back to the level's rights; a right above the level is refused (400 invalid_token). — FR : absent : inchangés ; null : retour aux droits du niveau ; un droit au-dessus du niveau est refusé (400 invalid_token)."
+					},
 					"name": {
 						"type": "string",
 						"minLength": 1,
@@ -5312,6 +5339,17 @@
 				],
 				"additionalProperties": false,
 				"properties": {
+					"rights": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/Rights"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Rights granted one by one, among those the manifest asks for (rights), never above level. Absent when enabling: the ones already granted stay; null: the level's rights. — FR : droits accordés un par un, parmi ceux que demande le manifeste (rights), jamais au-dessus de level. Absent à l'activation : ceux déjà accordés restent ; null : droits du niveau."
+					},
 					"level": {
 						"enum": [
 							"read",
@@ -5361,6 +5399,13 @@
 						],
 						"additionalProperties": false,
 						"properties": {
+							"rights": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "Rights the plugin asks for one by one (keys of can) — FR : droits demandés un par un (clés de can)"
+							},
 							"name": {
 								"type": "string"
 							},

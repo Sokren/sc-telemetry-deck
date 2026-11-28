@@ -10,19 +10,19 @@ export function panelRoutes(deps: { hub: Pick<TelemetryHub, "section">; counterm
 		{
 			method: "GET",
 			path: "/api/v1/game",
-			access: "read",
+			right: "read.game",
 			handle: async ({ lang }) => ({ status: 200, json: gameOf(deps.hub.section("game"), lang) }),
 		},
 		{
 			method: "GET",
 			path: "/api/v1/character",
-			access: "read",
+			right: "read.character",
 			handle: async ({ lang }) => ({ status: 200, json: characterOf(deps.hub.section("actor"), lang) }),
 		},
 		{
 			method: "GET",
 			path: "/api/v1/ship/status",
-			access: "read",
+			right: "read.ship",
 			handle: async ({ lang }) => ({ status: 200, json: shipStatusOf(deps.hub.section("vehicle"), deps.hub.section("actor"), lang, {
 					weapons: deps.hub.section("weapons"),
 					tracker: deps.countermeasures,

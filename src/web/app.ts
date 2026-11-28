@@ -39,6 +39,8 @@ import { viewsRoutes, visibleViews } from "./routes/view.js";
 import { vitalRoutes } from "./routes/vitals.js";
 import { ViewStore, type NamedView } from "./view.js";
 import { NULL_JOURNAL, type JournalLike } from "./journal.js";
+import { describeCaller } from "./rights.js";
+import { KnownActions } from "./known-actions.js";
 import { logsRoutes } from "./routes/logs.js";
 
 /**
@@ -198,6 +200,8 @@ export function createApp(deps: AppDeps): App {
 		};
 	};
 	const journal = deps.journal ?? NULL_JOURNAL;
+	// Actions connues pour les droits : liste du jeu reçue en dernier + instantané (une seule source pour toutes les routes).
+	const known = new KnownActions(deps.source);
 	// Diagnostic : données du jeu arrivées / perdues (lu ici, sans toucher au TelemetryHub du plugin Stream Deck).
 	const stopGameWatch = watchGame(() => status().telemetry, journal);
 	const save = deps.saveSettings ?? (() => {});
@@ -248,32 +252,34 @@ export function createApp(deps: AppDeps): App {
 		{
 			method: "GET",
 			path: "/api/v1/status",
-			access: "read",
+			right: "read.status",
 			handle: async () => ({ status: 200, json: status() }),
 		},
 		{
 			method: "GET",
 			path: "/api/v1/events",
-			access: "read",
+			right: "read.events",
 			handle: async ({ req, res, lang, caller }) => {
 				// Vues dans le flux : selon les droits de l'appelant (aucune pour un jeton externe).
 				const see = caller.kind === "external" ? (all: unknown) => ({ views: visibleViews(caller, (all as { views: NamedView[] }).views) }) : undefined;
 				const none = caller.kind === "external" && visibleViews(caller, []) === null;
 				// Flux marqué par jeton : un jeton externe (révocation) ou le jeton mobile (« Nouveau jeton »).
 				const tokenId = caller.kind === "external" ? caller.token.id : caller.kind === "mobile" ? MOBILE_STREAMS : undefined;
-				events.connect(req, res, lang, tokenId, none ? null : see);
+				// Jeton externe : le flux suit ses droits (`can`) et commence par leur empreinte (`rev`).
+				const me = caller.kind === "external" ? describeCaller(caller, known.getSnapshot().map((a) => a.category)) : undefined;
+				events.connect(req, res, lang, tokenId, none ? null : see, me ? { can: me.can, rev: me.rev } : undefined);
 				return { stream: true };
 			},
 		},
-		...actionRoutes({ ...deps, game: loggedGame }),
+		...actionRoutes({ ...deps, source: known, game: loggedGame }),
 		...vitalRoutes(deps),
 		...telemetryRoutes(deps),
 		...debugRoutes({ hub: deps.hub, recorder, actionLog, schema: deps.debugSchema ?? null, version: deps.version, schemaVersion: deps.schemaVersion }),
-		...shipRoutes({ ...deps, game: loggedGame }),
+		...shipRoutes({ ...deps, source: known, game: loggedGame }),
 		...panelRoutes({ hub: deps.hub, countermeasures }),
 		...morseRoutes({ morse }),
 		...updateRoutes({ updates }),
-		accessMeRoute({ source: deps.source }),
+		accessMeRoute({ source: known }),
 		...adminOnly(accessRoutes({ store: access, isLocal, closeStreams: (id) => events.closeFor(id), journal })),
 		...adminOnly(plugins ? pluginRoutes({ plugins, access, isLocal, openFolder }) : []),
 		...adminOnly(

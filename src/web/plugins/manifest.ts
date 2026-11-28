@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { ACCESS_LEVELS, type AccessLevel } from "../access.js";
+import { isCustomRight } from "../rights.js";
 
 /**
  * Lecture d'un plugin : `plugins/<dossier>/plugin.json` décrit un programme séparé que l'appli lance **sans shell**.
@@ -21,6 +22,8 @@ export type PluginManifest = {
 	access: AccessLevel;
 	/** Droits demandés sur les vues. */
 	views?: ViewRight[];
+	/** Droits demandés un par un (clés de `can`) ; le joueur en accorde une partie. Absent = droits du niveau. */
+	rights?: string[];
 	/** Version minimale du contrat d'API. */
 	contract?: string;
 };
@@ -128,6 +131,10 @@ function parseManifest(raw: unknown, contract: string): PluginManifest | "manife
 	if (o.views !== undefined) {
 		if (!Array.isArray(o.views) || !o.views.every((v) => (VIEW_RIGHTS as readonly unknown[]).includes(v))) return "manifest_invalid";
 		m.views = [...new Set(o.views as ViewRight[])];
+	}
+	if (o.rights !== undefined) {
+		if (!Array.isArray(o.rights) || !o.rights.every((r) => typeof r === "string" && isCustomRight(r))) return "manifest_invalid";
+		m.rights = [...new Set(o.rights as string[])];
 	}
 	if (o.contract !== undefined) {
 		if (typeof o.contract !== "string" || !SEMVER.test(o.contract)) return "manifest_invalid";

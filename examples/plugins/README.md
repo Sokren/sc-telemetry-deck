@@ -14,19 +14,23 @@ d'une source que tu connais.
 | `run.args` | arguments, un par case |
 | `access` | `read`, `pilot` ou `pilot_full` (niveau le plus haut demandé ; le joueur peut en donner un plus bas, et `pilot_full` n'est jamais coché d'office) |
 | `views` | droits demandés sur les vues : `read`, `edit`, `create` (facultatif) |
+| `rights` | droits demandés un par un, clés de `can` (ex. `["read.status", "actions.lights_controller"]`, facultatif) : le joueur en accorde une partie, jamais au-dessus de `access` |
 | `contract` | version minimale du contrat d'API |
 
 Le plugin reçoit `SC_TELEMETRY_URL`, `SC_TELEMETRY_TOKEN` (en-tête `Authorization: Bearer …`),
 `SC_TELEMETRY_PLUGIN_DIR` et `SC_TELEMETRY_DATA_DIR` (le seul dossier où un plugin Node peut écrire).
 Pour savoir ce qui lui est accordé, il appelle `GET /api/v1/access/me` et lit `can` (ex. `can["actions.spaceship_power"]`),
-jamais le nom du niveau ; il ignore les clés qu'il ne connaît pas.
+jamais le nom du niveau ; il ignore les clés qu'il ne connaît pas. `rev` (dans la réponse et en premier dans le flux
+d'événements) change dès que ses droits changent.
 
 **EN** — Copy the `bonjour-telemetrie` folder into the `plugins` folder next to the web app
 (⚙ Options → Plugins → 📂 Open the folder), then **Scan again** and **Enable…**.
 A plugin is a **program**: it runs with your rights on this PC. Only enable code you can read, from a source you
 know. The fields above are the same in English (`pilot_full` is never checked by default); the plugin gets the same
 four environment variables. To learn what it was granted, it calls `GET /api/v1/access/me` and reads `can`
-(e.g. `can["actions.spaceship_power"]`), never the level name; it ignores keys it does not know.
+(e.g. `can["actions.spaceship_power"]`), never the level name; it ignores keys it does not know. `rev` (in the answer
+and first in the event stream) changes as soon as its rights change. The optional `rights` field asks for rights one by
+one (keys of `can`); the player grants part of them, never above `access`.
 
 ## Licence / License
 

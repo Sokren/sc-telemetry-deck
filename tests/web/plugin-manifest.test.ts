@@ -55,6 +55,8 @@ describe("manifeste plugin.json", () => {
 		["nom trop long", { ...ok, name: "x".repeat(41) }, "manifest_invalid"],
 		["niveau inconnu", { ...ok, access: "admin" }, "manifest_invalid"],
 		["droit de vue inconnu", { ...ok, views: ["delete"] }, "manifest_invalid"],
+		["droit demandé inconnu", { ...ok, rights: ["admin"] }, "manifest_invalid"],
+		["droits demandés pas une liste", { ...ok, rights: "read.status" }, "manifest_invalid"],
 		["arguments pas des chaînes", { ...ok, run: { exec: "node", args: ["main.mjs", 3] } }, "manifest_invalid"],
 		["ligne de commande dans exec", { ...ok, run: { exec: "node main.mjs & del C:\\x" } }, "exec_invalid"],
 		["exec avec |", { ...ok, run: { exec: "a.exe|b.exe" } }, "exec_invalid"],
@@ -169,5 +171,12 @@ describe("corrections de la relecture : code hors empreinte", () => {
 		} finally {
 			process.chdir(prev);
 		}
+	});
+});
+
+describe("manifeste : droits demandés (étape 2)", () => {
+	test("liste de droits connus, dédoublonnée", () => {
+		const dir = plugin("r", { ...ok, access: "pilot", rights: ["read.status", "actions.spaceship_power", "read.status"] }, { "main.mjs": "1" });
+		expect(readPlugin(dir, { finder, contract: CONTRACT })).toMatchObject({ ok: true, manifest: { rights: ["read.status", "actions.spaceship_power"] } });
 	});
 });
