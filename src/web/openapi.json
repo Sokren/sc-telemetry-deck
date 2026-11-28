@@ -2845,6 +2845,17 @@
 									},
 									"views": {
 										"$ref": "#/components/schemas/ViewGrant"
+									},
+									"rights": {
+										"anyOf": [
+											{
+												"$ref": "#/components/schemas/Rights"
+											},
+											{
+												"type": "null"
+											}
+										],
+										"description": "Rights chosen one by one, among those the manifest requests (`rights`), never above the level. Absent: the saved ones stay (first enable: the requested ones under the level); null: back to the level's rights. — FR : droits choisis un par un, parmi ceux que demande le manifeste, jamais au-dessus du niveau. Absent : ceux enregistrés restent (première activation : ceux demandés sous le niveau) ; null : retour aux droits du niveau."
 									}
 								}
 							}

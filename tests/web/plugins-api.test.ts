@@ -93,3 +93,19 @@ describe("API des plugins (jeton principal, PC)", () => {
 		expect((await srv.call("GET", "/api/v1/plugins", { auth: "mobile" })).body).toEqual({ error: "forbidden", reason: "pc_only" });
 	});
 });
+
+describe("API des plugins : droits choisis un par un", () => {
+	test("enable transmet rights : enregistrés tels quels, et décrits par le contrat", async () => {
+		write("choix", undefined, { rights: ["read.status", "actions.lights_controller", "actions.spaceship_power"] });
+		const p = (await srv.call("POST", "/api/v1/plugins/scan")).body.plugins[0];
+		const rights = { "read.status": true, "actions.lights_controller": true, "actions.spaceship_power": false };
+		const on = await srv.call("POST", "/api/v1/plugins/choix/enable", { body: { hash: p.hash, level: "pilot", views, rights } });
+		expect(on.status).toBe(200);
+		const listed = (await srv.call("GET", "/api/v1/plugins")).body.plugins.find((x: { id: string }) => x.id === "choix");
+		expect(listed.grant.rights).toEqual(rights);
+		const { OPENAPI } = await import("./harness.js");
+		const schema = OPENAPI.paths["/api/v1/plugins/{id}/enable"].post.requestBody.content["application/json"].schema;
+		expect(schema.properties).toHaveProperty("rights");
+		await srv.call("POST", "/api/v1/plugins/choix/disable");
+	});
+});

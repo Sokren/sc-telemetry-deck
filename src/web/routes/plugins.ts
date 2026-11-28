@@ -61,7 +61,8 @@ export function pluginRoutes(deps: {
 			handle: async ({ req, params, body: raw }) => {
 				if (!deps.isLocal(req)) return pcOnly;
 				const b = body(raw);
-				const r = plugins.enable(params.id, { hash: b.hash, grant: { level: b.level, views: b.views } });
+				// `rights` absent : ceux déjà accordés restent (le lanceur décide) ; présent (même null) : transmis tel quel.
+				const r = plugins.enable(params.id, { hash: b.hash, grant: { level: b.level, views: b.views, ...(b.rights !== undefined ? { rights: b.rights } : {}) } });
 				if (r === "invalid") return { status: 400, json: { error: "invalid_plugin_grant" } };
 				return reply(r);
 			},
