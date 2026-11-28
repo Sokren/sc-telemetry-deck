@@ -14,7 +14,7 @@ d'une source que tu connais.
 | `run.args` | arguments, un par case |
 | `access` | `read`, `pilot` ou `pilot_full` (niveau le plus haut demandé ; le joueur peut en donner un plus bas, et `pilot_full` n'est jamais coché d'office) |
 | `views` | droits demandés sur les vues : `read`, `edit`, `create` (facultatif) |
-| `rights` | droits demandés un par un, clés de `can` (ex. `["read.status", "actions.lights_controller"]`, facultatif) : le joueur en accorde une partie, jamais au-dessus de `access` |
+| `rights` | droits demandés un par un, clés de `can` (ex. `["read.status", "actions.lights_controller"]`, facultatif) : le joueur en accorde une partie dans la fenêtre d'activation (cases marquées « demandé »), jamais au-dessus de `access` |
 | `contract` | version minimale du contrat d'API |
 
 Le plugin reçoit `SC_TELEMETRY_URL`, `SC_TELEMETRY_TOKEN` (en-tête `Authorization: Bearer …`),
@@ -30,7 +30,7 @@ know. The fields above are the same in English (`pilot_full` is never checked by
 four environment variables. To learn what it was granted, it calls `GET /api/v1/access/me` and reads `can`
 (e.g. `can["actions.spaceship_power"]`), never the level name; it ignores keys it does not know. `rev` (in the answer
 and first in the event stream) changes as soon as its rights change. The optional `rights` field asks for rights one by
-one (keys of `can`); the player grants part of them, never above `access`.
+one (keys of `can`); the player grants part of them in the enable window (boxes marked “requested”), never above `access`.
 
 ## Licence / License
 
