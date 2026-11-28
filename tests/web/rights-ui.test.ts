@@ -143,3 +143,25 @@ describe("écran des droits : jeton dont le niveau a baissé par l'API", () => {
 		expect(bodyFor(shown, keys).level).toBe("read");
 	});
 });
+
+describe("écran des droits : petits défauts de la relecture", () => {
+	test("1. un nom de catégorie du jeu inattendu n'a pas de case (sinon l'enregistrement serait refusé)", () => {
+		const news = groupsFor(["new_cat", "Bad-Name", "x".repeat(65), "", "a.b"]).find((g: { id: string }) => g.id === "news");
+		expect(news.keys).toEqual(["actions.unknown", "actions.new_cat"]);
+	});
+
+	test("2. un niveau qui ne change rien par rapport au précédent n'est pas proposé", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { levelsOffered } = await import("../../src/web/static/rights-ui.js");
+		const keys = keysOf();
+		expect(levelsOffered(keys, () => true, "pilot_full")).toEqual(["read", "pilot", "pilot_full"]);
+		const noProtected = (k: string) => k !== "actions.protected";
+		expect(levelsOffered(keys, noProtected, "pilot_full")).toEqual(["read", "pilot"]);
+		expect(levelsOffered(keys, () => true, "pilot")).toEqual(["read", "pilot"]);
+	});
+
+	test("4. une catégorie refusée puis retirée du jeu garde sa case (le refus reste visible)", () => {
+		const news = groupsFor([], { "actions.gone_cat": false, "read.ship": true, "actions.unknown": false }).find((g: { id: string }) => g.id === "news");
+		expect(news.keys).toEqual(["actions.unknown", "actions.gone_cat"]);
+	});
+});

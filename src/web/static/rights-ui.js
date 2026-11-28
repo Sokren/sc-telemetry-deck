@@ -26,10 +26,18 @@ export const RIGHT_GROUPS = [
 	{ id: "sensitive", keys: ["actions.dangerous", "actions.protected"], open: true, danger: true },
 ];
 
-/** Groupes avec les catégories vivantes du jeu qui n'ont pas encore de place (apparues après un patch). */
-export function groupsFor(categories) {
+/** Nom de catégorie que l'appli accepte (`isCategoryRight`) : un autre ferait refuser tout l'enregistrement. */
+const validCategory = (c) => /^[a-z0-9_]{1,64}$/.test(c);
+const SPECIAL = new Set(["actions.unknown", "actions.dangerous", "actions.protected"]);
+
+/**
+ * Groupes avec les catégories qui n'ont pas encore de place : apparues après un patch (`categories`, jeu lancé), ou
+ * enregistrées dans les droits d'un jeton (`saved`) alors que le jeu ne les a plus — leur refus reste visible.
+ */
+export function groupsFor(categories, saved = {}) {
 	const placed = new Set(RIGHT_GROUPS.flatMap((g) => g.keys));
-	const extra = [...new Set(categories.map((c) => `actions.${c}`))].filter((k) => !placed.has(k)).sort();
+	const fromSaved = Object.keys(saved).filter((k) => k.startsWith("actions.") && !SPECIAL.has(k)).map((k) => k.slice(8));
+	const extra = [...new Set([...categories, ...fromSaved].filter(validCategory).map((c) => `actions.${c}`))].filter((k) => !placed.has(k)).sort();
 	return RIGHT_GROUPS.map((g) => ({ ...g, keys: g.id === "news" ? [...g.keys, ...extra] : [...g.keys] }));
 }
 
@@ -52,6 +60,18 @@ export function detectLevel(rights, keys, askable = () => true) {
 		if (all.every((k) => (rights[k] === true) === p[k])) return level;
 	}
 	return "custom";
+}
+
+/** Niveaux proposés jusqu'à `maxLevel`, sans ceux qui donneraient exactement les mêmes cases que le précédent. */
+export function levelsOffered(keys, ok, maxLevel) {
+	const out = [];
+	let last = null;
+	for (const level of LEVELS.slice(0, LEVELS.indexOf(maxLevel) + 1)) {
+		const preset = JSON.stringify(presetRights(level, keys, ok));
+		if (preset !== last) out.push(level);
+		last = preset;
+	}
+	return out;
 }
 
 /** Plafond enregistré pour des droits personnalisés : le plus petit niveau qui contient ce qui est coché. */
@@ -115,6 +135,9 @@ export const labelKey = (k) => `right_${k.replace(/\./g, "_")}`;
 /** Libellé d'un droit ; une catégorie apparue après un patch prend son nom technique rendu lisible. */
 const labelOf = (t, k) => t(labelKey(k)) ?? k.replace(/^actions\./, "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
+/** Niveau choisi au clavier (flèches) : il reprend le focus après que la page a été redessinée. */
+let focusLevel = null;
+
 const el = (tag, cls, text) => {
 	const e = document.createElement(tag);
 	if (cls) e.className = cls;
@@ -154,12 +177,16 @@ export function renderRights(o) {
 	const seg = el("div", "rgt-seg");
 	seg.setAttribute("role", "radiogroup");
 	seg.setAttribute("aria-label", o.t("rightsLevel"));
-	const max = LEVELS.indexOf(maxLevel);
-	for (const l of [...LEVELS.slice(0, max + 1), "custom"]) {
+	// Un niveau qui donnerait les mêmes cases que le précédent n'est pas proposé (il paraîtrait ne rien faire).
+	const choices = [...levelsOffered(keys, ok, maxLevel), "custom"];
+	const buttons = choices.map((l) => {
 		const b = el("button", `rgt-lv rgt-${l}`, l === "custom" ? o.t("rightsCustom") : o.t(`accessLevel_${l}`));
 		b.type = "button";
+		b.dataset.level = l;
 		b.setAttribute("role", "radio");
 		b.setAttribute("aria-checked", String(level === l));
+		// Un seul arrêt de Tab dans la rangée ; les flèches passent d'un niveau à l'autre.
+		b.tabIndex = level === l ? 0 : -1;
 		if (l !== "custom") b.title = o.t(`accessLevelDesc_${l}`) ?? "";
 		b.addEventListener("click", () => {
 			if (l === "custom") {
@@ -167,7 +194,26 @@ export function renderRights(o) {
 				o.onChange(o.rights);
 			} else o.onChange(presetRights(l, keys, ok));
 		});
-		seg.append(b);
+		return b;
+	});
+	seg.addEventListener("keydown", (e) => {
+		const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+		if (!step) return;
+		e.preventDefault();
+		const from = Math.max(0, choices.indexOf(e.target.dataset?.level ?? level));
+		const next = choices[(from + step + choices.length) % choices.length];
+		focusLevel = next;
+		buttons[choices.indexOf(next)].click();
+	});
+	seg.append(...buttons);
+	// La page est redessinée après chaque choix : on rend le focus au niveau choisi au clavier.
+	if (focusLevel) {
+		const target = buttons[choices.indexOf(focusLevel)];
+		focusLevel = null;
+		if (target) {
+			target.tabIndex = 0;
+			queueMicrotask(() => target.focus());
+		}
 	}
 	box.append(seg, el("div", "rgt-hint", o.t(level === "custom" ? "rightsNoteCustom" : "rightsNoteLevel")));
 

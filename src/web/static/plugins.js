@@ -361,8 +361,10 @@ export function createPlugins(ctx) {
 			tags.append(warn);
 		}
 		tags.append(el("span", `acc-badge acc-run ${stateClass[p.state] ?? ""}`, stateText(p)));
-		const level = p.grant?.level ?? p.manifest?.access;
-		if (p.grant && p.manifest && grantBadge(p.manifest, p.grant) === "custom") {
+		// Le niveau dont ses droits sont le préréglage (droits posés par l'API compris), sinon « Personnalisé ».
+		const badge = p.grant && p.manifest ? grantBadge(p.manifest, p.grant) : undefined;
+		const level = badge ?? p.manifest?.access;
+		if (badge === "custom") {
 			const on = p.manifest.rights.filter((k) => p.grant.rights[k] === true);
 			const b = el("span", "acc-badge acc-custom", `${t("rightsCustom")} · ${on.length}/${p.manifest.rights.length}`);
 			b.title = on.map((k) => t(labelKey(k)) ?? k).join("\n");

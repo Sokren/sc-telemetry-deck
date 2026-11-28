@@ -61,8 +61,9 @@ export function createAccess(ctx) {
 	/** Catégories d'actions du jeu lancé (sinon les 11 connues) et groupes dépliés de l'écran des droits. */
 	let categories = [];
 	let openGroups = {};
-	const groups = () => groupsFor(categories);
-	const keys = () => groups().flatMap((g) => g.keys);
+	// Avec les catégories enregistrées sur le jeton (`saved`) : une catégorie retirée du jeu garde sa case.
+	const groups = (saved = draft.rights) => groupsFor(categories, saved);
+	const keys = (saved = draft.rights) => groups(saved).flatMap((g) => g.keys);
 	/** Jeton tout juste créé ou renouvelé : `{name, secret, renewed?}`, montré une seule fois. */
 	let created = null;
 	let openLog = null;
@@ -230,17 +231,18 @@ export function createAccess(ctx) {
 	function tokenBadge(tok) {
 		if (!tok.rights) return levelBadge(tok.level);
 		const r = rightsOf(tok);
-		const on = keys().filter((k) => r[k]);
-		const b = el("span", "acc-badge acc-custom", `${t("rightsCustom")} · ${on.length}/${keys().length}`);
+		const all = keys(tok.rights);
+		const on = all.filter((k) => r[k]);
+		const b = el("span", "acc-badge acc-custom", `${t("rightsCustom")} · ${on.length}/${all.length}`);
 		b.title = on.map((k) => t(labelKey(k)) ?? k).join("\n");
 		return b;
 	}
 	/** Droits d'un jeton sur les cases de l'écran : une catégorie absente suit « actions.unknown », comme sur l'appli. */
 	function rightsOf(tok) {
-		if (!tok.rights) return presetRights(tok.level, keys());
+		if (!tok.rights) return presetRights(tok.level, keys({}));
 		const r = { ...tok.rights };
 		const special = ["actions.unknown", "actions.dangerous", "actions.protected"];
-		for (const k of keys()) if (!(k in r)) r[k] = k.startsWith("actions.") && !special.includes(k) ? tok.rights["actions.unknown"] === true : false;
+		for (const k of keys(tok.rights)) if (!(k in r)) r[k] = k.startsWith("actions.") && !special.includes(k) ? tok.rights["actions.unknown"] === true : false;
 		// Vus à travers le niveau, comme l'appli les applique : un niveau baissé par l'API ne remonte pas à l'enregistrement.
 		return capRights(r, tok.level);
 	}
@@ -469,7 +471,7 @@ export function createAccess(ctx) {
 			add.disabled = busy || tokens.length >= 20;
 			add.addEventListener("click", () => {
 				form = "new";
-				draft = { name: "", rights: presetRights("read", keys()), lan: false };
+				draft = { name: "", rights: presetRights("read", keys({})), lan: false };
 				openGroups = freshOpen();
 				notice = "";
 				render();

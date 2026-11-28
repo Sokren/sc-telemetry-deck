@@ -119,3 +119,12 @@ describe("fenêtre Plugins : modifier les droits d'un plugin activé", () => {
 		expect(consentMode({ state: "invalid", grant: g })).toBe(null);
 	});
 });
+
+describe("fenêtre Plugins : badge (relecture)", () => {
+	test("3. droits posés par l'API égaux à un autre niveau : le badge montre ce niveau", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { grantBadge } = await import("../../src/web/static/plugins.js");
+		const m = { access: "pilot", rights: ["read.status", "actions.lights_controller"] };
+		expect(grantBadge(m, { level: "pilot", rights: { "read.status": true, "actions.lights_controller": false } })).toBe("read");
+	});
+});
