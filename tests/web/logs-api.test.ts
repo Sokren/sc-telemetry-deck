@@ -72,7 +72,7 @@ describe("/api/v1/logs", () => {
 		expect(all).not.toContain(s.mobileToken);
 		expect(all).not.toMatch(/"ip"|192\.168|sct_ext_/);
 		const info = JSON.parse(files.get("info.json")!.toString("utf-8"));
-		expect(info).toMatchObject({ version: "0.0.0-test", contract: "1.14.0", schema: "test", lan: false, tokens: 1 });
+		expect(info).toMatchObject({ version: "0.0.0-test", contract: "1.15.0", schema: "test", lan: false, tokens: 1 });
 		await journal.flush();
 		expect(readLines(dir, "audit").at(-1)).toMatchObject({ event: "logs_exported", source: "api:admin" });
 	});

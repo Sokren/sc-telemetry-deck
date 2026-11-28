@@ -10,7 +10,7 @@ The full contract is the OpenAPI file that the app serves.
 | Property | Value |
 |---|---|
 | Base URL | `http://127.0.0.1:8743` |
-| Contract | OpenAPI 3, version **1.14.0** (unreleased batch for 0.4.0) |
+| Contract | OpenAPI 3, version **1.15.0** (unreleased batch for 0.4.0) |
 | Contract file | `GET /api/v1/openapi.json` (no token needed) |
 | Interactive docs | Swagger UI at `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -111,7 +111,7 @@ These codes are stable: new ones may be added, none is renamed or removed.
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/character` | Position, crew role, mode, location, armistice zone, CrimeStat, tracked mission |
+| `GET` | `/api/v1/character` | Position, crew role, condition (alive, downed, dead), mode, location, armistice zone, CrimeStat, tracked mission |
 | `GET` | `/api/v1/vitals` | All vitals with text, unit, level (`ok`, `warn`, `bad`) and percent |
 | `GET` | `/api/v1/vitals/{id}` | One vital (`health`, `oxygen`, `hunger`, `thirst`, `body_temperature`…) |
 

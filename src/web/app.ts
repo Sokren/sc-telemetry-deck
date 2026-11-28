@@ -17,6 +17,7 @@ import type { ExecFinder } from "./plugins/manifest.js";
 import { spawn } from "node:child_process";
 import { isLoopback, LanManager } from "./lan.js";
 import { MorseControl } from "./morse-control.js";
+import { ConditionTracker } from "../display/condition.js";
 import { CountermeasureTracker } from "../display/countermeasures.js";
 import { ActionCapability } from "./capability.js";
 import { EventHub } from "./events.js";
@@ -177,6 +178,9 @@ export function createApp(deps: AppDeps): App {
 	const unsubscribe = deps.hub.subscribe(() =>
 		countermeasures.observe({ weapons: deps.hub.section("weapons"), vehicle: deps.hub.section("vehicle"), actor: deps.hub.section("actor") }),
 	);
+	// Character condition (alive, downed, dead): read from every raw frame, since game events last one frame only.
+	const condition = new ConditionTracker();
+	const stopCondition = deps.hub.onFrame((frame) => condition.observe(frame as Record<string, unknown>));
 	// Mode debug : cadence, derniers événements et enregistrement des frames brutes (lecture seule).
 	const recorder = new DebugRecorder(deps.hub);
 	// Journal des actions envoyées par la page et l'API (mode debug) ; le morse garde le client brut (trop bavard).
@@ -222,7 +226,7 @@ export function createApp(deps: AppDeps): App {
 	// Jetons externes (empreintes dans settings.json) ; « sur le PC » = même règle que les routes du réseau local.
 	const access = new AccessStore(deps.settings, save);
 	const isLocal = deps.isLocal ?? ((req: IncomingMessage) => isLoopback(req.socket.remoteAddress));
-	const events = new EventHub({ hub: deps.hub, game: deps.game, morse, layout, status, countermeasures, views: (lang) => ({ views: views.list(lang) }) });
+	const events = new EventHub({ hub: deps.hub, game: deps.game, morse, layout, status, countermeasures, condition, views: (lang) => ({ views: views.list(lang) }) });
 	const contract = String((openapi as { info?: { version?: unknown } }).info?.version ?? "0.0.0");
 	const plugins = deps.plugins
 		? new PluginManager({
@@ -276,7 +280,7 @@ export function createApp(deps: AppDeps): App {
 		...telemetryRoutes(deps),
 		...debugRoutes({ hub: deps.hub, recorder, actionLog, schema: deps.debugSchema ?? null, version: deps.version, schemaVersion: deps.schemaVersion }),
 		...shipRoutes({ ...deps, source: known, game: loggedGame }),
-		...panelRoutes({ hub: deps.hub, countermeasures }),
+		...panelRoutes({ hub: deps.hub, countermeasures, condition }),
 		...morseRoutes({ morse }),
 		...updateRoutes({ updates }),
 		accessMeRoute({ source: known }),
@@ -349,6 +353,7 @@ export function createApp(deps: AppDeps): App {
 			capability.stop();
 			events.close();
 			recorder.close();
+			stopCondition();
 			updates.stop();
 			unsubscribe();
 		},

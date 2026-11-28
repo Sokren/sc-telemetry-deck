@@ -10,7 +10,7 @@ Le contrat complet est le fichier OpenAPI servi par l'appli.
 | Propriété | Valeur |
 |---|---|
 | URL de base | `http://127.0.0.1:8743` |
-| Contrat | OpenAPI 3, version **1.14.0** (lot non publié, pour la 0.4.0) |
+| Contrat | OpenAPI 3, version **1.15.0** (lot non publié, pour la 0.4.0) |
 | Fichier du contrat | `GET /api/v1/openapi.json` (sans jeton) |
 | Doc interactive | Swagger UI sur `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -111,7 +111,7 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
-| `GET` | `/api/v1/character` | Position, rôle d'équipage, mode, lieu, zone d'armistice, CrimeStat, mission suivie |
+| `GET` | `/api/v1/character` | Position, rôle d'équipage, état (vivant, à terre, mort), mode, lieu, zone d'armistice, CrimeStat, mission suivie |
 | `GET` | `/api/v1/vitals` | Toutes les constantes avec texte, unité, niveau (`ok`, `warn`, `bad`) et pourcentage |
 | `GET` | `/api/v1/vitals/{id}` | Une constante (`health`, `oxygen`, `hunger`, `thirst`, `body_temperature`…) |
 

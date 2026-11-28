@@ -4,6 +4,7 @@ import type { Lang } from "../catalog/labels.js";
 import { DISPLAY_VALUES } from "../display/values.js";
 import type { GameApi } from "../game/types.js";
 import { SHIP_FUNCTION_IDS } from "../ship/functions.js";
+import type { ConditionTracker } from "../display/condition.js";
 import type { CountermeasureTracker } from "../display/countermeasures.js";
 import type { TelemetryHub } from "../telemetry/hub.js";
 import type { Tile } from "./layout.js";
@@ -22,6 +23,8 @@ export type EventHubDeps = {
 	status: () => unknown;
 	/** Contre-mesures : plus grand stock vu par modèle de vaisseau (partagé avec l'API). */
 	countermeasures?: CountermeasureTracker;
+	/** Character condition (alive, downed, dead), shared with the API. */
+	condition?: ConditionTracker;
 	/** Vues « Ma vue » dans la langue du client (`{ views }`, envoyées à la connexion et quand elles changent). */
 	views?: (lang: Lang) => unknown;
 	/** Intervalle minimal entre deux envois (défaut 250 ms). */
@@ -179,7 +182,7 @@ export class EventHub {
 		const state = JSON.stringify({
 			...(may("read.character") ? { vitals: DISPLAY_VALUES.map((id) => vitalOf(id, actor, c.lang)) } : {}),
 			...(may("read.ship") ? { ship: SHIP_FUNCTION_IDS.map((id) => shipStateOf(id, this.deps.hub, c.lang)) } : {}),
-			...(may("read.character") ? { character: characterOf(actor, c.lang) } : {}),
+			...(may("read.character") ? { character: characterOf(actor, c.lang, this.deps.condition?.current(actor)) } : {}),
 			// État du jeu, menu ouvert, performances (section `game`, build 13273298).
 			...(may("read.game") ? { game: gameOf(this.deps.hub.section("game"), c.lang) } : {}),
 			// Morse en cours (cases morse des vues : allumées pendant l'envoi, lettre et signe en cours).

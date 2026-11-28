@@ -2,7 +2,7 @@
 	"openapi": "3.1.0",
 	"info": {
 		"title": "SC Telemetry Deck API",
-		"version": "1.14.0",
+		"version": "1.15.0",
 		"description": "Local API of SC Telemetry Deck: read Star Citizen's state and trigger game actions. Send a token with every request: `Authorization: Bearer <token>`.\n\nTokens, levels, rights and refusal codes: [web app API guide](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.md).\n\nAPI locale de SC Telemetry Deck : lire l'état de Star Citizen et déclencher des actions du jeu. Envoyer un jeton avec chaque requête : `Authorization: Bearer <jeton>`.\n\nJetons, niveaux, droits et codes de refus : [guide de l'API de l'appli](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.fr.md).",
 		"license": {
 			"name": "Unofficial community project — projet communautaire non officiel"
@@ -3831,6 +3831,8 @@
 					"seat",
 					"seatLabel",
 					"vitals",
+					"condition",
+					"conditionLabel",
 					"playerName",
 					"mode",
 					"modeLabel",
@@ -3852,6 +3854,13 @@
 							"seated",
 							"unknown"
 						]
+					},
+					"condition": {
+						"enum": ["alive", "downed", "dead", "unknown"],
+						"description": "Alive, downed or dead, from the game events (downed, dead, respawn) with health as a fallback; unknown without a character — FR : vivant, à terre ou mort, d'après les événements du jeu (à terre, mort, réapparition) avec la santé en secours ; unknown sans personnage"
+					},
+					"conditionLabel": {
+						"type": "string"
 					},
 					"locomotionLabel": {
 						"type": "string"
