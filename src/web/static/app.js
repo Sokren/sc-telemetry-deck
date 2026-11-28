@@ -16,6 +16,7 @@ import { shipCard } from "./shipcard.js";
 import { createView } from "./view.js";
 import { num, setNumberFormat } from "./numbers.js";
 import { pauseWhenHidden, watchSlowRequests } from "./connection-guard.js";
+import { partsFor } from "./tab-parts.js";
 
 const TOKEN_KEY = "sctd-token";
 const LANG_KEY = "sctd-lang";
@@ -538,6 +539,8 @@ function showTab(name) {
 	myView?.show(viewId(name));
 	myView?.setVisible(viewId(name) !== null);
 	debugTab.setVisible(name === "debug");
+	// Hidden tabs are not redrawn on live updates: draw the opened one at once.
+	if (lastState) renderState(lastState);
 }
 /** Onglet choisi à la main : le changement de vue automatique le respecte jusqu'au prochain changement de position. */
 function userShowTab(name) {
@@ -620,7 +623,7 @@ function card(item) {
  * Données du build 13273298 : état du jeu (barre du haut), qui / où / mode et mission (Personnage), saut quantique
  * (Vaisseau), performances (Debug). Chaque encart est caché tant que le jeu n'envoie pas ses données.
  */
-function renderSituation(s) {
+function renderSituation(s, parts) {
 	const g = s.game;
 	const pill = $("game-state");
 	pill.hidden = !g?.available;
@@ -630,16 +633,38 @@ function renderSituation(s) {
 		pill.title = t("gameStateTitle");
 	}
 	// Mode, armistice, CrimeStat : pastilles au bout de la ligne « Assis · Pilote » ; lieu et pseudo en dessous.
-	const who = whoLine(s, t);
-	$("char-head").append(...who.pills);
-	$("char-where").hidden = !who.where;
-	$("char-where").textContent = who.where;
-	fillSection($("char-mission"), missionSection(s, t));
+	if (parts.has("character")) {
+		const who = whoLine(s, t);
+		$("char-head").append(...who.pills);
+		$("char-where").hidden = !who.where;
+		$("char-where").textContent = who.where;
+		fillSection($("char-mission"), missionSection(s, t));
+	}
 	// Saut quantique : encart à côté de « Mon vaisseau », même style.
-	const q = s.shipStatus.quantum;
-	$("ship-qt").hidden = !q;
-	if (q) $("ship-qt").replaceChildren(quantumCard(s, t));
-	fillSection(debugPerf, perfSection(s, t));
+	if (parts.has("ship")) {
+		const q = s.shipStatus.quantum;
+		$("ship-qt").hidden = !q;
+		if (q) $("ship-qt").replaceChildren(quantumCard(s, t));
+	}
+	if (parts.has("debug")) fillSection(debugPerf, perfSection(s, t));
+}
+
+/** Draws the live state, only for the shown tab (the header always); a tab is drawn again when it is opened. */
+function renderState(s) {
+	const parts = partsFor(currentTab);
+	if (parts.has("character")) renderCharacter(s.character);
+	if (parts.has("ship")) {
+		renderPilotRecap(s.character);
+		renderShip(s.shipStatus, s.ship);
+		// Encart « Mon vaisseau » en tête de l'onglet Vaisseau (remplace la ligne de résumé).
+		const inShip = s.shipStatus.available && !!s.shipStatus.model;
+		$("ship-card").hidden = !inShip;
+		$("ship-head").hidden = inShip;
+		if (inShip) $("ship-card").replaceChildren(shipCard(s, 2, t));
+	}
+	renderSituation(s, parts);
+	if (parts.has("view")) myView?.setState(s);
+	if (parts.has("instrument")) instrumentView.setState(s);
 }
 
 /** Rubrique (titre + cartes) cachée quand elle n'a rien à montrer. */
@@ -892,17 +917,7 @@ function connect() {
 	});
 	source.addEventListener("state", (e) => {
 		lastState = JSON.parse(e.data);
-		renderCharacter(lastState.character);
-		renderPilotRecap(lastState.character);
-		renderShip(lastState.shipStatus, lastState.ship);
-		// Encart « Mon vaisseau » en tête de l'onglet Vaisseau (remplace la ligne de résumé).
-		const inShip = lastState.shipStatus.available && !!lastState.shipStatus.model;
-		$("ship-card").hidden = !inShip;
-		$("ship-head").hidden = inShip;
-		if (inShip) $("ship-card").replaceChildren(shipCard(lastState, 2, t));
-		renderSituation(lastState);
-		myView?.setState(lastState);
-		instrumentView.setState(lastState);
+		renderState(lastState);
 		if (instrumentLang !== lang) loadInstrument();
 		// Onglet Debug : on y reste, la vue automatique ne s'applique pas. Mode du perso prioritaire s'il a sa vue.
 		if (currentTab !== "debug") autoSwitch?.update(situationOf(lastState.character.locomotion, lastState.character.mode, autoSettings));
