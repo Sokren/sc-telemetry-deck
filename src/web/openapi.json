@@ -84,11 +84,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -110,11 +110,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -138,11 +138,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -197,11 +197,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -233,11 +233,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -1548,11 +1548,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself — pas appelé depuis le PC lui-même (pc_only)",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -1601,11 +1601,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself — pas appelé depuis le PC lui-même (pc_only)",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -1656,11 +1656,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself — pas appelé depuis le PC lui-même (pc_only)",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -1702,11 +1702,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself — pas appelé depuis le PC lui-même (pc_only)",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2220,11 +2220,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2298,11 +2298,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2373,11 +2373,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2419,11 +2419,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2488,11 +2488,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2571,11 +2571,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2626,11 +2626,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2681,11 +2681,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2726,11 +2726,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2761,11 +2761,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2789,11 +2789,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2887,11 +2887,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -2952,11 +2952,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -3017,11 +3017,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -3072,11 +3072,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -3137,11 +3137,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -3192,11 +3192,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself (pc_only) — pas appelé depuis le PC lui-même",
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
 								}
 							}
 						}
@@ -5056,6 +5056,15 @@
 							}
 						}
 					}
+				}
+			},
+			"PcOnly": {
+				"type": "object",
+				"description": "Route reserved to the PC itself, called from elsewhere — FR : route réservée au PC lui-même, appelée d'ailleurs",
+				"required": ["error"],
+				"additionalProperties": false,
+				"properties": {
+					"error": { "const": "pc_only" }
 				}
 			},
 			"Forbidden": {
