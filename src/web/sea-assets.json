@@ -13,6 +13,7 @@
 	"static/share.js",
 	"static/setup.js",
 	"static/hold.js",
+	"static/connection-guard.js",
 	"static/debug.js",
 	"static/gauges.js",
 	"static/numbers.js",

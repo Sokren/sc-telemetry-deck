@@ -15,6 +15,7 @@ import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.
 import { shipCard } from "./shipcard.js";
 import { createView } from "./view.js";
 import { num, setNumberFormat } from "./numbers.js";
+import { pauseWhenHidden, watchSlowRequests } from "./connection-guard.js";
 
 const TOKEN_KEY = "sctd-token";
 const LANG_KEY = "sctd-lang";
@@ -79,6 +80,17 @@ function showMessage(text) {
 	$("message").textContent = text;
 	$("message").hidden = !text;
 }
+
+// Too many tabs of the page in this browser (6 connections at most per site): a request that hangs says so.
+watchSlowRequests({
+	win: window,
+	slowMs: 6000,
+	onSlow: () => {
+		$("slow").textContent = t("slowRequests");
+		$("slow").hidden = false;
+	},
+	onRecovered: () => ($("slow").hidden = true),
+});
 
 function applyTexts() {
 	document.documentElement.lang = lang;
@@ -1188,6 +1200,23 @@ if (!token) {
 	showMessage(t("needToken"));
 } else {
 	connect();
+	// Hidden tab for 1 s: its live stream is closed (frees one of the browser's 6 connections), reopened on return.
+	// Short on purpose: a new tab cannot even load its page while 6 streams are open, so nothing could tell the player.
+	let streamPaused = false;
+	pauseWhenHidden({
+		doc: document,
+		delayMs: 1000,
+		onPause: () => {
+			if (!source || source.readyState === EventSource.CLOSED) return;
+			source.close();
+			streamPaused = true;
+		},
+		onResume: () => {
+			if (!streamPaused) return;
+			streamPaused = false;
+			connect();
+		},
+	});
 	lanPanel.check();
 	accessPanel.check();
 	pluginsPanel.check();

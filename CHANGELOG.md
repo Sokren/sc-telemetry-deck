@@ -46,6 +46,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - `GET /api/v1/game` (game state and performance) is open to **Read** tokens.
 - Token logs: **every dangerous action** is flagged “sensitive action” (⚠), even at the Pilot level — emergency exit, power off, opening the doors, on top of eject, self destruct and unlocking. The last 50 stay visible even when many ordinary calls push them out, apart from the errors.
 - **Plugins** window: when a plugin asks for Full pilot, **Pilot** is checked by default; Full pilot ⚠ is for you to pick.
+- Web app: **many open tabs** no longer freeze the page. A hidden tab frees its live connection after one second and reopens it on return (a browser opens only 6 connections at a time to the app); if a request gets no answer, a message suggests closing a few tabs.
 - Game schema updated: 5.0 PTU build 13273298 (5.0.202.35026).
 
 ## [0.3.15] — 2026-11-24

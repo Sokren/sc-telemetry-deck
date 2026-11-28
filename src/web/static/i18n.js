@@ -724,6 +724,7 @@ export const I18N = {
 		infoLanded: "Posé / en vol",
 		infoBoost: "Voyant boost",
 		boostLight: "BOOST",
+		slowRequests: "L'appli met du temps à répondre. Si plusieurs onglets de l'appli sont ouverts dans ce navigateur, fermez-en quelques-uns : un navigateur n'ouvre que 6 connexions à la fois vers l'appli.",
 		actionsUnsupported: "Cette version du jeu ne permet pas de déclencher des actions (Star Citizen 5.0 requis). L'affichage des informations fonctionne.",
 	},
 	en: {
@@ -1448,6 +1449,7 @@ export const I18N = {
 		infoLanded: "Landed / flying",
 		infoBoost: "Boost light",
 		boostLight: "BOOST",
+		slowRequests: "The app is slow to answer. If several tabs of the app are open in this browser, close a few: a browser opens only 6 connections at a time to the app.",
 		actionsUnsupported: "This game version cannot trigger actions (Star Citizen 5.0 required). Information display works.",
 	},
 };

@@ -46,6 +46,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 - `GET /api/v1/game` (état du jeu et performances) est accessible aux jetons **Lecture**.
 - Journal des jetons : **toutes les actions dangereuses** sont marquées « action sensible » (⚠), même au niveau Pilotage — sortie d'urgence, coupure de l'alimentation, ouverture des portes, en plus de l'éjection, de l'autodestruction et du déverrouillage. Les 50 dernières restent visibles même chassées par de nombreux appels ordinaires, à part des erreurs.
 - Fenêtre **Plugins** : quand un plugin demande Pilotage complet, **Pilotage** est coché par défaut ; Pilotage complet ⚠ reste à choisir soi-même.
+- Appli web : **plusieurs onglets ouverts** ne bloquent plus la page. Un onglet caché libère sa connexion en direct au bout d'une seconde et la rouvre au retour (un navigateur n'ouvre que 6 connexions à la fois vers l'appli) ; si une demande reste sans réponse, un message propose de fermer quelques onglets.
 - Schéma du jeu mis à jour : 5.0 PTU build 13273298 (5.0.202.35026).
 
 ## [0.3.15] — 2026-11-24
