@@ -2,9 +2,10 @@
 
 /**
  * Character condition: alive, downed or dead. Comes from the game events (`ACTOR_DOWNED`, `ACTOR_DEAD`, `ACTOR_SPAWN`,
- * `ACTOR_RESPAWN`, field `events` of the stream), with health as a fallback because events are sometimes missed:
- * health 0 means dead, health rising after being downed means healed (we do not know whether the game sends an event
- * for that), health rising again after a death means respawned.
+ * `ACTOR_RESPAWN`, field `events` of the stream), with health as a fallback because events are sometimes missed (4.10.3
+ * sends none): health 0 means downed, never dead (health is already 0 while downed, and stays 0 until the respawn), so
+ * dead comes only from `ACTOR_DEAD`; health rising after being downed means healed (we do not know whether the game
+ * sends an event for that), health rising again after a death means respawned.
  */
 export type Condition = "alive" | "downed" | "dead" | "unknown";
 
@@ -45,8 +46,8 @@ export class ConditionTracker {
 		const health = healthOf(obj(frame.actor));
 		if (health === undefined) return;
 		this.#lastHealth = health;
-		if (health <= 0 && this.#state !== "dead") {
-			this.#state = "dead";
+		if (health <= 0) {
+			if (this.#state === "alive") this.#state = "downed";
 			this.#low = 0;
 		} else if (this.#state !== "alive") {
 			if (this.#low === undefined || health < this.#low) this.#low = health;

@@ -17,6 +17,7 @@
 	"static/connection-guard.js",
 	"static/tab-parts.js",
 	"static/grid-migration.js",
+	"static/plugin-tabs.js",
 	"static/debug.js",
 	"static/gauges.js",
 	"static/numbers.js",

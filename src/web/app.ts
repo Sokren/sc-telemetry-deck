@@ -11,7 +11,9 @@ import type { WebSettings } from "./config.js";
 import { createHandler, type Route } from "./http.js";
 import { AccessStore } from "./access.js";
 import { accessMeRoute, accessRoutes } from "./routes/access.js";
-import { pluginRoutes } from "./routes/plugins.js";
+import { pluginPageRoutes, pluginRoutes } from "./routes/plugins.js";
+import { checkCommand, CommandHub } from "./plugin-commands.js";
+import { createPluginRelay, PageTickets, tokenKey } from "./plugin-relay.js";
 import { PluginManager } from "./plugins/manager.js";
 import type { ExecFinder } from "./plugins/manifest.js";
 import { spawn } from "node:child_process";
@@ -112,6 +114,8 @@ export type App = {
 	access: AccessStore;
 	/** Lanceur de plugins (absent sans `deps.plugins`). */
 	plugins?: PluginManager;
+	/** Tickets of plugin pages relayed to tablets and phones (checked by the relay, outside the API routes). */
+	pageTickets: PageTickets;
 	close(): void;
 };
 
@@ -228,6 +232,8 @@ export function createApp(deps: AppDeps): App {
 	const isLocal = deps.isLocal ?? ((req: IncomingMessage) => isLoopback(req.socket.remoteAddress));
 	const events = new EventHub({ hub: deps.hub, game: deps.game, morse, layout, status, countermeasures, condition, views: (lang) => ({ views: views.list(lang) }) });
 	const contract = String((openapi as { info?: { version?: unknown } }).info?.version ?? "0.0.0");
+	// Plugin page commands: checked here, handed to the plugin's own event stream, answered by `self/reply`.
+	const commands = new CommandHub({ deliver: (plugin, msg) => events.sendToPlugin(plugin, "page.command", msg) });
 	const plugins = deps.plugins
 		? new PluginManager({
 				dir: deps.plugins.dir,
@@ -239,6 +245,7 @@ export function createApp(deps: AppDeps): App {
 				finder: deps.plugins.finder,
 				closeStreams: (id) => events.closeFor(id),
 				onEvent: (event, id, data) => journal.audit(event, `plugin:${id}`, data ? { data } : {}),
+				onExit: (id) => commands.drop(id),
 			})
 		: undefined;
 	const explorer = (dir: string) => {
@@ -246,6 +253,17 @@ export function createApp(deps: AppDeps): App {
 		spawn("explorer.exe", [dir], { detached: true, stdio: "ignore", windowsHide: false }).unref();
 	};
 	const openFolder = deps.plugins?.openFolder ?? explorer;
+	// Page tickets bound to the token that asked (admin or mobile): a « New token » ends that token's tickets.
+	const pageTickets = new PageTickets({ alive: (k) => k === tokenKey(deps.settings.token) || k === tokenKey(deps.settings.mobileToken) });
+	const relay = createPluginRelay({
+		target: (id, o) => plugins?.relayTarget(id, o),
+		tickets: pageTickets,
+		isLocal,
+		command: async (id, body) => {
+			const c = checkCommand(plugins?.commandsOf(id), body);
+			return c.ok ? commands.send(id, c.command, c.args) : { status: 400, json: { error: c.error } };
+		},
+	});
 	// Vue enregistrée (depuis n'importe quel appareil) → renvoyée à toutes les pages connectées.
 	const stopView = views.onChange(() => events.refresh());
 	// Changement de capacité (jeu relancé dans une autre version) → état renvoyé aux pages connectées.
@@ -271,7 +289,9 @@ export function createApp(deps: AppDeps): App {
 				const tokenId = caller.kind === "external" ? caller.token.id : caller.kind === "mobile" ? MOBILE_STREAMS : undefined;
 				// Jeton externe : le flux suit ses droits (`can`) et commence par leur empreinte (`rev`).
 				const me = caller.kind === "external" ? describeCaller(caller, known.getSnapshot().map((a) => a.category)) : undefined;
-				events.connect(req, res, lang, tokenId, none ? null : see, me ? { can: me.can, rev: me.rev } : undefined);
+				// A plugin's own stream also carries its page's commands (`page.command`).
+				const plugin = caller.kind === "external" ? caller.token.plugin?.id : undefined;
+				events.connect(req, res, lang, tokenId, none ? null : see, me ? { can: me.can, rev: me.rev, ...(plugin ? { plugin } : {}) } : undefined);
 				return { stream: true };
 			},
 		},
@@ -286,6 +306,15 @@ export function createApp(deps: AppDeps): App {
 		accessMeRoute({ source: known }),
 		...adminOnly(accessRoutes({ store: access, isLocal, closeStreams: (id) => events.closeFor(id), journal })),
 		...adminOnly(plugins ? pluginRoutes({ plugins, access, isLocal, openFolder }) : []),
+		...(plugins
+			? pluginPageRoutes({
+					plugins,
+					tickets: pageTickets,
+					commands,
+					isLocal,
+					keyOf: (caller) => (caller.kind === "main" ? tokenKey(deps.settings.token) : caller.kind === "mobile" ? tokenKey(deps.settings.mobileToken) : undefined),
+				})
+			: []),
 		...adminOnly(
 			logsRoutes({
 				journal,
@@ -342,7 +371,8 @@ export function createApp(deps: AppDeps): App {
 		lan,
 		access,
 		...(plugins ? { plugins } : {}),
-		handler: createHandler(tracked, { main: () => deps.settings.token, mobile: () => deps.settings.mobileToken, store: access, isLocal, journal }, deps.fallback),
+		pageTickets,
+		handler: createHandler(tracked, { main: () => deps.settings.token, mobile: () => deps.settings.mobileToken, store: access, isLocal, journal }, (req, res) => relay(req, res) || (deps.fallback?.(req, res) ?? false)),
 		close: () => {
 			// Filet : le serveur attend déjà `plugins.close()` avant ; ici, au cas où.
 			void plugins?.close();

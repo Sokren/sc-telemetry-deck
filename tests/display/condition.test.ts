@@ -43,9 +43,24 @@ describe("character condition: alive, downed, dead", () => {
 		expect(c.current(actor(100))).toBe("alive");
 	});
 
-	test("missed death event: health 0 (not sent by the game, proto3) means dead; back above 0 means alive", () => {
+	test("health 0 without events (4.10.3 sends none): downed, never dead; back to 100 at respawn: alive", () => {
 		const c = new ConditionTracker();
 		c.observe({ actor: actor(30) });
+		c.observe({ actor: actor(undefined) }); // 0 is not sent (proto3)
+		expect(c.current(actor(undefined))).toBe("downed");
+		c.observe({ actor: actor(undefined) }); // still 0 while dead, about 40 s
+		expect(c.current(actor(undefined))).toBe("downed");
+		c.observe({ actor: actor(100) });
+		expect(c.current(actor(100))).toBe("alive");
+	});
+
+	test("ACTOR_DOWNED then health 0 (the real sequence): stays downed; ACTOR_DEAD then: dead", () => {
+		const c = new ConditionTracker();
+		c.observe({ actor: actor(12) });
+		c.observe({ ...events("ACTOR_DOWNED"), actor: actor(5) });
+		c.observe({ actor: actor(undefined) });
+		expect(c.current(actor(undefined))).toBe("downed");
+		c.observe(events("ACTOR_DEAD"));
 		c.observe({ actor: actor(undefined) });
 		expect(c.current(actor(undefined))).toBe("dead");
 		c.observe({ actor: actor(100) });

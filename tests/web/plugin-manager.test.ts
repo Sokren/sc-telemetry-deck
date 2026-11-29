@@ -377,3 +377,134 @@ describe("lanceur de plugins : accord venu de la fenêtre Plugins", () => {
 		}
 	});
 });
+
+describe("plugin page in an app tab: the player's consent", () => {
+	test("off by default; on with page: true; kept when absent; off with page: false", async () => {
+		write("p", KEEP_ALIVE, { page: { port: 8791 } });
+		await mgr.startEnabled();
+		enable("p");
+		expect(info("p").pageShown).toBe(false);
+		expect(mgr.pages()).toEqual([]);
+		let r = mgr.enable("p", { hash: info("p").hash!, grant: grant(), page: true });
+		expect(typeof r).not.toBe("string");
+		expect(info("p").pageShown).toBe(true);
+		expect(settings.plugins?.p.page).toBe(8791);
+		expect(mgr.pages()).toEqual([]); // not announced by the plugin yet
+		expect(mgr.announcePage("p", 8791)).toBe("ok");
+		expect(mgr.pages()).toEqual([{ id: "p", name: "p", state: "running", port: 8791, relay: false }]);
+		r = mgr.enable("p", { hash: info("p").hash!, grant: grant() });
+		expect(info("p").pageShown).toBe(true);
+		mgr.enable("p", { hash: info("p").hash!, grant: grant(), page: false });
+		expect(info("p").pageShown).toBe(false);
+		expect(settings.plugins?.p.page).toBeUndefined();
+	});
+
+	test("page: true for a plugin without a page: invalid", async () => {
+		write("q", KEEP_ALIVE);
+		await mgr.startEnabled();
+		expect(mgr.enable("q", { hash: info("q").hash!, grant: grant(), page: true })).toBe("invalid");
+	});
+
+	test("the plugin changes its port: consent no longer applies (and its files changed: to confirm again)", async () => {
+		write("p", KEEP_ALIVE, { page: { port: 8791 } });
+		await mgr.startEnabled();
+		mgr.enable("p", { hash: info("p").hash!, grant: grant(), page: true });
+		await mgr.stop("p");
+		write("p", KEEP_ALIVE, { page: { port: 8795 } });
+		mgr.scan();
+		expect(info("p")).toMatchObject({ state: "changed", pageShown: false });
+		expect(mgr.pages()).toEqual([]);
+	});
+
+	test("saved page port read back from settings.json; a bad one is dropped", () => {
+		const saved = parseSavedPlugins({
+			a: { enabled: true, hash: "a".repeat(64), grant: grant(), page: 8791 },
+			b: { enabled: true, hash: "b".repeat(64), grant: grant(), page: "x" },
+		});
+		expect(saved.a.page).toBe(8791);
+		expect(saved.b).toBeDefined();
+		expect(saved.b.page).toBeUndefined();
+	});
+});
+
+describe("plugin page relayed to tablets and phones: the player's consent (pageLan)", () => {
+	test("off by default; only with the page consent; kept when absent; cleared with the page", async () => {
+		write("p", KEEP_ALIVE, { page: { port: 8791 } });
+		await mgr.startEnabled();
+		const go = (extra: Record<string, unknown>) => mgr.enable("p", { hash: info("p").hash!, grant: grant(), ...extra });
+		expect(go({ pageLan: true })).toBe("invalid"); // no page consent
+		go({ page: true });
+		mgr.announcePage("p", 8791);
+		expect(info("p").pageRelay).toBe(false);
+		expect(mgr.pages()[0].relay).toBe(false);
+		go({ pageLan: true });
+		expect(info("p").pageRelay).toBe(true);
+		expect(mgr.pages()[0].relay).toBe(true);
+		expect(settings.plugins?.p.pageLan).toBe(8791);
+		go({});
+		expect(info("p").pageRelay).toBe(true);
+		go({ page: false });
+		expect(info("p").pageRelay).toBe(false);
+		expect(settings.plugins?.p.pageLan).toBeUndefined();
+		expect(go({ pageLan: "yes" })).toBe("invalid");
+	});
+
+	test("relay port read back from settings.json; dropped without the page port", () => {
+		const saved = parseSavedPlugins({
+			a: { enabled: true, hash: "a".repeat(64), grant: grant(), page: 8791, pageLan: 8791 },
+			b: { enabled: true, hash: "b".repeat(64), grant: grant(), pageLan: 8791 },
+		});
+		expect(saved.a.pageLan).toBe(8791);
+		expect(saved.b.pageLan).toBeUndefined();
+	});
+
+	test("relayTarget: on this PC once the page is accepted and announced; from the network, the relay accepted too", async () => {
+		const pc = { lan: false };
+		const lan = { lan: true };
+		write("p", KEEP_ALIVE, { page: { port: 8791 }, commands: { ping: {} } });
+		await mgr.startEnabled();
+		mgr.enable("p", { hash: info("p").hash!, grant: grant(), page: true });
+		expect(mgr.relayTarget("p", pc)).toBeUndefined(); // not announced
+		mgr.announcePage("p", 8791);
+		expect(mgr.relayTarget("p", pc)).toBe(8791);
+		expect(mgr.relayTarget("p", lan)).toBeUndefined();
+		mgr.enable("p", { hash: info("p").hash!, grant: grant(), pageLan: true });
+		expect(mgr.relayTarget("p", lan)).toBe(8791);
+		expect(mgr.commandsOf("p")).toEqual({ ping: { args: {} } });
+		await mgr.stop("p");
+		expect(mgr.relayTarget("p", pc)).toBeUndefined();
+		expect(mgr.relayTarget("nope", pc)).toBeUndefined();
+		expect(mgr.commandsOf("nope")).toBeUndefined();
+	});
+});
+
+describe("plugin page announced by the running process (self/page)", () => {
+	test("only the port its manifest declares, only while running; cleared when the process exits", async () => {
+		write("p", KEEP_ALIVE, { page: { port: 8791 } });
+		write("q", KEEP_ALIVE);
+		await mgr.startEnabled();
+		expect(mgr.announcePage("p", 8791)).toBe("not_running");
+		enable("p");
+		enable("q");
+		expect(mgr.announcePage("p", 8792)).toBe("wrong_port");
+		expect(mgr.announcePage("q", 8791)).toBe("no_page");
+		expect(mgr.announcePage("nope", 8791)).toBe("unknown");
+		expect(mgr.announcePage("p", 8791)).toBe("ok");
+		expect(info("p").pageAnnounced).toBe(true);
+		await mgr.stop("p");
+		expect(info("p").pageAnnounced).toBe(false);
+		await mgr.start("p");
+		await waitFor(() => info("p").state === "running");
+		// A new process must announce again (a squatter on the port gets nothing).
+		expect(info("p").pageAnnounced).toBe(false);
+	});
+
+	test("accepted plugin that never announced: no tab, no relay", async () => {
+		write("p", KEEP_ALIVE, { page: { port: 8791 } });
+		await mgr.startEnabled();
+		mgr.enable("p", { hash: info("p").hash!, grant: grant(), page: true });
+		mgr.enable("p", { hash: info("p").hash!, grant: grant(), pageLan: true });
+		expect(mgr.pages()).toEqual([]);
+		expect(mgr.relayTarget("p", { lan: false })).toBeUndefined();
+	});
+});

@@ -18,6 +18,7 @@ import { num, setNumberFormat } from "./numbers.js";
 import { pauseWhenHidden, watchSlowRequests } from "./connection-guard.js";
 import { partsFor } from "./tab-parts.js";
 import { quickCommandsFor } from "./grid-migration.js";
+import { hostMessage, isLocalPage, pageContent, pluginTabId, pluginTabs, renewTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
 
 const TOKEN_KEY = "sctd-token";
 const LANG_KEY = "sctd-lang";
@@ -330,6 +331,7 @@ function setTheme(next) {
 	applyTheme(theme);
 	saveTheme(theme);
 	renderOptions();
+	sendHostAll();
 }
 
 // Plein écran (tablette / téléphone Android) : bouton caché si le navigateur ne le permet pas (iPhone).
@@ -445,13 +447,14 @@ function addBackButton(dialog) {
 	foot.prepend(back);
 }
 
-// Toute fenêtre ouverte depuis ⚙ Options (bouton « data-leave ») a son bouton « Retour aux Options » : la liste vient
-// de la page, une nouvelle fenêtre l'a donc sans rien ajouter ici.
+// Toute fenêtre d'⚙ Options (bouton « data-leave ») a son bouton « Retour aux Options », même ouverte d'ailleurs
+// (pastille « 🧩 N plugins » du haut, onglet 🧩) : la liste vient de la page, une nouvelle fenêtre l'a donc sans rien
+// ajouter ici.
 for (const id of new Set([...document.querySelectorAll("#options [data-leave]")].map((b) => b.dataset.leave))) {
 	const dialog = $(id);
 	// Ouverture (parfois après un chargement, ex. QR code) et contenu refait (langue) : remettre le bouton.
 	new MutationObserver(() => {
-		if (dialog.open && dialog.dataset.fromOptions) addBackButton(dialog);
+		if (dialog.open) addBackButton(dialog);
 	}).observe(dialog, { attributes: true, attributeFilter: ["open"], childList: true, subtree: true });
 	dialog.addEventListener("close", () => {
 		const back = dialog.dataset.backToOptions;
@@ -515,8 +518,13 @@ function renderTabs() {
 	const shown = viewId(currentTab);
 	if (shown) $("panel-myview").setAttribute("aria-labelledby", `tab-view-${shown}`);
 	$("view-add").hidden = !viewTabs || viewTabs.length >= MAX_VIEWS;
+	renderPluginTabs();
 	const select = $("tab-select");
-	const options = [...TABS.filter((tab) => tab !== "debug" || debugOn).map((tab) => [tab, t(TAB_TEXT[tab])]), ...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")])];
+	const options = [
+		...TABS.filter((tab) => tab !== "debug" || debugOn).map((tab) => [tab, t(TAB_TEXT[tab])]),
+		...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")]),
+		...pluginTabs(pluginPages ?? []).map((p) => [p.tab, p.label]),
+	];
 	if (viewTabs && viewTabs.length < MAX_VIEWS) options.push([ADD, `＋ ${t("addView")}`]);
 	select.replaceChildren(
 		...options.map(([value, text]) => {
@@ -531,7 +539,10 @@ function renderTabs() {
 
 function showTab(name) {
 	const id = viewId(name);
-	if ((!TABS.includes(name) && id === null) || (name === "debug" && !debugOn)) name = viewTabs?.[0] ? `view:${viewTabs[0].id}` : HOME;
+	const plugin = pluginTabId(name);
+	if ((!TABS.includes(name) && id === null && plugin === null) || (name === "debug" && !debugOn)) name = viewTabs?.[0] ? `view:${viewTabs[0].id}` : HOME;
+	// Plugin page no longer shown (consent removed, plugin gone): first view, once the list is known.
+	if (plugin !== null && pluginPages && !pluginPages.some((p) => p.id === plugin)) name = viewTabs?.[0] ? `view:${viewTabs[0].id}` : HOME;
 	// Vue inconnue (supprimée, lien périmé) : première vue, dès que la liste est connue.
 	if (id !== null && viewTabs && !viewTabs.some((v) => v.id === id)) name = viewTabs[0] ? `view:${viewTabs[0].id}` : "character";
 	currentTab = name;
@@ -540,11 +551,13 @@ function showTab(name) {
 		$(`tab-${tab}`).setAttribute("aria-selected", String(tab === name));
 	}
 	$("panel-myview").hidden = viewId(name) === null;
+	$("panel-plugin").hidden = pluginTabId(name) === null;
 	storageSet(TAB_KEY, name);
 	renderTabs();
 	myView?.show(viewId(name));
 	myView?.setVisible(viewId(name) !== null);
 	debugTab.setVisible(name === "debug");
+	renderPluginPage();
 	// Hidden tabs are not redrawn on live updates: draw the opened one at once.
 	if (lastState) renderState(lastState);
 }
@@ -591,6 +604,184 @@ async function openQuickCommands(views) {
 }
 /** « Quick commands » created, waiting for the views list to open it. */
 let pendingQuick = null;
+
+// ---------- 🧩 Plugin pages: a plugin's own web page in a tab (accepted by the player), through the app's relay ----------
+const LOCAL_PAGE = isLocalPage(location.hostname);
+/** Accepted plugin pages (`GET /api/v1/plugins/pages`); `null` until read. */
+let pluginPages = null;
+/** A plugin page was accepted when this page loaded (its frame rule then allows the app's own address). */
+let relayAllowed = false;
+/** One frame per plugin, kept while switching tabs (its page is not reloaded each time). */
+const pluginFrames = new Map();
+
+/**
+ * The app's language and theme to a plugin page frame (`sct.host`). Its origin is opaque (sandbox), hence `"*"`: the
+ * message only holds colors and a language.
+ */
+function sendHost(frame) {
+	frame.contentWindow?.postMessage(hostMessage(lang, getComputedStyle(document.documentElement)), "*");
+}
+/** To every plugin page frame on screen (theme or language changed). */
+const sendHostAll = () => pluginFrames.forEach((f) => f.isConnected && sendHost(f));
+
+/** New frame and ticket for this plugin page (↻ Reload, or asked by the page itself). */
+function renewPluginPage(id) {
+	pluginFrames.delete(id);
+	pluginTickets.delete(id);
+	loadPluginPages();
+}
+/** Last renewal asked by each plugin page (`sct.renew`, at most once every 10 s). */
+const pluginRenewals = new Map();
+// A page whose ticket ended (403 ticket_invalid, e.g. the app restarted) asks for a new one: only from one of our
+// plugin frames, the same as its ↻ Reload button.
+window.addEventListener("message", (e) => {
+	const id = renewTarget(pluginFrames, pluginRenewals, e, Date.now());
+	if (id) renewPluginPage(id);
+});
+/** Ticket of each relayed page, `{ ticket, expiresAt }` (one hour, renewed before its end). */
+const pluginTickets = new Map();
+async function relayTicket(id) {
+	if (pluginTickets.has(id)) return pluginTickets.get(id).ticket;
+	try {
+		const r = await fetch(`/api/v1/plugins/${encodeURIComponent(id)}/page-ticket`, { method: "POST", headers: { authorization: `Bearer ${token}` } });
+		if (!r.ok) return null;
+		const t = await r.json();
+		pluginTickets.set(id, t);
+		return t.ticket;
+	} catch {
+		return null;
+	}
+}
+
+async function loadPluginPages() {
+	if (!token) return;
+	try {
+		const r = await fetch("/api/v1/plugins/pages", { headers: { authorization: `Bearer ${token}` } });
+		if (!r.ok) return;
+		const list = (await r.json()).pages;
+		const first = pluginPages === null;
+		pluginPages = list;
+		if (first) relayAllowed = list.length > 0;
+		if (pluginTabId(currentTab) !== null) return showTab(currentTab);
+		renderTabs();
+	} catch {
+		/* app stopped: next round */
+	}
+}
+function renderPluginTabs() {
+	const box = $("plugin-tabs");
+	const tabs = pluginTabs(pluginPages ?? []);
+	if ([...box.children].map((b) => b.dataset.tab).join("\n") !== tabs.map((p) => p.tab).join("\n")) {
+		box.replaceChildren(
+			...tabs.map((p) => {
+				const b = document.createElement("button");
+				b.type = "button";
+				b.dataset.tab = p.tab;
+				b.setAttribute("role", "tab");
+				b.setAttribute("aria-controls", "panel-plugin");
+				b.addEventListener("click", () => userShowTab(p.tab));
+				return b;
+			}),
+		);
+	}
+	tabs.forEach((p, i) => {
+		const b = box.children[i];
+		b.textContent = p.label;
+		b.setAttribute("aria-selected", String(currentTab === p.tab));
+	});
+}
+
+/** Content of the shown 🧩 tab: strip (state, address, reload) and the frame, or a sentence saying why not. */
+function renderPluginPage() {
+	const id = pluginTabId(currentTab);
+	const strip = $("plugin-strip");
+	const body = $("plugin-body");
+	const page = id === null ? undefined : pluginPages?.find((p) => p.id === id);
+	if (!page) {
+		strip.replaceChildren();
+		body.replaceChildren();
+		return;
+	}
+	const c = pageContent(page, { local: LOCAL_PAGE, relayAllowed });
+	const dot = document.createElement("span");
+	dot.className = `plugin-dot ${page.state === "running" ? "ok" : page.state === "failed" ? "bad" : ""}`;
+	const parts = [dot, document.createTextNode(` ${t(`pluginTabState_${page.state}`) || page.state}`)];
+	if (LOCAL_PAGE) {
+		const addr = document.createElement("code");
+		addr.textContent = `http://127.0.0.1:${page.port}`;
+		parts.push(document.createTextNode(" · "), addr);
+	} else if (c.kind === "relay") parts.push(document.createTextNode(` · ${t("pluginTabViaApp")}`));
+	const spacer = document.createElement("span");
+	spacer.className = "plugin-sp";
+	parts.push(spacer);
+	if (c.kind === "relay") {
+		const reload = document.createElement("button");
+		reload.type = "button";
+		reload.textContent = `↻ ${t("pluginTabReload")}`;
+		// A new ticket (the old one may have ended while the tablet slept).
+		reload.addEventListener("click", () => renewPluginPage(page.id));
+		parts.push(reload);
+	}
+	strip.replaceChildren(...parts);
+
+	const message = (icon, title, text, action) => {
+		const box = document.createElement("div");
+		box.className = `plugin-state${page.state === "failed" ? " bad" : ""}`;
+		const big = document.createElement("span");
+		big.className = "plugin-big";
+		big.textContent = icon;
+		const b = document.createElement("b");
+		b.textContent = title.replaceAll("{name}", page.name);
+		const p = document.createElement("span");
+		p.textContent = text;
+		box.append(big, b, p);
+		if (action) {
+			const btn = document.createElement("button");
+			btn.type = "button";
+			btn.textContent = action.label;
+			btn.addEventListener("click", action.run);
+			box.append(btn);
+		}
+		body.replaceChildren(box);
+	};
+	const openPlugins = { label: t("pluginTabOpenPlugins"), run: () => $("plugins-open").click() };
+	if (c.kind === "pc_only") return message("🖥", t("pluginTabPcOnly"), t("pluginTabPcOnlyText"));
+	if (c.kind === "relay") {
+		if (page.answering === false) return message("⏳", t("pluginTabNoAnswer"), t("pluginTabNoAnswerText"));
+		// Less than 5 minutes left on its ticket: a new frame with a new ticket (checked every 5 s with the pages list).
+		const held = pluginTickets.get(page.id);
+		if (held && ticketNeedsRenewal(held.expiresAt, Date.now())) {
+			pluginTickets.delete(page.id);
+			pluginFrames.delete(page.id);
+		}
+		const shown = pluginFrames.get(page.id);
+		if (shown) {
+			if (body.firstChild !== shown || body.childElementCount !== 1) body.replaceChildren(shown);
+			return;
+		}
+		relayTicket(page.id).then((ticket) => {
+			if (!ticket || pluginTabId(currentTab) !== page.id) return;
+			const frame = document.createElement("iframe");
+			frame.className = "plugin-frame";
+			// Served from the app's own address: fully isolated (no allow-same-origin), so it cannot reach the app's storage.
+			frame.setAttribute("sandbox", "allow-scripts allow-forms");
+			frame.setAttribute("referrerpolicy", "no-referrer");
+			frame.title = page.name;
+			// Each load (moved in the page, new ticket): the page gets the app's language and theme again.
+			frame.addEventListener("load", () => sendHost(frame));
+			frame.src = `/plugin-pages/${encodeURIComponent(page.id)}/${ticket}/`;
+			pluginFrames.set(page.id, frame);
+			body.replaceChildren(frame);
+		});
+		return;
+	}
+	if (c.kind === "reload") return message("↻", t("pluginTabReloadApp"), t("pluginTabReloadAppText"), { label: t("pluginTabReloadAppButton"), run: () => location.reload() });
+	if (c.kind === "state") {
+		const icon = { failed: "⚠", changed: "🔒" }[c.state] ?? "⏸";
+		const key = c.state === "failed" || c.state === "changed" ? c.state : "stopped";
+		return message(icon, t(`pluginTabTitle_${key}`), t(`pluginTabText_${key}`), openPlugins);
+	}
+}
 
 // ---------- Retour ✔ / ⚠ sur un bouton ----------
 function flashOn(el, kind) {
@@ -971,6 +1162,7 @@ function setLang(next) {
 	applyTexts();
 	$("ship-functions").replaceChildren();
 	connect();
+	sendHostAll();
 }
 
 // ---------- Format des nombres (par appareil, indépendant de la langue) ----------
@@ -1196,7 +1388,18 @@ const lanPanel = createLan({
 const accessPanel = createAccess({ t, token: () => token, lang: () => lang });
 
 // ---------- Plugins : programmes lancés par l'appli, indicateur de la barre du haut (PC seulement) ----------
-const pluginsPanel = createPlugins({ t, token: () => token, lang: () => lang, onChange: () => myView.pluginsChanged() });
+const pluginsPanel = createPlugins({
+	t,
+	token: () => token,
+	lang: () => lang,
+	onChange: () => {
+		myView.pluginsChanged();
+		loadPluginPages();
+	},
+});
+// 🧩 tabs: plugin pages (consent, state) read at start, then every 5 s.
+loadPluginPages();
+setInterval(loadPluginPages, 5000);
 
 // ---------- Journaux : historique et diagnostic sur disque, export pour le support (PC seulement) ----------
 const logsPanel = createLogs({ t, token: () => token, lang: () => lang });

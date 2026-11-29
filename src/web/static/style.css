@@ -1638,6 +1638,13 @@ dialog.lan {
 .plg-check {
 	margin: 0 0 8px;
 }
+.plg-cmds {
+	margin: 0 0 8px;
+	padding-left: 20px;
+	font-family: ui-monospace, Consolas, monospace;
+	font-size: 12px;
+}
+
 .plg-sub {
 	margin: 0 0 8px 24px;
 }
@@ -4488,4 +4495,64 @@ dialog .opt-back {
 }
 .card.function .vonly-on {
 	background: color-mix(in srgb, var(--ok) 30%, transparent);
+}
+
+/* ---------- 🧩 tab: a plugin's own page (frame on the PC only) ---------- */
+.plugin-strip {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	color: var(--muted);
+	margin-bottom: 8px;
+}
+.plugin-strip code {
+	color: var(--text);
+}
+.plugin-sp {
+	flex: 1;
+}
+.plugin-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--muted);
+	display: inline-block;
+}
+.plugin-dot.ok {
+	background: var(--ok);
+}
+.plugin-dot.bad {
+	background: var(--bad);
+}
+.plugin-frame {
+	display: block;
+	width: 100%;
+	height: calc(100vh - 170px);
+	min-height: 360px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--panel);
+}
+.plugin-state {
+	min-height: 200px;
+	border: 1px dashed var(--line);
+	border-radius: 10px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	color: var(--muted);
+	text-align: center;
+	padding: 18px;
+}
+.plugin-state b {
+	color: var(--text);
+}
+.plugin-state.bad b {
+	color: var(--bad);
+}
+.plugin-big {
+	font-size: 30px;
 }

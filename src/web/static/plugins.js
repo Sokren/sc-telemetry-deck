@@ -239,6 +239,9 @@ export function createPlugins(ctx) {
 			mode: consentMode(p),
 			// Modifier les droits d'un plugin déjà activé : pas de nouvelle case de confiance (ses fichiers n'ont pas changé).
 			trust: consentMode(p) === "edit",
+			// Its page in an app tab: off until the player ticks it (or kept when only editing rights).
+			page: p.pageShown === true,
+			pageLan: p.pageRelay === true,
 		};
 		if (p.manifest.rights) {
 			consent.rights = startRights(p.manifest, p.grant, consent.level);
@@ -272,7 +275,13 @@ export function createPlugins(ctx) {
 		try {
 			r = await api(`/api/v1/plugins/${encodeURIComponent(c.p.id)}/enable`, {
 				method: "POST",
-				body: JSON.stringify({ hash: c.p.hash, level: g.level, ...(g.rights ? { rights: g.rights } : {}), views: { read: c.read, edit: c.edit === false || (Array.isArray(c.edit) && !c.edit.length) ? false : c.edit, create: c.create } }),
+				body: JSON.stringify({
+					hash: c.p.hash,
+					level: g.level,
+					...(g.rights ? { rights: g.rights } : {}),
+					views: { read: c.read, edit: c.edit === false || (Array.isArray(c.edit) && !c.edit.length) ? false : c.edit, create: c.create },
+					...(c.p.manifest.page ? { page: c.page, pageLan: c.page && c.pageLan } : {}),
+				}),
 			});
 		} catch {
 			/* appli arrêtée */
@@ -425,6 +434,7 @@ export function createPlugins(ctx) {
 		fact(t("pluginsFolder"), `${data.dir}\\${p.id}`);
 		fact(t("pluginsCommand"), `${p.command} (${t("pluginsNoShell")})`);
 		fact(t("pluginsFiles"), fmt("pluginsFilesValue", p.files, `${p.hash.slice(0, 4)}…${p.hash.slice(-4)}`));
+		if (p.manifest.page) fact(t("pluginsPage"), fmt("pluginsPageValue", p.manifest.page.port));
 		box.append(facts);
 		if (p.state === "changed") box.append(el("p", "plg-why warn", t("pluginsChangedWhy")));
 
@@ -507,6 +517,42 @@ export function createPlugins(ctx) {
 			if (asked.has("create")) check(fmt("pluginsViewsCreateLong", p.manifest.name), c.create, (v) => (c.create = v));
 		}
 
+		if (p.manifest.page) {
+			box.append(el("h4", "", t("pluginsPageTitle")));
+			const l = el("label", "opt-check plg-check");
+			const i = el("input");
+			i.type = "checkbox";
+			i.checked = c.page;
+			i.addEventListener("change", () => {
+				c.page = i.checked;
+				render();
+			});
+			l.append(i, el("span", "", ` ${t("pluginsPageShow")}`));
+			box.append(l, el("p", "acc-muted", t("pluginsPageHelp")));
+			// What its buttons can ask the plugin: checked by the app, nothing else gets through.
+			const cmds = Object.entries(p.manifest.commands ?? {});
+			if (cmds.length) {
+				box.append(el("p", "acc-muted", t("pluginsPageCommands")));
+				const list = el("ul", "plg-cmds");
+				for (const [name, spec] of cmds) {
+					const args = Object.entries(spec.args ?? {}).map(([a, type]) => (type.endsWith("?") ? `${a}?: ${type.slice(0, -1)}` : `${a}: ${type}`));
+					list.append(el("li", "", `${name}(${args.join(", ")})`));
+				}
+				box.append(list);
+			} else box.append(el("p", "acc-muted", t("pluginsPageNoCommands")));
+			// Also on tablets and phones, through the app (only on top of the page).
+			if (c.page) {
+				const sub = el("div", "plg-sub");
+				const ll = el("label", "opt-check plg-check");
+				const li = el("input");
+				li.type = "checkbox";
+				li.checked = c.pageLan;
+				li.addEventListener("change", () => (c.pageLan = li.checked));
+				ll.append(li, el("span", "", ` ${t("pluginsPageLan")}`));
+				sub.append(ll, el("p", "acc-muted", t("pluginsPageLanHelp")));
+				box.append(sub);
+			}
+		}
 		box.append(el("p", p.protection === "node" ? "plg-shield" : "acc-warn", p.protection === "node" ? `🛡 ${t("pluginsShieldNode")}` : `⚠ ${t("pluginsShieldNone")}`));
 		box.append(el("p", "acc-warn", `⚠ ${t("pluginsProgramWarn")}`), el("p", "acc-muted", t("pluginsGameWarn")));
 		// Modifier les droits d'un plugin déjà activé (mêmes fichiers) : la confiance est déjà donnée.

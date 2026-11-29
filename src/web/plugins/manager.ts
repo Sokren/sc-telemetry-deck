@@ -6,7 +6,9 @@ import { ACCESS_LEVELS, type AccessStore, type PluginGrant, type ViewGrant } fro
 import type { WebSettings } from "../config.js";
 import { cleanRights, parseRightsInput, rightAllowedAt } from "../rights.js";
 import type { AuditEvent, LogData } from "../journal.js";
-import { fingerprint, readPlugin, validPluginId, type ExecFinder, type PluginManifest, type PluginRead } from "./manifest.js";
+import { fingerprint, readPlugin, validPluginId, type ExecFinder, type PageCommandSpec, type PluginManifest, type PluginRead } from "./manifest.js";
+
+type PageCommands = Record<string, PageCommandSpec>;
 
 /**
  * Lanceur de plugins : chaque plugin est un programme séparé, lancé **sans shell** dans son dossier, avec un
@@ -15,8 +17,13 @@ import { fingerprint, readPlugin, validPluginId, type ExecFinder, type PluginMan
  * lit que son dossier et n'écrit que dans `data/`.
  */
 
-/** Ce que le joueur a accordé, gardé dans `settings.json` (`plugins`). */
-export type SavedPlugin = { enabled: boolean; hash: string; grant: PluginGrant };
+/**
+ * Ce que le joueur a accordé, gardé dans `settings.json` (`plugins`). `page` : port de la page du plugin que le joueur
+ * a accepté d'afficher dans un onglet de l'appli (sans effet si le manifeste annonce un autre port).
+ */
+export type SavedPlugin = { enabled: boolean; hash: string; grant: PluginGrant; page?: number; pageLan?: number };
+/** Page of a plugin shown in an app tab (the player accepted it); `relay`: also relayed to tablets and phones. */
+export type PluginPage = { id: string; name: string; state: PluginState; port: number; relay: boolean };
 
 export type PluginState = "new" | "running" | "stopped" | "disabled" | "failed" | "changed" | "invalid";
 export type OutputLine = { at: string; stream: "out" | "err" | "app"; text: string };
@@ -34,6 +41,12 @@ export type PluginInfo = {
 	hash?: string;
 	files?: number;
 	grant?: PluginGrant;
+	/** Its page is shown in an app tab (accepted for the port its manifest announces). */
+	pageShown?: boolean;
+	/** Its page is also relayed by the app to tablets and phones (accepted for that port). */
+	pageRelay?: boolean;
+	/** The running process announced its page (`self/page`, after binding its port). */
+	pageAnnounced?: boolean;
 	pid?: number;
 	/** Sorties en erreur dans la dernière minute. */
 	crashes?: number;
@@ -49,6 +62,14 @@ const MAX_CRASHES = 3;
 /** Variables reprises de l'environnement de l'appli (le reste n'est pas transmis). */
 const KEPT_ENV = ["PATH", "SYSTEMROOT", "TEMP", "TMP", "PATHEXT", "COMSPEC", "WINDIR"];
 
+/** Port of the app address given to plugins; `undefined` if it cannot be read. */
+const portOf = (url: string): number | undefined => {
+	try {
+		return Number(new URL(url).port) || undefined;
+	} catch {
+		return undefined;
+	}
+};
 const obj = (x: unknown): Record<string, unknown> | undefined => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : undefined);
 
 function parseViewGrant(x: unknown): ViewGrant | undefined {
@@ -76,7 +97,11 @@ export function parseSavedPlugins(raw: unknown): Record<string, SavedPlugin> {
 		const p = obj(v);
 		const grant = parseGrant(p?.grant);
 		if (!validPluginId(id) || !p || typeof p.enabled !== "boolean" || typeof p.hash !== "string" || !HASH.test(p.hash) || !grant) continue;
-		out[id] = { enabled: p.enabled, hash: p.hash, grant };
+		const port = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 1024 && (x as number) <= 65535;
+		const page = port(p.page) ? { page: p.page } : {};
+		// Relay only with the page consent for the same port.
+		const pageLan = port(p.page) && p.pageLan === p.page ? { pageLan: p.page } : {};
+		out[id] = { enabled: p.enabled, hash: p.hash, grant, ...page, ...pageLan };
 	}
 	return out;
 }
@@ -110,6 +135,8 @@ type Entry = {
 	output: OutputLine[];
 	restart?: ReturnType<typeof setTimeout>;
 	startedAt?: string;
+	/** Port announced by the running process (`self/page`); cleared at each launch and exit. */
+	announced?: number;
 };
 
 export type PluginManagerOptions = {
@@ -130,6 +157,8 @@ export type PluginManagerOptions = {
 	lang?: () => string;
 	/** Historique : cycle de vie et droits du plugin (jamais sa sortie). */
 	onEvent?: (event: PluginAuditEvent, id: string, data?: LogData) => void;
+	/** The plugin's process ended (its page's waiting commands end with it). */
+	onExit?: (id: string) => void;
 };
 
 export type PluginAuditEvent = Extract<AuditEvent, `plugin_${string}`>;
@@ -150,7 +179,7 @@ export class PluginManager {
 
 	#readOne(id: string): Entry {
 		const dir = path.join(this.o.dir, id);
-		const read = readPlugin(dir, { finder: this.o.finder, contract: this.o.contract });
+		const read = readPlugin(dir, { finder: this.o.finder, contract: this.o.contract, appPort: portOf(this.o.apiUrl()) });
 		const fp = read.ok ? fingerprint(dir) : { error: read.reason };
 		const prev = this.#entries.get(id);
 		const entry: Entry = prev ? Object.assign(prev, { read, fp }) : { read, fp, run: "stopped", intentional: false, crashes: [], output: [] };
@@ -210,10 +239,73 @@ export class PluginManager {
 		else Object.assign(info, { hash: e.fp.hash, files: e.fp.files });
 		const saved = this.#saved(id);
 		if (saved) info.grant = saved.grant;
+		if (e.read.manifest.page) {
+			info.pageShown = this.#pageShown(id, e);
+			info.pageRelay = this.#pageRelay(id, e);
+			info.pageAnnounced = this.#announced(id, e);
+		}
 		if (e.proc?.pid) Object.assign(info, { pid: e.proc.pid, startedAt: e.startedAt });
 		const recent = e.crashes.filter((t) => Date.now() - t < CRASH_WINDOW_MS).length;
 		if (recent) info.crashes = recent;
 		return info;
+	}
+
+	/** Page accepted by the player for the port the manifest announces now. */
+	#pageShown(id: string, e: Entry): boolean {
+		const port = e.read.ok ? e.read.manifest.page?.port : undefined;
+		return port !== undefined && this.#saved(id)?.page === port;
+	}
+
+	/** Relay to tablets and phones accepted for the port the manifest announces now (needs the page consent). */
+	#pageRelay(id: string, e: Entry): boolean {
+		return this.#pageShown(id, e) && this.#saved(id)?.pageLan === this.#saved(id)?.page;
+	}
+
+	/** The running process announced the port its manifest declares (a squatter on that port announces nothing). */
+	#announced(_id: string, e: Entry): boolean {
+		return !!e.proc && e.read.ok && e.announced !== undefined && e.announced === e.read.manifest.page?.port;
+	}
+
+	/**
+	 * The plugin's own process says its page is ready (`POST /api/v1/plugins/self/page`, with its token, after binding
+	 * the port). Only the port its manifest declares, only while it runs; a new process must announce again.
+	 */
+	announcePage(id: string, port: unknown, o: { dryRun?: boolean } = {}): "ok" | "unknown" | "not_running" | "no_page" | "wrong_port" {
+		const e = this.#entries.get(id);
+		if (!e) return "unknown";
+		if (!e.proc) return "not_running";
+		if (!e.read.ok || !e.read.manifest.page) return "no_page";
+		if (port !== e.read.manifest.page.port) return "wrong_port";
+		if (!o.dryRun) e.announced = port;
+		return "ok";
+	}
+
+	/**
+	 * Port to relay for this plugin: running, page announced and accepted; from another device (`lan`), the relay to
+	 * tablets accepted too. Otherwise undefined. The PC goes through the relay as well (same path, same errors).
+	 */
+	relayTarget(id: string, o: { lan: boolean }): number | undefined {
+		const e = this.#entries.get(id);
+		if (!e?.read.ok || !e.read.manifest.page || !this.#announced(id, e) || !this.#pageShown(id, e)) return undefined;
+		if (o.lan && !this.#pageRelay(id, e)) return undefined;
+		return e.read.manifest.page.port;
+	}
+
+	/** Commands its page may send (declared in its `plugin.json`). */
+	commandsOf(id: string): PageCommands | undefined {
+		const e = this.#entries.get(id);
+		return e?.read.ok ? e.read.manifest.commands : undefined;
+	}
+
+	/** Plugin pages shown in app tabs: accepted by the player and announced by the running process. */
+	pages(): PluginPage[] {
+		return [...this.#entries.entries()]
+			.sort(([a], [b]) => a.localeCompare(b))
+			.flatMap(([id, e]) =>
+				e.read.ok && e.read.manifest.page && this.#pageShown(id, e) && this.#announced(id, e)
+					? [{ id, name: e.read.manifest.name, state: this.#state(id, e), port: e.read.manifest.page.port, relay: this.#pageRelay(id, e) }]
+					: [],
+			);
 	}
 
 	list(): PluginInfo[] {
@@ -233,7 +325,7 @@ export class PluginManager {
 	 * Le joueur active le plugin après avoir vu ce qu'il demande : `hash` doit être l'empreinte qu'il a vue (sinon le
 	 * plugin a changé entre-temps), les droits jamais au-dessus de ce que le manifeste demande. Lancé aussitôt.
 	 */
-	enable(id: string, input: { hash: unknown; grant: unknown }): PluginInfo | "unknown" | "invalid" | "hash_mismatch" {
+	enable(id: string, input: { hash: unknown; grant: unknown; page?: unknown; pageLan?: unknown }): PluginInfo | "unknown" | "invalid" | "hash_mismatch" {
 		if (!this.#entries.has(id)) return "unknown";
 		const e = this.#readOne(id);
 		if (!e.read.ok || "error" in e.fp) return "invalid";
@@ -256,7 +348,20 @@ export class PluginManager {
 		const asked = new Set(m.views ?? []);
 		if (ACCESS_LEVELS.indexOf(grant.level) > ACCESS_LEVELS.indexOf(m.access)) return "invalid";
 		if ((grant.views.read && !asked.has("read")) || (grant.views.edit !== false && !asked.has("edit")) || (grant.views.create && !asked.has("create"))) return "invalid";
-		this.o.settings.plugins = { ...this.o.settings.plugins, [id]: { enabled: true, hash: e.fp.hash, grant } };
+		// Page in an app tab: `page` true / false from the consent screen; absent: the previous choice stays.
+		if (input.page !== undefined && typeof input.page !== "boolean") return "invalid";
+		if (input.page === true && !m.page) return "invalid";
+		const before = this.#saved(id)?.page;
+		const page = input.page === true ? m.page?.port : input.page === false ? undefined : before;
+		// Relay to tablets and phones: only on top of the page consent (same port); absent: the previous choice stays.
+		if (input.pageLan !== undefined && typeof input.pageLan !== "boolean") return "invalid";
+		if (input.pageLan === true && (page === undefined || page !== m.page?.port)) return "invalid";
+		const lanBefore = this.#saved(id)?.pageLan;
+		const pageLan = page === undefined ? undefined : input.pageLan === true ? page : input.pageLan === false ? undefined : lanBefore === page ? page : undefined;
+		this.o.settings.plugins = {
+			...this.o.settings.plugins,
+			[id]: { enabled: true, hash: e.fp.hash, grant, ...(page !== undefined ? { page } : {}), ...(pageLan !== undefined ? { pageLan } : {}) },
+		};
 		this.o.save();
 		e.crashes = [];
 		this.o.onEvent?.(e.proc ? "plugin_rights_changed" : "plugin_enabled", id, { level: grant.level });
@@ -403,6 +508,7 @@ export class PluginManager {
 					: c.args;
 		e.intentional = false;
 		e.startedAt = new Date().toISOString();
+		e.announced = undefined;
 		let proc: ChildProcess;
 		try {
 			proc = spawn(c.file, argv, { cwd: root, env, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -440,7 +546,11 @@ export class PluginManager {
 			const finish = (code: number | null, error?: Error) => {
 				if (done) return;
 				done = true;
-				if (e.proc === proc) e.proc = undefined;
+				if (e.proc === proc) {
+					e.proc = undefined;
+					e.announced = undefined;
+				}
+				this.o.onExit?.(id);
 				this.#revoke(id);
 				if (error) this.#line(e, "app", `Erreur / Error: ${error.message}`);
 				if (e.intentional) {

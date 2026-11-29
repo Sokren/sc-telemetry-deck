@@ -12,8 +12,9 @@ afterEach(() => server.close());
 
 const PC_ONLY = { error: "forbidden", reason: "pc_only" };
 /** Routes d'administration : réseau local, jetons externes (sauf « ce jeton », `/access/me`), plugins, réglage des mises à jour. */
+// Plugin pages list and page tickets: used by a phone too (« PC only » text, or the relayed page).
 const isAdminRoute = (r: { method: string; path: string }) =>
-	(/^\/api\/v1\/(lan|access|plugins|logs)(\/|$)/.test(r.path) && r.path !== "/api/v1/access/me") || (r.path === "/api/v1/update" && r.method === "PUT") || r.path === "/api/v1/update/check";
+	(/^\/api\/v1\/(lan|access|plugins|logs)(\/|$)/.test(r.path) && r.path !== "/api/v1/access/me" && r.path !== "/api/v1/plugins/pages" && r.path !== "/api/v1/plugins/{id}/page-ticket" && r.path !== "/api/v1/plugins/self/page" && r.path !== "/api/v1/plugins/self/reply") || (r.path === "/api/v1/update" && r.method === "PUT") || r.path === "/api/v1/update/check";
 const concrete = (p: string) => p.replace(/\{[^}]+\}/g, "x");
 
 describe("jeton admin : PC seulement", () => {

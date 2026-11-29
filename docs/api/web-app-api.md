@@ -37,7 +37,7 @@ Every endpoint except `/api/v1/openapi.json` needs a token.
 - Browsers cannot add headers to `EventSource` or to a page link: pass the admin or mobile token as `?t=<TOKEN>` instead.
 - External tokens work only in the `Authorization` header, and only on the routes their rights allow. They are created from the PC with `POST /api/v1/access/tokens`.
 - The app gives a plugin token when it starts the plugin, in the `SC_TELEMETRY_TOKEN` environment variable (with `SC_TELEMETRY_URL`). It is new at each start, kept in memory only, and works like an external token: in the `Authorization` header, on this PC, within its rights (`GET /api/v1/access/me`).
-- Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*`, `PUT /api/v1/update`, `POST /api/v1/update/check`.
+- Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page` and `POST /api/v1/plugins/self/reply`, for the plugin's own token), `PUT /api/v1/update`, `POST /api/v1/update/check`.
 - **New token** in ⚙ Options → Tablet / phone replaces the mobile token. Tablets and phones must scan the QR code again; the PC stays connected.
 
 A request without a valid token gets `401`. The admin token used off the PC, or the mobile token on an administration route, gets `403` `{"error": "forbidden", "reason": "pc_only"}`.
@@ -276,6 +276,28 @@ In a browser:
 const events = new EventSource("http://127.0.0.1:8743/api/v1/events?t=<TOKEN>");
 events.addEventListener("state", (e) => console.log(JSON.parse(e.data).vitals));
 ```
+
+## Plugin pages
+
+A plugin with its own web page shows it in a 🧩 tab, inside a fully isolated frame (sandbox without `allow-same-origin`, opaque origin) served by the app at `/plugin-pages/{id}/{ticket}/`.
+
+- Buttons send commands with `POST _sct/cmd` (`{ "command", "args" }`); the app checks them against `commands` in `plugin.json`. Its preflight (`OPTIONS`) is always granted to the frame, so a refusal stays readable: `403 ticket_invalid` (ticket ended, for instance after a restart of the app) or `503 page_unavailable` (plugin stopped, page withdrawn).
+- On `403 ticket_invalid`, the page can ask the app for a new ticket: `window.parent.postMessage({ type: "sct.renew" }, "*")`. The app accepts it only from one of its plugin frames, at most once every 10 seconds per plugin, and reloads the frame with a new ticket, like the ↻ Reload button.
+- The app sends the frame its **language and theme** with `postMessage`, on each load of the frame and whenever the player changes the theme, the accent or the language:
+
+```json
+{ "type": "sct.host", "lang": "fr", "theme": { "scheme": "dark", "colors": { "bg": "#0a0d11", "accent": "#e2b84a" } } }
+```
+
+| Field | Value |
+|---|---|
+| `lang` | `fr` or `en`: the app's language on this device |
+| `theme.scheme` | `light` for a light theme, otherwise `dark` |
+| `theme.colors` | Lowercase `#rrggbb` colors among `bg`, `panel`, `card`, `line`, `text`, `muted`, `accent` (the chosen accent), `ok`, `warn`, `bad`; a color that cannot be given this way is left out |
+
+The message holds no token and no state. Its target origin is `"*"`, the only one an opaque frame accepts. On the page side, accept it only when `event.source === window.parent`, `event.origin === location.origin` and `type === "sct.host"`, and keep only colors matching `^#[0-9a-f]{6}$`; ignore any other message.
+
+Recommendation to authors: show the page in the app's language when the plugin offers it, otherwise in English, otherwise in its only language. Follow the app's colors unless the player chose another theme in the plugin's own settings.
 
 ## Sensitive actions
 

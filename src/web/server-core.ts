@@ -173,6 +173,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	} catch {
 		/* schéma illisible : déjà signalé par createGameApi ; le debug montre seulement ce qui arrive */
 	}
+	const files = staticFiles(o.staticDir, () => (app.plugins?.pages() ?? []).length > 0);
 	const app = createApp({
 		settings,
 		debugSchema,
@@ -189,7 +190,8 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		saveSettings: () => saveSettings(o.settingsDir, settings),
 		...(o.pluginsDir ? { plugins: { dir: o.pluginsDir, finder: defaultFinder(!!o.isSea), apiUrl: () => `http://127.0.0.1:${listener.port}` } } : {}),
 		lanFactory: (s, save) => new LanManager({ settings: s, save, listen: (hosts) => listener.listen(hosts), port: () => listener.port }),
-		fallback: staticFiles(o.staticDir),
+		// The page's files (frames: only the accepted plugin pages); the app answers `/plugin-pages/…` (relay) before.
+		fallback: files,
 		journal,
 	});
 	// Accès réseau coupé : rien d'autre que le PC, même si une écoute réseau n'est pas encore fermée.

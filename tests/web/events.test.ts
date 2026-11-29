@@ -142,6 +142,22 @@ describe("EventHub", () => {
 		expect(hub.listeners.size).toBe(0);
 	});
 
+	test("page command: written only on the streams of that plugin's token; false when it has none", () => {
+		const board = new FakeClient();
+		const radio = new FakeClient();
+		const page = new FakeClient();
+		events.connect(board.req, board.res, "fr", "tok-board", null, { can: {}, rev: "r", plugin: "board" });
+		events.connect(radio.req, radio.res, "fr", "tok-radio", null, { can: {}, rev: "r", plugin: "radio" });
+		events.connect(page.req, page.res, "fr");
+		const msg = { id: "a".repeat(32), command: "ping", args: {} };
+		expect(events.sendToPlugin("board", "page.command", msg)).toBe(true);
+		expect(board.events("page.command")).toEqual([{ event: "page.command", data: msg }]);
+		expect(radio.events("page.command")).toEqual([]);
+		expect(page.events("page.command")).toEqual([]);
+		board.disconnect();
+		expect(events.sendToPlugin("board", "page.command", msg)).toBe(false);
+	});
+
 	test("ping toutes les 15 s", () => {
 		const c = new FakeClient();
 		events.connect(c.req, c.res, "fr");

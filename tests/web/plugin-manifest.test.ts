@@ -180,3 +180,53 @@ describe("manifeste : droits demandés (étape 2)", () => {
 		expect(readPlugin(dir, { finder, contract: CONTRACT })).toMatchObject({ ok: true, manifest: { rights: ["read.status", "actions.spaceship_power"] } });
 	});
 });
+
+describe("plugin page shown in the app (« page »)", () => {
+	test("page: { port } kept; absent = no page", () => {
+		const r = readPlugin(plugin("p1", { ...ok, page: { port: 8791 } }), { finder, contract: CONTRACT, appPort: 8743 });
+		expect(r.ok && r.manifest.page).toEqual({ port: 8791 });
+		const none = readPlugin(plugin("p2", ok), { finder, contract: CONTRACT, appPort: 8743 });
+		expect(none.ok && none.manifest.page).toBeUndefined();
+	});
+
+	test.each([[{ port: 0 }], [{ port: 80 }], [{ port: 70000 }], [{ port: "8791" }], [{ port: 8791.5 }], [{}], [8791], [{ port: 8743 }]])(
+		"page %j: manifest_invalid (bad port, or the app's own port)",
+		(page) => {
+			const r = readPlugin(plugin("bad", { ...ok, page }), { finder, contract: CONTRACT, appPort: 8743 });
+			expect(r).toMatchObject({ ok: false, reason: "manifest_invalid" });
+		},
+	);
+});
+
+describe("page commands declared in plugin.json (« commands »)", () => {
+	test("commands kept with their argument types; absent = none; « ? » = optional", () => {
+		const commands = { "lights.set": { args: { on: "boolean", level: "integer?", name: "string", gain: "number" } }, ping: {} };
+		const r = readPlugin(plugin("c1", { ...ok, page: { port: 8791 }, commands }), { finder, contract: CONTRACT, appPort: 8743 });
+		expect(r.ok && r.manifest.commands).toEqual({ "lights.set": { args: { on: "boolean", level: "integer?", name: "string", gain: "number" } }, ping: { args: {} } });
+		const none = readPlugin(plugin("c2", ok), { finder, contract: CONTRACT, appPort: 8743 });
+		expect(none.ok && none.manifest.commands).toBeUndefined();
+	});
+
+	const many = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`c${i}`, {}]));
+	const args = (n: number) => ({ c: { args: Object.fromEntries(Array.from({ length: n }, (_, i) => [`a${i}`, "string"])) } });
+	test.each([
+		["not an object", []],
+		["bad name (capital)", { Ping: {} }],
+		["bad name (too long)", { [`a${"b".repeat(40)}`]: {} }],
+		["bad name (reserved)", { __proto__x: {}, constructor: {} }],
+		["args not an object", { ping: { args: ["a"] } }],
+		["unknown type", { ping: { args: { a: "object" } } }],
+		["bad argument name", { ping: { args: { "a b": "string" } } }],
+		["other key", { ping: { run: "x" } }],
+		["more than 50 commands", many(51)],
+		["more than 10 arguments", args(11)],
+	])("commands: %s → manifest_invalid", (_name, commands) => {
+		const r = readPlugin(plugin("bad", { ...ok, page: { port: 8791 }, commands }), { finder, contract: CONTRACT, appPort: 8743 });
+		expect(r).toMatchObject({ ok: false, reason: "manifest_invalid" });
+	});
+
+	test("commands without a page: manifest_invalid (only a page sends them)", () => {
+		const r = readPlugin(plugin("np", { ...ok, commands: { ping: {} } }), { finder, contract: CONTRACT, appPort: 8743 });
+		expect(r).toMatchObject({ ok: false, reason: "manifest_invalid" });
+	});
+});

@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 import type { IncomingMessage } from "node:http";
+import type { Caller } from "../access.js";
+import net from "node:net";
 import type { AccessStore } from "../access.js";
 import type { Route } from "../http.js";
 import type { PluginManager } from "../plugins/manager.js";
+import type { CommandHub } from "../plugin-commands.js";
+import type { PageTickets } from "../plugin-relay.js";
 
 const pcOnly = { status: 403, json: { error: "pc_only" } } as const;
 const notFound = { status: 404, json: { error: "not_found" } } as const;
@@ -11,6 +15,87 @@ const notFound = { status: 404, json: { error: "not_found" } } as const;
  * Gestion des plugins : jeton principal seulement (aucun niveau `access`), depuis le PC seulement. Activer demande
  * l'empreinte que le joueur a vue (`hash`) et les droits qu'il accorde (niveau, vues) ; rien ne se lance sans ça.
  */
+/**
+ * Plugin pages the player accepted to show in app tabs: read by the page on the PC (frame) and on a phone (« PC
+ * only » text). No `right`: external tokens and plugins are refused.
+ */
+export function pluginPageRoutes(deps: {
+	plugins: PluginManager;
+	tickets: PageTickets;
+	commands: Pick<CommandHub, "reply">;
+	isLocal: (req: IncomingMessage) => boolean;
+	keyOf: (caller: Caller) => string | undefined;
+}): Route[] {
+	return [
+		{
+			// The plugin's own process answers a command of its page (`page.command` on its event stream).
+			method: "POST",
+			path: "/api/v1/plugins/self/reply",
+			self: true,
+			maxBody: 16 * 1024,
+			handle: async ({ caller, body }) => {
+				const id = caller.kind === "external" ? caller.token.plugin?.id : undefined;
+				if (!id) return { status: 403, json: { error: "forbidden", reason: "level" } };
+				const r = deps.commands.reply(id, body);
+				if (r === "bad_reply") return { status: 400, json: { error: "bad_reply" } };
+				if (r === "unknown_id") return { status: 404, json: { error: "unknown_id" } };
+				return { status: 200, json: { ok: true } };
+			},
+		},
+		{
+			// The plugin's own process: its page is ready (port bound). Without this, no tab and no relay.
+			method: "POST",
+			path: "/api/v1/plugins/self/page",
+			self: true,
+			handle: async ({ caller, body }) => {
+				const id = caller.kind === "external" ? caller.token.plugin?.id : undefined;
+				if (!id) return { status: 403, json: { error: "forbidden", reason: "level" } };
+				const port = body && typeof body === "object" ? (body as Record<string, unknown>).port : undefined;
+				// After bind(): something must already accept connections on that port.
+				const pre = deps.plugins.announcePage(id, port, { dryRun: true });
+				if (pre === "ok" && !(await listening(port as number))) return { status: 409, json: { error: "not_listening" } };
+				const check = pre === "ok" ? deps.plugins.announcePage(id, port) : pre;
+				if (check === "wrong_port" || check === "no_page") return { status: 400, json: { error: check } };
+				if (check !== "ok") return { status: 409, json: { error: check } };
+				return { status: 200, json: { ok: true } };
+			},
+		},
+		{
+			// Ticket for the relayed page (PC, and tablet or phone when the relay is accepted); bound to the asking token.
+			method: "POST",
+			path: "/api/v1/plugins/{id}/page-ticket",
+			handle: async ({ params, caller, req }) => {
+				const key = deps.keyOf(caller);
+				if (!key) return { status: 403, json: { error: "forbidden", reason: "level" } };
+				return deps.plugins.relayTarget(params.id, { lan: !deps.isLocal(req) }) === undefined ? notFound : { status: 200, json: deps.tickets.issue(params.id, key) };
+			},
+		},
+		{
+			method: "GET",
+			path: "/api/v1/plugins/pages",
+			handle: async () => {
+				// Checked here (a connection to its port), not by the browser: a page's own headers cannot hide it.
+				const pages = await Promise.all(deps.plugins.pages().map(async (p) => ({ ...p, answering: p.state === "running" && (await listening(p.port)) })));
+				return { status: 200, json: { pages } };
+			},
+		},
+	];
+}
+
+/** Something accepts connections on 127.0.0.1:`port` (within 500 ms). */
+function listening(port: number): Promise<boolean> {
+	return new Promise((resolve) => {
+		const socket = net.connect({ host: "127.0.0.1", port });
+		const done = (ok: boolean) => {
+			socket.destroy();
+			resolve(ok);
+		};
+		socket.setTimeout(500, () => done(false));
+		socket.once("connect", () => done(true));
+		socket.once("error", () => done(false));
+	});
+}
+
 export function pluginRoutes(deps: {
 	plugins: PluginManager;
 	access: AccessStore;
@@ -62,7 +147,12 @@ export function pluginRoutes(deps: {
 				if (!deps.isLocal(req)) return pcOnly;
 				const b = body(raw);
 				// `rights` absent : ceux déjà accordés restent (le lanceur décide) ; présent (même null) : transmis tel quel.
-				const r = plugins.enable(params.id, { hash: b.hash, grant: { level: b.level, views: b.views, ...(b.rights !== undefined ? { rights: b.rights } : {}) } });
+				const r = plugins.enable(params.id, {
+					hash: b.hash,
+					grant: { level: b.level, views: b.views, ...(b.rights !== undefined ? { rights: b.rights } : {}) },
+					...(b.page !== undefined ? { page: b.page } : {}),
+					...(b.pageLan !== undefined ? { pageLan: b.pageLan } : {}),
+				});
 				if (r === "invalid") return { status: 400, json: { error: "invalid_plugin_grant" } };
 				return reply(r);
 			},

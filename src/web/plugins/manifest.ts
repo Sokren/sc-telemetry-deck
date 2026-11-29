@@ -26,7 +26,22 @@ export type PluginManifest = {
 	rights?: string[];
 	/** Version minimale du contrat d'API. */
 	contract?: string;
+	/** Its own web page on this PC (`http://127.0.0.1:<port>/`), shown in an app tab if the player accepts. */
+	page?: { port: number };
+	/** Commands its page may send (`_sct/cmd`): checked by the app before they reach the plugin; none other exists. */
+	commands?: Record<string, PageCommandSpec>;
 };
+
+/** Simple argument types; a trailing « ? » makes the argument optional. */
+export const COMMAND_ARG_TYPES = ["string", "number", "integer", "boolean"] as const;
+export type CommandArgType = (typeof COMMAND_ARG_TYPES)[number] | `${(typeof COMMAND_ARG_TYPES)[number]}?`;
+export type PageCommandSpec = { args: Record<string, CommandArgType> };
+const COMMAND_NAME = /^[a-z][a-z0-9_.-]{0,39}$/;
+const ARG_NAME = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
+const MAX_COMMANDS = 50;
+const MAX_COMMAND_ARGS = 10;
+/** A name usable as an object key (never `constructor`, `toString`…). */
+const plainKey = (k: string) => !(k in Object.prototype);
 
 /** Commande à lancer : exécutable, script du dossier (node, python) et arguments, jamais une ligne de commande. */
 export type PluginCommand = { kind: "node" | "python"; file: string; script: string; args: string[] } | { kind: "file"; file: string; args: string[] };
@@ -110,7 +125,26 @@ function inside(dir: string, rel: string): string | "outside" | "missing" | "inv
 	return real;
 }
 
-function parseManifest(raw: unknown, contract: string): PluginManifest | "manifest_invalid" | "contract_too_new" {
+function parseCommands(raw: unknown): Record<string, PageCommandSpec> | undefined {
+	const o = obj(raw);
+	if (!o || Object.keys(o).length > MAX_COMMANDS) return undefined;
+	const out: Record<string, PageCommandSpec> = {};
+	for (const [name, spec] of Object.entries(o)) {
+		const c = obj(spec);
+		if (!COMMAND_NAME.test(name) || !plainKey(name) || !c || Object.keys(c).some((k) => k !== "args")) return undefined;
+		const args = c.args === undefined ? {} : obj(c.args);
+		if (!args || Object.keys(args).length > MAX_COMMAND_ARGS) return undefined;
+		const typed: Record<string, CommandArgType> = {};
+		for (const [a, t] of Object.entries(args)) {
+			if (!ARG_NAME.test(a) || !plainKey(a) || typeof t !== "string" || !(COMMAND_ARG_TYPES as readonly string[]).includes(t.replace(/\?$/, ""))) return undefined;
+			typed[a] = t as CommandArgType;
+		}
+		out[name] = { args: typed };
+	}
+	return out;
+}
+
+function parseManifest(raw: unknown, contract: string, appPort?: number): PluginManifest | "manifest_invalid" | "contract_too_new" {
 	const o = obj(raw);
 	if (!o) return "manifest_invalid";
 	const name = text(o.name, 40);
@@ -141,11 +175,23 @@ function parseManifest(raw: unknown, contract: string): PluginManifest | "manife
 		if (!versionAtLeast(contract, o.contract)) return "contract_too_new";
 		m.contract = o.contract;
 	}
+	if (o.page !== undefined) {
+		const port = obj(o.page)?.port;
+		// A registered port (not a system one), never the app's own port.
+		if (!Number.isInteger(port) || (port as number) < 1024 || (port as number) > 65535 || port === appPort) return "manifest_invalid";
+		m.page = { port: port as number };
+	}
+	if (o.commands !== undefined) {
+		const commands = parseCommands(o.commands);
+		// Only a page sends commands.
+		if (!commands || !m.page) return "manifest_invalid";
+		m.commands = commands;
+	}
 	return m;
 }
 
 /** Lit et vérifie un plugin (manifeste, commande) sans rien lancer. */
-export function readPlugin(dir: string, opts: { finder: ExecFinder; contract: string }): PluginRead {
+export function readPlugin(dir: string, opts: { finder: ExecFinder; contract: string; appPort?: number }): PluginRead {
 	const id = path.basename(dir);
 	if (!validPluginId(id)) return { ok: false, id, reason: "folder_name" };
 	let raw: unknown;
@@ -154,7 +200,7 @@ export function readPlugin(dir: string, opts: { finder: ExecFinder; contract: st
 	} catch {
 		return { ok: false, id, reason: "manifest_unreadable" };
 	}
-	const manifest = parseManifest(raw, opts.contract);
+	const manifest = parseManifest(raw, opts.contract, opts.appPort);
 	if (typeof manifest === "string") return { ok: false, id, reason: manifest };
 	const run = obj(obj(raw)?.run);
 	const exec = run?.exec;

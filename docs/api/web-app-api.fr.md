@@ -37,7 +37,7 @@ Tous les points d'accès sauf `/api/v1/openapi.json` demandent un jeton.
 - Les navigateurs ne peuvent pas ajouter d'en-tête à un `EventSource` ni à un lien : passe alors le jeton admin ou mobile en `?t=<JETON>`.
 - Les jetons externes ne marchent que dans l'en-tête `Authorization`, et seulement sur les routes que leurs droits permettent. Ils se créent depuis le PC avec `POST /api/v1/access/tokens`.
 - Un jeton de plugin est donné par l'appli au lancement du plugin, dans la variable d'environnement `SC_TELEMETRY_TOKEN` (avec `SC_TELEMETRY_URL`). Il est nouveau à chaque lancement, gardé en mémoire seulement, et marche comme un jeton externe : dans l'en-tête `Authorization`, sur ce PC, selon ses droits (`GET /api/v1/access/me`).
-- Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*`, `PUT /api/v1/update`, `POST /api/v1/update/check`.
+- Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (sauf `GET /api/v1/plugins/pages` et `POST /api/v1/plugins/{id}/page-ticket`, utilisées aussi par la page d'un téléphone, et `POST /api/v1/plugins/self/page` et `POST /api/v1/plugins/self/reply`, réservées au jeton du plugin lui-même), `PUT /api/v1/update`, `POST /api/v1/update/check`.
 - **Nouveau jeton**, dans ⚙ Options → Tablette / téléphone, remplace le jeton mobile. Les tablettes et téléphones doivent rescanner le QR code ; le PC reste connecté.
 
 Une requête sans jeton valide reçoit `401`. Le jeton admin utilisé hors du PC, ou le jeton mobile sur une route d'administration, reçoit `403` `{"error": "forbidden", "reason": "pc_only"}`.
@@ -276,6 +276,28 @@ Dans un navigateur :
 const events = new EventSource("http://127.0.0.1:8743/api/v1/events?t=<JETON>");
 events.addEventListener("state", (e) => console.log(JSON.parse(e.data).vitals));
 ```
+
+## Pages de plugin
+
+Un plugin qui a sa propre page web l'affiche dans un onglet 🧩, dans un cadre totalement isolé (sandbox sans `allow-same-origin`, origine opaque) servi par l'appli en `/plugin-pages/{id}/{billet}/`.
+
+- Les boutons envoient leurs commandes par `POST _sct/cmd` (`{ "command", "args" }`) ; l'appli les vérifie d'après `commands` dans `plugin.json`. Sa vérification préalable (`OPTIONS`) est toujours accordée au cadre : un refus reste donc lisible, `403 ticket_invalid` (billet terminé, par exemple après un redémarrage de l'appli) ou `503 page_unavailable` (plugin arrêté, page retirée).
+- Sur `403 ticket_invalid`, la page peut demander un nouveau billet à l'appli : `window.parent.postMessage({ type: "sct.renew" }, "*")`. L'appli ne l'accepte que d'un de ses cadres de plugin, au plus une fois toutes les 10 secondes par plugin, et recharge le cadre avec un nouveau billet, comme le bouton ↻ Recharger.
+- L'appli envoie au cadre sa **langue et son thème** par `postMessage`, à chaque chargement du cadre et à chaque fois que le joueur change le thème, l'accent ou la langue :
+
+```json
+{ "type": "sct.host", "lang": "fr", "theme": { "scheme": "dark", "colors": { "bg": "#0a0d11", "accent": "#e2b84a" } } }
+```
+
+| Champ | Valeur |
+|---|---|
+| `lang` | `fr` ou `en` : la langue de l'appli sur cet appareil |
+| `theme.scheme` | `light` pour un thème clair, sinon `dark` |
+| `theme.colors` | Couleurs `#rrggbb` en minuscules parmi `bg`, `panel`, `card`, `line`, `text`, `muted`, `accent` (l'accent choisi), `ok`, `warn`, `bad` ; une couleur qui ne s'écrit pas ainsi est omise |
+
+Le message ne contient ni jeton ni état. Son origine cible est `"*"`, la seule qu'accepte un cadre d'origine opaque. Côté page, ne l'accepte que si `event.source === window.parent`, `event.origin === location.origin` et `type === "sct.host"`, et ne garde que les couleurs qui suivent `^#[0-9a-f]{6}$` ; ignore tout autre message.
+
+Recommandation aux auteurs : affiche la page dans la langue de l'appli si le plugin la propose, sinon en anglais, sinon dans sa seule langue. Suis les couleurs de l'appli, sauf si le joueur a choisi un autre thème dans les réglages du plugin.
 
 ## Actions sensibles
 

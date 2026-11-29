@@ -45,6 +45,8 @@ type Client = {
 	seeViews?: ((all: unknown) => unknown) | null;
 	/** Droits d'un jeton externe : le flux n'envoie que ce qu'ils permettent de lire ; absent = tout (appli). */
 	can?: Can;
+	/** Plugin whose own token opened the stream: it receives its page's commands (`page.command`). */
+	plugin?: string;
 };
 
 const PING_MS = 15_000;
@@ -71,7 +73,7 @@ export class EventHub {
 		lang: Lang,
 		tokenId?: string,
 		seeViews?: ((all: unknown) => unknown) | null,
-		access?: { can: Can; rev: string },
+		access?: { can: Can; rev: string; plugin?: string },
 	): void {
 		res.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store", connection: "keep-alive" });
 		const client: Client = {
@@ -82,6 +84,7 @@ export class EventHub {
 			...(tokenId ? { tokenId } : {}),
 			...(seeViews !== undefined ? { seeViews } : {}),
 			...(access ? { can: access.can } : {}),
+			...(access?.plugin ? { plugin: access.plugin } : {}),
 		};
 		this.#clients.add(client);
 		// Jeton externe : ses droits d'abord (`rev`), pour qu'un outil sache s'il doit relire /access/me. Un changement
@@ -101,6 +104,17 @@ export class EventHub {
 	feedback(index: number, feedback: TileFeedback): void {
 		// Comme les images des touches : réservé à qui lit le vaisseau.
 		for (const c of this.#clients) if (!c.can || c.can["read.ship"] === true) this.#write(c, "feedback", { index, ...feedback });
+	}
+
+	/** Event for one plugin only, on the streams its own token opened; false when it has none open. */
+	sendToPlugin(plugin: string, event: string, data: unknown): boolean {
+		let sent = false;
+		for (const c of this.#clients) {
+			if (c.plugin !== plugin) continue;
+			this.#write(c, event, data);
+			sent = true;
+		}
+		return sent;
 	}
 
 	/** Renvoie aux pages ce qui a changé hors du flux du jeu (ex. capacité « actions »). */

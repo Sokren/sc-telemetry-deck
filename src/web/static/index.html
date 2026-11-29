@@ -30,6 +30,7 @@
 			<button type="button" role="tab" data-tab="instrument" id="tab-instrument"></button>
 			<button type="button" role="tab" data-tab="debug" id="tab-debug" class="tab-debug" hidden></button>
 			<span id="view-tabs" class="view-tabs"></span>
+			<span id="plugin-tabs" class="view-tabs"></span>
 			<button type="button" id="view-add" class="tab-add" hidden>＋</button>
 			<select id="tab-select" class="tab-select"></select>
 		</div>
@@ -75,6 +76,11 @@
 			<section id="panel-debug" role="tabpanel" class="debug" hidden></section>
 			<section id="panel-myview" role="tabpanel" hidden>
 				<div id="myview"></div>
+			</section>
+
+			<section id="panel-plugin" role="tabpanel" hidden>
+				<div id="plugin-strip" class="plugin-strip"></div>
+				<div id="plugin-body" class="plugin-body"></div>
 			</section>
 		</main>
 		<dialog id="auto" class="lan" aria-labelledby="auto-title"></dialog>

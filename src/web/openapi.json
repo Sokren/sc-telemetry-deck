@@ -2266,41 +2266,41 @@
 				}
 			}
 		},
-			"/api/v1/access/me": {
-				"get": {
-					"operationId": "getAccessMe",
-					"tags": [
-						"Access"
-					],
-					"summary": "This token: kind, level and rights — ce jeton : type, niveau et droits",
-					"description": "Who the caller is and what it may do. Open to every token in use, whatever its level (main, mobile, external, plugin); a stopped token, or a token used off the PC without the local network box, still gets 403 (stopped, lan). Read on every call: rights changed while a plugin runs show at once. Never returns the token, its hash or its id. — FR : qui est l'appelant et ce qu'il peut faire. Ouverte à tout jeton en marche, quel que soit son niveau (principal, mobile, externe, plugin) ; un jeton stoppé, ou utilisé hors du PC sans la case réseau local, reçoit quand même 403 (stopped, lan). Lue à chaque appel : des droits changés pendant qu'un plugin tourne se voient tout de suite. Ne renvoie jamais le jeton, son empreinte ni son id.",
-					"responses": {
-						"200": {
-							"description": "Caller — appelant",
-							"content": {
-								"application/json": {
-									"schema": {
-										"$ref": "#/components/schemas/AccessMe"
-									}
+		"/api/v1/access/me": {
+			"get": {
+				"operationId": "getAccessMe",
+				"tags": [
+					"Access"
+				],
+				"summary": "This token: kind, level and rights — ce jeton : type, niveau et droits",
+				"description": "Who the caller is and what it may do. Open to every token in use, whatever its level (main, mobile, external, plugin); a stopped token, or a token used off the PC without the local network box, still gets 403 (stopped, lan). Read on every call: rights changed while a plugin runs show at once. Never returns the token, its hash or its id. — FR : qui est l'appelant et ce qu'il peut faire. Ouverte à tout jeton en marche, quel que soit son niveau (principal, mobile, externe, plugin) ; un jeton stoppé, ou utilisé hors du PC sans la case réseau local, reçoit quand même 403 (stopped, lan). Lue à chaque appel : des droits changés pendant qu'un plugin tourne se voient tout de suite. Ne renvoie jamais le jeton, son empreinte ni son id.",
+				"responses": {
+					"200": {
+						"description": "Caller — appelant",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AccessMe"
 								}
 							}
-						},
-						"401": {
-							"$ref": "#/components/responses/Unauthorized"
-						},
-						"403": {
-							"description": "Forbidden for this external token — refusé à ce jeton externe",
-							"content": {
-								"application/json": {
-									"schema": {
-										"$ref": "#/components/schemas/Forbidden"
-									}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
 								}
 							}
 						}
 					}
 				}
-			},
+			}
+		},
 		"/api/v1/access/tokens": {
 			"get": {
 				"operationId": "listAccessTokens",
@@ -2855,6 +2855,363 @@
 				}
 			}
 		},
+		"/api/v1/plugins/pages": {
+			"get": {
+				"operationId": "listPluginPages",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Plugin pages shown in app tabs — pages de plugins affichées dans des onglets",
+				"description": "Plugins whose page the player accepted to show in an app tab, whatever their state (the tab tells when the plugin is stopped). Web page only, from the PC or a phone (the phone shows « PC only »); external tokens and plugins get 403. — FR : plugins dont le joueur a accepté d’afficher la page dans un onglet de l’appli, quel que soit leur état (l’onglet dit quand le plugin est arrêté). Page web seulement, depuis le PC ou un téléphone (le téléphone affiche « PC seulement ») ; jetons externes et plugins : 403.",
+				"responses": {
+					"200": {
+						"description": "Pages — pages",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"pages"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"pages": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"id",
+													"name",
+													"state",
+													"port",
+													"relay",
+													"answering"
+												],
+												"additionalProperties": false,
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"state": {
+														"enum": [
+															"new",
+															"running",
+															"stopped",
+															"disabled",
+															"failed",
+															"changed",
+															"invalid"
+														]
+													},
+													"port": {
+														"type": "integer",
+														"minimum": 1024,
+														"maximum": 65535
+													},
+													"relay": {
+														"type": "boolean",
+														"description": "Also relayed to tablets and phones through the app — FR : aussi relayée aux tablettes et téléphones par l’appli"
+													},
+													"answering": {
+														"type": "boolean",
+														"description": "Running and something accepts connections on its port (checked by the app) — FR : en marche et quelque chose accepte les connexions sur son port (vérifié par l’appli)"
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/page-ticket": {
+			"post": {
+				"operationId": "pluginPageTicket",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Ticket for a relayed plugin page — billet pour une page de plugin relayée",
+				"description": "Ticket (one hour, never extended; the app page asks a new one before) to load the plugin page relayed by the app at /plugin-pages/{id}/{ticket}/ (on the PC too: same path, same errors), bound to the token that asked for it: a « New token » or a revocation ends it. Only GET reaches the plugin (files); the page's commands go to POST …/_sct/cmd, checked by the app (plugin.json commands); a POST elsewhere → 405. Only when the running plugin announced its page and the player accepted it (from another device: the relay, pageLan, too); otherwise 404. Web page only (PC and phone); external tokens and plugins get 403. — FR : billet (une heure, jamais prolongé ; la page de l’appli en demande un nouveau avant) pour charger la page du plugin relayée par l’appli sur /plugin-pages/{id}/{ticket}/ (sur le PC aussi : même chemin, mêmes erreurs), lié au jeton qui l’a demandé : « Nouveau jeton » ou une révocation y met fin. Seul GET atteint le plugin (fichiers) ; les commandes de la page vont à POST …/_sct/cmd, vérifiées par l’appli (commands de plugin.json) ; un POST ailleurs → 405. Seulement si le plugin en marche a annoncé sa page et que le joueur l’a acceptée (depuis un autre appareil : le relais, pageLan, aussi) ; sinon 404. Page web seulement (PC et téléphone) ; jetons externes et plugins : 403.",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Ticket — billet",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"ticket",
+										"expiresAt"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"ticket": {
+											"type": "string",
+											"pattern": "^[0-9a-f]{32}$"
+										},
+										"expiresAt": {
+											"type": "string",
+											"format": "date-time"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"404": {
+						"description": "No relay for this plugin (unknown, not accepted or not running) — pas de relais pour ce plugin (inconnu, pas accepté ou arrêté)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/self/reply": {
+			"post": {
+				"operationId": "replyPageCommand",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Answer a page command — répondre à une commande de la page",
+				"description": "Called by the plugin's own process, with its plugin token, for a command of its page received as page.command { id, command, args } on its event stream (GET /api/v1/events). { id, result } (any JSON) comes back to the page as 200 { result }; { id, error } (text, 200 characters at most) as 422 { error: \"command_failed\", reason }. Without a reply in 10 s, the page gets 504. Once per id, only for the plugin the command went to. — FR : appelée par le processus du plugin, avec son jeton de plugin, pour une commande de sa page reçue en page.command { id, command, args } sur son flux d’événements (GET /api/v1/events). { id, result } (tout JSON) revient à la page en 200 { result } ; { id, error } (texte, 200 caractères au plus) en 422 { error: \"command_failed\", reason }. Sans réponse en 10 s, la page reçoit 504. Une fois par id, seulement pour le plugin à qui la commande est allée.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"id"
+								],
+								"properties": {
+									"id": {
+										"type": "string",
+										"pattern": "^[0-9a-f]{32}$"
+									},
+									"result": {},
+									"error": {
+										"type": "string",
+										"maxLength": 200
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Sent to the page — envoyée à la page",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"ok"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"ok": {
+											"const": true
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Not { id, result } or { id, error } — pas { id, result } ni { id, error }",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"bad_reply"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Not a plugin token — pas un jeton de plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "No command waiting with this id for this plugin (already answered, too late) — aucune commande en attente avec cet id pour ce plugin (déjà répondue, trop tard)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"unknown_id"
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/self/page": {
+			"post": {
+				"operationId": "announcePluginPage",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Announce the plugin page — annoncer la page du plugin",
+				"description": "Called by the plugin's own process, with its plugin token, once its page port is bound: until then the page has no tab and no relay (a program that took the port first gets nothing). Only the port its plugin.json declares (page.port), only while it runs; cleared when the process exits, so a restarted process announces again. — FR : appelée par le processus du plugin, avec son jeton de plugin, une fois le port de sa page lié : avant ça, la page n’a ni onglet ni relais (un programme qui aurait pris le port avant n’obtient rien). Seulement le port déclaré dans plugin.json (page.port), seulement pendant qu’il tourne ; effacée à la sortie du processus, un processus relancé l’annonce à nouveau.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"port"
+								],
+								"properties": {
+									"port": {
+										"type": "integer",
+										"minimum": 1024,
+										"maximum": 65535
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Announced — annoncée",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"ok"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"ok": {
+											"const": true
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Not the port its manifest declares, or no page in its manifest — pas le port déclaré par son manifeste, ou pas de page dans son manifeste",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"wrong_port",
+												"no_page"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Not a plugin token — pas un jeton de plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "Nothing listens on the port yet (announce after bind), or the plugin is not running — rien n’écoute encore sur le port (annoncer après bind), ou le plugin ne tourne pas",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"not_listening",
+												"not_running",
+												"unknown"
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/v1/plugins/scan": {
 			"post": {
 				"operationId": "scanPlugins",
@@ -2973,6 +3330,14 @@
 											}
 										],
 										"description": "Rights chosen one by one, among those the manifest requests (`rights`), never above the level. Absent: the saved ones stay (first enable: the requested ones under the level); null: back to the level's rights. — FR : droits choisis un par un, parmi ceux que demande le manifeste, jamais au-dessus du niveau. Absent : ceux enregistrés restent (première activation : ceux demandés sous le niveau) ; null : retour aux droits du niveau."
+									},
+									"page": {
+										"type": "boolean",
+										"description": "Plugin with a page (manifest page): true = show its page in an app tab (PC only), false = do not; absent: the previous choice stays. true for a plugin without a page → 400 — FR : plugin avec une page (page du manifeste) : true = afficher sa page dans un onglet de l’appli (PC seulement), false = non ; absent : le choix précédent reste. true pour un plugin sans page → 400"
+									},
+									"pageLan": {
+										"type": "boolean",
+										"description": "Also relay its page to tablets and phones through the app (needs page); false = no; absent: the previous choice stays. true without the page consent → 400 — FR : relayer aussi sa page aux tablettes et téléphones par l’appli (demande page) ; false = non ; absent : le choix précédent reste. true sans l’accord de la page → 400"
 									}
 								}
 							}
@@ -3367,16 +3732,16 @@
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
 					},
-						"403": {
-							"description": "Forbidden for this external token — refusé à ce jeton externe",
-							"content": {
-								"application/json": {
-									"schema": {
-										"$ref": "#/components/schemas/Forbidden"
-									}
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
 								}
 							}
 						}
+					}
 				}
 			}
 		}
@@ -5227,82 +5592,82 @@
 					}
 				}
 			},
-				"AccessMe": {
-					"type": "object",
-					"required": [
-						"kind",
-						"name",
-						"plugin",
-						"level",
-						"custom",
-						"rev",
-						"can"
-					],
-					"additionalProperties": false,
-					"properties": {
-						"rev": {
-							"type": "string",
-							"pattern": "^[0-9a-f]{12}$",
-							"description": "Short fingerprint of the rights: it changes as soon as they change. The event stream sends it first (event access); compare it instead of reading can again. — FR : empreinte courte des droits : elle change dès qu'ils changent. Le flux d'événements l'envoie en premier (événement access) ; comparez-la au lieu de relire can."
-						},
-						"kind": {
-							"enum": [
-								"main",
-								"mobile",
-								"external",
-								"plugin"
-							],
-							"description": "main: the app's own token (PC); mobile: phone / tablet token; external: token created in the app; plugin: token of a plugin started by the app — FR : main : jeton de l'appli (PC) ; mobile : jeton téléphone / tablette ; external : jeton créé dans l'appli ; plugin : jeton d'un plugin lancé par l'appli"
-						},
-						"name": {
-							"type": [
-								"string",
-								"null"
-							],
-							"description": "Token name, null for main and mobile — FR : nom du jeton, null pour main et mobile"
-						},
-						"plugin": {
-							"type": [
-								"string",
-								"null"
-							],
-							"description": "Plugin folder, null if not a plugin — FR : dossier du plugin, null sinon"
-						},
-						"level": {
-							"enum": [
-								"read",
-								"pilot",
-								"pilot_full",
-								null
-							],
-							"description": "Level of an external or plugin token, null for main and mobile — FR : niveau d'un jeton externe ou de plugin, null pour main et mobile"
-						},
-						"custom": {
-							"type": "boolean",
-							"description": "Rights chosen one by one instead of the level's (see rights of the token) — FR : droits choisis un par un au lieu de ceux du niveau (voir rights du jeton)"
-						},
-						"can": {
-							"type": "object",
-							"additionalProperties": {
-								"anyOf": [
-									{
-										"type": "boolean"
-									},
-									{
-										"const": "all"
-									},
-									{
-										"type": "array",
-										"items": {
-											"type": "string"
-										}
+			"AccessMe": {
+				"type": "object",
+				"required": [
+					"kind",
+					"name",
+					"plugin",
+					"level",
+					"custom",
+					"rev",
+					"can"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"rev": {
+						"type": "string",
+						"pattern": "^[0-9a-f]{12}$",
+						"description": "Short fingerprint of the rights: it changes as soon as they change. The event stream sends it first (event access); compare it instead of reading can again. — FR : empreinte courte des droits : elle change dès qu'ils changent. Le flux d'événements l'envoie en premier (événement access) ; comparez-la au lieu de relire can."
+					},
+					"kind": {
+						"enum": [
+							"main",
+							"mobile",
+							"external",
+							"plugin"
+						],
+						"description": "main: the app's own token (PC); mobile: phone / tablet token; external: token created in the app; plugin: token of a plugin started by the app — FR : main : jeton de l'appli (PC) ; mobile : jeton téléphone / tablette ; external : jeton créé dans l'appli ; plugin : jeton d'un plugin lancé par l'appli"
+					},
+					"name": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "Token name, null for main and mobile — FR : nom du jeton, null pour main et mobile"
+					},
+					"plugin": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "Plugin folder, null if not a plugin — FR : dossier du plugin, null sinon"
+					},
+					"level": {
+						"enum": [
+							"read",
+							"pilot",
+							"pilot_full",
+							null
+						],
+						"description": "Level of an external or plugin token, null for main and mobile — FR : niveau d'un jeton externe ou de plugin, null pour main et mobile"
+					},
+					"custom": {
+						"type": "boolean",
+						"description": "Rights chosen one by one instead of the level's (see rights of the token) — FR : droits choisis un par un au lieu de ceux du niveau (voir rights du jeton)"
+					},
+					"can": {
+						"type": "object",
+						"additionalProperties": {
+							"anyOf": [
+								{
+									"type": "boolean"
+								},
+								{
+									"const": "all"
+								},
+								{
+									"type": "array",
+									"items": {
+										"type": "string"
 									}
-								]
-							},
-							"description": "Rights, flat keys domain.object (read.status, read.game, actions.<category>, actions.dangerous, actions.protected, morse.send, views.edit, net.lan, admin…). Test the rights you need here, never the level name. Unknown keys must be ignored; keys are only ever added. Every known key is present, false included. can says what the app would allow; the game may still refuse. — FR : droits, clés plates domaine.objet (read.status, read.game, actions.<catégorie>, actions.dangerous, actions.protected, morse.send, views.edit, net.lan, admin…). Testez ici les droits dont vous avez besoin, jamais le nom du niveau. Ignorez les clés inconnues ; des clés peuvent s'ajouter, jamais disparaître. Toutes les clés connues sont présentes, false compris. can dit ce que l'appli autoriserait ; le jeu peut quand même refuser."
-						}
+								}
+							]
+						},
+						"description": "Rights, flat keys domain.object (read.status, read.game, actions.<category>, actions.dangerous, actions.protected, morse.send, views.edit, net.lan, admin…). Test the rights you need here, never the level name. Unknown keys must be ignored; keys are only ever added. Every known key is present, false included. can says what the app would allow; the game may still refuse. — FR : droits, clés plates domaine.objet (read.status, read.game, actions.<catégorie>, actions.dangerous, actions.protected, morse.send, views.edit, net.lan, admin…). Testez ici les droits dont vous avez besoin, jamais le nom du niveau. Ignorez les clés inconnues ; des clés peuvent s'ajouter, jamais disparaître. Toutes les clés connues sont présentes, false compris. can dit ce que l'appli autoriserait ; le jeu peut quand même refuser."
 					}
-				},
+				}
+			},
 			"Rights": {
 				"type": "object",
 				"additionalProperties": {
@@ -5602,6 +5967,57 @@
 							},
 							"contract": {
 								"type": "string"
+							},
+							"page": {
+								"type": "object",
+								"required": [
+									"port"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"port": {
+										"type": "integer",
+										"minimum": 1024,
+										"maximum": 65535
+									}
+								},
+								"description": "Its own web page on this PC (http://127.0.0.1:<port>/), shown in an app tab if the player accepts — FR : sa propre page web sur ce PC (http://127.0.0.1:<port>/), affichée dans un onglet de l’appli si le joueur l’accepte"
+							},
+							"commands": {
+								"type": "object",
+								"maxProperties": 50,
+								"propertyNames": {
+									"pattern": "^[a-z][a-z0-9_.-]{0,39}$"
+								},
+								"additionalProperties": {
+									"type": "object",
+									"additionalProperties": false,
+									"required": [
+										"args"
+									],
+									"properties": {
+										"args": {
+											"type": "object",
+											"maxProperties": 10,
+											"propertyNames": {
+												"pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$"
+											},
+											"additionalProperties": {
+												"enum": [
+													"string",
+													"number",
+													"integer",
+													"boolean",
+													"string?",
+													"number?",
+													"integer?",
+													"boolean?"
+												]
+											}
+										}
+									}
+								},
+								"description": "Commands its page may send (POST _sct/cmd under the relay, sct.send): the app refuses any other, and any argument missing, extra or of another type, before the plugin sees it; the plugin gets them as page.command on its own event stream and answers with POST /api/v1/plugins/self/reply. Simple types; a trailing « ? » = optional. Needs page. — FR : commandes que sa page peut envoyer (POST _sct/cmd sous le relais, sct.send) : l’appli refuse toute autre, et tout argument manquant, en trop ou d’un autre type, avant que le plugin ne la voie ; le plugin les reçoit en page.command sur son propre flux d’événements et répond par POST /api/v1/plugins/self/reply. Types simples ; « ? » à la fin = facultatif. Demande page."
 							}
 						}
 					},
@@ -5627,6 +6043,18 @@
 					},
 					"grant": {
 						"$ref": "#/components/schemas/PluginGrant"
+					},
+					"pageShown": {
+						"type": "boolean",
+						"description": "Plugin with a page: true when the player accepted to show it in an app tab, for the port the manifest announces now — FR : plugin avec une page : true si le joueur a accepté de l’afficher dans un onglet de l’appli, pour le port annoncé maintenant par le manifeste"
+					},
+					"pageRelay": {
+						"type": "boolean",
+						"description": "Plugin with a page: true when the player also accepted to relay it to tablets and phones (through the app), for the port the manifest announces now — FR : plugin avec une page : true si le joueur a aussi accepté de la relayer aux tablettes et téléphones (par l’appli), pour le port annoncé maintenant"
+					},
+					"pageAnnounced": {
+						"type": "boolean",
+						"description": "Plugin with a page: true once its running process announced it (POST /api/v1/plugins/self/page, after binding its port); without it, no tab and no relay — FR : plugin avec une page : true une fois que son processus l’a annoncée (POST /api/v1/plugins/self/page, après s’être lié à son port) ; sans ça, ni onglet ni relais"
 					},
 					"pid": {
 						"type": "integer"
