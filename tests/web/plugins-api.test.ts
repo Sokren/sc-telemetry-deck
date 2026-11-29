@@ -283,7 +283,7 @@ describe("plugin page relayed to tablets: tickets and relay, end to end", () => 
 		expect(ext.status).toBe(403);
 	});
 
-	test("the relayed page reaches the plugin; a « New token » ends the phone's ticket, not the PC's", async () => {
+	test("the relayed page reaches the plugin; removing the phone ends its ticket, not the PC's", async () => {
 		await pagePlugin("board", { relay: true });
 		const phone = (await srv.call("POST", "/api/v1/plugins/board/page-ticket", { auth: "mobile" })).body.ticket;
 		const pc = (await srv.call("POST", "/api/v1/plugins/board/page-ticket")).body.ticket;
@@ -292,7 +292,7 @@ describe("plugin page relayed to tablets: tickets and relay, end to end", () => 
 		expect(ok.status).toBe(200);
 		expect(await ok.text()).toBe("from plugin /hello?x=1");
 		expect(ok.headers.get("access-control-allow-origin")).toBeNull();
-		expect((await srv.call("POST", "/api/v1/lan/token")).status).toBe(200);
+		expect((await srv.call("DELETE", `/api/v1/lan/devices/${srv.deviceId}`)).status).toBe(200);
 		expect((await page(phone)).status).toBe(404);
 		expect((await page(pc)).status).toBe(200);
 	});

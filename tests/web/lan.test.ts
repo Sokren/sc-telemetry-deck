@@ -43,7 +43,7 @@ describe("cartes réseau", () => {
 });
 
 function manager(opts: { cards?: NetCard[]; route?: string; fail?: (hosts: string[]) => boolean } = {}) {
-	const settings: WebSettings = { port: 8743, lan: false, token: "x".repeat(32), mobileToken: "m".repeat(32) };
+	const settings: WebSettings = { port: 8743, lan: false, token: "x".repeat(32) };
 	const listened: string[][] = [];
 	let saves = 0;
 	const m = new LanManager({
@@ -64,7 +64,7 @@ describe("LanManager", () => {
 		const { m, listened } = manager();
 		await m.start();
 		expect(listened).toEqual([["127.0.0.1"]]);
-		expect(await m.state()).toEqual({ enabled: false, all: false });
+		expect(await m.state()).toEqual({ enabled: false, all: false, dangerous: "confirm" });
 	});
 
 	test("activé : PC + carte de la route par défaut ; lien sans IP ailleurs que dans url ; choix de carte enregistré", async () => {
@@ -77,7 +77,9 @@ describe("LanManager", () => {
 		expect(s).toEqual({
 			enabled: true,
 			all: false,
-			url: `http://10.0.0.5:8743/?t=${settings.mobileToken}`,
+			dangerous: "confirm",
+			// No token in the address any more: devices join by a one-time invitation.
+			url: "http://10.0.0.5:8743/",
 			network: "Wi-Fi",
 			networks: [
 				{ id: "Ethernet", name: "Ethernet" },
@@ -112,7 +114,7 @@ describe("LanManager", () => {
 		const { m, listened } = manager({ cards: [] });
 		await m.set({ enabled: true });
 		expect(listened.at(-1)).toEqual(["127.0.0.1"]);
-		expect(await m.state()).toEqual({ enabled: true, all: false });
+		expect(await m.state()).toEqual({ enabled: true, all: false, dangerous: "confirm" });
 	});
 
 	test("échec d'écoute : retour au PC seul, réglage désactivé, erreur gardée jusqu'à la prochaine réussite", async () => {
@@ -120,7 +122,7 @@ describe("LanManager", () => {
 		expect(await m.set({ enabled: true })).toBe("listen_failed");
 		expect(settings.lan).toBe(false);
 		expect(listened.at(-1)).toEqual(["127.0.0.1"]);
-		expect(await m.state()).toEqual({ enabled: false, all: false, error: "listen_failed" });
+		expect(await m.state()).toEqual({ enabled: false, all: false, dangerous: "confirm", error: "listen_failed" });
 	});
 
 	test("démarrage avec le réseau activé mais port pris : PC seul et erreur", async () => {
@@ -133,7 +135,7 @@ describe("LanManager", () => {
 
 	test("adresse de la carte changée (DHCP) : écoute relancée à la lecture", async () => {
 		let cards = [{ id: "Wi-Fi", name: "Wi-Fi", address: "10.0.0.5" }];
-		const settings: WebSettings = { port: 8743, lan: true, token: "x".repeat(32), mobileToken: "m".repeat(32) };
+		const settings: WebSettings = { port: 8743, lan: true, token: "x".repeat(32) };
 		const listened: string[][] = [];
 		const m = new LanManager({ settings, save: () => {}, listen: async (h) => (listened.push(h), true), cards: () => cards, route: async () => undefined });
 		await m.start();
@@ -143,7 +145,7 @@ describe("LanManager", () => {
 	});
 
 	test("PC lui-même injoignable (autre instance) : erreur d'origine, réglages non touchés", async () => {
-		const settings: WebSettings = { port: 8743, lan: true, lanAll: true, token: "x".repeat(32), mobileToken: "m".repeat(32) };
+		const settings: WebSettings = { port: 8743, lan: true, lanAll: true, token: "x".repeat(32) };
 		let saves = 0;
 		const busy = Object.assign(new Error("listen EADDRINUSE"), { code: "EADDRINUSE" });
 		const m = new LanManager({
@@ -164,7 +166,7 @@ describe("LanManager", () => {
 	test("lectures et réglages simultanés : jamais deux écoutes en même temps", async () => {
 		let running = 0;
 		let overlap = false;
-		const settings: WebSettings = { port: 8743, lan: false, token: "x".repeat(32), mobileToken: "m".repeat(32) };
+		const settings: WebSettings = { port: 8743, lan: false, token: "x".repeat(32) };
 		const m = new LanManager({
 			settings,
 			save: () => {},
@@ -194,16 +196,16 @@ describe("LanManager", () => {
 	});
 
 	test("lien avec le port réellement ouvert", async () => {
-		const settings: WebSettings = { port: 8743, lan: true, token: "x".repeat(32), mobileToken: "m".repeat(32) };
+		const settings: WebSettings = { port: 8743, lan: true, token: "x".repeat(32) };
 		const m = new LanManager({ settings, save: () => {}, listen: async () => true, port: () => 9001, cards: () => [{ id: "a", name: "a", address: "10.0.0.5" }], route: async () => undefined });
-		expect((await m.state()).url).toBe(`http://10.0.0.5:9001/?t=${settings.mobileToken}`);
+		expect((await m.state()).url).toBe("http://10.0.0.5:9001/");
 	});
 
 	test("vérification en arrière-plan : réseau arrivé après le démarrage, écoute relancée sans ouvrir la fenêtre", async () => {
 		vi.useFakeTimers();
 		try {
 			let cards: NetCard[] = [];
-			const settings: WebSettings = { port: 8743, lan: true, token: "x".repeat(32), mobileToken: "m".repeat(32) };
+			const settings: WebSettings = { port: 8743, lan: true, token: "x".repeat(32) };
 			const listened: string[][] = [];
 			const m = new LanManager({ settings, save: () => {}, listen: async (h) => (listened.push(h), true), cards: () => cards, route: async () => undefined, recheckMs: 15_000 });
 			await m.start();
@@ -217,16 +219,15 @@ describe("LanManager", () => {
 		}
 	});
 
-	test("nouveau jeton mobile : différent, assez long, enregistré ; jeton admin inchangé", () => {
-		const { m, settings, saves } = manager();
-		const old = settings.mobileToken;
-		const admin = settings.token;
-		const token = m.rotateMobileToken();
-		expect(token).not.toBe(old);
-		expect(token).not.toBe(admin);
-		expect(token.length).toBeGreaterThanOrEqual(32);
-		expect(settings.mobileToken).toBe(token);
-		expect(settings.token).toBe(admin);
-		expect(saves()).toBe(1);
+	test("dangerous actions from a device: « press » / « never » saved, « confirm » (the default) leaves no field", async () => {
+		const { m, settings } = manager();
+		await m.set({ dangerous: "never" });
+		expect(settings.lanDangerous).toBe("never");
+		expect((await m.state()).dangerous).toBe("never");
+		await m.set({ dangerous: "press" });
+		expect(settings.lanDangerous).toBe("press");
+		await m.set({ dangerous: "confirm" });
+		expect("lanDangerous" in settings).toBe(false);
+		expect((await m.state()).dangerous).toBe("confirm");
 	});
 });

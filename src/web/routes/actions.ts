@@ -5,7 +5,7 @@ import type { ActionSource } from "../../catalog/source.js";
 import { DANGEROUS_ACTIONS, PROTECTED_ACTIONS } from "../../game/dangerous.js";
 import type { GameApi } from "../../game/types.js";
 import type { Route } from "../http.js";
-import { actionRights } from "../rights.js";
+import { actionRights, confirmRequired, needsConfirm } from "../rights.js";
 
 export const TRIGGER_TIMEOUT_MS = 2000;
 /** Ordre des groupes : perso, vaisseau, puis les autres catégories par ordre alphabétique. */
@@ -44,13 +44,15 @@ export function actionRoutes(deps: { game: Pick<GameApi, "trigger">; source: Pic
 			method: "POST",
 			path: "/api/v1/actions/{name}/trigger",
 			right: "dynamic",
-			handle: async ({ params, caller, mark }) => {
+			handle: async ({ params, body, caller, mark }) => {
 				// Comparaison sans casse ni espaces : le jeu pourrait accepter « V_EJECT » ou « v_eject ».
 				const name = params.name.trim().toLowerCase();
 				// Catégorie de l'action (liste connue du jeu), puis dangereuse / protégée : une seule règle, `can`.
 				await deps.source.getActions();
 				const allowed = actionRights(caller, deps.source.getSnapshot()).check(name);
 				if (allowed !== "ok") return { status: 403, json: { error: "forbidden", reason: allowed } };
+				// From a paired device set to « confirmation »: asked on the device first.
+				if (needsConfirm(caller, name) && (body as { confirm?: unknown } | undefined)?.confirm !== true) return confirmRequired(name);
 				// Toute action dangereuse envoyée (protégée ou non) est marquée « sensible » au journal du jeton.
 				if (DANGEROUS_ACTIONS.has(name)) mark("sensitive", name);
 				const result = await deps.game.trigger(params.name, TRIGGER_TIMEOUT_MS);

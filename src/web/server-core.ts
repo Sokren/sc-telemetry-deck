@@ -163,7 +163,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	// Journaux sur disque, à côté des réglages ; un échec d'écriture est signalé une fois et n'arrête pas l'appli.
 	const journal = new Journal({
 		dir: path.join(o.settingsDir, "logs"),
-		secrets: () => [settings.token, settings.mobileToken],
+		secrets: () => [settings.token],
 		onFailure: (e) => o.log(`Journaux : écriture impossible / Logs: cannot write (${(e as NodeJS.ErrnoException).code ?? "?"})`),
 	});
 	journal.audit("app_start", "app", { data: { version: VERSION, contract: String(openapi.info?.version ?? "?"), schema: schemaVersion } });

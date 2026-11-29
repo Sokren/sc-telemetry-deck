@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// Fenêtre « Tablette / téléphone » : accès depuis le réseau local, QR code, lien, jeton. Sur le PC seulement
-// (l'API répond 403 aux autres appareils). Adresse et QR code masqués à chaque ouverture : aucune IP à l'écran
-// sans action explicite.
+// Fenêtre « Tablette / téléphone » : accès depuis le réseau local, invitation d'un appareil (QR code à usage unique),
+// appareils appairés, actions dangereuses depuis un appareil. Sur le PC seulement (l'API répond 403 aux autres
+// appareils). Adresse et QR code masqués à chaque ouverture : aucune IP à l'écran sans action explicite.
 
 const POLL_MS = 3000;
+/** While an invitation waits: read more often, to see at once the device that took it. */
+const POLL_INVITE_MS = 1000;
 
 const el = (tag, cls, text) => {
 	const e = document.createElement(tag);
@@ -23,6 +25,7 @@ const button = (cls, text) => {
  * @param {() => string} ctx.token
  * @param {() => {id: string, name: string}[]} ctx.views vues disponibles (onglets)
  * @param {() => string | null} ctx.currentView vue affichée, sinon `null`
+ * @param {() => string} [ctx.lang] langue des dates
  */
 export function createLan(ctx) {
 	const { t } = ctx;
@@ -34,6 +37,7 @@ export function createLan(ctx) {
 	let qrUrl = null;
 	let qrKey = "";
 	let timer;
+	let tick;
 	let busy = false;
 	let notice = "";
 
@@ -41,8 +45,10 @@ export function createLan(ctx) {
 	const api = (path, init = {}) =>
 		fetch(path, { ...init, headers: { authorization: `Bearer ${ctx.token()}`, ...(init.body ? { "content-type": "application/json" } : {}) } });
 
-	/** Lien complet de la vue choisie (avec le jeton). */
-	const link = () => (state?.url ? state.url + (openOn ? `&view=${encodeURIComponent(openOn)}` : "") : "");
+	/** Waiting invitation (with its one-time link), if any. */
+	const waiting = () => (state?.invite?.url && state.invite.expiresAt ? state.invite : null);
+	/** One-time link of the waiting invitation, opening the chosen view. */
+	const link = () => (waiting() ? waiting().url + (openOn ? `&view=${encodeURIComponent(openOn)}` : "") : "");
 
 	async function load() {
 		try {
@@ -55,29 +61,30 @@ export function createLan(ctx) {
 		}
 	}
 
-	async function change(body) {
+	/** Sends a change; the answer is the new state. */
+	async function send(path, init, failKey = "lanFailed") {
 		busy = true;
 		notice = "";
 		try {
-			const r = await api("/api/v1/lan", { method: "PUT", body: JSON.stringify(body) });
+			const r = await api(path, init);
 			if (r.status === 200) state = await r.json();
 			else {
-				if (r.status === 500) notice = t("lanListenFailed");
-				else notice = t("lanFailed");
+				notice = t(r.status === 500 ? "lanListenFailed" : failKey);
 				await load();
 			}
 		} catch {
-			notice = t("lanFailed");
+			notice = t(failKey);
 		}
 		busy = false;
 		render();
-		// L'état vient de la réponse : le sondage ne verra pas de changement, le QR est donc demandé ici
-		// (accès activé ou carte réseau changée depuis cette fenêtre).
 		await refreshQr();
+		schedule();
 	}
+	const change = (body) => send("/api/v1/lan", { method: "PUT", body: JSON.stringify(body) });
 
 	async function refreshQr() {
-		const key = state?.enabled && state.url ? `${state.url}|${openOn ?? ""}` : "";
+		const w = waiting();
+		const key = state?.enabled && w ? `${w.url}|${openOn ?? ""}` : "";
 		if (key === qrKey) return;
 		qrKey = key;
 		if (qrUrl) URL.revokeObjectURL(qrUrl);
@@ -116,27 +123,156 @@ export function createLan(ctx) {
 		render();
 	}
 
-	async function newToken() {
-		if (!confirm(t("lanNewTokenConfirm"))) return;
-		try {
-			const r = await api("/api/v1/lan/token", { method: "POST" });
-			if (r.status !== 200) throw new Error(String(r.status));
-			// Nouveau jeton mobile : la page du PC garde son jeton admin ; le lien et le QR code sont relus.
-			qrKey = "";
-			await load();
-			notice = t("lanNewTokenDone");
-			refreshQr();
-		} catch {
-			notice = t("lanFailed");
-		}
-		render();
-	}
-
 	function devicesText(d) {
 		const total = d.others + (d.pc ? 1 : 0);
 		const others = d.others === 0 ? null : d.others === 1 ? t("lanOneDevice") : fmt("lanNDevices", d.others);
 		const detail = [d.pc ? t("lanThisPc") : null, others].filter(Boolean).join(" + ");
 		return detail ? `${t("lanDevices")} ${total} (${detail})` : `${t("lanDevices")} 0`;
+	}
+
+	const day = (iso) => new Date(iso).toLocaleDateString(ctx.lang?.() ?? undefined, { day: "numeric", month: "numeric" });
+	const when = (iso) => new Date(iso).toLocaleString(ctx.lang?.() ?? undefined, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+	const left = (iso) => {
+		const s = Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 1000));
+		return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+	};
+	const nameOf = (d) => (d.legacy && !d.name ? t("lanDeviceLegacy") : d.name);
+
+	/** « Add a device »: the button, the waiting invitation (QR code, link, countdown), or the device that took it. */
+	function addSection() {
+		const sec = el("div", "lan-sec");
+		sec.append(el("h3", "", t("lanAddTitle")));
+		const w = waiting();
+		const used = state.invite?.usedBy ? state.paired.find((d) => d.id === state.invite.usedBy) : null;
+		if (!w) {
+			if (used) sec.append(el("p", "lan-ok", fmt("lanInviteUsed", nameOf(used))));
+			else sec.append(el("p", "lan-help", t("lanAddHelp")));
+			const add = button("primary", t(used ? "lanAddAnother" : "lanAddBtn"));
+			add.disabled = busy;
+			add.addEventListener("click", () => {
+				shown = false;
+				send("/api/v1/lan/invite", { method: "POST" });
+			});
+			sec.append(add);
+			return sec;
+		}
+		const body = el("div", "lan-body");
+		// QR code (masqué : flou + voile)
+		const qrw = el("div", `lan-qrw${shown ? "" : " hid"}`);
+		const img = el("img", "lan-qr");
+		img.alt = t("lanQrAlt");
+		if (qrUrl) img.src = qrUrl;
+		qrw.append(img);
+		if (!shown) {
+			const mask = el("div", "lan-mask");
+			const show = button("", t("lanShow"));
+			show.addEventListener("click", () => ((shown = true), render()));
+			mask.append(el("span", "", "🙈"), el("span", "", t("lanQrHidden")), show);
+			qrw.append(mask);
+		}
+		const info = el("div", "lan-info");
+		info.append(el("p", "", t("lanScan")));
+		const count = el("p", "lan-left", fmt("lanInviteLeft", left(w.expiresAt)));
+		count.dataset.expires = w.expiresAt;
+		info.append(count);
+		const urlrow = el("div", "lan-urlrow");
+		const url = el("div", "lan-url");
+		if (shown) url.textContent = link();
+		else url.append(el("span", "lan-dots", "••••••••••••••••••••••••"));
+		const eye = button("", shown ? t("lanHide") : t("lanShow"));
+		eye.addEventListener("click", () => ((shown = !shown), render()));
+		urlrow.append(url, eye);
+		info.append(urlrow);
+
+		// Vue ouverte par le lien, carte réseau
+		const opts = el("div", "lan-opts");
+		const openLabel = el("label", "", `${t("lanOpenOn")} `);
+		const openSel = el("select");
+		for (const [value, label] of [["", t("lanOpenLast")], ["instrument", t("tabInstrument")], ...ctx.views().map((v) => [v.id, v.name])]) {
+			const o = el("option", "", label);
+			o.value = value;
+			openSel.append(o);
+		}
+		openSel.value = openOn ?? "";
+		openSel.addEventListener("change", () => {
+			openOn = openSel.value || null;
+			refreshQr();
+			render();
+		});
+		openLabel.append(openSel);
+		opts.append(openLabel);
+		info.append(opts);
+
+		const row = el("div", "lan-row");
+		const copyBtn = button("", t("lanCopy"));
+		copyBtn.addEventListener("click", copy);
+		const cancel = button("", t("lanCancel"));
+		cancel.addEventListener("click", () => send("/api/v1/lan/invite", { method: "DELETE" }));
+		row.append(copyBtn, cancel);
+		info.append(row);
+		body.append(qrw, info);
+		sec.append(body);
+		return sec;
+	}
+
+	/** Paired devices: connected or last seen, « new », remove one or all. */
+	function devicesSection() {
+		const sec = el("div", "lan-sec");
+		sec.append(el("h3", "", fmt("lanPairedTitle", state.paired.length)));
+		if (!state.paired.length) sec.append(el("p", "lan-help", t("lanNoPaired")));
+		const list = el("ul", "lan-devs");
+		for (const d of state.paired) {
+			const li = el("li");
+			li.append(el("span", `lan-dot${d.connected ? " on" : ""}`));
+			const grow = el("div", "lan-grow");
+			const name = el("div", "lan-name", nameOf(d));
+			if (d.isNew) name.append(el("span", "lan-new", t("lanDeviceNew")));
+			const seen = d.connected ? t("lanDeviceNow") : d.lastSeen ? fmt("lanDeviceSeen", when(d.lastSeen)) : t("lanDeviceNotSeen");
+			grow.append(name, el("div", "lan-meta", `${seen} · ${fmt("lanDeviceAdded", day(d.added))}`));
+			const rename = button("", t("lanRename"));
+			rename.disabled = busy;
+			rename.addEventListener("click", () => {
+				const name = prompt(t("lanRenameAsk"), nameOf(d))?.trim();
+				if (name && name !== d.name) send(`/api/v1/lan/devices/${encodeURIComponent(d.id)}/name`, { method: "PUT", body: JSON.stringify({ name }) });
+			});
+			const rm = button("", t("lanRemove"));
+			rm.disabled = busy;
+			rm.addEventListener("click", () => send(`/api/v1/lan/devices/${encodeURIComponent(d.id)}`, { method: "DELETE" }));
+			li.append(grow, rename, rm);
+			list.append(li);
+		}
+		sec.append(list);
+		if (state.paired.length) {
+			const row = el("div", "lan-row");
+			const all = button("danger", t("lanRemoveAll"));
+			all.disabled = busy;
+			all.addEventListener("click", () => {
+				if (confirm(t("lanRemoveAllConfirm"))) send("/api/v1/lan/devices", { method: "DELETE" });
+			});
+			row.append(all);
+			sec.append(row, el("p", "lan-help", t("lanRemoveHelp")));
+		}
+		sec.append(el("p", "lan-dev", devicesText(state.devices)));
+		return sec;
+	}
+
+	/** Dangerous actions from a device: like on the PC, confirmation (default), never. */
+	function dangerSection() {
+		const sec = el("div", "lan-sec");
+		sec.append(el("h3", "", t("lanDangerTitle")), el("p", "lan-help", t("lanDangerHelp")));
+		for (const value of ["press", "confirm", "never"]) {
+			const l = el("label", "lan-radio");
+			const i = el("input");
+			i.type = "radio";
+			i.name = "lan-danger";
+			i.value = value;
+			i.checked = state.dangerous === value;
+			i.disabled = busy;
+			i.addEventListener("change", () => change({ dangerous: value }));
+			l.append(i, el("span", "", t(`lanDanger_${value}`)));
+			sec.append(l);
+		}
+		return sec;
 	}
 
 	function render() {
@@ -162,50 +298,9 @@ export function createLan(ctx) {
 		if (on && !state.url) box.append(el("p", "lan-error", t("lanNoNetwork")));
 
 		if (on && state.url) {
-			const body = el("div", "lan-body");
-			// QR code (masqué : flou + voile)
-			const qrw = el("div", `lan-qrw${shown ? "" : " hid"}`);
-			const img = el("img", "lan-qr");
-			img.alt = t("lanQrAlt");
-			if (qrUrl) img.src = qrUrl;
-			qrw.append(img);
-			if (!shown) {
-				const mask = el("div", "lan-mask");
-				const show = button("", t("lanShow"));
-				show.addEventListener("click", () => ((shown = true), render()));
-				mask.append(el("span", "", "🙈"), el("span", "", t("lanQrHidden")), show);
-				qrw.append(mask);
-			}
-			const info = el("div", "lan-info");
-			info.append(el("p", "", t("lanScan")));
-			const urlrow = el("div", "lan-urlrow");
-			const url = el("div", "lan-url");
-			if (shown) url.textContent = link();
-			else url.append(el("span", "lan-dots", "••••••••••••••••••••••••"));
-			const eye = button("", shown ? t("lanHide") : t("lanShow"));
-			eye.addEventListener("click", () => ((shown = !shown), render()));
-			urlrow.append(url, eye);
-			info.append(urlrow);
-
-			// Vue ouverte par le lien, carte réseau
-			const opts = el("div", "lan-opts");
-			const openLabel = el("label", "", `${t("lanOpenOn")} `);
-			const openSel = el("select");
-			for (const [value, label] of [["", t("lanOpenLast")], ["instrument", t("tabInstrument")], ...ctx.views().map((v) => [v.id, v.name])]) {
-				const o = el("option", "", label);
-				o.value = value;
-				openSel.append(o);
-			}
-			openSel.value = openOn ?? "";
-			openSel.addEventListener("change", () => {
-				openOn = openSel.value || null;
-				refreshQr();
-				render();
-			});
-			openLabel.append(openSel);
-			opts.append(openLabel);
+			box.append(addSection());
 			if (state.networks) {
-				const netLabel = el("label", "", `${t("lanNetwork")} `);
+				const netLabel = el("label", "lan-net", `${t("lanNetwork")} `);
 				const netSel = el("select");
 				for (const n of state.networks) {
 					const o = el("option", "", n.name);
@@ -216,21 +311,12 @@ export function createLan(ctx) {
 				netSel.disabled = busy;
 				netSel.addEventListener("change", () => change({ network: netSel.value }));
 				netLabel.append(netSel);
-				opts.append(netLabel);
+				box.append(netLabel);
 			}
-			info.append(opts);
-
-			const row = el("div", "lan-row");
-			const copyBtn = button("", t("lanCopy"));
-			copyBtn.addEventListener("click", copy);
-			const tokenBtn = button("", t("lanNewToken"));
-			tokenBtn.addEventListener("click", newToken);
-			row.append(copyBtn, tokenBtn);
-			info.append(row, el("p", "lan-dev", devicesText(state.devices)));
-			body.append(qrw, info);
-			box.append(body);
 		}
 		if (notice) box.append(el("p", "lan-notice", notice));
+		// Paired devices and the danger rule stay visible with the access off (remove a device, choose the rule first).
+		if (state) box.append(devicesSection(), dangerSection());
 
 		if (on) {
 			// Option avancée : toutes les interfaces (0.0.0.0), avec ses risques.
@@ -264,6 +350,21 @@ export function createLan(ctx) {
 		dialog.replaceChildren(box);
 	}
 
+	/** Countdown of the waiting invitation, every second, without redrawing the window. */
+	function countdown() {
+		const c = dialog.querySelector(".lan-left");
+		if (!c) return;
+		if (Date.parse(c.dataset.expires) <= Date.now()) {
+			c.textContent = t("lanInviteEnded");
+			poll();
+		} else c.textContent = fmt("lanInviteLeft", left(c.dataset.expires));
+	}
+
+	function schedule() {
+		clearTimeout(timer);
+		if (dialog.open) timer = setTimeout(poll, waiting() ? POLL_INVITE_MS : POLL_MS);
+	}
+
 	async function poll() {
 		clearTimeout(timer);
 		if (!dialog.open) return;
@@ -273,7 +374,7 @@ export function createLan(ctx) {
 		// Sans effet si le QR affiché est à jour ; sinon (premier essai échoué…) redemandé.
 		if (!busy) await refreshQr();
 		if (changed) render();
-		timer = setTimeout(poll, POLL_MS);
+		schedule();
 	}
 
 	openBtn.addEventListener("click", async () => {
@@ -286,10 +387,13 @@ export function createLan(ctx) {
 		await load();
 		await refreshQr();
 		render();
-		timer = setTimeout(poll, POLL_MS);
+		schedule();
+		clearInterval(tick);
+		tick = setInterval(countdown, 1000);
 	});
 	dialog.addEventListener("close", () => {
 		clearTimeout(timer);
+		clearInterval(tick);
 		shown = false;
 	});
 

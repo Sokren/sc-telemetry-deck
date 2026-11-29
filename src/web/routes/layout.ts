@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
+import { DANGEROUS_ACTIONS, PROTECTED_ACTIONS } from "../../game/dangerous.js";
 import type { Route } from "../http.js";
+import { capabilitiesOf, needsConfirm } from "../rights.js";
 import type { Tile } from "../layout.js";
 import { pressTile, renderTile, tileForItem, type TileContext, type TileFeedback } from "../tiles.js";
 
@@ -37,11 +39,17 @@ export function layoutRoutes(deps: LayoutDeps): Route[] {
 		{
 			method: "POST",
 			path: "/api/v1/layout/tiles/{index}/press",
-			handle: async ({ params, mark }) => {
+			handle: async ({ params, body, caller, mark }) => {
 				const index = Number(params.index);
 				const tile = Number.isInteger(index) ? deps.layout()[index] : undefined;
 				if (!tile) return { status: 404, json: { error: "not_found" } };
-				const feedback = await pressTile(tile, deps, (action) => mark("sensitive", action));
+				// Same rules for a paired device as its page buttons: dangerous actions refused (« never ») or confirmed.
+				const can = capabilitiesOf(caller, []);
+				const confirmed = (body as { confirm?: unknown } | undefined)?.confirm === true;
+				const feedback = await pressTile(tile, deps, (action) => mark("sensitive", action), {
+					allow: (a) => ((PROTECTED_ACTIONS.has(a) && can["actions.protected"] !== true) || (DANGEROUS_ACTIONS.has(a) && can["actions.dangerous"] !== true) ? "dangerous_action" : "ok"),
+					confirm: (a) => !confirmed && needsConfirm(caller, a),
+				});
 				deps.onFeedback?.(index, feedback);
 				return { status: 200, json: feedback };
 			},

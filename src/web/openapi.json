@@ -27,7 +27,7 @@
 					"Logs"
 				],
 				"summary": "Logs on disk — journaux sur disque",
-				"description": "Where the logs are and how big they are: the history of actions (audit.jsonl: tokens, local network, plugins, dangerous actions, refusals) and the diagnostic (app.jsonl: errors, game data). They never contain a token, the player name, location, balance or plugin output. — FR : où sont les journaux et leur taille : l'historique des gestes (audit.jsonl : jetons, réseau local, plugins, actions dangereuses, refus) et le diagnostic (app.jsonl : erreurs, données du jeu). Ils ne contiennent jamais de jeton, ni pseudo, lieu, solde ou sortie des plugins. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Where the logs are and how big they are: the history of actions (audit.jsonl: tokens, local network, plugins, dangerous actions, refusals) and the diagnostic (app.jsonl: errors, game data). They never contain a token, the player name, location, balance or plugin output. — FR : où sont les journaux et leur taille : l'historique des gestes (audit.jsonl : jetons, réseau local, plugins, actions dangereuses, refus) et le diagnostic (app.jsonl : erreurs, données du jeu). Ils ne contiennent jamais de jeton, ni pseudo, lieu, solde ou sortie des plugins. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Logs — journaux",
@@ -101,7 +101,7 @@
 					"Logs"
 				],
 				"summary": "Clear the logs — vider les journaux",
-				"description": "Deletes both logs; the history then starts with a logs_cleared line. — FR : efface les deux journaux ; l'historique recommence par une ligne logs_cleared. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Deletes both logs; the history then starts with a logs_cleared line. — FR : efface les deux journaux ; l'historique recommence par une ligne logs_cleared. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"204": {
 						"description": "Cleared — vidés"
@@ -129,7 +129,7 @@
 					"Logs"
 				],
 				"summary": "Open the logs folder — ouvrir le dossier des journaux",
-				"description": "Opens it in Windows Explorer. — FR : l'ouvre dans l'explorateur Windows. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Opens it in Windows Explorer. — FR : l'ouvre dans l'explorateur Windows. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"204": {
 						"description": "Opened — ouvert"
@@ -157,7 +157,7 @@
 					"Logs"
 				],
 				"summary": "Latest log lines — dernières lignes des journaux",
-				"description": "The latest lines of both logs, newest first, without any IP address (what the support export contains). — FR : les dernières lignes des deux journaux, les plus récentes d'abord, sans adresse IP (ce que contient l'export pour le support). Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "The latest lines of both logs, newest first, without any IP address (what the support export contains). — FR : les dernières lignes des deux journaux, les plus récentes d'abord, sans adresse IP (ce que contient l'export pour le support). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"parameters": [
 					{
 						"name": "limit",
@@ -216,7 +216,7 @@
 					"Logs"
 				],
 				"summary": "Export for support — exporter pour le support",
-				"description": "A zip with both logs (cleaned again, without IP addresses) and info.json (app, API and schema versions, local network on or off, number of tokens, enabled plugins). Writes a logs_exported line. — FR : un zip avec les deux journaux (nettoyés de nouveau, sans adresse IP) et info.json (versions de l'appli, de l'API et du schéma, réseau local activé ou non, nombre de jetons, plugins activés). Écrit une ligne logs_exported. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "A zip with both logs (cleaned again, without IP addresses) and info.json (app, API and schema versions, local network on or off, number of tokens, enabled plugins). Writes a logs_exported line. — FR : un zip avec les deux journaux (nettoyés de nouveau, sans adresse IP) et info.json (versions de l'appli, de l'API et du schéma, réseau local activé ou non, nombre de jetons, plugins activés). Écrit une ligne logs_exported. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Zip",
@@ -395,12 +395,38 @@
 							}
 						}
 					},
+					"428": {
+						"description": "Confirmation needed on the device — confirmation demandée sur l’appareil (confirm_required)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConfirmRequired"
+								}
+							}
+						}
+					},
 					"502": {
 						"description": "Game refused or unreachable — refus du jeu ou jeu injoignable",
 						"content": {
 							"application/json": {
 								"schema": {
 									"$ref": "#/components/schemas/TriggerFailure"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"confirm": {
+										"type": "boolean",
+										"description": "The player confirmed this dangerous action on the device — FR : le joueur a confirmé cette action dangereuse sur l’appareil"
+									}
 								}
 							}
 						}
@@ -746,6 +772,10 @@
 											"off"
 										],
 										"default": "toggle"
+									},
+									"confirm": {
+										"type": "boolean",
+										"description": "The player confirmed this dangerous action on the device — FR : le joueur a confirmé cette action dangereuse sur l’appareil"
 									}
 								}
 							}
@@ -802,6 +832,16 @@
 							"application/json": {
 								"schema": {
 									"$ref": "#/components/schemas/PressRefused"
+								}
+							}
+						}
+					},
+					"428": {
+						"description": "Confirmation needed on the device — confirmation demandée sur l’appareil (confirm_required)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConfirmRequired"
 								}
 							}
 						}
@@ -1115,6 +1155,22 @@
 							"application/json": {
 								"schema": {
 									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"confirm": {
+										"type": "boolean",
+										"description": "The player confirmed this dangerous action on the device — FR : le joueur a confirmé cette action dangereuse sur l’appareil"
+									}
 								}
 							}
 						}
@@ -1649,7 +1705,7 @@
 					"LAN"
 				],
 				"summary": "Tablet / phone access — accès tablette / téléphone",
-				"description": "Local network access: whether it is on, the full link for a tablet or phone (with the mobile token, never the admin token; the page masks it until asked), the network card used (by name, never by address) and the number of connected devices (never their addresses). If the chosen card’s address changed, the app listens again on the new one. — FR : accès par le réseau local : activé ou non, le lien complet pour une tablette ou un téléphone (avec le jeton mobile, jamais le jeton admin ; la page le masque tant qu’on ne demande pas à le voir), la carte réseau utilisée (par son nom, jamais par son adresse) et le nombre d’appareils connectés (jamais leurs adresses). Si l’adresse de la carte a changé, l’appli écoute de nouveau sur la nouvelle. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Local network access: whether it is on, the app's address (without any token), the network card used (by name, never by address), the number of connected devices (never their addresses), the paired devices, the waiting invitation and the rule for dangerous actions from a device. If the chosen card’s address changed, the app listens again on the new one. — FR : accès par le réseau local : activé ou non, l’adresse de l’appli (sans aucun jeton), la carte réseau utilisée (par son nom, jamais par son adresse), le nombre d’appareils connectés (jamais leurs adresses), les appareils appairés, l’invitation en attente et la règle des actions dangereuses depuis un appareil. Si l’adresse de la carte a changé, l’appli écoute de nouveau sur la nouvelle. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Access state — état de l’accès",
@@ -1682,7 +1738,7 @@
 					"LAN"
 				],
 				"summary": "Turn tablet / phone access on or off — activer ou couper l’accès tablette / téléphone",
-				"description": "enabled: listen on the local network too (127.0.0.1 + the chosen card). all: advanced option, listen on ALL interfaces (0.0.0.0) — also VPNs, virtual machines and any network the PC joins, public Wi-Fi included. network: card to use when there are several. Saved in settings.json. 500 listen_failed if the port cannot be opened: access is turned off again. — FR : enabled : écouter aussi sur le réseau local (127.0.0.1 + la carte choisie). all : option avancée, écouter sur TOUTES les interfaces (0.0.0.0) — aussi les VPN, les machines virtuelles et tout réseau auquel le PC se connecte, Wi-Fi public compris. network : carte à utiliser quand il y en a plusieurs. Enregistré dans settings.json. 500 listen_failed si le port ne peut pas être ouvert : l’accès est de nouveau coupé. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "enabled: listen on the local network too (127.0.0.1 + the chosen card). all: advanced option, listen on ALL interfaces (0.0.0.0) — also VPNs, virtual machines and any network the PC joins, public Wi-Fi included. network: card to use when there are several. Saved in settings.json. 500 listen_failed if the port cannot be opened: access is turned off again. — FR : enabled : écouter aussi sur le réseau local (127.0.0.1 + la carte choisie). all : option avancée, écouter sur TOUTES les interfaces (0.0.0.0) — aussi les VPN, les machines virtuelles et tout réseau auquel le PC se connecte, Wi-Fi public compris. network : carte à utiliser quand il y en a plusieurs. Enregistré dans settings.json. 500 listen_failed si le port ne peut pas être ouvert : l’accès est de nouveau coupé. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -1740,59 +1796,14 @@
 				}
 			}
 		},
-		"/api/v1/lan/token": {
-			"post": {
-				"operationId": "newToken",
-				"tags": [
-					"LAN"
-				],
-				"summary": "New access token — nouveau jeton d’accès",
-				"description": "Replaces the mobile token (saved in settings.json) and closes the event streams opened with it: tablets and phones must scan the new link; the admin token and the PC page are not affected. Returns the new mobile token. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : remplace le jeton mobile (enregistré dans settings.json) et ferme les flux d’événements ouverts avec lui : tablettes et téléphones doivent scanner le nouveau lien ; le jeton admin et la page du PC ne changent pas. Renvoie le nouveau jeton mobile. Jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
-				"responses": {
-					"200": {
-						"description": "New token — nouveau jeton",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"required": [
-										"token"
-									],
-									"additionalProperties": false,
-									"properties": {
-										"token": {
-											"type": "string",
-											"minLength": 32
-										}
-									}
-								}
-							}
-						}
-					},
-					"401": {
-						"$ref": "#/components/responses/Unauthorized"
-					},
-					"403": {
-						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
-						"content": {
-							"application/json": {
-								"schema": {
-									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
-								}
-							}
-						}
-					}
-				}
-			}
-		},
 		"/api/v1/lan/qr": {
 			"get": {
 				"operationId": "getLanQr",
 				"tags": [
 					"LAN"
 				],
-				"summary": "QR code of the tablet link — QR code du lien tablette",
-				"description": "SVG QR code (error correction M) of the local network link, opening the given view (?view=<id>; an invalid id is ignored). 409 lan_disabled if access is off, 404 no_network if no local network card was found. — FR : QR code SVG (correction d’erreur M) du lien réseau local, qui ouvre la vue indiquée (?view=<id> ; un identifiant invalide est ignoré). 409 lan_disabled si l’accès est coupé, 404 no_network si aucune carte réseau locale n’a été trouvée. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"summary": "QR code of the invitation — QR code de l’invitation",
+				"description": "SVG QR code (error correction M) of the waiting invitation's one-time link, opening the given view (?view=<id>; an invalid id is ignored). 409 lan_disabled if access is off, 409 no_invite if no invitation waits, 404 no_network if no local network card was found. — FR : QR code SVG (correction d’erreur M) du lien à usage unique de l’invitation en attente, qui ouvre la vue indiquée (?view=<id> ; un identifiant invalide est ignoré). 409 lan_disabled si l’accès est coupé, 409 no_invite si aucune invitation n’attend, 404 no_network si aucune carte réseau locale n’a été trouvée. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"parameters": [
 					{
 						"name": "view",
@@ -1839,7 +1850,7 @@
 						}
 					},
 					"409": {
-						"description": "Access is off — accès coupé (lan_disabled)",
+						"description": "Access is off, or no invitation waits — accès coupé (lan_disabled), ou aucune invitation en attente (no_invite)",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -2195,7 +2206,7 @@
 					"General"
 				],
 				"summary": "Turn the automatic check on / off — activer / désactiver la vérification automatique",
-				"description": "Saved in the app settings (all devices). — FR : enregistré dans les réglages de l'appli (tous les appareils). Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Saved in the app settings (all devices). — FR : enregistré dans les réglages de l'appli (tous les appareils). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -2248,7 +2259,7 @@
 					"General"
 				],
 				"summary": "Check now — vérifier maintenant",
-				"description": "Reads the latest GitHub release now (even when the automatic check is off). Never fails: no Internet → status error. — FR : lit maintenant la dernière version sur GitHub (même si la vérification automatique est désactivée). Ne lève jamais d'erreur : sans Internet → status error. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Reads the latest GitHub release now (even when the automatic check is off). Never fails: no Internet → status error. — FR : lit maintenant la dernière version sur GitHub (même si la vérification automatique est désactivée). Ne lève jamais d'erreur : sans Internet → status error. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "State — état",
@@ -2308,7 +2319,7 @@
 					"Access"
 				],
 				"summary": "External tokens — jetons externes",
-				"description": "Lists the external tokens (never the token itself). — FR : liste les jetons externes (jamais le jeton lui-même). Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Lists the external tokens (never the token itself). — FR : liste les jetons externes (jamais le jeton lui-même). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Tokens — jetons",
@@ -2354,7 +2365,7 @@
 					"Access"
 				],
 				"summary": "Create an external token — créer un jeton externe",
-				"description": "Creates a named token (1–32 characters) at level read, pilot or pilot_full, lan true or false; at most 20. The token (secret) is returned only here: copy it now. 400 invalid_token, 409 too_many. — FR : crée un jeton nommé (1 à 32 caractères) au niveau read, pilot ou pilot_full, lan vrai ou faux ; 20 au plus. Le jeton (secret) n’est renvoyé qu’ici : copie-le tout de suite. 400 invalid_token, 409 too_many. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Creates a named token (1–32 characters) at level read, pilot or pilot_full, lan true or false; at most 20. The token (secret) is returned only here: copy it now. 400 invalid_token, 409 too_many. — FR : crée un jeton nommé (1 à 32 caractères) au niveau read, pilot ou pilot_full, lan vrai ou faux ; 20 au plus. Le jeton (secret) n’est renvoyé qu’ici : copie-le tout de suite. 400 invalid_token, 409 too_many. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -2454,7 +2465,7 @@
 					"Access"
 				],
 				"summary": "Change an external token — modifier un jeton externe",
-				"description": "Changes name, level or lan (fields omitted are kept). — FR : modifie le nom, le niveau ou lan (champs absents gardés). Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Changes name, level or lan (fields omitted are kept). — FR : modifie le nom, le niveau ou lan (champs absents gardés). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -2527,7 +2538,7 @@
 					"Access"
 				],
 				"summary": "Revoke an external token — révoquer un jeton externe",
-				"description": "The token stops working at once. — FR : le jeton ne marche plus, tout de suite. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "The token stops working at once. — FR : le jeton ne marche plus, tout de suite. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"204": {
 						"description": "Revoked — révoqué"
@@ -2575,7 +2586,7 @@
 					"Access"
 				],
 				"summary": "Renew an external token — renouveler un jeton externe",
-				"description": "Gives the token a new secret, returned only here; the old one stops working at once and its open event streams are closed. Name, level and lan are kept. — FR : donne un nouveau secret au jeton, renvoyé seulement ici ; l’ancien ne marche plus tout de suite et ses flux d’événements ouverts sont fermés. Nom, niveau et lan sont gardés. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Gives the token a new secret, returned only here; the old one stops working at once and its open event streams are closed. Name, level and lan are kept. — FR : donne un nouveau secret au jeton, renvoyé seulement ici ; l’ancien ne marche plus tout de suite et ses flux d’événements ouverts sont fermés. Nom, niveau et lan sont gardés. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Renewed — renouvelé",
@@ -2644,7 +2655,7 @@
 					"Access"
 				],
 				"summary": "Stop an external token — stopper un jeton externe",
-				"description": "The token is refused (403 forbidden, reason stopped) and its open event streams are closed, for minutes (1–1440) or, without minutes, until started again. Kept when the app restarts. 400 invalid_minutes. — FR : le jeton est refusé (403 forbidden, raison stopped) et ses flux d’événements ouverts sont fermés, pendant minutes (1 à 1440) ou, sans minutes, jusqu’à reprise. Gardé au redémarrage de l’appli. 400 invalid_minutes. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "The token is refused (403 forbidden, reason stopped) and its open event streams are closed, for minutes (1–1440) or, without minutes, until started again. Kept when the app restarts. 400 invalid_minutes. — FR : le jeton est refusé (403 forbidden, raison stopped) et ses flux d’événements ouverts sont fermés, pendant minutes (1 à 1440) ou, sans minutes, jusqu’à reprise. Gardé au redémarrage de l’appli. 400 invalid_minutes. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"requestBody": {
 					"required": false,
 					"content": {
@@ -2727,7 +2738,7 @@
 					"Access"
 				],
 				"summary": "Start an external token again — remettre en marche un jeton externe",
-				"description": "Ends a stop: the token works again at once. — FR : lève le stop : le jeton remarche tout de suite. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Ends a stop: the token works again at once. — FR : lève le stop : le jeton remarche tout de suite. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Running — en marche",
@@ -2782,7 +2793,7 @@
 					"Access"
 				],
 				"summary": "External token log — journal d’un jeton externe",
-				"description": "Last 100 calls of this token (kept in memory, lost when the app restarts), refusals counted, dangerous actions flagged (sensitive). — FR : les 100 derniers appels de ce jeton (en mémoire, perdus au redémarrage), refus comptés, actions dangereuses marquées (sensitive). Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Last 100 calls of this token (kept in memory, lost when the app restarts), refusals counted, dangerous actions flagged (sensitive). — FR : les 100 derniers appels de ce jeton (en mémoire, perdus au redémarrage), refus comptés, actions dangereuses marquées (sensitive). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Log — journal",
@@ -2827,7 +2838,7 @@
 					"Plugins"
 				],
 				"summary": "Plugins — plugins",
-				"description": "Plugins found in the plugins folder next to the app (read again with scan). A plugin is a separate program the app starts without a shell, with its own short-lived token (sct_plg_…, header only, PC only) at the level the player gave it; a new or changed plugin never starts on its own. — FR : plugins trouvés dans le dossier plugins à côté de l’appli (relu avec scan). Un plugin est un programme séparé que l’appli lance sans shell, avec son propre jeton éphémère (sct_plg_…, en-tête seulement, PC seulement) au niveau que le joueur lui a donné ; un plugin nouveau ou modifié ne se lance jamais seul. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Plugins found in the plugins folder next to the app (read again with scan). A plugin is a separate program the app starts without a shell, with its own short-lived token (sct_plg_…, header only, PC only) at the level the player gave it; a new or changed plugin never starts on its own. — FR : plugins trouvés dans le dossier plugins à côté de l’appli (relu avec scan). Un plugin est un programme séparé que l’appli lance sans shell, avec son propre jeton éphémère (sct_plg_…, en-tête seulement, PC seulement) au niveau que le joueur lui a donné ; un plugin nouveau ou modifié ne se lance jamais seul. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Plugins",
@@ -2940,7 +2951,7 @@
 					"Plugins"
 				],
 				"summary": "Ticket for a relayed plugin page — billet pour une page de plugin relayée",
-				"description": "Ticket (one hour, never extended; the app page asks a new one before) to load the plugin page relayed by the app at /plugin-pages/{id}/{ticket}/ (on the PC too: same path, same errors), bound to the token that asked for it: a « New token » or a revocation ends it. Only GET reaches the plugin (files); the page's commands go to POST …/_sct/cmd, checked by the app (plugin.json commands); a POST elsewhere → 405. Only when the running plugin announced its page and the player accepted it (from another device: the relay, pageLan, too); otherwise 404. Web page only (PC and phone); external tokens and plugins get 403. — FR : billet (une heure, jamais prolongé ; la page de l’appli en demande un nouveau avant) pour charger la page du plugin relayée par l’appli sur /plugin-pages/{id}/{ticket}/ (sur le PC aussi : même chemin, mêmes erreurs), lié au jeton qui l’a demandé : « Nouveau jeton » ou une révocation y met fin. Seul GET atteint le plugin (fichiers) ; les commandes de la page vont à POST …/_sct/cmd, vérifiées par l’appli (commands de plugin.json) ; un POST ailleurs → 405. Seulement si le plugin en marche a annoncé sa page et que le joueur l’a acceptée (depuis un autre appareil : le relais, pageLan, aussi) ; sinon 404. Page web seulement (PC et téléphone) ; jetons externes et plugins : 403.",
+				"description": "Ticket (one hour, never extended; the app page asks a new one before) to load the plugin page relayed by the app at /plugin-pages/{id}/{ticket}/ (on the PC too: same path, same errors), bound to the token that asked for it: removing that device, or a revocation, ends it. Only GET reaches the plugin (files); the page's commands go to POST …/_sct/cmd, checked by the app (plugin.json commands); a POST elsewhere → 405. Only when the running plugin announced its page and the player accepted it (from another device: the relay, pageLan, too); otherwise 404. Web page only (PC and phone); external tokens and plugins get 403. — FR : billet (une heure, jamais prolongé ; la page de l’appli en demande un nouveau avant) pour charger la page du plugin relayée par l’appli sur /plugin-pages/{id}/{ticket}/ (sur le PC aussi : même chemin, mêmes erreurs), lié au jeton qui l’a demandé : retirer cet appareil, ou une révocation, y met fin. Seul GET atteint le plugin (fichiers) ; les commandes de la page vont à POST …/_sct/cmd, vérifiées par l’appli (commands de plugin.json) ; un POST ailleurs → 405. Seulement si le plugin en marche a annoncé sa page et que le joueur l’a acceptée (depuis un autre appareil : le relais, pageLan, aussi) ; sinon 404. Page web seulement (PC et téléphone) ; jetons externes et plugins : 403.",
 				"parameters": [
 					{
 						"name": "id",
@@ -3219,7 +3230,7 @@
 					"Plugins"
 				],
 				"summary": "Read the plugins folder again — relire le dossier des plugins",
-				"description": "Nothing is started; a running plugin whose files changed is stopped. — FR : rien n’est lancé ; un plugin en marche dont un fichier a changé est arrêté. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Nothing is started; a running plugin whose files changed is stopped. — FR : rien n’est lancé ; un plugin en marche dont un fichier a changé est arrêté. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Plugins",
@@ -3254,7 +3265,7 @@
 					"Plugins"
 				],
 				"summary": "Open the plugins folder — ouvrir le dossier des plugins",
-				"description": "Opens it in Windows Explorer (created if missing). — FR : l’ouvre dans l’explorateur Windows (créé s’il n’existe pas). Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Opens it in Windows Explorer (created if missing). — FR : l’ouvre dans l’explorateur Windows (créé s’il n’existe pas). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"204": {
 						"description": "Opened — ouvert"
@@ -3292,7 +3303,7 @@
 					"Plugins"
 				],
 				"summary": "Enable and start a plugin — activer et lancer un plugin",
-				"description": "Body: hash (the fingerprint the player saw), level and views granted — never above what the plugin asks. 409 hash_mismatch if a file changed meanwhile; 400 invalid_plugin_grant. — FR : corps : hash (l’empreinte vue par le joueur), level et views accordés — jamais au-dessus de ce que le plugin demande. 409 hash_mismatch si un fichier a changé entre-temps ; 400 invalid_plugin_grant. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Body: hash (the fingerprint the player saw), level and views granted — never above what the plugin asks. 409 hash_mismatch if a file changed meanwhile; 400 invalid_plugin_grant. — FR : corps : hash (l’empreinte vue par le joueur), level et views accordés — jamais au-dessus de ce que le plugin demande. 409 hash_mismatch si un fichier a changé entre-temps ; 400 invalid_plugin_grant. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -3418,7 +3429,7 @@
 					"Plugins"
 				],
 				"summary": "Start a plugin — lancer un plugin",
-				"description": "Starts an enabled plugin (after a stop or a failure). — FR : lance un plugin activé (après un arrêt ou un échec). Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Starts an enabled plugin (after a stop or a failure). — FR : lance un plugin activé (après un arrêt ou un échec). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Plugin — plugin",
@@ -3483,7 +3494,7 @@
 					"Plugins"
 				],
 				"summary": "Stop a plugin — arrêter un plugin",
-				"description": "Kills the program and its children and revokes its token; it stays enabled (started again with the app). — FR : tue le programme et ses enfants et révoque son jeton ; il reste activé (relancé avec l’appli). Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Kills the program and its children and revokes its token; it stays enabled (started again with the app). — FR : tue le programme et ses enfants et révoque son jeton ; il reste activé (relancé avec l’appli). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Plugin — plugin",
@@ -3538,7 +3549,7 @@
 					"Plugins"
 				],
 				"summary": "Restart a plugin — relancer un plugin",
-				"description": "Stop then start (new token). — FR : arrêt puis lancement (nouveau jeton). Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Stop then start (new token). — FR : arrêt puis lancement (nouveau jeton). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Plugin — plugin",
@@ -3603,7 +3614,7 @@
 					"Plugins"
 				],
 				"summary": "Disable a plugin — désactiver un plugin",
-				"description": "Stops it and it is no longer started. — FR : l’arrête et il n’est plus lancé. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Stops it and it is no longer started. — FR : l’arrête et il n’est plus lancé. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Plugin — plugin",
@@ -3658,7 +3669,7 @@
 					"Plugins"
 				],
 				"summary": "Plugin log — journal d’un plugin",
-				"description": "Its last API calls (refusals with their reason) and the last 200 lines it wrote; in memory, lost when the app restarts. — FR : ses derniers appels à l’API (refus avec leur raison) et les 200 dernières lignes qu’il a écrites ; en mémoire, perdus au redémarrage de l’appli. Admin token only, from the PC (the mobile token and other devices get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (le jeton mobile et les autres appareils reçoivent 403 forbidden, raison pc_only).",
+				"description": "Its last API calls (refusals with their reason) and the last 200 lines it wrote; in memory, lost when the app restarts. — FR : ses derniers appels à l’API (refus avec leur raison) et les 200 dernières lignes qu’il a écrites ; en mémoire, perdus au redémarrage de l’appli. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Log — journal",
@@ -3744,6 +3755,479 @@
 					}
 				}
 			}
+		},
+		"/api/v1/lan/invite": {
+			"post": {
+				"operationId": "inviteDevice",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Invite a device (one-time QR code) — inviter un appareil (QR code à usage unique)",
+				"description": "Creates an invitation for one tablet or phone, valid 2 minutes and once (it replaces a waiting one); showing it on the PC is the player's consent. Its link (invite.url, ?pair=<code>) is in the answer and in the QR code. The device then calls POST /api/v1/lan/pair. 409 lan_disabled if access is off, 404 no_network without a local network card. — FR : crée une invitation pour une tablette ou un téléphone, valable 2 minutes et une seule fois (elle remplace celle en attente) ; l’afficher sur le PC vaut accord du joueur. Son lien (invite.url, ?pair=<code>) est dans la réponse et dans le QR code. L’appareil appelle ensuite POST /api/v1/lan/pair. 409 lan_disabled si l’accès est coupé, 404 no_network sans carte réseau locale. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "New state, with the invitation — nouvel état, avec l’invitation",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LanState"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/Forbidden"
+										},
+										{
+											"$ref": "#/components/schemas/PcOnly"
+										}
+									]
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "No local network — aucun réseau local (no_network)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "Access is off — accès coupé (lan_disabled)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "cancelInvite",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Cancel the invitation — annuler l’invitation",
+				"description": "The waiting invitation no longer works. — FR : l’invitation en attente ne marche plus. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "New state — nouvel état",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LanState"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/Forbidden"
+										},
+										{
+											"$ref": "#/components/schemas/PcOnly"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/lan/devices": {
+			"delete": {
+				"operationId": "removeAllDevices",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Remove every paired device — retirer tous les appareils",
+				"description": "Every device token stops working at once and their event streams close; each will need a new invitation. — FR : tous les jetons d’appareils cessent aussitôt de marcher et leurs flux d’événements se ferment ; chacun aura besoin d’une nouvelle invitation. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "New state — nouvel état",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LanState"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/Forbidden"
+										},
+										{
+											"$ref": "#/components/schemas/PcOnly"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/lan/devices/{id}": {
+			"delete": {
+				"operationId": "removeDevice",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Remove a paired device — retirer un appareil",
+				"description": "Its token stops working at once and its event streams close; the PC and the other devices are not affected. — FR : son jeton cesse aussitôt de marcher et ses flux d’événements se ferment ; le PC et les autres appareils ne changent pas. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "New state — nouvel état",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LanState"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/Forbidden"
+										},
+										{
+											"$ref": "#/components/schemas/PcOnly"
+										}
+									]
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Unknown device — appareil inconnu (not_found)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/lan/pair": {
+			"post": {
+				"operationId": "pairDevice",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Pair this device with an invitation — appairer cet appareil avec une invitation",
+				"description": "Called by the page of the tablet or phone that opened the invitation link, without any token: the code of the link (?pair=) and a name (1 to 32 characters, trimmed; « Appareil » if empty). Returns the device's own token, shown only now (sct_dev_…; only its SHA-256 is saved). The invitation then no longer works. 410 invite_invalid: unknown, expired, used or cancelled; 409 too_many_devices: 20 devices already. — FR : appelée par la page de la tablette ou du téléphone qui a ouvert le lien d’invitation, sans aucun jeton : le code du lien (?pair=) et un nom (1 à 32 caractères, sans espaces autour ; « Appareil » si vide). Renvoie le jeton propre à l’appareil, montré seulement ici (sct_dev_… ; seule son empreinte SHA-256 est enregistrée). L’invitation ne marche plus ensuite. 410 invite_invalid : inconnue, expirée, déjà utilisée ou annulée ; 409 too_many_devices : déjà 20 appareils.",
+				"security": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"code"
+								],
+								"properties": {
+									"code": {
+										"type": "string"
+									},
+									"name": {
+										"type": "string"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Paired — appairé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"token",
+										"device"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"token": {
+											"type": "string",
+											"pattern": "^sct_dev_"
+										},
+										"device": {
+											"type": "object",
+											"required": [
+												"id",
+												"name"
+											],
+											"additionalProperties": false,
+											"properties": {
+												"id": {
+													"type": "string"
+												},
+												"name": {
+													"type": "string"
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Malformed body — corps invalide (bad_request)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "Too many devices — trop d’appareils (too_many_devices)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"410": {
+						"description": "Invitation unknown, expired, used or cancelled — invitation inconnue, expirée, utilisée ou annulée (invite_invalid)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/lan/devices/self": {
+			"put": {
+				"operationId": "renameThisDevice",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Rename this device — renommer cet appareil",
+				"description": "With a paired device's own token: its name in the PC list (1 to 32 characters). 404 not_a_device with any other token. — FR : avec le jeton propre d’un appareil appairé : son nom dans la liste du PC (1 à 32 caractères). 404 not_a_device avec tout autre jeton.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"name"
+								],
+								"properties": {
+									"name": {
+										"type": "string"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Renamed — renommé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"id",
+										"name"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"id": {
+											"type": "string"
+										},
+										"name": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Empty or invalid name — nom vide ou invalide (invalid_name)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"404": {
+						"description": "Not a paired device's token — pas le jeton d’un appareil appairé (not_a_device)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/lan/devices/{id}/name": {
+			"put": {
+				"operationId": "renameDevice",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Rename a paired device — renommer un appareil",
+				"description": "Its name in the list (1 to 32 characters, trimmed). — FR : son nom dans la liste (1 à 32 caractères, sans espaces autour). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"name"
+								],
+								"properties": {
+									"name": {
+										"type": "string"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "New state — nouvel état",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LanState"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Empty or invalid name — nom vide ou invalide (invalid_name)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/Forbidden"
+										},
+										{
+											"$ref": "#/components/schemas/PcOnly"
+										}
+									]
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Unknown device — appareil inconnu (not_found)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
 		}
 	},
 	"components": {
@@ -3751,7 +4235,7 @@
 			"bearerAuth": {
 				"type": "http",
 				"scheme": "bearer",
-				"description": "Admin token (settings.json, every right, from the PC only), mobile token (QR code / link: the page's rights without the administration routes) or an external token sct_ext_… (its level only, header only). — FR : jeton admin (settings.json, tous les droits, depuis le PC seulement), jeton mobile (QR code / lien : droits de la page sans les routes d’administration) ou jeton externe sct_ext_… (son niveau seulement, en-tête seulement)."
+				"description": "Admin token (settings.json, every right, from the PC only), paired device token sct_dev_… (one per tablet or phone, given at pairing: the page's rights without the administration routes) or an external token sct_ext_… (its level only, header only). — FR : jeton admin (settings.json, tous les droits, depuis le PC seulement), jeton d’un appareil appairé sct_dev_… (un par tablette ou téléphone, donné à l’appairage : droits de la page sans les routes d’administration) ou jeton externe sct_ext_… (son niveau seulement, en-tête seulement)."
 			}
 		},
 		"responses": {
@@ -5001,7 +5485,9 @@
 				"required": [
 					"enabled",
 					"all",
-					"devices"
+					"dangerous",
+					"devices",
+					"paired"
 				],
 				"additionalProperties": false,
 				"properties": {
@@ -5014,7 +5500,7 @@
 					},
 					"url": {
 						"type": "string",
-						"description": "Full link with the token — FR : lien complet avec le jeton"
+						"description": "Address of the app on the chosen card, without any token (devices join by invitation) — FR : adresse de l’appli sur la carte choisie, sans aucun jeton (les appareils arrivent par invitation)"
 					},
 					"network": {
 						"type": "string",
@@ -5061,6 +5547,88 @@
 								"minimum": 0
 							}
 						}
+					},
+					"dangerous": {
+						"$ref": "#/components/schemas/DangerPolicy"
+					},
+					"paired": {
+						"type": "array",
+						"description": "Paired devices, newest first; never their token nor its hash — FR : appareils appairés, du plus récent au plus ancien ; jamais leur jeton ni son empreinte",
+						"items": {
+							"type": "object",
+							"required": [
+								"id",
+								"name",
+								"added",
+								"isNew",
+								"connected"
+							],
+							"additionalProperties": false,
+							"properties": {
+								"id": {
+									"type": "string"
+								},
+								"name": {
+									"type": "string",
+									"maxLength": 32,
+									"description": "Given on the device; empty for the old shared link — FR : donné sur l’appareil ; vide pour l’ancien lien commun"
+								},
+								"legacy": {
+									"const": true,
+									"description": "The old shared mobile link, kept once at the update — FR : l’ancien lien mobile commun, gardé une fois à la mise à jour"
+								},
+								"added": {
+									"type": "string",
+									"format": "date-time"
+								},
+								"lastSeen": {
+									"type": "string",
+									"format": "date-time",
+									"description": "Saved at most every 10 minutes — FR : enregistré au plus toutes les 10 minutes"
+								},
+								"isNew": {
+									"type": "boolean",
+									"description": "Added less than a day ago — FR : ajouté il y a moins d’un jour"
+								},
+								"connected": {
+									"type": "boolean",
+									"description": "A page of this device is open — FR : une page de cet appareil est ouverte"
+								}
+							}
+						}
+					},
+					"invite": {
+						"description": "Invitation: waiting (expiresAt, and url = the one-time link of the QR code), or just used (usedBy: the device that took it) — FR : invitation : en attente (expiresAt, et url = le lien à usage unique du QR code), ou tout juste utilisée (usedBy : l’appareil qui l’a prise)",
+						"oneOf": [
+							{
+								"type": "object",
+								"required": [
+									"expiresAt"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"expiresAt": {
+										"type": "string",
+										"format": "date-time"
+									},
+									"url": {
+										"type": "string"
+									}
+								}
+							},
+							{
+								"type": "object",
+								"required": [
+									"usedBy"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"usedBy": {
+										"type": "string"
+									}
+								}
+							}
+						]
 					}
 				}
 			},
@@ -5078,6 +5646,9 @@
 						"type": "string",
 						"minLength": 1,
 						"maxLength": 256
+					},
+					"dangerous": {
+						"$ref": "#/components/schemas/DangerPolicy"
 					}
 				}
 			},
@@ -5588,7 +6159,7 @@
 							"dangerous_action",
 							"pc_only"
 						],
-						"description": "level: route not open to this token's level; lan: token not allowed off the PC; stopped: token stopped from the PC (for a while or until restarted); view: plugin token without this right on views (read, edit this view, create); dangerous_action: protected action (eject, self destruct, unlock) needs pilot_full; pc_only: admin token used off the PC, or mobile token on an administration route — FR : level : route fermée à ce niveau ; lan : jeton interdit hors du PC ; stopped : jeton stoppé depuis le PC (pour un temps ou jusqu’à reprise) ; view : jeton de plugin sans ce droit sur les vues (lire, modifier cette vue, créer) ; dangerous_action : action protégée (éjection, autodestruction, déverrouillage), il faut pilot_full ; pc_only : jeton admin utilisé hors du PC, ou jeton mobile sur une route d’administration"
+						"description": "level: route not open to this token's level; lan: token not allowed off the PC; stopped: token stopped from the PC (for a while or until restarted); view: plugin token without this right on views (read, edit this view, create); dangerous_action: protected action (eject, self destruct, unlock) needs pilot_full; pc_only: admin token used off the PC, or a paired device on an administration route — FR : level : route fermée à ce niveau ; lan : jeton interdit hors du PC ; stopped : jeton stoppé depuis le PC (pour un temps ou jusqu’à reprise) ; view : jeton de plugin sans ce droit sur les vues (lire, modifier cette vue, créer) ; dangerous_action : action protégée (éjection, autodestruction, déverrouillage), il faut pilot_full ; pc_only : jeton admin utilisé hors du PC, ou appareil appairé sur une route d’administration"
 					}
 				}
 			},
@@ -6397,6 +6968,31 @@
 						"type": "string"
 					}
 				}
+			},
+			"DangerPolicy": {
+				"enum": [
+					"press",
+					"confirm",
+					"never"
+				],
+				"description": "Dangerous actions from a paired device: press = one press like on the PC; confirm (default) = the device asks the player first (the action answers 428 confirm_required until sent again with confirm: true); never = refused (403 dangerous_action), only the PC and the Stream Deck send them. — FR : actions dangereuses depuis un appareil appairé : press = un appui comme sur le PC ; confirm (par défaut) = l’appareil demande d’abord au joueur (l’action répond 428 confirm_required tant qu’elle n’est pas renvoyée avec confirm: true) ; never = refusées (403 dangerous_action), seuls le PC et le Stream Deck les envoient."
+			},
+			"ConfirmRequired": {
+				"type": "object",
+				"required": [
+					"error",
+					"action"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"error": {
+						"const": "confirm_required"
+					},
+					"action": {
+						"type": "string"
+					}
+				},
+				"description": "A paired device set to « confirmation » sent a dangerous action: ask the player, then send the same request again with confirm: true. — FR : un appareil appairé réglé sur « confirmation » a envoyé une action dangereuse : demander au joueur, puis renvoyer la même requête avec confirm: true."
 			}
 		}
 	},

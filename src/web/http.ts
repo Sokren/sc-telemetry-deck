@@ -4,7 +4,7 @@ import net from "node:net";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { toLang, type Lang } from "../catalog/labels.js";
 import { isLoopback } from "./lan.js";
-import { isStopped, PLUGIN_PREFIX, TOKEN_PREFIX, viewRightAllows, type AccessStore, type AccessToken, type Caller } from "./access.js";
+import { isStopped, PLUGIN_PREFIX, TOKEN_PREFIX, viewRightAllows, type AccessStore, type AccessToken, type Caller, type DangerPolicy } from "./access.js";
 import type { JournalLike, LogSource } from "./journal.js";
 import { capabilitiesOf, isCategoryRight } from "./rights.js";
 
@@ -120,12 +120,16 @@ export function send(res: ServerResponse, reply: Exclude<Reply, { stream: true }
 }
 
 /**
- * Jetons acceptés : l'admin (en-tête ou `?t=`, depuis le PC seulement), le mobile (en-tête ou `?t=`, partout, sans
- * les routes d'administration) et les jetons externes (en-tête seulement).
+ * Jetons acceptés : l'admin (en-tête ou `?t=`, depuis le PC seulement), celui d'un appareil appairé (en-tête ou `?t=`,
+ * partout, sans les routes d'administration) et les jetons externes (en-tête seulement).
  */
 export type Auth = {
 	main: () => string;
-	mobile: () => string;
+	/** Paired device of this token (tablet, phone), if any; `seen` is called for each of its requests. */
+	device?: (token: string) => { id: string } | undefined;
+	seen?: (id: string) => void;
+	/** Rule for dangerous actions from a device (default: confirmation on the device). */
+	dangerous?: () => DangerPolicy;
 	store?: AccessStore;
 	isLocal?: (req: IncomingMessage) => boolean;
 	/** Journaux sur disque (refus, actions dangereuses, erreurs internes) ; absent → rien n'est écrit. */
@@ -240,9 +244,12 @@ export function createHandler(
 				const given = tokenOf(req, url.searchParams);
 				const header = req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7).trim() : undefined;
 				const external = header?.startsWith(TOKEN_PREFIX) || header?.startsWith(PLUGIN_PREFIX) ? auth.store?.find(header) : undefined;
+				const device = !external && given ? auth.device?.(given) : undefined;
 				if (sameToken(given, auth.main())) caller = { kind: "main" };
-				else if (sameToken(given, auth.mobile())) caller = { kind: "mobile" };
-				else if (external) caller = { kind: "external", token: external };
+				else if (device) {
+					caller = { kind: "mobile", device: device.id, dangerous: auth.dangerous?.() ?? "confirm" };
+					auth.seen?.(device.id);
+				} else if (external) caller = { kind: "external", token: external };
 				else {
 					deny("unauthorized", route);
 					send(res, { status: 401, json: { error: "unauthorized" } });

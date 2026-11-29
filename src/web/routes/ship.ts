@@ -8,7 +8,7 @@ import { shipFunctionName, toShipView } from "../../ship/render.js";
 import { readShipState, type ShipState } from "../../ship/state.js";
 import type { TelemetryHub } from "../../telemetry/hub.js";
 import type { Route } from "../http.js";
-import { actionRights, isCategoryRight, type TriggerCheck } from "../rights.js";
+import { actionRights, confirmRequired, isCategoryRight, needsConfirm, type TriggerCheck } from "../rights.js";
 import type { ActionSource } from "../../catalog/source.js";
 import { TRIGGER_TIMEOUT_MS } from "./actions.js";
 
@@ -51,6 +51,7 @@ const REFUSALS: Record<RefusalCode, Record<Lang, string>> = {
 
 export type PressOutcome =
 	| { status: 403; json: { error: "forbidden"; reason: "dangerous_action" | "level" } }
+	| { status: 428; json: { error: "confirm_required"; action: string } }
 	| { status: 200; json: { decision: "sent"; action: string; ok: true } | { decision: "noop" } }
 	| { status: 409; json: { decision: "refused"; code: RefusalCode; reason: string } }
 	| { status: 502; json: { decision: "sent"; action: string; ok: false; reason: string; message?: string } };
@@ -64,8 +65,11 @@ export async function pressShipFunction(
 	/**
 	 * `allowProtected: false` : une commande protégée (déverrouillage) est refusée sans rien envoyer.
 	 * `onSensitive` : appelé juste avant l'envoi de toute commande dangereuse (protégée ou non).
+	 * `confirm` : true when this action still needs the player's confirmation (paired device) → 428, nothing sent.
 	 */
-	guard: { allowProtected: boolean; onSensitive?: (action: string) => void; allow?: (action: string) => TriggerCheck } = { allowProtected: true },
+	guard: { allowProtected: boolean; onSensitive?: (action: string) => void; allow?: (action: string) => TriggerCheck; confirm?: (action: string) => boolean } = {
+		allowProtected: true,
+	},
 ): Promise<PressOutcome> {
 	const fn = shipFunction(id);
 	const state = readShipState(id, deps.hub.section("vehicle"), deps.hub.section("actor"));
@@ -80,6 +84,7 @@ export async function pressShipFunction(
 	// Droits de l'appelant sur l'action réellement envoyée (catégorie, dangereuse, protégée).
 	const allowed = guard.allow?.(decision.action) ?? "ok";
 	if (allowed !== "ok") return { status: 403, json: { error: "forbidden", reason: allowed } };
+	if (guard.confirm?.(decision.action)) return confirmRequired(decision.action);
 	if (DANGEROUS_ACTIONS.has(decision.action)) guard.onSensitive?.(decision.action);
 	const result = await deps.game.trigger(decision.action, TRIGGER_TIMEOUT_MS);
 	return result.ok
@@ -113,6 +118,7 @@ export function shipRoutes(deps: { hub: Pick<TelemetryHub, "section">; game: Pic
 				if (!Object.entries(can).some(([k, v]) => v === true && isCategoryRight(k)) && can["actions.unknown"] !== true) return { status: 403, json: { error: "forbidden", reason: "level" } };
 				if (!isId(params.id)) return { status: 404, json: { error: "not_found" } };
 				const asked = (body as { mode?: unknown } | undefined)?.mode;
+				const confirmed = (body as { confirm?: unknown } | undefined)?.confirm === true;
 				if (asked !== undefined && !MODES.includes(asked as ShipMode)) return { status: 400, json: { error: "bad_request" } };
 				// La fonction suit la catégorie de ses actions (Q2) : refusée d'emblée si l'une d'elles est hors des droits,
 				// quel que soit l'état du vaisseau ; puis l'action choisie est vérifiée (dangereuse, protégée).
@@ -121,6 +127,7 @@ export function shipRoutes(deps: { hub: Pick<TelemetryHub, "section">; game: Pic
 				return pressShipFunction(params.id, (asked as ShipMode | undefined) ?? "toggle", deps, lang, {
 					allowProtected: true,
 					allow: check,
+					confirm: (action) => !confirmed && needsConfirm(caller, action),
 					onSensitive: (action) => mark("sensitive", action),
 				});
 			},

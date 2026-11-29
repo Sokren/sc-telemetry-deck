@@ -28,19 +28,20 @@ Tous les points d'accès sauf `/api/v1/openapi.json` demandent un jeton.
 | Jeton | Où il marche | Droits |
 |---|---|---|
 | Jeton admin | Ce PC seulement | Tout |
-| Jeton mobile | Partout (QR code, lien de la tablette) | Ceux de la page, sans les routes d'administration |
+| Jeton d'appareil (`sct_dev_…`) | Partout : un par tablette ou téléphone appairé | Ceux de la page, sans les routes d'administration |
 | Jeton externe (`sct_ext_…`) | Ce PC, ou le réseau si son option est cochée | Son niveau, ou des droits choisis un par un (voir plus bas) |
 | Jeton de plugin (`sct_plg_…`) | Ce PC seulement | Ce que le joueur a accordé au plugin : niveau ou droits choisis un par un, plus les vues permises |
 
 - Envoie le jeton dans un en-tête : `Authorization: Bearer <JETON>`.
-- L'appli enregistre les jetons admin et mobile dans `%APPDATA%\SC Telemetry Deck\settings.json`.
-- Les navigateurs ne peuvent pas ajouter d'en-tête à un `EventSource` ni à un lien : passe alors le jeton admin ou mobile en `?t=<JETON>`.
+- L'appli enregistre le jeton admin dans `%APPDATA%\SC Telemetry Deck\settings.json`, et seulement l'empreinte de chaque jeton d'appareil.
+- Les navigateurs ne peuvent pas ajouter d'en-tête à un `EventSource` ni à un lien : passe alors le jeton admin ou d'appareil en `?t=<JETON>`.
 - Les jetons externes ne marchent que dans l'en-tête `Authorization`, et seulement sur les routes que leurs droits permettent. Ils se créent depuis le PC avec `POST /api/v1/access/tokens`.
 - Un jeton de plugin est donné par l'appli au lancement du plugin, dans la variable d'environnement `SC_TELEMETRY_TOKEN` (avec `SC_TELEMETRY_URL`). Il est nouveau à chaque lancement, gardé en mémoire seulement, et marche comme un jeton externe : dans l'en-tête `Authorization`, sur ce PC, selon ses droits (`GET /api/v1/access/me`).
-- Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (sauf `GET /api/v1/plugins/pages` et `POST /api/v1/plugins/{id}/page-ticket`, utilisées aussi par la page d'un téléphone, et `POST /api/v1/plugins/self/page` et `POST /api/v1/plugins/self/reply`, réservées au jeton du plugin lui-même), `PUT /api/v1/update`, `POST /api/v1/update/check`.
-- **Nouveau jeton**, dans ⚙ Options → Tablette / téléphone, remplace le jeton mobile. Les tablettes et téléphones doivent rescanner le QR code ; le PC reste connecté.
+- Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (sauf `GET /api/v1/plugins/pages` et `POST /api/v1/plugins/{id}/page-ticket`, utilisées aussi par la page d'un téléphone, et `POST /api/v1/plugins/self/page` et `POST /api/v1/plugins/self/reply`, réservées au jeton du plugin lui-même), `PUT /api/v1/update`, `POST /api/v1/update/check`. Pas `POST /api/v1/lan/pair` (sans jeton : le code d'invitation) ni `PUT /api/v1/lan/devices/self` (le jeton propre de l'appareil).
+- Un appareil reçoit son jeton par appairage : ⚙ Options → Tablette / téléphone → **Ajouter un appareil** affiche un QR code (lien à usage unique `?pair=<code>`, 2 minutes) ; la page de l'appareil appelle `POST /api/v1/lan/pair` avec le code et reçoit son jeton, une seule fois. **Retirer** (`DELETE /api/v1/lan/devices/{id}`) arrête ce jeton aussitôt.
+- Les actions dangereuses depuis un appareil suivent la règle choisie dans la même fenêtre : un appui, une confirmation (par défaut : `428 confirm_required` tant que la requête n'est pas renvoyée avec `"confirm": true`) ou jamais (`403 dangerous_action`).
 
-Une requête sans jeton valide reçoit `401`. Le jeton admin utilisé hors du PC, ou le jeton mobile sur une route d'administration, reçoit `403` `{"error": "forbidden", "reason": "pc_only"}`.
+Une requête sans jeton valide reçoit `401`. Le jeton admin utilisé hors du PC, ou un jeton d'appareil sur une route d'administration, reçoit `403` `{"error": "forbidden", "reason": "pc_only"}`.
 
 ### Niveaux des jetons externes
 
@@ -67,7 +68,7 @@ Un jeton stoppé, ou utilisé hors du PC sans son option `lan`, reste refusé.
 Par défaut, l'appli n'écoute que sur ce PC (`127.0.0.1`).
 
 - ⚙ Options → Tablette / téléphone → **Autoriser l'accès depuis le réseau local** ajoute une carte réseau du PC.
-- La connexion n'est pas chiffrée et le lien de la tablette contient le jeton mobile. Utilise-le seulement sur ton réseau à la maison.
+- La connexion n'est pas chiffrée. Utilise-la seulement sur ton réseau à la maison.
 - Les routes d'administration ne répondent qu'au jeton admin, sur le PC lui-même. Les autres appelants reçoivent `403`.
 
 ## Erreurs
@@ -168,8 +169,14 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 |---|---|---|
 | `GET` | `/api/v1/lan` | Réglages de l'accès réseau |
 | `PUT` | `/api/v1/lan` | Activer ou couper l'accès réseau |
-| `POST` | `/api/v1/lan/token` | Nouveau jeton d'accès |
-| `GET` | `/api/v1/lan/qr` | QR code du lien tablette ; `?view=` choisit la vue ouverte (`instrument` pour l'onglet Instrument de bord) |
+| `POST` | `/api/v1/lan/invite` | Inviter un appareil (QR code à usage unique, 2 minutes) |
+| `DELETE` | `/api/v1/lan/invite` | Annuler l'invitation |
+| `GET` | `/api/v1/lan/qr` | QR code de l'invitation ; `?view=` choisit la vue ouverte (`instrument` pour l'onglet Instrument de bord) |
+| `PUT` | `/api/v1/lan/devices/{id}/name` | Renommer un appareil |
+| `DELETE` | `/api/v1/lan/devices/{id}` | Retirer un appareil |
+| `DELETE` | `/api/v1/lan/devices` | Retirer tous les appareils |
+| `POST` | `/api/v1/lan/pair` | S'appairer avec le code d'invitation (sans jeton ; page de l'appareil) |
+| `PUT` | `/api/v1/lan/devices/self` | Renommer cet appareil (son propre jeton) |
 
 ### Debug et mises à jour
 

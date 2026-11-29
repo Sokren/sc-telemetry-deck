@@ -30,8 +30,17 @@ export type AccessToken = {
 export type ViewGrant = { read: boolean; edit: false | "all" | string[]; create: boolean };
 /** Ce que le joueur accorde à un plugin à son activation. */
 export type PluginGrant = { level: AccessLevel; views: ViewGrant; rights?: RightsMap };
-/** Appelant d'une requête : jeton principal, jeton externe, ou anonyme (routes publiques : documentation). */
-export type Caller = { kind: "main" } | { kind: "mobile" } | { kind: "external"; token: AccessToken } | { kind: "anonymous" };
+/** Dangerous actions from a paired device: one press like on the PC, a confirmation on the device, or never. */
+export type DangerPolicy = "press" | "confirm" | "never";
+/**
+ * Appelant d'une requête : jeton principal, appareil appairé (`device` : son id ; `dangerous` : règle des actions
+ * dangereuses, « press » si absente), jeton externe, ou anonyme (routes publiques : documentation).
+ */
+export type Caller =
+	| { kind: "main" }
+	| { kind: "mobile"; device?: string; dangerous?: DangerPolicy }
+	| { kind: "external"; token: AccessToken }
+	| { kind: "anonymous" };
 export type AccessLogEntry = { at: string; method: string; path: string; status: number; sensitive?: true };
 
 export const MAX_TOKENS = 20;

@@ -23,6 +23,7 @@ export type TestServer = {
 	url: string;
 	token: string;
 	mobileToken: string;
+	deviceId: string;
 	deps: AppDeps;
 	/** Routes déclarées par l'appli (méthode + chemin au format OpenAPI). */
 	routes: { method: string; path: string; public?: boolean; admin?: true }[];
@@ -64,10 +65,15 @@ export async function startTestServer(opts: { game?: FakeHandlers | null; extra?
 	const server = http.createServer(app.handler);
 	await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 	url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+	// One paired device (tablet) for the tests that act « from a phone ».
+	const paired = app.devices.pair(app.devices.invite().code, "Test tablet");
+	if (typeof paired === "string") throw new Error(paired);
+	const mobileToken = paired.token;
 	return {
 		url,
 		token: settings.token,
-		mobileToken: settings.mobileToken,
+		mobileToken,
+		deviceId: paired.device.id,
 		deps,
 		routes: app.routes,
 		access: app.access,
@@ -82,7 +88,7 @@ export async function startTestServer(opts: { game?: FakeHandlers | null; extra?
 		},
 		async call(method, p, o = {}) {
 			const headers: Record<string, string> = { ...(o.headers ?? {}) };
-			if (o.auth !== false) headers.authorization = `Bearer ${o.auth === "bad" ? "faux-jeton" : o.auth === "mobile" ? settings.mobileToken : settings.token}`;
+			if (o.auth !== false) headers.authorization = `Bearer ${o.auth === "bad" ? "faux-jeton" : o.auth === "mobile" ? mobileToken : settings.token}`;
 			if (o.body !== undefined) headers["content-type"] = "application/json";
 			const res = await fetch(url + p, { method, headers, body: o.body === undefined ? undefined : JSON.stringify(o.body) });
 			const text = await res.text();

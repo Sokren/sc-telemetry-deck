@@ -120,8 +120,10 @@ export function capabilitiesOf(caller: Caller, categories: readonly string[]): C
 	can["read.debug"] = full;
 	for (const cat of cats) can[`actions.${cat}`] = r[`actions.${cat}`];
 	can["actions.unknown"] = r["actions.unknown"];
-	can["actions.dangerous"] = r["actions.dangerous"];
-	can["actions.protected"] = r["actions.protected"];
+	// A paired device set to « never »: no dangerous action at all (only the PC and the Stream Deck).
+	const never = caller.kind === "mobile" && caller.dangerous === "never";
+	can["actions.dangerous"] = r["actions.dangerous"] && !never;
+	can["actions.protected"] = r["actions.protected"] && !never;
 	can["morse.send"] = r["morse.send"];
 	can["views.read"] = views.read;
 	can["views.edit"] = Array.isArray(views.edit) ? [...views.edit] : views.edit;
@@ -133,6 +135,14 @@ export function capabilitiesOf(caller: Caller, categories: readonly string[]): C
 }
 
 export type TriggerCheck = "ok" | "level" | "dangerous_action";
+
+/** A dangerous action from a paired device set to « confirmation »: it needs `confirm: true` in the request. */
+export function needsConfirm(caller: Caller, action: string): boolean {
+	return caller.kind === "mobile" && caller.dangerous === "confirm" && DANGEROUS_ACTIONS.has(action);
+}
+
+/** Answer when the confirmation is missing: the page asks the player, then sends again with `confirm: true`. */
+export const confirmRequired = (action: string) => ({ status: 428 as const, json: { error: "confirm_required" as const, action } });
 
 /**
  * Une action du jeu peut-elle partir ? Sa catégorie d'abord (`level` sinon), puis les droits « dangereuses » ou

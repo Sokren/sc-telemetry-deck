@@ -13,8 +13,8 @@ let dir: string;
 const opened: string[] = [];
 beforeAll(async () => {
 	dir = fs.mkdtempSync(path.join(os.tmpdir(), "sc-logs-"));
-	let settings: { token: string; mobileToken: string } | undefined;
-	journal = new Journal({ dir, secrets: () => (settings ? [settings.token, settings.mobileToken] : []) });
+	let settings: { token: string } | undefined;
+	journal = new Journal({ dir, secrets: () => (settings ? [settings.token] : []) });
 	s = await startTestServer({ game: null, extra: { journal, isLocal: (_req: IncomingMessage) => true, logsOpenFolder: (d: string) => opened.push(d) } });
 	settings = s.deps.settings;
 });

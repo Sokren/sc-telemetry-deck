@@ -100,6 +100,11 @@ export class EventHub {
 		return [...this.#clients].map((c) => c.remote);
 	}
 
+	/** Marks of the open streams (`tokenId`), e.g. `device:<id>` for a paired device. */
+	streamIds(): string[] {
+		return [...this.#clients].flatMap((c) => (c.tokenId ? [c.tokenId] : []));
+	}
+
 	/** Retour ✔ / ⚠ d'un appui de tuile, pour toutes les pages connectées. */
 	feedback(index: number, feedback: TileFeedback): void {
 		// Comme les images des touches : réservé à qui lit le vaisseau.

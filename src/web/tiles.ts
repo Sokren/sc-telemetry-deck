@@ -16,6 +16,7 @@ import type { Tile } from "./layout.js";
 import type { MorseControl } from "./morse-control.js";
 import { TRIGGER_TIMEOUT_MS } from "./routes/actions.js";
 import { pressShipFunction } from "./routes/ship.js";
+import type { TriggerCheck } from "./rights.js";
 import { renderLabelTile } from "./tile-render.js";
 
 export type TileContext = {
@@ -116,7 +117,16 @@ export function renderTile(tile: Tile, ctx: Omit<TileContext, "game">): string {
 }
 
 /** Appui sur une tuile : mêmes règles que les touches du plugin (actions dangereuses jamais envoyées). */
-export async function pressTile(tile: Tile, ctx: Omit<TileContext, "lang">, onSensitive?: (action: string) => void): Promise<TileFeedback> {
+/**
+ * `guard` (a paired device): `allow` refuses an action (dangerous ones when set to « never »), `confirm` asks for the
+ * player's confirmation first; both answer « ⚠ » with `dangerous_action` / `confirm_required`, nothing is sent.
+ */
+export async function pressTile(
+	tile: Tile,
+	ctx: Omit<TileContext, "lang">,
+	onSensitive?: (action: string) => void,
+	guard: { allow?: (action: string) => TriggerCheck; confirm?: (action: string) => boolean } = {},
+): Promise<TileFeedback> {
 	switch (tile.type) {
 		case "actor-display":
 			return { feedback: "ok" };
@@ -126,8 +136,9 @@ export async function pressTile(tile: Tile, ctx: Omit<TileContext, "lang">, onSe
 			return r === "started" ? { feedback: "ok" } : { feedback: "alert", detail: r };
 		}
 		case "ship-toggle": {
-			const outcome = await pressShipFunction(shipId(tile.settings.function), modeOf(tile.settings.mode), ctx, "en", { allowProtected: true, onSensitive });
+			const outcome = await pressShipFunction(shipId(tile.settings.function), modeOf(tile.settings.mode), ctx, "en", { allowProtected: true, onSensitive, ...guard });
 			if (outcome.status === 200) return { feedback: "ok" };
+			if (outcome.status === 428) return { feedback: "alert", detail: "confirm_required" };
 			// Détail indépendant de la langue : code de refus, ou statut renvoyé par le jeu.
 			return { feedback: "alert", detail: outcome.status === 409 ? outcome.json.code : outcome.json.reason };
 		}
@@ -135,6 +146,8 @@ export async function pressTile(tile: Tile, ctx: Omit<TileContext, "lang">, onSe
 		case "ship-action": {
 			const command = commandOf(tile);
 			if (!command) return { feedback: "alert", detail: "no_action" };
+			if ((guard.allow?.(command) ?? "ok") !== "ok") return { feedback: "alert", detail: "dangerous_action" };
+			if (guard.confirm?.(command)) return { feedback: "alert", detail: "confirm_required" };
 			// Action dangereuse envoyée : signalée pour l'historique (journal sur disque), comme par l'API.
 			if (DANGEROUS_ACTIONS.has(command)) onSensitive?.(command);
 			const result = await ctx.game.trigger(command, TRIGGER_TIMEOUT_MS);

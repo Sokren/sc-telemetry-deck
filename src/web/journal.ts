@@ -18,6 +18,8 @@ export const AUDIT_EVENTS = [
 	"lan_enabled",
 	"lan_disabled",
 	"mobile_token_renewed",
+	"device_paired",
+	"device_removed",
 	"plugin_enabled",
 	"plugin_disabled",
 	"plugin_rights_changed",
@@ -97,7 +99,7 @@ const fileName = (f: LogFile, i: number) => (i === 0 ? `${f}.jsonl` : `${f}.${i}
 export function scrub(text: string, secrets: string[]): string {
 	let out = text;
 	for (const s of secrets) if (s && s.length >= 8) out = out.split(s).join("[secret]");
-	return out.replace(/sct_(ext|plg)_[A-Za-z0-9_-]+/g, "[secret]").replace(/[?&]t=[^\s"&]+/g, "[secret]");
+	return out.replace(/sct_(ext|plg|dev)_[A-Za-z0-9_-]+/g, "[secret]").replace(/[?&](t|pair)=[^\s"&]+/g, "[secret]");
 }
 
 /** IPv4 → réseau /24 (`192.168.1.0/24`) ; IPv6 → `ipv6` (jamais l'adresse d'un appareil). */

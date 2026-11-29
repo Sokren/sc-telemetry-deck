@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { AccessStore, isStopped, MAX_TOKENS, parseAccess, type AccessToken } from "../../src/web/access.js";
 import type { WebSettings } from "../../src/web/config.js";
 
-const settings = (): WebSettings => ({ port: 8743, lan: false, token: "x".repeat(32), mobileToken: "m".repeat(32) });
+const settings = (): WebSettings => ({ port: 8743, lan: false, token: "x".repeat(32) });
 const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 
 describe("jetons externes : création et recherche", () => {

@@ -26,11 +26,12 @@ describe("message jeton manquant / refusé", () => {
 		expect(text).not.toMatch(/settings\.json|Entrée|Enter|token|jeton/);
 	});
 
-	test.each(["fr", "en"] as const)("tablette / téléphone (%s) : QR code ou lien copié, dans les deux messages", (lang) => {
-		const copy = I18N[lang].lanCopy;
-		expect(I18N[lang].needTokenMobile).toContain(lang === "fr" ? `« ${copy} »` : `"${copy}"`);
-		expect(I18N[lang].mobileLinkInvalid).toMatch(/QR/);
-		expect(I18N[lang].mobileLinkInvalid).toMatch(lang === "fr" ? /recopie le lien/ : /copy the link again/);
+	test.each(["fr", "en"] as const)("tablet / phone (%s): the three messages point to « Add a device » and its QR code", (lang) => {
+		const add = I18N[lang].lanAddTitle;
+		for (const key of ["needTokenMobile", "mobileLinkInvalid", "pairInvalid"] as const) {
+			expect(I18N[lang][key], key).toContain(lang === "fr" ? `« ${add} »` : `“${add}”`);
+			expect(I18N[lang][key], key).toMatch(/QR/);
+		}
 	});
 
 	test("hors du PC, chaque message de jeton est remplacé par sa version tablette, partout dans la page", () => {

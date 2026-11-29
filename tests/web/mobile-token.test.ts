@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { startTestServer, type TestServer } from "./harness.js";
 
-/** Jeton admin (PC seulement) et jeton mobile (tablettes, téléphones : droits de la page sans l'administration). */
+/** Jeton admin (PC seulement) et jeton d'un appareil appairé (tablettes, téléphones : droits de la page sans l'administration). */
 let server: TestServer;
 let local = true;
 beforeEach(async () => {
@@ -14,7 +14,7 @@ const PC_ONLY = { error: "forbidden", reason: "pc_only" };
 /** Routes d'administration : réseau local, jetons externes (sauf « ce jeton », `/access/me`), plugins, réglage des mises à jour. */
 // Plugin pages list and page tickets: used by a phone too (« PC only » text, or the relayed page).
 const isAdminRoute = (r: { method: string; path: string }) =>
-	(/^\/api\/v1\/(lan|access|plugins|logs)(\/|$)/.test(r.path) && r.path !== "/api/v1/access/me" && r.path !== "/api/v1/plugins/pages" && r.path !== "/api/v1/plugins/{id}/page-ticket" && r.path !== "/api/v1/plugins/self/page" && r.path !== "/api/v1/plugins/self/reply") || (r.path === "/api/v1/update" && r.method === "PUT") || r.path === "/api/v1/update/check";
+	(/^\/api\/v1\/(lan|access|plugins|logs)(\/|$)/.test(r.path) && r.path !== "/api/v1/access/me" && r.path !== "/api/v1/plugins/pages" && r.path !== "/api/v1/plugins/{id}/page-ticket" && r.path !== "/api/v1/plugins/self/page" && r.path !== "/api/v1/plugins/self/reply" && r.path !== "/api/v1/lan/pair" && r.path !== "/api/v1/lan/devices/self") || (r.path === "/api/v1/update" && r.method === "PUT") || r.path === "/api/v1/update/check";
 const concrete = (p: string) => p.replace(/\{[^}]+\}/g, "x");
 
 describe("jeton admin : PC seulement", () => {
@@ -59,6 +59,34 @@ describe("jeton mobile : droits de la page", () => {
 	test("accepté en ?t= (flux d'événements de la page)", async () => {
 		const res = await fetch(`${server.url}/api/v1/status?t=${server.mobileToken}`);
 		expect(res.status).toBe(200);
+	});
+});
+
+describe("dangerous actions from a paired device", () => {
+	const trigger = (body?: object) => server.call("POST", "/api/v1/actions/v_self_destruct/trigger", { auth: "mobile", ...(body ? { body } : {}) });
+
+	test("default « confirmation »: 428 confirm_required until the page sends confirm: true; normal actions go at once", async () => {
+		const asked = await trigger();
+		expect([asked.status, asked.body]).toEqual([428, { error: "confirm_required", action: "v_self_destruct" }]);
+		expect([401, 403, 428]).not.toContain((await trigger({ confirm: true })).status);
+		expect([401, 403, 428]).not.toContain((await server.call("POST", "/api/v1/actions/v_lights_on/trigger", { auth: "mobile" })).status);
+		// Ship function: same rule on the action it would send.
+		const r = await server.call("POST", "/api/v1/ship/functions/x/press", { auth: "mobile", body: {} });
+		expect(r.status).not.toBe(428);
+	});
+
+	test("« never »: 403 dangerous_action, even confirmed; the PC is never asked", async () => {
+		server.deps.settings.lanDangerous = "never";
+		const r = await trigger({ confirm: true });
+		expect([r.status, r.body]).toEqual([403, { error: "forbidden", reason: "dangerous_action" }]);
+		const me = await server.call("GET", "/api/v1/access/me", { auth: "mobile" });
+		expect(me.body.can["actions.dangerous"]).toBe(false);
+		expect([401, 403, 428]).not.toContain((await server.call("POST", "/api/v1/actions/v_self_destruct/trigger")).status);
+	});
+
+	test("« press »: one press, like on the PC", async () => {
+		server.deps.settings.lanDangerous = "press";
+		expect([401, 403, 428]).not.toContain((await trigger()).status);
 	});
 });
 

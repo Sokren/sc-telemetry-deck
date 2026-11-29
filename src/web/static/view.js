@@ -517,7 +517,7 @@ export function createView(ctx) {
 		else if (item.kind === "action" && confirmModeFor(item.ref, undefined, ctx.holdActions) === "hold") {
 			b.classList.add("hold-action");
 			b.title = item.ref === "v_eject" ? t("holdToEject") : t("holdToSend");
-			ctx.holdToPress(b, () => ctx.triggerAction(item.ref, b), () => !unlocked);
+			ctx.holdToPress(b, () => ctx.triggerAction(item.ref, b, true), () => !unlocked);
 		} else if (item.kind === "action")
 			b.addEventListener("click", () => {
 				if (!unlocked) ctx.triggerAction(item.ref, b);
@@ -633,7 +633,7 @@ export function createView(ctx) {
 				if (hold) {
 					b.classList.add("hold-action");
 					b.title = item.ref === "v_eject" ? t("holdToEject") : t("holdToSend");
-					ctx.holdToPress(b, () => ctx.triggerAction(item.ref, b), () => !unlocked);
+					ctx.holdToPress(b, () => ctx.triggerAction(item.ref, b, true), () => !unlocked);
 				}
 				box.append(b);
 				const update = () => (b.querySelector(".label").textContent = shownLabel(item));

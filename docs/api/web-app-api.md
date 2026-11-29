@@ -28,19 +28,20 @@ Every endpoint except `/api/v1/openapi.json` needs a token.
 | Token | Where it works | Rights |
 |---|---|---|
 | Admin token | This PC only | Everything |
-| Mobile token | Everywhere (QR code, tablet link) | The page's rights, without the administration routes |
+| Device token (`sct_dev_…`) | Everywhere: one per paired tablet or phone | The page's rights, without the administration routes |
 | External token (`sct_ext_…`) | This PC, or the network if its option is set | Its level, or rights chosen one by one (see below) |
 | Plugin token (`sct_plg_…`) | This PC only | What the player granted the plugin: a level or rights chosen one by one, plus the allowed views |
 
 - Send the token in a header: `Authorization: Bearer <TOKEN>`.
-- The app stores the admin and mobile tokens in `%APPDATA%\SC Telemetry Deck\settings.json`.
-- Browsers cannot add headers to `EventSource` or to a page link: pass the admin or mobile token as `?t=<TOKEN>` instead.
+- The app stores the admin token in `%APPDATA%\SC Telemetry Deck\settings.json`, and only the hash of each device token.
+- Browsers cannot add headers to `EventSource` or to a page link: pass the admin or device token as `?t=<TOKEN>` instead.
 - External tokens work only in the `Authorization` header, and only on the routes their rights allow. They are created from the PC with `POST /api/v1/access/tokens`.
 - The app gives a plugin token when it starts the plugin, in the `SC_TELEMETRY_TOKEN` environment variable (with `SC_TELEMETRY_URL`). It is new at each start, kept in memory only, and works like an external token: in the `Authorization` header, on this PC, within its rights (`GET /api/v1/access/me`).
-- Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page` and `POST /api/v1/plugins/self/reply`, for the plugin's own token), `PUT /api/v1/update`, `POST /api/v1/update/check`.
-- **New token** in ⚙ Options → Tablet / phone replaces the mobile token. Tablets and phones must scan the QR code again; the PC stays connected.
+- Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page` and `POST /api/v1/plugins/self/reply`, for the plugin's own token), `PUT /api/v1/update`, `POST /api/v1/update/check`. Not `POST /api/v1/lan/pair` (no token: the invitation code) nor `PUT /api/v1/lan/devices/self` (the device's own token).
+- A device gets its token by pairing: ⚙ Options → Tablet / phone → **Add a device** shows a QR code (one-time link `?pair=<code>`, 2 minutes); the device's page calls `POST /api/v1/lan/pair` with the code and gets its token once. **Remove** (`DELETE /api/v1/lan/devices/{id}`) ends that token at once.
+- Dangerous actions from a device follow the rule chosen in the same window: one press, a confirmation (default: `428 confirm_required` until the request is sent again with `"confirm": true`), or never (`403 dangerous_action`).
 
-A request without a valid token gets `401`. The admin token used off the PC, or the mobile token on an administration route, gets `403` `{"error": "forbidden", "reason": "pc_only"}`.
+A request without a valid token gets `401`. The admin token used off the PC, or a device token on an administration route, gets `403` `{"error": "forbidden", "reason": "pc_only"}`.
 
 ### Levels of external tokens
 
@@ -67,7 +68,7 @@ A stopped token, or one used off the PC without its `lan` option, is still refus
 By default, the app listens on this PC only (`127.0.0.1`).
 
 - ⚙ Options → Tablet / phone → **Allow access from the local network** adds one network card of the PC.
-- The connection is not encrypted, and the tablet link contains the mobile token. Use it on a home network only.
+- The connection is not encrypted. Use it on a home network only.
 - The administration routes answer only to the admin token on the PC itself. Other callers get `403`.
 
 ## Errors
@@ -168,8 +169,14 @@ These codes are stable: new ones may be added, none is renamed or removed.
 |---|---|---|
 | `GET` | `/api/v1/lan` | Network access settings |
 | `PUT` | `/api/v1/lan` | Turn network access on or off |
-| `POST` | `/api/v1/lan/token` | New access token |
-| `GET` | `/api/v1/lan/qr` | QR code of the tablet link, `?view=` picks the view it opens (`instrument` for the Instrument panel tab) |
+| `POST` | `/api/v1/lan/invite` | Invite a device (one-time QR code, 2 minutes) |
+| `DELETE` | `/api/v1/lan/invite` | Cancel the invitation |
+| `GET` | `/api/v1/lan/qr` | QR code of the invitation, `?view=` picks the view it opens (`instrument` for the Instrument panel tab) |
+| `PUT` | `/api/v1/lan/devices/{id}/name` | Rename a device |
+| `DELETE` | `/api/v1/lan/devices/{id}` | Remove a device |
+| `DELETE` | `/api/v1/lan/devices` | Remove every device |
+| `POST` | `/api/v1/lan/pair` | Pair with the invitation code (no token; the device's page) |
+| `PUT` | `/api/v1/lan/devices/self` | Rename this device (its own token) |
 
 ### Debug and updates
 

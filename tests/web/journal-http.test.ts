@@ -33,9 +33,9 @@ describe("historique : refus", () => {
 		expect(denied()).toEqual([{ event: "access_denied", source: "app", reason: "unauthorized", data: { route: "/api/v1/status" } }]);
 	});
 
-	test("jeton mobile qui change une route d'administration : raison pc_only", async () => {
-		await s.call("POST", "/api/v1/lan/token", { auth: "mobile" });
-		expect(denied()).toEqual([{ event: "access_denied", source: "api:mobile", reason: "pc_only", data: { route: "/api/v1/lan/token" } }]);
+	test("paired device that changes an administration route: reason pc_only", async () => {
+		await s.call("POST", "/api/v1/lan/invite", { auth: "mobile" });
+		expect(denied()).toEqual([{ event: "access_denied", source: "api:mobile", reason: "pc_only", data: { route: "/api/v1/lan/invite" } }]);
 	});
 
 	test("page d'une tablette qui vérifie ses boutons (lecture d'une route du PC) : rien dans l'historique", async () => {

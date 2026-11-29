@@ -34,26 +34,34 @@ describe("réglages de l'appli web", () => {
 		expect(loadSettings(dir)).toMatchObject({ port: 9000, lan: false, token: "x".repeat(40) });
 	});
 
-	test("jeton mobile créé pour une installation existante : jeton actuel gardé comme admin", () => {
+	test("old shared mobile link, network access on: kept once as one device (« old link »), never saved in clear", () => {
 		const dir = tmp();
-		fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ port: 8743, token: "a".repeat(40) }));
+		const old = "m".repeat(40);
+		fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ token: "a".repeat(40), lan: true, mobileToken: old }));
 		const s = loadSettings(dir);
-		expect(s.token).toBe("a".repeat(40));
-		expect(s.mobileToken.length).toBeGreaterThanOrEqual(32);
-		expect(s.mobileToken).not.toBe(s.token);
-		expect(JSON.parse(fs.readFileSync(path.join(dir, "settings.json"), "utf-8")).mobileToken).toBe(s.mobileToken);
-		expect(loadSettings(dir).mobileToken).toBe(s.mobileToken);
+		expect(s.devices).toHaveLength(1);
+		expect(s.devices?.[0]).toMatchObject({ name: "", legacy: true });
+		const saved = fs.readFileSync(path.join(dir, "settings.json"), "utf-8");
+		expect(saved).not.toContain(old);
+		expect(saved).not.toContain("mobileToken");
+		// Read again: still one device, not a second copy.
+		expect(loadSettings(dir).devices).toHaveLength(1);
 	});
 
-	test("jeton mobile invalide (trop court, égal au jeton admin) régénéré", () => {
+	test("old shared mobile link, network access off (or invalid link): it simply ends", () => {
 		const dir = tmp();
-		fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ token: "a".repeat(40), mobileToken: "court" }));
-		const short = loadSettings(dir);
-		expect(short.mobileToken.length).toBeGreaterThanOrEqual(32);
-		fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ token: "a".repeat(40), mobileToken: "a".repeat(40) }));
-		const same = loadSettings(dir);
-		expect(same.mobileToken).not.toBe("a".repeat(40));
-		expect(same.mobileToken.length).toBeGreaterThanOrEqual(32);
+		fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ token: "a".repeat(40), lan: false, mobileToken: "m".repeat(40) }));
+		expect(loadSettings(dir).devices).toBeUndefined();
+		fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ token: "a".repeat(40), lan: true, mobileToken: "a".repeat(40) }));
+		expect(loadSettings(dir).devices).toBeUndefined();
+	});
+
+	test("dangerous actions from a device: « press » or « never » kept, anything else = confirmation (absent)", () => {
+		const dir = tmp();
+		for (const [v, want] of [["press", "press"], ["never", "never"], ["confirm", undefined], [3, undefined]] as const) {
+			fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ token: "a".repeat(40), lanDangerous: v }));
+			expect(loadSettings(dir).lanDangerous).toBe(want);
+		}
 	});
 
 	test("valeurs invalides remplacées (port hors limites, jeton trop court)", () => {

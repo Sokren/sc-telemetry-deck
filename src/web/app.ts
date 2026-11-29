@@ -25,7 +25,8 @@ import { ActionCapability } from "./capability.js";
 import { EventHub } from "./events.js";
 import { DEFAULT_LAYOUT } from "./layout.js";
 import { actionRoutes } from "./routes/actions.js";
-import { lanRoutes } from "./routes/lan.js";
+import { deviceRoutes, deviceStream, lanRoutes } from "./routes/lan.js";
+import { DeviceStore } from "./devices.js";
 import { layoutRoutes } from "./routes/layout.js";
 import { morseRoutes } from "./routes/morse.js";
 import { panelRoutes } from "./routes/panels.js";
@@ -116,6 +117,8 @@ export type App = {
 	plugins?: PluginManager;
 	/** Tickets of plugin pages relayed to tablets and phones (checked by the relay, outside the API routes). */
 	pageTickets: PageTickets;
+	/** Paired tablets and phones. */
+	devices: DeviceStore;
 	close(): void;
 };
 
@@ -167,7 +170,6 @@ function defaultOpenapi(): unknown {
 
 /** Construit les routes de l'API publique v1 et le gestionnaire HTTP. */
 /** Clé des flux d'événements ouverts avec le jeton mobile (les ids de jetons externes n'ont pas de `:`, ceux des plugins commencent par `plugin:`). */
-const MOBILE_STREAMS = "mobile:";
 
 /** Routes d'administration : jeton admin seulement (le jeton mobile reçoit 403 `pc_only`). */
 const adminOnly = (routes: Route[]): Route[] => routes.map((r) => ({ ...r, admin: true as const }));
@@ -226,6 +228,7 @@ export function createApp(deps: AppDeps): App {
 	});
 	updates.start();
 	const lan = deps.lanFactory?.(deps.settings, save) ?? new LanManager({ settings: deps.settings, save, listen: async () => true, cards: () => [] });
+	const devices = new DeviceStore({ settings: deps.settings, save });
 	const views = new ViewStore(deps.viewFile);
 	// Jetons externes (empreintes dans settings.json) ; « sur le PC » = même règle que les routes du réseau local.
 	const access = new AccessStore(deps.settings, save);
@@ -253,8 +256,8 @@ export function createApp(deps: AppDeps): App {
 		spawn("explorer.exe", [dir], { detached: true, stdio: "ignore", windowsHide: false }).unref();
 	};
 	const openFolder = deps.plugins?.openFolder ?? explorer;
-	// Page tickets bound to the token that asked (admin or mobile): a « New token » ends that token's tickets.
-	const pageTickets = new PageTickets({ alive: (k) => k === tokenKey(deps.settings.token) || k === tokenKey(deps.settings.mobileToken) });
+	// Page tickets bound to the token that asked (admin or a paired device): removing the device ends its tickets.
+	const pageTickets = new PageTickets({ alive: (k) => k === tokenKey(deps.settings.token) || (k.startsWith("device:") && devices.has(k.slice("device:".length))) });
 	const relay = createPluginRelay({
 		target: (id, o) => plugins?.relayTarget(id, o),
 		tickets: pageTickets,
@@ -285,8 +288,8 @@ export function createApp(deps: AppDeps): App {
 				// Vues dans le flux : selon les droits de l'appelant (aucune pour un jeton externe).
 				const see = caller.kind === "external" ? (all: unknown) => ({ views: visibleViews(caller, (all as { views: NamedView[] }).views) }) : undefined;
 				const none = caller.kind === "external" && visibleViews(caller, []) === null;
-				// Flux marqué par jeton : un jeton externe (révocation) ou le jeton mobile (« Nouveau jeton »).
-				const tokenId = caller.kind === "external" ? caller.token.id : caller.kind === "mobile" ? MOBILE_STREAMS : undefined;
+				// Flux marqué par jeton : un jeton externe (révocation) ou un appareil appairé (retiré sur le PC).
+				const tokenId = caller.kind === "external" ? caller.token.id : caller.kind === "mobile" && caller.device ? deviceStream(caller.device) : undefined;
 				// Jeton externe : le flux suit ses droits (`can`) et commence par leur empreinte (`rev`).
 				const me = caller.kind === "external" ? describeCaller(caller, known.getSnapshot().map((a) => a.category)) : undefined;
 				// A plugin's own stream also carries its page's commands (`page.command`).
@@ -312,7 +315,7 @@ export function createApp(deps: AppDeps): App {
 					tickets: pageTickets,
 					commands,
 					isLocal,
-					keyOf: (caller) => (caller.kind === "main" ? tokenKey(deps.settings.token) : caller.kind === "mobile" ? tokenKey(deps.settings.mobileToken) : undefined),
+					keyOf: (caller) => (caller.kind === "main" ? tokenKey(deps.settings.token) : caller.kind === "mobile" && caller.device ? deviceStream(caller.device) : undefined),
 				})
 			: []),
 		...adminOnly(
@@ -320,7 +323,7 @@ export function createApp(deps: AppDeps): App {
 				journal,
 				isLocal,
 				openFolder: deps.logsOpenFolder ?? explorer,
-				secrets: () => [deps.settings.token, deps.settings.mobileToken],
+				secrets: () => [deps.settings.token],
 				// Contexte pour le support : versions et réglages, jamais un jeton ni un nom choisi par le joueur.
 				info: () => ({
 					version: deps.version,
@@ -338,11 +341,14 @@ export function createApp(deps: AppDeps): App {
 			lanRoutes({
 				lan,
 				isLocal,
+				devices,
 				remotes: () => events.remotes(),
-				onToken: () => events.closeFor(MOBILE_STREAMS),
+				streams: () => events.streamIds(),
+				closeDevice: (id) => events.closeFor(deviceStream(id)),
 				journal,
 			}),
 		),
+		...deviceRoutes({ devices, journal }),
 		...layoutRoutes({ hub: deps.hub, game: loggedGame, morse, layout, onFeedback: (i, f) => events.feedback(i, f) }),
 		{ method: "GET", path: "/api/v1/openapi.json", public: true, handle: async () => ({ status: 200, json: openapi }) },
 		{
@@ -372,7 +378,20 @@ export function createApp(deps: AppDeps): App {
 		access,
 		...(plugins ? { plugins } : {}),
 		pageTickets,
-		handler: createHandler(tracked, { main: () => deps.settings.token, mobile: () => deps.settings.mobileToken, store: access, isLocal, journal }, (req, res) => relay(req, res) || (deps.fallback?.(req, res) ?? false)),
+		devices,
+		handler: createHandler(
+			tracked,
+			{
+				main: () => deps.settings.token,
+				device: (token) => devices.find(token),
+				seen: (id) => devices.seen(id),
+				dangerous: () => deps.settings.lanDangerous ?? "confirm",
+				store: access,
+				isLocal,
+				journal,
+			},
+			(req, res) => relay(req, res) || (deps.fallback?.(req, res) ?? false),
+		),
 		close: () => {
 			// Filet : le serveur attend déjà `plugins.close()` avant ; ici, au cas où.
 			void plugins?.close();

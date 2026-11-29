@@ -40,17 +40,21 @@ describe("/api/v1/lan", () => {
 		const r = await s.call("GET", "/api/v1/lan");
 		expect(r.status).toBe(200);
 		validateResponse("/api/v1/lan", "GET", 200, r.body);
-		expect(r.body).toEqual({ enabled: false, all: false, devices: { pc: false, others: 0 } });
+		expect(r.body).toMatchObject({ enabled: false, all: false, dangerous: "confirm", devices: { pc: false, others: 0 } });
+		// The test tablet paired by the harness: listed without its token or its hash.
+		expect(r.body.paired).toEqual([{ id: s.deviceId, name: "Test tablet", added: expect.any(String), isNew: true, connected: false }]);
+		expect(JSON.stringify(r.body)).not.toContain(s.mobileToken);
 	});
 
-	test("PUT : activation, lien avec le jeton, choix du réseau, toutes les interfaces", async () => {
+	test("PUT : activation, adresse sans jeton, choix du réseau, toutes les interfaces", async () => {
 		const { s, listened } = await start();
 		const on = await s.call("PUT", "/api/v1/lan", { body: { enabled: true } });
 		expect(on.status).toBe(200);
 		validateResponse("/api/v1/lan", "PUT", 200, on.body);
-		// Le lien (et le QR code) porte le jeton mobile, jamais le jeton admin.
-		expect(on.body).toMatchObject({ enabled: true, all: false, url: `http://10.0.0.5:8743/?t=${s.deps.settings.mobileToken}`, network: "Wi-Fi" });
+		// The address carries no token: a device joins by a one-time invitation.
+		expect(on.body).toMatchObject({ enabled: true, all: false, url: "http://10.0.0.5:8743/", network: "Wi-Fi" });
 		expect(JSON.stringify(on.body)).not.toContain(s.token);
+		expect(JSON.stringify(on.body)).not.toContain(s.mobileToken);
 		expect(on.body.networks).toEqual([
 			{ id: "Ethernet", name: "Ethernet" },
 			{ id: "Wi-Fi", name: "Wi-Fi" },
@@ -64,7 +68,7 @@ describe("/api/v1/lan", () => {
 
 	test("PUT invalide : 400", async () => {
 		const { s } = await start();
-		for (const body of [{ enabled: "oui" }, { all: 1 }, { network: "" }, { network: "x".repeat(300) }, [], "x"]) {
+		for (const body of [{ enabled: "oui" }, { all: 1 }, { network: "" }, { network: "x".repeat(300) }, { dangerous: "maybe" }, [], "x"]) {
 			const r = await s.call("PUT", "/api/v1/lan", { body });
 			expect(r.status).toBe(400);
 			validateResponse("/api/v1/lan", "PUT", 400, r.body);
@@ -86,8 +90,12 @@ describe("/api/v1/lan", () => {
 		for (const [method, p] of [
 			["GET", "/api/v1/lan"],
 			["PUT", "/api/v1/lan"],
-			["POST", "/api/v1/lan/token"],
+			["POST", "/api/v1/lan/invite"],
+			["DELETE", "/api/v1/lan/invite"],
 			["GET", "/api/v1/lan/qr"],
+			["DELETE", "/api/v1/lan/devices/abc"],
+			["DELETE", "/api/v1/lan/devices"],
+			["PUT", "/api/v1/lan/devices/abc/name"],
 		] as const) {
 			for (const auth of [true, "mobile"] as const) {
 				const r = await s.call(method, p, { auth, ...(method === "PUT" ? { body: { enabled: true } } : {}) });
@@ -110,36 +118,106 @@ describe("/api/v1/lan", () => {
 		expect(JSON.stringify(r.body)).not.toContain("127.0.0.1");
 	});
 
-	test("nouveau jeton : mobiles coupés (ancien jeton refusé, leurs flux fermés), PC intact", async () => {
+	test("invitation: a device pairs once with its code (no token needed), gets its own token, and is listed « new »", async () => {
 		const { s } = await start();
-		const old = s.deps.settings.mobileToken;
-		const admin = s.token;
+		expect((await s.call("POST", "/api/v1/lan/invite")).body).toEqual({ error: "lan_disabled" });
+		await s.call("PUT", "/api/v1/lan", { body: { enabled: true } });
+		const inv = await s.call("POST", "/api/v1/lan/invite");
+		expect(inv.status).toBe(200);
+		validateResponse("/api/v1/lan/invite", "POST", 200, inv.body);
+		const url: string = inv.body.invite.url;
+		expect(url).toMatch(/^http:\/\/10\.0\.0\.5:8743\/\?pair=[A-Za-z0-9_-]{32}$/);
+		expect(Date.parse(inv.body.invite.expiresAt) - Date.now()).toBeGreaterThan(100_000);
+		const code = new URL(url).searchParams.get("pair");
+		const pair = await s.call("POST", "/api/v1/lan/pair", { auth: false, body: { code, name: "iPad du salon" } });
+		expect(pair.status).toBe(200);
+		validateResponse("/api/v1/lan/pair", "POST", 200, pair.body);
+		expect(pair.body.token).toMatch(/^sct_dev_/);
+		expect(pair.body.device.name).toBe("iPad du salon");
+		// Used: the PC window sees it, the code no longer works.
+		const after = await s.call("GET", "/api/v1/lan");
+		expect(after.body.invite).toEqual({ usedBy: pair.body.device.id });
+		expect(after.body.paired[0]).toMatchObject({ id: pair.body.device.id, name: "iPad du salon", isNew: true });
+		const again = await s.call("POST", "/api/v1/lan/pair", { auth: false, body: { code, name: "Intrus" } });
+		expect(again.status).toBe(410);
+		validateResponse("/api/v1/lan/pair", "POST", 410, again.body);
+		expect(again.body).toEqual({ error: "invite_invalid" });
+		// The new device reads the page like the old mobile token did, still without the administration.
+		const status = await fetch(`${s.url}/api/v1/status`, { headers: { authorization: `Bearer ${pair.body.token}` } });
+		expect(status.status).toBe(200);
+	});
+
+	test("invitation: cancelled, or network access turned off → the code no longer works; QR code only while one waits", async () => {
+		const { s } = await start();
+		await s.call("PUT", "/api/v1/lan", { body: { enabled: true } });
+		const noInvite = await s.call("GET", "/api/v1/lan/qr");
+		expect([noInvite.status, noInvite.body]).toEqual([409, { error: "no_invite" }]);
+		const code = (await s.call("POST", "/api/v1/lan/invite")).body.invite.url.split("pair=")[1];
+		expect((await s.call("DELETE", "/api/v1/lan/invite")).body.invite).toBeUndefined();
+		expect((await s.call("POST", "/api/v1/lan/pair", { auth: false, body: { code } })).status).toBe(410);
+		const second = (await s.call("POST", "/api/v1/lan/invite")).body.invite.url.split("pair=")[1];
+		await s.call("PUT", "/api/v1/lan", { body: { enabled: false } });
+		expect((await s.call("POST", "/api/v1/lan/pair", { auth: false, body: { code: second } })).status).toBe(410);
+		expect((await s.call("POST", "/api/v1/lan/pair", { auth: false, body: "x" })).status).toBe(410);
+	});
+
+	test("remove a device: its token refused at once, its streams closed; the PC and the other devices stay", async () => {
+		const { s } = await start();
 		const open = async (t: string) => {
 			const res = await fetch(`${s.url}/api/v1/events?t=${t}`);
 			const reader = res.body!.getReader();
 			await reader.read();
 			return reader;
 		};
-		const mobile = await open(old);
-		const pc = await open(admin);
-		const r = await s.call("POST", "/api/v1/lan/token");
+		await s.call("PUT", "/api/v1/lan", { body: { enabled: true } });
+		const code = (await s.call("POST", "/api/v1/lan/invite")).body.invite.url.split("pair=")[1];
+		const other = (await s.call("POST", "/api/v1/lan/pair", { auth: false, body: { code, name: "Pixel" } })).body;
+		const tablet = await open(s.mobileToken);
+		const pc = await open(s.token);
+		expect((await s.call("GET", "/api/v1/lan")).body.paired.find((d: { id: string }) => d.id === s.deviceId).connected).toBe(true);
+		const r = await s.call("DELETE", `/api/v1/lan/devices/${s.deviceId}`);
 		expect(r.status).toBe(200);
-		validateResponse("/api/v1/lan/token", "POST", 200, r.body);
-		expect(r.body.token).not.toBe(old);
-		expect(r.body.token).not.toBe(admin);
-		expect(s.deps.settings.mobileToken).toBe(r.body.token);
-		expect(s.deps.settings.token).toBe(admin);
+		validateResponse("/api/v1/lan/devices/{id}", "DELETE", 200, r.body);
+		expect(r.body.paired.map((d: { id: string }) => d.id)).toEqual([other.device.id]);
 		let ended = false;
-		for (let i = 0; i < 20 && !ended; i++) ended = (await mobile.read()).done;
+		for (let i = 0; i < 20 && !ended; i++) ended = (await tablet.read()).done;
 		expect(ended).toBe(true);
-		// Le flux du PC reste ouvert : il reçoit encore quelque chose (état renvoyé) sans se terminer.
 		const next = await Promise.race([pc.read(), new Promise<"open">((res) => setTimeout(() => res("open"), 300))]);
 		expect(next === "open" || next.done === false).toBe(true);
 		await pc.cancel();
 		const status = (t: string) => fetch(`${s.url}/api/v1/status`, { headers: { authorization: `Bearer ${t}` } }).then((x) => x.status);
-		expect(await status(old)).toBe(401);
-		expect(await status(r.body.token)).toBe(200);
-		expect(await status(admin)).toBe(200);
+		expect(await status(s.mobileToken)).toBe(401);
+		expect(await status(other.token)).toBe(200);
+		expect(await status(s.token)).toBe(200);
+		expect((await s.call("DELETE", `/api/v1/lan/devices/${s.deviceId}`)).status).toBe(404);
+		// Remove all.
+		const all = await s.call("DELETE", "/api/v1/lan/devices");
+		expect(all.body.paired).toEqual([]);
+		expect(await status(other.token)).toBe(401);
+		expect(s.deps.settings.devices).toBeUndefined();
+	});
+
+	test("the PC renames a device (« Android » is not very clear); unknown device 404, empty name 400", async () => {
+		const { s } = await start();
+		const r = await s.call("PUT", `/api/v1/lan/devices/${s.deviceId}/name`, { body: { name: "  Tablette Samsung " } });
+		expect(r.status).toBe(200);
+		validateResponse("/api/v1/lan/devices/{id}/name", "PUT", 200, r.body);
+		expect(r.body.paired[0]).toMatchObject({ id: s.deviceId, name: "Tablette Samsung" });
+		expect((await s.call("PUT", `/api/v1/lan/devices/${s.deviceId}/name`, { body: { name: " " } })).status).toBe(400);
+		expect((await s.call("PUT", "/api/v1/lan/devices/nope/name", { body: { name: "X" } })).status).toBe(404);
+		// The device itself still renames itself through /self.
+		expect((await s.call("PUT", "/api/v1/lan/devices/self", { auth: "mobile", body: { name: "Moi" } })).status).toBe(200);
+	});
+
+	test("a device renames itself; the admin token is not a device", async () => {
+		const { s } = await start();
+		const r = await s.call("PUT", "/api/v1/lan/devices/self", { auth: "mobile", body: { name: " Tablette cockpit " } });
+		expect(r.status).toBe(200);
+		validateResponse("/api/v1/lan/devices/self", "PUT", 200, r.body);
+		expect(r.body).toEqual({ id: s.deviceId, name: "Tablette cockpit" });
+		expect((await s.call("PUT", "/api/v1/lan/devices/self", { auth: "mobile", body: { name: "" } })).status).toBe(400);
+		const admin = await s.call("PUT", "/api/v1/lan/devices/self", { body: { name: "PC" } });
+		expect([admin.status, admin.body]).toEqual([404, { error: "not_a_device" }]);
 	});
 
 	test("QR code : SVG du lien (avec la vue), 409 si désactivé", async () => {
@@ -149,6 +227,7 @@ describe("/api/v1/lan", () => {
 		validateResponse("/api/v1/lan/qr", "GET", 409, off.body);
 		expect(off.body).toEqual({ error: "lan_disabled" });
 		await s.call("PUT", "/api/v1/lan", { body: { enabled: true } });
+		await s.call("POST", "/api/v1/lan/invite");
 		const res = await fetch(`${s.url}/api/v1/lan/qr?view=vabc123`, { headers: { authorization: `Bearer ${s.token}` } });
 		expect(res.status).toBe(200);
 		expect(res.headers.get("content-type")).toContain("image/svg+xml");

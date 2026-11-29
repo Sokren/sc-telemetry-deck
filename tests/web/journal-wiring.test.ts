@@ -41,7 +41,7 @@ describe("journal branché à l'appli", () => {
 		const journal = new MemoryJournal();
 		const handler = createHandler(
 			[{ method: "GET", path: "/api/v1/boom", public: true, handle: async () => { throw new Error("C:\\Users\\quelqu-un sct_ext_secret"); } }],
-			{ main: () => "m".repeat(32), mobile: () => "n".repeat(32), journal },
+			{ main: () => "m".repeat(32), journal },
 		);
 		const server = http.createServer(handler);
 		await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
@@ -78,7 +78,6 @@ describe("wired journal: malformed address", () => {
 		const journal = new MemoryJournal();
 		const handler = createHandler([{ method: "GET", path: "/api/v1/views/{id}", public: true, handle: async () => ({ status: 200, json: {} }) }], {
 			main: () => "m".repeat(32),
-			mobile: () => "n".repeat(32),
 			journal,
 		});
 		const server = http.createServer(handler);

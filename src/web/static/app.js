@@ -43,14 +43,48 @@ function storageSet(k, v) {
 
 // Jeton : `?t=` (adresse donnée par l'appli), gardé puis retiré de l'adresse.
 // Vue : `?view=<id>` ouvre cette vue, puis l'appareil garde son propre choix (paramètre retiré aussi).
+// Invitation : `?pair=<code>` (QR code « Ajouter un appareil » du PC) : cet appareil s'appaire une fois et reçoit son
+// propre jeton ; le code ne sert plus ensuite.
 const params = new URLSearchParams(location.search);
 let token = params.get("t") || storageGet(TOKEN_KEY);
 if (params.get("t")) storageSet(TOKEN_KEY, params.get("t"));
 const viewParam = params.get("view");
-if (params.has("t") || params.has("view")) {
+const pairCode = params.get("pair");
+if (params.has("t") || params.has("view") || params.has("pair")) {
 	params.delete("t");
 	params.delete("view");
+	params.delete("pair");
 	history.replaceState(null, "", location.pathname + (params.toString() ? `?${params}` : ""));
+}
+
+/** Name proposed for this device in the PC list (renamed afterwards from the welcome line). */
+function deviceGuess() {
+	const ua = navigator.userAgent;
+	if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "iPad";
+	if (/iPhone/.test(ua)) return "iPhone";
+	if (/Android/.test(ua)) return /Mobile/.test(ua) ? "Android" : "Tablette Android";
+	if (/Windows/.test(ua)) return "PC Windows";
+	return "";
+}
+
+/** Pairing result: the device (name) when it just paired, `"invalid"` when the code no longer works. */
+let pairing = null;
+if (pairCode) {
+	try {
+		const r = await fetch("/api/v1/lan/pair", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ code: pairCode, name: deviceGuess() }),
+		});
+		if (r.ok) {
+			const b = await r.json();
+			token = b.token;
+			storageSet(TOKEN_KEY, token);
+			pairing = b.device;
+		} else pairing = "invalid";
+	} catch {
+		pairing = "invalid";
+	}
 }
 
 let lang = storageGet(LANG_KEY) || (navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en");
@@ -78,7 +112,37 @@ function setStatus(kind, text) {
 // Jeton refusé : texte du PC ou de la tablette selon l'appareil (voir DEVICE_KEYS).
 const refusedText = () => t("badToken");
 
+/** Just paired: its name in the PC list, with « Rename » (once, until closed). */
+function showPaired(device) {
+	const box = $("message");
+	const text = document.createElement("span");
+	const draw = () => (text.textContent = `${t("pairDone").replace("{0}", device.name)} `);
+	draw();
+	const rename = document.createElement("button");
+	rename.type = "button";
+	rename.textContent = t("pairRename");
+	rename.addEventListener("click", async () => {
+		const name = prompt(t("pairRenameAsk"), device.name)?.trim();
+		if (!name) return;
+		const r = await fetch("/api/v1/lan/devices/self", {
+			method: "PUT",
+			headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+			body: JSON.stringify({ name }),
+		}).catch(() => null);
+		if (r?.ok) device = await r.json();
+		draw();
+	});
+	const ok = document.createElement("button");
+	ok.type = "button";
+	ok.textContent = "OK";
+	ok.addEventListener("click", () => showMessage(""));
+	box.replaceChildren(text, rename, " ", ok);
+	box.classList.add("ok");
+	box.hidden = false;
+}
+
 function showMessage(text) {
+	$("message").classList.remove("ok");
 	$("message").textContent = text;
 	$("message").hidden = !text;
 }
@@ -939,13 +1003,37 @@ function showFailure(el, body) {
 	el.title = `⚠ ${head}\n${detail} — ${new Date().toLocaleTimeString()}`;
 }
 
-/** Déclenche une action du jeu (émote ou autre) depuis une carte, avec retour ✔ / ⚠ ; `origin` : pour le journal. */
-async function triggerEmote(name, el, origin = "character") {
+/**
+ * Dangerous action from a paired device set to « confirmation » (428): the player confirms here, then the same request
+ * goes again with `confirm: true`. A button held down 1.5 s (`held`, eject) is already the confirmation: sent again
+ * without asking. Answer of the request finally sent (or of the first one, refused or not asked).
+ */
+async function withConfirm(send, el, held = false) {
+	const r = await send(false);
+	if (r.status !== 428) return r;
+	if (held) return send(true);
+	const label = (el?.textContent ?? "").trim();
+	if (!confirm(t("dangerConfirm").replace("{0}", label))) return null;
+	return send(true);
+}
+
+/**
+ * Déclenche une action du jeu (émote ou autre) depuis une carte, avec retour ✔ / ⚠ ; `origin` : pour le journal ;
+ * `held` : bouton resté appuyé (vaut confirmation).
+ */
+async function triggerEmote(name, el, origin = "character", held = false) {
 	try {
-		const r = await fetch(`/api/v1/actions/${encodeURIComponent(name)}/trigger`, {
-			method: "POST",
-			headers: { authorization: `Bearer ${token}`, "x-sctd-origin": origin },
-		});
+		const r = await withConfirm(
+			(confirmed) =>
+				fetch(`/api/v1/actions/${encodeURIComponent(name)}/trigger`, {
+					method: "POST",
+					headers: { authorization: `Bearer ${token}`, "x-sctd-origin": origin, ...(confirmed ? { "content-type": "application/json" } : {}) },
+					...(confirmed ? { body: JSON.stringify({ confirm: true }) } : {}),
+				}),
+			el,
+			held,
+		);
+		if (!r) return; // cancelled by the player: nothing sent
 		if (r.status === 401) return showMessage(refusedText());
 		const ok = r.status === 200;
 		flashOn(el, ok ? "ok" : "alert");
@@ -977,11 +1065,16 @@ async function sendMorse(body, el) {
 // ---------- Vaisseau ----------
 async function pressFunction(id, el, origin = "ship", mode = "toggle") {
 	try {
-		const r = await fetch(`/api/v1/ship/functions/${id}/press?lang=${lang}`, {
-			method: "POST",
-			headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-sctd-origin": origin },
-			body: JSON.stringify({ mode }),
-		});
+		const r = await withConfirm(
+			(confirmed) =>
+				fetch(`/api/v1/ship/functions/${id}/press?lang=${lang}`, {
+					method: "POST",
+					headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-sctd-origin": origin },
+					body: JSON.stringify({ mode, ...(confirmed ? { confirm: true } : {}) }),
+				}),
+			el,
+		);
+		if (!r) return; // cancelled by the player: nothing sent
 		if (r.status === 401) return showMessage(refusedText());
 		const ok = r.status === 200;
 		flashOn(el, ok ? "ok" : "alert");
@@ -1200,7 +1293,7 @@ const viewCtx = {
 	lang: () => lang,
 	card,
 	pressFunction: (id, el, mode) => pressFunction(id, el, "view", mode),
-	triggerAction: (name, el) => triggerEmote(name, el, "view"),
+	triggerAction: (name, el, held) => triggerEmote(name, el, "view", held),
 	holdToPress,
 	holdActions: HOLD_ACTIONS,
 	morse: sendMorse,
@@ -1382,6 +1475,7 @@ const lanPanel = createLan({
 	token: () => token,
 	views: () => viewTabs ?? [],
 	currentView: () => (currentTab === "instrument" ? "instrument" : viewId(currentTab)),
+	lang: () => lang,
 });
 
 // ---------- Accès externes : jetons des autres logiciels (PC seulement) ----------
@@ -1411,8 +1505,10 @@ const savedTab = storageGet(TAB_KEY);
 showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : savedTab === "myview" ? "view:main" : savedTab || HOME);
 if (!token) {
 	setStatus("off", "");
-	showMessage(t("needToken"));
+	showMessage(t(pairing === "invalid" ? "pairInvalid" : "needToken"));
 } else {
+	if (pairing === "invalid") showMessage(t("pairInvalid"));
+	else if (pairing) showPaired(pairing);
 	connect();
 	// Hidden tab for 1 s: its live stream is closed (frees one of the browser's 6 connections), reopened on return.
 	// Short on purpose: a new tab cannot even load its page while 6 streams are open, so nothing could tell the player.

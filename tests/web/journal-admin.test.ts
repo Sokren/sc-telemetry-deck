@@ -44,17 +44,18 @@ describe("historique : jetons externes", () => {
 });
 
 describe("historique : réseau local", () => {
-	test("activé, désactivé, nouveau jeton mobile", async () => {
+	test("on, off, device removed (by its id, never its name or token)", async () => {
 		await s.call("PUT", "/api/v1/lan", { body: { enabled: true } });
 		await s.call("PUT", "/api/v1/lan", { body: { enabled: true } });
 		await s.call("PUT", "/api/v1/lan", { body: { enabled: false } });
-		await s.call("POST", "/api/v1/lan/token");
-		expect(journal.audits.map((a) => [a.event, a.source])).toEqual([
-			["lan_enabled", "api:admin"],
-			["lan_disabled", "api:admin"],
-			["mobile_token_renewed", "api:admin"],
+		await s.call("DELETE", `/api/v1/lan/devices/${s.deviceId}`);
+		expect(journal.audits.map((a) => [a.event, a.source, a.data])).toEqual([
+			["lan_enabled", "api:admin", undefined],
+			["lan_disabled", "api:admin", undefined],
+			["device_removed", "api:admin", { device: s.deviceId }],
 		]);
-		expect(JSON.stringify(journal.audits)).not.toContain(s.deps.settings.mobileToken);
+		expect(JSON.stringify(journal.audits)).not.toContain("Test tablet");
+		expect(JSON.stringify(journal.audits)).not.toContain(s.mobileToken);
 	});
 });
 

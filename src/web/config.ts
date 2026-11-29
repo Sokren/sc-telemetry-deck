@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseAccess, type AccessToken } from "./access.js";
+import { legacyDevice, parseDevices, type Device } from "./devices.js";
 import { parseSavedPlugins, type SavedPlugin } from "./plugins/manager.js";
 
 /**
@@ -21,10 +22,12 @@ export type WebSettings = {
 	/** Jeton admin : tous les droits, accepté seulement depuis le PC. */
 	token: string;
 	/**
-	 * Jeton mobile, commun aux tablettes et téléphones (QR code, lien) : droits de la page, sans les routes
-	 * d'administration. « Nouveau jeton » ne renouvelle que lui.
+	 * Paired tablets and phones (`src/web/devices.ts`): one token each (its hash only), page rights without the
+	 * administration routes; absent when there is none.
 	 */
-	mobileToken: string;
+	devices?: Device[];
+	/** Dangerous actions from a device: one press like on the PC, never, or (absent) a confirmation on the device. */
+	lanDangerous?: "press" | "never";
 	updateCheck?: boolean;
 	access?: AccessToken[];
 	/** Plugins activés ou désactivés par le joueur (dossier → empreinte approuvée et droits accordés). */
@@ -66,17 +69,22 @@ export function loadSettings(dir: string): WebSettings {
 	}
 	const port = Number.isInteger(raw.port) && (raw.port as number) >= 1 && (raw.port as number) <= 65535 ? (raw.port as number) : DEFAULT_PORT;
 	const token = typeof raw.token === "string" && raw.token.length >= MIN_TOKEN ? raw.token : newToken();
-	// Installation d'avant le jeton mobile : le jeton actuel reste le jeton admin, le jeton mobile est neuf.
-	const mobileToken = typeof raw.mobileToken === "string" && raw.mobileToken.length >= MIN_TOKEN && raw.mobileToken !== token ? raw.mobileToken : newToken();
 	const settings: WebSettings = {
 		port,
 		lan: raw.lan === true,
 		...(typeof raw.lanAll === "boolean" ? { lanAll: raw.lanAll } : {}),
 		...(typeof raw.lanNetwork === "string" && raw.lanNetwork ? { lanNetwork: raw.lanNetwork } : {}),
 		token,
-		mobileToken,
 		...(raw.updateCheck === false ? { updateCheck: false } : {}),
+		...(raw.lanDangerous === "press" || raw.lanDangerous === "never" ? { lanDangerous: raw.lanDangerous } : {}),
 	};
+	const devices = parseDevices(raw.devices);
+	// Before paired devices: the old shared mobile link, when the network access was on, becomes one device
+	// (« old link ») that the player can remove; otherwise it simply ends.
+	const old = raw.mobileToken;
+	if (raw.devices === undefined && raw.lan === true && typeof old === "string" && old.length >= MIN_TOKEN && old !== token)
+		devices.push(legacyDevice(old, new Date().toISOString()));
+	if (devices.length) settings.devices = devices;
 	const access = parseAccess(raw.access);
 	if (access.length) settings.access = access;
 	const plugins = parseSavedPlugins(raw.plugins);
