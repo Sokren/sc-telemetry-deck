@@ -252,6 +252,7 @@ export function createApp(deps: AppDeps): App {
 				closeStreams: (id) => events.closeFor(id),
 				onEvent: (event, id, data) => journal.audit(event, `plugin:${id}`, data ? { data } : {}),
 				onExit: (id) => commands.drop(id),
+				notify: (id, answer) => void events.sendToPlugin(id, "rights.answer", answer),
 			})
 		: undefined;
 	const explorer = (dir: string) => {

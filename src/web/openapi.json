@@ -2,7 +2,7 @@
 	"openapi": "3.1.0",
 	"info": {
 		"title": "SC Telemetry Deck API",
-		"version": "1.16.0",
+		"version": "1.17.0",
 		"description": "Local API of SC Telemetry Deck: read Star Citizen's state and trigger game actions. Send a token with every request: `Authorization: Bearer <token>`.\n\nTokens, levels, rights and refusal codes: [web app API guide](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.md).\n\nAPI locale de SC Telemetry Deck : lire l'état de Star Citizen et déclencher des actions du jeu. Envoyer un jeton avec chaque requête : `Authorization: Bearer <jeton>`.\n\nJetons, niveaux, droits et codes de refus : [guide de l'API de l'appli](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.fr.md).",
 		"license": {
 			"name": "Unofficial community project — projet communautaire non officiel"
@@ -3114,6 +3114,189 @@
 				}
 			}
 		},
+		"/api/v1/plugins/self/rights-request": {
+			"post": {
+				"operationId": "requestPluginRights",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Ask the player for more rights — demander des droits en plus",
+				"description": "Called by the plugin's own process, with its plugin token. Only rights its plugin.json lists (rights) that are not granted yet — the player unticked them, or a new version added them and the player left them unticked — never the protected actions (actions.protected: eject, self destruct, unlock, only in the enable window) and never above the level its manifest asks for. Nothing is granted here: the player answers on the PC (🔑 in the top bar). The answer comes on the plugin's own event stream (rights.answer {granted, refused}); when rights are granted, its streams then close and reopen with the new rights (new rev): read GET /api/v1/access/me again. That stream needs the read.events right; without it, read GET /api/v1/access/me from time to time. One request at a time; it ends when the process exits. A refused right may not be asked again for 30 minutes (retryAfter, in seconds), or until its next version if the player chose « never ». — FR : appelée par le processus du plugin, avec son jeton de plugin. Seulement des droits listés dans son plugin.json (rights) et pas encore accordés (le joueur les a décochés, ou une nouvelle version les a ajoutés et le joueur ne les a pas cochés), jamais les actions protégées (actions.protected : éjection, autodestruction, déverrouillage, seulement dans la fenêtre d’activation) ni au-dessus du niveau demandé par son manifeste. Rien n’est accordé ici : le joueur répond sur le PC (🔑 dans la barre du haut). La réponse arrive sur le flux d’événements du plugin (rights.answer {granted, refused}) ; si des droits sont accordés, ses flux se ferment puis se rouvrent avec les nouveaux droits (nouveau rev) : relire GET /api/v1/access/me. Ce flux demande le droit read.events ; sans lui, relire GET /api/v1/access/me de temps en temps. Une demande à la fois ; elle s’arrête avec le processus. Un droit refusé ne peut pas être redemandé avant 30 minutes (retryAfter, en secondes), ou avant sa prochaine version si le joueur a choisi « ne plus demander ».",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"rights"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"rights": {
+										"type": "array",
+										"minItems": 1,
+										"maxItems": 10,
+										"items": {
+											"type": "string",
+											"maxLength": 80
+										},
+										"description": "Keys of can, listed in its plugin.json — FR : clés de can, listées dans son plugin.json"
+									},
+									"reason": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 140,
+										"description": "Shown to the player as written by the plugin (not checked), one line — FR : montrée au joueur comme écrite par le plugin (non vérifiée), une ligne"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Already granted: nothing to ask — déjà accordés : rien à demander",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"request"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"request": {
+											"const": "granted"
+										}
+									}
+								}
+							}
+						}
+					},
+					"202": {
+						"description": "Waiting for the player's answer on the PC — en attente de la réponse du joueur sur le PC",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"request"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"request": {
+											"const": "pending"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Malformed request — demande mal formée",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"bad_request"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Not a plugin token (forbidden), a right its plugin.json does not list or above its level (not_in_manifest), or a protected action (protected) — pas un jeton de plugin (forbidden), un droit absent de son plugin.json ou au-dessus de son niveau (not_in_manifest), ou une action protégée (protected)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/Forbidden"
+										},
+										{
+											"type": "object",
+											"required": [
+												"error"
+											],
+											"additionalProperties": false,
+											"properties": {
+												"error": {
+													"enum": [
+														"not_in_manifest",
+														"protected"
+													]
+												}
+											}
+										}
+									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "A request already waits, or the plugin is not running — une demande attend déjà, ou le plugin ne tourne pas",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"already_pending",
+												"not_running"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "Refused by the player less than 30 minutes ago (retryAfter: seconds), or « never » until its next version — refusé par le joueur il y a moins de 30 minutes (retryAfter : secondes), ou « ne plus demander » jusqu’à sa prochaine version",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"refused_recently",
+												"refused_until_update"
+											]
+										},
+										"retryAfter": {
+											"type": "integer",
+											"minimum": 0
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/v1/plugins/self/page": {
 			"post": {
 				"operationId": "announcePluginPage",
@@ -3279,6 +3462,110 @@
 							"application/json": {
 								"schema": {
 									"anyOf": [{ "$ref": "#/components/schemas/Forbidden" }, { "$ref": "#/components/schemas/PcOnly" }]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/rights-answer": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "answerPluginRights",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Answer a plugin's rights request — répondre à une demande de droits",
+				"description": "PC only, app token. grant: true adds the requested rights (the level rises to what they need, never above what its manifest asks for) and applies them at once; grant: false refuses (not asked again for 30 minutes; never: true until its files change). The plugin hears it on its stream (rights.answer). « Later » is simply not answering. — FR : PC seulement, jeton de l’appli. grant: true ajoute les droits demandés (le niveau monte à ce qu’ils demandent, jamais au-dessus de celui du manifeste) et les applique tout de suite ; grant: false refuse (pas redemandé avant 30 minutes ; never: true jusqu’à ce que ses fichiers changent). Le plugin l’apprend sur son flux (rights.answer). « Plus tard » : ne pas répondre.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"grant"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"grant": {
+										"type": "boolean"
+									},
+									"never": {
+										"type": "boolean"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Answered: the plugin — répondu : le plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginInfo"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "invalid_answer",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/Forbidden"
+										},
+										{
+											"$ref": "#/components/schemas/PcOnly"
+										}
+									]
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "no_request: nothing waits (answered, or the process ended) — rien n’attend (déjà répondu, ou le processus s’est arrêté)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
 								}
 							}
 						}
@@ -6482,6 +6769,54 @@
 					"folder": {
 						"type": "string",
 						"description": "Its folder relative to the plugins folder (e.g. MyPlugin-1.0.0/MyPlugin); for a duplicate (reason duplicate), its folders separated by « · » (since 1.16.0) — FR : son dossier par rapport au dossier plugins ; pour un doublon (reason duplicate), ses dossiers séparés par « · » (depuis 1.16.0)"
+					},
+					"askedBefore": {
+						"type": "object",
+						"required": [
+							"access",
+							"rights"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"access": {
+								"enum": [
+									"read",
+									"pilot",
+									"pilot_full"
+								]
+							},
+							"rights": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							}
+						},
+						"description": "What its manifest asked for when the player last accepted it: a new version shows the rights that are new — FR : ce que son manifeste demandait au dernier accord du joueur : une nouvelle version montre les droits nouveaux"
+					},
+					"request": {
+						"type": "object",
+						"required": [
+							"rights",
+							"at"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"rights": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							},
+							"reason": {
+								"type": "string"
+							},
+							"at": {
+								"type": "string",
+								"format": "date-time"
+							}
+						},
+						"description": "Its pending request for more rights (only rights still not granted) — FR : sa demande de droits en attente (seulement les droits pas encore accordés)"
 					},
 					"state": {
 						"enum": [

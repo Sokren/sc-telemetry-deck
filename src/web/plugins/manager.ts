@@ -2,9 +2,9 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { ACCESS_LEVELS, type AccessStore, type PluginGrant, type ViewGrant } from "../access.js";
+import { ACCESS_LEVELS, type AccessLevel, type AccessStore, type PluginGrant, type ViewGrant } from "../access.js";
 import type { WebSettings } from "../config.js";
-import { cleanRights, parseRightsInput, rightAllowedAt } from "../rights.js";
+import { cleanRights, isCustomRight, parseRightsInput, rightAllowedAt } from "../rights.js";
 import type { AuditEvent, LogData } from "../journal.js";
 import { fingerprint, readPlugin, validPluginId, type ExecFinder, type PageCommandSpec, type PluginManifest, type PluginRead } from "./manifest.js";
 
@@ -22,9 +22,26 @@ type PageCommands = Record<string, PageCommandSpec>;
  * a accepté d'afficher dans un onglet de l'appli (sans effet si le manifeste annonce un autre port), ou `"auto"` pour
  * une page dont l'appli choisit le port (`page: {}`).
  */
-export type SavedPlugin = { enabled: boolean; hash: string; grant: PluginGrant; page?: PageConsent; pageLan?: PageConsent };
+export type SavedPlugin = {
+	enabled: boolean;
+	hash: string;
+	grant: PluginGrant;
+	page?: PageConsent;
+	pageLan?: PageConsent;
+	/** What its manifest asked for when the player last accepted it: the next version shows what is new. */
+	asked?: AskedRights;
+	/** Rights the player refused « for good » (until its files change): it may not ask for them again. */
+	noAsk?: string[];
+};
 /** A fixed page port, or `"auto"`: the page whose port the app picks at each launch. */
 export type PageConsent = number | "auto";
+/** Level and rights a manifest asks for. */
+export type AskedRights = { access: AccessLevel; rights: string[] };
+/** A running plugin asks the player for rights its manifest lists but that are not granted (PC only, in memory). */
+export type RightsRequest = { rights: string[]; reason?: string; at: string };
+export type RightsRequestResult = "pending" | "granted" | "not_running" | "bad_request" | "not_in_manifest" | "protected" | "already_pending" | "refused_recently" | "refused_until_update";
+/** Rights the player answered about (event `rights.answer` on the plugin's own stream). */
+export type RightsAnswer = { granted: string[]; refused: string[] };
 /** Page of a plugin shown in an app tab (the player accepted it); `relay`: also relayed to tablets and phones. */
 export type PluginPage = { id: string; name: string; state: PluginState; port: number; relay: boolean };
 
@@ -46,6 +63,10 @@ export type PluginInfo = {
 	hash?: string;
 	files?: number;
 	grant?: PluginGrant;
+	/** What its manifest asked for when the player last accepted it (absent for an older consent). */
+	askedBefore?: AskedRights;
+	/** Its pending request for more rights, if any (only rights still not granted). */
+	request?: RightsRequest;
 	/** Its page is shown in an app tab (accepted for the port its manifest announces). */
 	pageShown?: boolean;
 	/** Its page is also relayed by the app to tablets and phones (accepted for that port). */
@@ -128,7 +149,13 @@ export function parseSavedPlugins(raw: unknown): Record<string, SavedPlugin> {
 		const page = consent(p.page) ? { page: p.page } : {};
 		// Relay only with the page consent for the same port.
 		const pageLan = consent(p.page) && p.pageLan === p.page ? { pageLan: p.page } : {};
-		out[id] = { enabled: p.enabled, hash: p.hash, grant, ...page, ...pageLan };
+		const askedRaw = obj(p.asked);
+		const rightList = (x: unknown): string[] | undefined => (Array.isArray(x) && x.length <= 100 && x.every((k) => typeof k === "string" && isCustomRight(k)) ? [...new Set(x as string[])] : undefined);
+		const askedRights = rightList(askedRaw?.rights);
+		const asked = askedRaw && (ACCESS_LEVELS as readonly unknown[]).includes(askedRaw.access) && askedRights ? { asked: { access: askedRaw.access as AccessLevel, rights: askedRights } } : {};
+		const noAskList = rightList(p.noAsk);
+		const noAsk = noAskList?.length ? { noAsk: noAskList } : {};
+		out[id] = { enabled: p.enabled, hash: p.hash, grant, ...page, ...pageLan, ...asked, ...noAsk };
 	}
 	return out;
 }
@@ -201,6 +228,10 @@ type Entry = {
 	announced?: number;
 	/** Page port of the running process (fixed, or picked at launch); cleared at exit. */
 	pagePort?: number;
+	/** Pending request for more rights (cleared when the process ends). */
+	request?: RightsRequest;
+	/** When the player last refused each right (kept across restarts: crashing does not reset it). */
+	refusedAt: Map<string, number>;
 };
 
 export type PluginManagerOptions = {
@@ -223,9 +254,21 @@ export type PluginManagerOptions = {
 	onEvent?: (event: PluginAuditEvent, id: string, data?: LogData) => void;
 	/** The plugin's process ended (its page's waiting commands end with it). */
 	onExit?: (id: string) => void;
+	/** Tells the running plugin the player's answer to its rights request (`rights.answer` on its own stream). */
+	notify?: (id: string, answer: RightsAnswer) => void;
+	/** Clock (tests). */
+	now?: () => number;
 	/** Picks the page port of a plugin declaring `page: {}` (tests); `pickPagePort` by default. */
 	pickPagePort?: (avoid: ReadonlySet<number>) => number;
 };
+
+/** A refused right may not be asked again for this long. */
+export const REFUSAL_MS = 30 * 60_000;
+const MAX_REQUESTED = 10;
+const MAX_REASON = 140;
+/** Lowest level at which a right can be granted. */
+const levelFor = (k: string): AccessLevel => ACCESS_LEVELS.find((l) => rightAllowedAt(l, k)) ?? "pilot_full";
+const maxLevel = (a: AccessLevel, b: AccessLevel): AccessLevel => (ACCESS_LEVELS.indexOf(a) >= ACCESS_LEVELS.indexOf(b) ? a : b);
 
 export type PluginAuditEvent = Extract<AuditEvent, `plugin_${string}`>;
 
@@ -258,7 +301,7 @@ export class PluginManager {
 			: readPlugin(dir, { finder: this.o.finder, contract: this.o.contract, appPort: portOf(this.o.apiUrl()) });
 		const fp = read.ok ? fingerprint(dir) : { error: read.reason };
 		const prev = this.#entries.get(id);
-		const entry: Entry = prev ? Object.assign(prev, { read, fp }) : { read, fp, run: "stopped", intentional: false, crashes: [], output: [] };
+		const entry: Entry = prev ? Object.assign(prev, { read, fp }) : { read, fp, run: "stopped", intentional: false, crashes: [], output: [], refusedAt: new Map() };
 		this.#entries.set(id, entry);
 		return entry;
 	}
@@ -309,6 +352,9 @@ export class PluginManager {
 		else Object.assign(info, { hash: e.fp.hash, files: e.fp.files });
 		const saved = this.#saved(id);
 		if (saved) info.grant = saved.grant;
+		if (saved?.asked) info.askedBefore = saved.asked;
+		const request = this.#openRequest(id, e);
+		if (request) info.request = request;
 		if (e.read.manifest.page) {
 			info.pageShown = this.#pageShown(id, e);
 			info.pageRelay = this.#pageRelay(id, e);
@@ -352,6 +398,103 @@ export class PluginManager {
 		if (e.pagePort === undefined || port !== e.pagePort) return "wrong_port";
 		if (!o.dryRun) e.announced = e.pagePort;
 		return "ok";
+	}
+
+	/** Pending request, without the rights granted since (none left: no request). */
+	#openRequest(id: string, e: Entry): RightsRequest | undefined {
+		if (!e.request || !e.proc) return undefined;
+		const granted = this.#saved(id)?.grant.rights;
+		const rights = e.request.rights.filter((k) => granted?.[k] !== true);
+		if (!rights.length) {
+			e.request = undefined;
+			return undefined;
+		}
+		return { ...e.request, rights };
+	}
+
+	/**
+	 * The running plugin asks for more rights (`POST /api/v1/plugins/self/rights-request`). Only rights its
+	 * `plugin.json` lists (the player unticked them, or a new version added them and the player left them unticked),
+	 * never the protected actions (eject, self destruct, unlock: only in the enable window), never above the level its
+	 * manifest asks for. One request at a time; a refused right waits `REFUSAL_MS`, or its next version (« never »).
+	 * Nothing is granted here: the player answers on the PC (`answerRights`).
+	 */
+	requestRights(id: string, body: unknown): RightsRequestResult {
+		const e = this.#entries.get(id);
+		const saved = this.#saved(id);
+		if (!e?.proc || !e.read.ok || !saved) return "not_running";
+		const o = obj(body);
+		const list = o?.rights;
+		const reason = o?.reason;
+		if (!o || Object.keys(o).some((k) => k !== "rights" && k !== "reason")) return "bad_request";
+		if (!Array.isArray(list) || !list.length || list.length > MAX_REQUESTED || !list.every((k) => typeof k === "string" && k.length <= 80)) return "bad_request";
+		if (reason !== undefined && (typeof reason !== "string" || !reason.trim() || [...reason].length > MAX_REASON || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(reason))) return "bad_request";
+		const rights = [...new Set(list as string[])];
+		const m = e.read.manifest;
+		if (rights.includes("actions.protected")) return "protected";
+		if (rights.some((k) => !(m.rights ?? []).includes(k) || !isCustomRight(k) || !rightAllowedAt(m.access, k))) return "not_in_manifest";
+		const missing = rights.filter((k) => saved.grant.rights?.[k] !== true);
+		if (!missing.length) return "granted";
+		if (this.#openRequest(id, e)) return "already_pending";
+		if (missing.some((k) => saved.noAsk?.includes(k))) return "refused_until_update";
+		const now = this.#now();
+		if (missing.some((k) => now - (e.refusedAt.get(k) ?? -Infinity) < REFUSAL_MS)) return "refused_recently";
+		e.request = { rights: missing, ...(typeof reason === "string" ? { reason: reason.trim() } : {}), at: new Date(now).toISOString() };
+		this.o.onEvent?.("plugin_rights_requested", id, { rights: missing.join(",") });
+		return "pending";
+	}
+
+	/** Seconds before a refused right of this plugin may be asked again (0: now). */
+	retryAfter(id: string, body: unknown): number {
+		const e = this.#entries.get(id);
+		const list = obj(body)?.rights;
+		if (!e || !Array.isArray(list)) return 0;
+		const now = this.#now();
+		const waits = list.map((k) => (typeof k === "string" ? (e.refusedAt.get(k) ?? -Infinity) + REFUSAL_MS - now : 0));
+		return Math.max(0, Math.ceil(Math.max(0, ...waits) / 1000));
+	}
+
+	/**
+	 * The player's answer on the PC: `grant` adds the requested rights (the level rises to what they need, never above
+	 * what its manifest asks for) and applies them at once; `refuse` remembers it (`never`: until its files change).
+	 * The plugin hears it on its stream (`rights.answer`), then its streams reopen with the new rights (`rev`).
+	 */
+	answerRights(id: string, input: { grant: unknown; never?: unknown }): PluginInfo | "unknown" | "no_request" | "invalid" {
+		const e = this.#entries.get(id);
+		if (!e) return "unknown";
+		if (typeof input.grant !== "boolean" || (input.never !== undefined && typeof input.never !== "boolean")) return "invalid";
+		const request = this.#openRequest(id, e);
+		const saved = this.#saved(id);
+		if (!request || !saved || !e.read.ok) return "no_request";
+		const level = request.rights.map(levelFor).reduce(maxLevel, saved.grant.level);
+		if (input.grant && ACCESS_LEVELS.indexOf(level) > ACCESS_LEVELS.indexOf(e.read.manifest.access)) return "invalid";
+		e.request = undefined;
+		if (input.grant) {
+			const rights = { ...(saved.grant.rights ?? {}), ...Object.fromEntries(request.rights.map((k) => [k, true])) };
+			const grant: PluginGrant = { ...saved.grant, level, rights };
+			this.o.settings.plugins = { ...this.o.settings.plugins, [id]: { ...saved, grant } };
+			this.o.save();
+			this.o.onEvent?.("plugin_rights_changed", id, { level, granted: request.rights.join(",") });
+			this.o.notify?.(id, { granted: request.rights, refused: [] });
+			this.o.access.regrantPlugin(id, grant);
+			// Its streams kept the old rights: closed, they reopen with the new ones (new `rev`).
+			this.o.closeStreams?.(`plugin:${id}`);
+		} else {
+			const now = this.#now();
+			for (const k of request.rights) e.refusedAt.set(k, now);
+			if (input.never === true) {
+				const noAsk = [...new Set([...(saved.noAsk ?? []), ...request.rights])];
+				this.o.settings.plugins = { ...this.o.settings.plugins, [id]: { ...saved, noAsk } };
+				this.o.save();
+			}
+			this.o.onEvent?.("plugin_rights_refused", id, { rights: request.rights.join(","), never: input.never === true });
+			this.o.notify?.(id, { granted: [], refused: request.rights });
+		}
+		return this.#info(id, e);
+	}
+
+	#now(): number {
+		return this.o.now?.() ?? Date.now();
 	}
 
 	/**
@@ -432,9 +575,12 @@ export class PluginManager {
 		if (input.pageLan === true && (page === undefined || page !== pageKey(m))) return "invalid";
 		const lanBefore = this.#saved(id)?.pageLan;
 		const pageLan = page === undefined ? undefined : input.pageLan === true ? page : input.pageLan === false ? undefined : lanBefore === page ? page : undefined;
+		// What it asks for now (the next version shows what is new); « never ask again » lasts until its files change.
+		const askedNow: AskedRights = { access: m.access, rights: [...(m.rights ?? [])] };
+		const noAsk = this.#saved(id)?.hash === e.fp.hash ? this.#saved(id)?.noAsk : undefined;
 		this.o.settings.plugins = {
 			...this.o.settings.plugins,
-			[id]: { enabled: true, hash: e.fp.hash, grant, ...(page !== undefined ? { page } : {}), ...(pageLan !== undefined ? { pageLan } : {}) },
+			[id]: { enabled: true, hash: e.fp.hash, grant, ...(page !== undefined ? { page } : {}), ...(pageLan !== undefined ? { pageLan } : {}), asked: askedNow, ...(noAsk?.length ? { noAsk } : {}) },
 		};
 		this.o.save();
 		e.crashes = [];
@@ -628,6 +774,8 @@ export class PluginManager {
 					e.proc = undefined;
 					e.announced = undefined;
 					e.pagePort = undefined;
+					// Its request ends with the process that asked.
+					e.request = undefined;
 				}
 				this.o.onExit?.(id);
 				this.#revoke(id);

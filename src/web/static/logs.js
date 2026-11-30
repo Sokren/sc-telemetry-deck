@@ -65,6 +65,8 @@ export function sentenceOf(line, t, names) {
 		plugin: names.plugins[pluginId] ? `« ${names.plugins[pluginId]} »` : pluginId,
 		code: data.code,
 		action: data.action,
+		// Rights a plugin asked for or was refused (keys of `can`, comma separated).
+		rights: data.rights ?? "—",
 		status: data.status,
 		route: data.route ?? "—",
 		method: data.method ?? "",

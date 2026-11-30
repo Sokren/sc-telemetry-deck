@@ -257,6 +257,8 @@ export function renderRights(o) {
 				cb.addEventListener("change", () => o.onChange(setRight(o.rights, k, cb.checked)));
 				lab.append(cb, el("span", "", ` ${labelOf(o.t, k)}`));
 				if (o.askable && askable(k)) lab.append(el("span", "rgt-asked", o.t("rightsAsked")));
+				// A plugin's new version asks for it (not asked at the last consent): never ticked by default.
+				if (o.isNew?.(k)) lab.append(el("span", "rgt-new", o.t("rightsNew")));
 				if (!tick) lab.title = o.t(askable(k) ? "rightsAboveLevel" : "rightsNotAsked") ?? "";
 				body.append(lab);
 			}

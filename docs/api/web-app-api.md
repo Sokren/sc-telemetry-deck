@@ -37,7 +37,7 @@ Every endpoint except `/api/v1/openapi.json` needs a token.
 - Browsers cannot add headers to `EventSource` or to a page link: pass the admin or device token as `?t=<TOKEN>` instead.
 - External tokens work only in the `Authorization` header, and only on the routes their rights allow. They are created from the PC with `POST /api/v1/access/tokens`.
 - The app gives a plugin token when it starts the plugin, in the `SC_TELEMETRY_TOKEN` environment variable (with `SC_TELEMETRY_URL`, and `SC_TELEMETRY_PAGE_PORT` for a plugin with a page). It is new at each start, kept in memory only, and works like an external token: in the `Authorization` header, on this PC, within its rights (`GET /api/v1/access/me`).
-- Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page` and `POST /api/v1/plugins/self/reply`, for the plugin's own token), `PUT /api/v1/update`, `POST /api/v1/update/check`. Not `POST /api/v1/lan/pair` (no token: the invitation code) nor `PUT /api/v1/lan/devices/self` (the device's own token).
+- Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` and `POST /api/v1/plugins/self/rights-request`, for the plugin's own token), `PUT /api/v1/update`, `POST /api/v1/update/check`. Not `POST /api/v1/lan/pair` (no token: the invitation code) nor `PUT /api/v1/lan/devices/self` (the device's own token).
 - A device gets its token by pairing: ⚙ Options → Tablet / phone → **Add a device** shows a QR code (one-time link `?pair=<code>`, 2 minutes); the device's page calls `POST /api/v1/lan/pair` with the code and gets its token once. **Remove** (`DELETE /api/v1/lan/devices/{id}`) ends that token at once.
 - Dangerous actions from a device follow the rule chosen in the same window: one press, a confirmation (default: `428 confirm_required` until the request is sent again with `"confirm": true`), or never (`403 dangerous_action`).
 
@@ -62,6 +62,18 @@ A stopped token, or one used off the PC without its `lan` option, is still refus
 - Rights are checked on every call: read them at start, and again after a 403.
 - Test the rights in `can`, not the level name. Ignore keys you do not know.
 - `rev` changes when the rights change. The events stream sends it first, in an `access` event.
+
+### More rights for a plugin
+
+A plugin that needs a right it does not have can get it two ways. The player always accepts it in the app, on the PC.
+
+1. **New version**: add the right to `rights` in `plugin.json`. Its files change, so the app stops it and asks the player again; the enable window marks the rights that are **new** since the last consent, never ticked by default.
+2. **While it runs**: `POST /api/v1/plugins/self/rights-request` `{"rights": ["actions.spaceship_power"], "reason": "…"}` with its own token. Only rights its `plugin.json` lists and the player did not grant. Never `actions.protected` (`403 protected`: eject, self destruct and unlock are granted only in the enable window), never a right its `plugin.json` does not list (`403 not_in_manifest`).
+   - `202` `{"request": "pending"}`: the player sees 🔑 in the top bar and answers on the PC. Nothing appears on tablets or phones.
+   - The answer comes on the plugin's events stream: `rights.answer` `{"granted": […], "refused": […]}`. When rights are granted, the stream then closes and reopens with a new `rev`: read `GET /api/v1/access/me` again. This stream needs the `read.events` right: list it in `plugin.json` (and have it ticked), otherwise the plugin does not hear the answer and must read `GET /api/v1/access/me` from time to time to see its new rights.
+   - One request at a time (`409 already_pending`); it ends when the process exits.
+   - A refused right waits 30 minutes (`429 refused_recently`, `retryAfter` in seconds), or until the plugin's next version if the player chose « never » (`429 refused_until_update`). Restarting the plugin does not reset this.
+   - The `reason` (one line, 140 characters) is shown to the player as written by the plugin, not checked.
 
 ## Network access
 

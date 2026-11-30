@@ -37,7 +37,7 @@ Tous les points d'accès sauf `/api/v1/openapi.json` demandent un jeton.
 - Les navigateurs ne peuvent pas ajouter d'en-tête à un `EventSource` ni à un lien : passe alors le jeton admin ou d'appareil en `?t=<JETON>`.
 - Les jetons externes ne marchent que dans l'en-tête `Authorization`, et seulement sur les routes que leurs droits permettent. Ils se créent depuis le PC avec `POST /api/v1/access/tokens`.
 - Un jeton de plugin est donné par l'appli au lancement du plugin, dans la variable d'environnement `SC_TELEMETRY_TOKEN` (avec `SC_TELEMETRY_URL`, et `SC_TELEMETRY_PAGE_PORT` pour un plugin qui a une page). Il est nouveau à chaque lancement, gardé en mémoire seulement, et marche comme un jeton externe : dans l'en-tête `Authorization`, sur ce PC, selon ses droits (`GET /api/v1/access/me`).
-- Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (sauf `GET /api/v1/plugins/pages` et `POST /api/v1/plugins/{id}/page-ticket`, utilisées aussi par la page d'un téléphone, et `POST /api/v1/plugins/self/page` et `POST /api/v1/plugins/self/reply`, réservées au jeton du plugin lui-même), `PUT /api/v1/update`, `POST /api/v1/update/check`. Pas `POST /api/v1/lan/pair` (sans jeton : le code d'invitation) ni `PUT /api/v1/lan/devices/self` (le jeton propre de l'appareil).
+- Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (sauf `GET /api/v1/plugins/pages` et `POST /api/v1/plugins/{id}/page-ticket`, utilisées aussi par la page d'un téléphone, et `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` et `POST /api/v1/plugins/self/rights-request`, réservées au jeton du plugin lui-même), `PUT /api/v1/update`, `POST /api/v1/update/check`. Pas `POST /api/v1/lan/pair` (sans jeton : le code d'invitation) ni `PUT /api/v1/lan/devices/self` (le jeton propre de l'appareil).
 - Un appareil reçoit son jeton par appairage : ⚙ Options → Tablette / téléphone → **Ajouter un appareil** affiche un QR code (lien à usage unique `?pair=<code>`, 2 minutes) ; la page de l'appareil appelle `POST /api/v1/lan/pair` avec le code et reçoit son jeton, une seule fois. **Retirer** (`DELETE /api/v1/lan/devices/{id}`) arrête ce jeton aussitôt.
 - Les actions dangereuses depuis un appareil suivent la règle choisie dans la même fenêtre : un appui, une confirmation (par défaut : `428 confirm_required` tant que la requête n'est pas renvoyée avec `"confirm": true`) ou jamais (`403 dangerous_action`).
 
@@ -62,6 +62,18 @@ Un jeton stoppé, ou utilisé hors du PC sans son option `lan`, reste refusé.
 - Les droits sont vérifiés à chaque appel : lis-les au démarrage, puis de nouveau après un 403.
 - Teste les droits dans `can`, pas le nom du niveau. Ignore les clés que tu ne connais pas.
 - `rev` change quand les droits changent. Le flux d'événements l'envoie en premier, dans un événement `access`.
+
+### Des droits en plus pour un plugin
+
+Un plugin qui a besoin d'un droit qu'il n'a pas peut l'obtenir de deux façons. Le joueur l'accepte toujours dans l'appli, sur le PC.
+
+1. **Nouvelle version** : ajoute le droit dans `rights` de `plugin.json`. Ses fichiers changent : l'appli l'arrête et redemande au joueur ; la fenêtre d'activation marque les droits **nouveaux** depuis le dernier accord, jamais cochés d'office.
+2. **Pendant qu'il tourne** : `POST /api/v1/plugins/self/rights-request` `{"rights": ["actions.spaceship_power"], "reason": "…"}` avec son propre jeton. Seulement des droits listés dans son `plugin.json` et non accordés par le joueur. Jamais `actions.protected` (`403 protected` : éjection, autodestruction et déverrouillage s'accordent seulement dans la fenêtre d'activation), jamais un droit absent de son `plugin.json` (`403 not_in_manifest`).
+   - `202` `{"request": "pending"}` : le joueur voit 🔑 dans la barre du haut et répond sur le PC. Rien ne s'affiche sur les tablettes ni les téléphones.
+   - La réponse arrive sur le flux d'événements du plugin : `rights.answer` `{"granted": […], "refused": […]}`. Si des droits sont accordés, le flux se ferme ensuite et se rouvre avec un nouveau `rev` : relis `GET /api/v1/access/me`. Ce flux demande le droit `read.events` : liste-le dans `plugin.json` (et qu'il soit coché), sinon le plugin n'entend pas la réponse et doit relire `GET /api/v1/access/me` de temps en temps pour voir ses nouveaux droits.
+   - Une demande à la fois (`409 already_pending`) ; elle s'arrête avec le processus.
+   - Un droit refusé attend 30 minutes (`429 refused_recently`, `retryAfter` en secondes), ou la prochaine version du plugin si le joueur a choisi « ne plus demander » (`429 refused_until_update`). Relancer le plugin n'y change rien.
+   - La `reason` (une ligne, 140 caractères) est montrée au joueur comme écrite par le plugin, sans vérification.
 
 ## Accès réseau
 

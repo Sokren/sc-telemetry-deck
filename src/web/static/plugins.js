@@ -80,6 +80,21 @@ export function defaultLevel(asked, granted) {
 	return asked === "pilot_full" ? "pilot" : asked;
 }
 
+/**
+ * What a new version asks for compared with the last consent (`askedBefore`): rights added, rights dropped, and the
+ * level it asked for before when it rises. Nothing without an earlier consent that recorded it.
+ */
+export function rightsChanges(manifest, askedBefore) {
+	if (!askedBefore || !manifest) return { added: [], removed: [], levelFrom: null };
+	const now = manifest.rights ?? [];
+	const before = askedBefore.rights ?? [];
+	return {
+		added: now.filter((k) => !before.includes(k)),
+		removed: before.filter((k) => !now.includes(k)),
+		levelFrom: LEVELS.indexOf(manifest.access) > LEVELS.indexOf(askedBefore.access) ? askedBefore.access : null,
+	};
+}
+
 /** Table par id de plugin, sans prototype : « __proto__ » ou « constructor » y restent de simples entrées. */
 export const idMap = (v = {}) => Object.assign(Object.create(null), v && typeof v === "object" && !Array.isArray(v) ? v : {});
 
@@ -112,6 +127,8 @@ export function createPlugins(ctx) {
 	let logTab = "calls";
 	/** Plugin dont on montre la fenêtre de consentement, avec les choix en cours. */
 	let consent = null;
+	/** Rights request being answered: `{ id, never }`. */
+	let ask = null;
 	let views = [];
 	let notice = "";
 	/** Command being sent from a plugin's row ({ id, name }), then its result shown on that row for a few seconds. */
@@ -192,11 +209,14 @@ export function createPlugins(ctx) {
 		const running = enabled.filter((p) => p.state === "running");
 		const failed = enabled.filter((p) => p.state === "failed");
 		const errors = enabled.reduce((n, p) => n + unseenErrors(p.id), 0);
-		pill.className = `plg-pill ${failed.length ? "bad" : errors ? "warn" : "ok"}`;
-		pill.textContent = `🧩 ${fmt(running.length === 1 ? "pluginsOne" : "pluginsMany", running.length)}${failed.length ? ` · ${fmt("pluginsFailedCount", failed.length)}` : errors ? ` · ⚠ ${errors}` : ""}`;
+		// A rights request waits for the player: orange with 🔑 (a failed plugin, red, comes first).
+		const asking = enabled.filter((p) => p.request);
+		pill.className = `plg-pill ${failed.length ? "bad" : errors || asking.length ? "warn" : "ok"}`;
+		pill.textContent = `🧩 ${fmt(running.length === 1 ? "pluginsOne" : "pluginsMany", running.length)}${failed.length ? ` · ${fmt("pluginsFailedCount", failed.length)}` : errors ? ` · ⚠ ${errors}` : ""}${asking.length ? ` · 🔑 ${asking.length}` : ""}`;
 		const piloting = running.filter((p) => p.grant.level !== "read").length;
 		pill.title = [
 			fmt("pluginsPillRunning", running.length, piloting),
+			asking.length ? fmt("pluginsPillRequests", asking.map((p) => p.manifest?.name ?? p.id).join(", ")) : "",
 			errors ? fmt("pluginsPillErrors", errors) : "",
 			failed.length ? fmt("pluginsPillFailed", failed.map((p) => p.manifest?.name ?? p.id).join(", ")) : "",
 		]
@@ -261,9 +281,13 @@ export function createPlugins(ctx) {
 			page: p.pageShown === true,
 			pageLan: p.pageRelay === true,
 		};
+		// A new version: what it asks for that the player has not seen yet (never ticked by default).
+		consent.changes = consent.mode === "review" ? rightsChanges(p.manifest, p.askedBefore) : rightsChanges(null, null);
 		if (p.manifest.rights) {
 			consent.rights = startRights(p.manifest, p.grant, consent.level);
-			consent.open = Object.fromEntries(pluginGroups(p.manifest).map((g) => [g.id, g.open]));
+			for (const k of consent.changes.added) consent.rights[k] = false;
+			// Groups holding a new right are open, so it is seen.
+			consent.open = Object.fromEntries(pluginGroups(p.manifest).map((g) => [g.id, g.open || g.keys.some((k) => consent.changes.added.includes(k))]));
 		}
 		notice = "";
 		views = [];
@@ -315,6 +339,90 @@ export function createPlugins(ctx) {
 		}
 		await load();
 		render();
+	}
+
+	/** Shows the rights request of a running plugin (answered on this PC only). */
+	function openRequest(id) {
+		consent = null;
+		notice = "";
+		ask = { id, never: false };
+		if (!dialog.open) open({ request: id });
+		else render();
+		dialog.scrollTop = 0;
+	}
+
+	async function answer(grant) {
+		const a = ask;
+		const p = data?.plugins.find((x) => x.id === a.id);
+		busy = true;
+		render();
+		let r = null;
+		try {
+			r = await api(`/api/v1/plugins/${encodeURIComponent(a.id)}/rights-answer`, { method: "POST", body: JSON.stringify({ grant, ...(grant ? {} : { never: a.never }) }) });
+		} catch {
+			/* appli arrêtée */
+		}
+		busy = false;
+		const name = p?.manifest?.name ?? a.id;
+		if (r?.status === 200) notice = fmt(grant ? "pluginsRequestGranted" : a.never ? "pluginsRequestRefusedNever" : "pluginsRequestRefused", name);
+		else notice = bad((r && (await r.json().catch(() => ({}))).error === "no_request") ? fmt("pluginsRequestGone", name) : t("accessFailed"));
+		ask = null;
+		await load();
+		render();
+	}
+
+	function renderRequest() {
+		const p = data?.plugins.find((x) => x.id === ask.id);
+		const box = el("div", "plg-request");
+		/** Closes the request without answering (it keeps waiting). */
+		const later = (label) => {
+			const b = button("", label);
+			b.addEventListener("click", () => {
+				ask = null;
+				render();
+			});
+			return b;
+		};
+		if (!p?.request) {
+			box.append(el("p", "acc-muted", fmt("pluginsRequestGone", p?.manifest?.name ?? ask.id)));
+		} else {
+			const r = p.request;
+			box.append(el("h3", "", `🔑 ${fmt(r.rights.length === 1 ? "pluginsRequestTitleOne" : "pluginsRequestTitleMany", p.manifest?.name ?? p.id)}`));
+			box.append(el("p", "acc-muted", fmt("pluginsRequestSub", p.manifest?.version ?? "?", t(`accessLevel_${p.grant?.level ?? "read"}`))));
+			for (const k of r.rights) {
+				const row = el("div", "plg-right");
+				row.append(el("b", "", t(labelKey(k)) ?? k), el("code", "", k));
+				box.append(row);
+			}
+			box.append(el("p", "acc-muted", t("pluginsRequestListed")));
+			if (r.reason) {
+				const q = el("p", "plg-reason", `${t("pluginsRequestReason")} `);
+				q.append(el("q", "", r.reason));
+				box.append(q);
+			}
+			if (r.rights.some((k) => k === "actions.dangerous")) box.append(el("p", "acc-warn", `⚠ ${t("rightsWarnDangerous")}`));
+			const l = el("label", "opt-check plg-check");
+			const i = el("input");
+			i.type = "checkbox";
+			i.checked = ask.never;
+			i.addEventListener("change", () => (ask.never = i.checked));
+			l.append(i, el("span", "", ` ${t("pluginsRequestNever")}`));
+			box.append(l);
+			const row = el("div", "lan-row");
+			const yes = button("acc-primary", t("pluginsRequestGrant"));
+			yes.disabled = busy;
+			yes.addEventListener("click", () => answer(true));
+			const no = button("", t("pluginsRequestRefuse"));
+			no.disabled = busy;
+			no.addEventListener("click", () => answer(false));
+			row.append(yes, no, later(t("pluginsRequestLater")));
+			box.append(row, el("p", "acc-muted", t("pluginsRequestLaterHelp")));
+			return box;
+		}
+		const foot = el("div", "lan-row");
+		foot.append(later(t("close")));
+		box.append(foot);
+		return box;
 	}
 
 	const stateText = (p) => (p.state === "running" ? `● ${t("plgState_running")}` : p.state === "failed" ? `✕ ${t("plgState_failed")}` : p.state === "changed" ? `⚠ ${t("plgState_changed")}` : t(`plgState_${p.state}`));
@@ -387,7 +495,14 @@ export function createPlugins(ctx) {
 			});
 			tags.append(warn);
 		}
+		if (p.request) {
+			const k = button("acc-badge plg-ask", `🔑 ${t("pluginsRequestBadge")}`);
+			k.addEventListener("click", () => openRequest(p.id));
+			tags.append(k);
+		}
 		tags.append(el("span", `acc-badge acc-run ${stateClass[p.state] ?? ""}`, stateText(p)));
+		const added = p.state === "changed" ? rightsChanges(p.manifest, p.askedBefore).added.length : 0;
+		if (added) tags.append(el("span", "acc-badge plg-new", fmt("pluginsNewRightsBadge", added)));
 		// Le niveau dont ses droits sont le préréglage (droits posés par l'API compris), sinon « Personnalisé ».
 		const badge = p.grant && p.manifest ? grantBadge(p.manifest, p.grant) : undefined;
 		const level = badge ?? p.manifest?.access;
@@ -414,6 +529,7 @@ export function createPlugins(ctx) {
 			b.addEventListener("click", fn);
 			row.append(b);
 		};
+		if (p.request) add(`🔑 ${t("pluginsRequestOpen")}…`, "acc-primary", () => openRequest(p.id));
 		if (p.state === "running") {
 			add(`⏹ ${t("pluginsStop")}`, "", () => command(p, "stop"));
 			add(pending?.id === p.id && pending.name === "restart" ? `↻ ${t("pluginsRestarting")}` : `↻ ${t("pluginsRestart")}`, "", () => command(p, "restart"));
@@ -457,6 +573,10 @@ export function createPlugins(ctx) {
 		box.append(facts);
 		if (p.state === "changed") box.append(el("p", "plg-why warn", t("pluginsChangedWhy")));
 		if (p.pagePortTakenBy) box.append(el("p", "plg-why warn", fmt("pluginsPagePortTaken", p.manifest.page.port, p.pagePortTakenBy.join(", "))));
+		const ch = c.changes;
+		if (ch.levelFrom) box.append(el("p", "plg-why warn", fmt("pluginsLevelRises", t(`accessLevel_${ch.levelFrom}`), t(`accessLevel_${p.manifest.access}`))));
+		if (ch.added.length) box.append(el("p", "plg-why warn", fmt(ch.added.length === 1 ? "pluginsNewRightsOne" : "pluginsNewRightsMany", ch.added.length)));
+		if (ch.removed.length) box.append(el("p", "acc-muted", fmt("pluginsRightsDropped", ch.removed.map((k) => t(labelKey(k)) ?? k).join(", "))));
 
 		box.append(el("h4", "", t("pluginsLevelAsked")));
 		if (p.manifest.rights) {
@@ -468,6 +588,7 @@ export function createPlugins(ctx) {
 					open: c.open,
 					maxLevel: p.manifest.access,
 					askable: (k) => p.manifest.rights.includes(k),
+					isNew: (k) => ch.added.includes(k),
 					onChange: (r) => {
 						c.rights = r;
 						render();
@@ -606,7 +727,8 @@ export function createPlugins(ctx) {
 		const box = el("div", "acc-dlg");
 		box.append(el("h2", "", t("pluginsTitle")), el("p", "lan-sub", t("pluginsSub")));
 		if (notice) box.append(el("p", notice.bad ? "lan-notice acc-notice-bad" : "lan-notice", notice.bad ? `⚠ ${notice.text}` : notice));
-		if (consent) box.append(renderConsent());
+		if (ask && data) box.append(renderRequest());
+		else if (consent) box.append(renderConsent());
 		else if (!data) box.append(el("p", "acc-muted", t("accessLoading")));
 		else {
 			const top = el("div", "lan-row plg-top");
@@ -668,20 +790,28 @@ export function createPlugins(ctx) {
 		barTimer = setTimeout(pollBar, POLL_BAR_MS);
 	}
 
-	async function open() {
+	/** `request`: show that plugin's rights request; `pill`: from the top bar, the first waiting request if any. */
+	async function open(o = {}) {
 		consent = null;
 		notice = "";
-		dialog.showModal();
+		ask = o.request ? { id: o.request, never: false } : null;
+		if (!dialog.open) dialog.showModal();
 		render();
 		if (!(await load(true))) notice = bad(t("accessFailed"));
+		if (o.pill && !ask) {
+			const waiting = data?.plugins.find((p) => p.request);
+			if (waiting) ask = { id: waiting.id, never: false };
+		}
 		render();
+		clearTimeout(timer);
 		timer = setTimeout(poll, POLL_OPEN_MS);
 	}
-	openBtn.addEventListener("click", open);
-	pill.addEventListener("click", open);
+	openBtn.addEventListener("click", () => open());
+	pill.addEventListener("click", () => open({ pill: true }));
 	dialog.addEventListener("close", () => {
 		clearTimeout(timer);
 		consent = null;
+		ask = null;
 		renderPill();
 	});
 

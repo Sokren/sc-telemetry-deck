@@ -13,6 +13,8 @@ const DATA: Record<string, Record<string, unknown>> = {
 	token_level_changed: { token: "tk_1", from: "read", to: "pilot" },
 	plugin_enabled: { level: "read" },
 	plugin_rights_changed: { level: "pilot" },
+	plugin_rights_requested: { rights: "actions.spaceship_power" },
+	plugin_rights_refused: { rights: "actions.spaceship_power", never: false },
 	plugin_crashed: { code: 3 },
 	dangerous_action: { action: "v_eject", status: 200 },
 	access_denied: { route: "/api/v1/status" },

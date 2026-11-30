@@ -43,6 +43,25 @@ export function pluginPageRoutes(deps: {
 			},
 		},
 		{
+			// The plugin's own process asks the player for more rights (listed in its plugin.json); answered on the PC.
+			method: "POST",
+			path: "/api/v1/plugins/self/rights-request",
+			self: true,
+			maxBody: 4096,
+			handle: async ({ caller, body }) => {
+				const id = caller.kind === "external" ? caller.token.plugin?.id : undefined;
+				if (!id) return { status: 403, json: { error: "forbidden", reason: "level" } };
+				const r = deps.plugins.requestRights(id, body);
+				if (r === "pending") return { status: 202, json: { request: "pending" } };
+				if (r === "granted") return { status: 200, json: { request: "granted" } };
+				if (r === "bad_request") return { status: 400, json: { error: "bad_request" } };
+				if (r === "not_in_manifest" || r === "protected") return { status: 403, json: { error: r } };
+				if (r === "refused_recently") return { status: 429, json: { error: r, retryAfter: deps.plugins.retryAfter(id, body) } };
+				if (r === "refused_until_update") return { status: 429, json: { error: r } };
+				return { status: 409, json: { error: r } };
+			},
+		},
+		{
 			// The plugin's own process: its page is ready (port bound). Without this, no tab and no relay.
 			method: "POST",
 			path: "/api/v1/plugins/self/page",
@@ -154,6 +173,18 @@ export function pluginRoutes(deps: {
 					...(b.pageLan !== undefined ? { pageLan: b.pageLan } : {}),
 				});
 				if (r === "invalid") return { status: 400, json: { error: "invalid_plugin_grant" } };
+				return reply(r);
+			},
+		},
+		{
+			// The player's answer to a plugin's request for more rights (PC only).
+			method: "POST",
+			path: "/api/v1/plugins/{id}/rights-answer",
+			handle: async ({ req, params, body: raw }) => {
+				if (!deps.isLocal(req)) return pcOnly;
+				const b = body(raw);
+				const r = plugins.answerRights(params.id, { grant: b.grant, ...(b.never !== undefined ? { never: b.never } : {}) });
+				if (r === "invalid") return { status: 400, json: { error: "invalid_answer" } };
 				return reply(r);
 			},
 		},
