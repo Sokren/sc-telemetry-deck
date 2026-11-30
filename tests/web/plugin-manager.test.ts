@@ -615,3 +615,58 @@ describe("plugin page port chosen by the app (page: {})", () => {
 		expect(info("c").pagePortTakenBy).toBeUndefined();
 	});
 });
+
+describe("plugin unzipped with one extra folder level (plugins/MyPlugin-1.0.0/MyPlugin)", () => {
+	const PRINT_DIR = `console.log("DIR " + process.env.SC_TELEMETRY_PLUGIN_DIR); ${KEEP_ALIVE}`;
+
+	test("the only subfolder with a plugin.json is the plugin, named after that subfolder", async () => {
+		write(path.join("MyPlugin-1.0.0", "MyPlugin"), PRINT_DIR);
+		fs.writeFileSync(path.join(root, "MyPlugin-1.0.0", "README.txt"), "notes");
+		await mgr.startEnabled();
+		expect(mgr.list().map((p) => p.id)).toEqual(["MyPlugin"]);
+		expect(info("MyPlugin")).toMatchObject({ state: "new", folder: path.join("MyPlugin-1.0.0", "MyPlugin") });
+		enable("MyPlugin");
+		await waitFor(() => mgr.output("MyPlugin").some((l) => l.text.startsWith("DIR ")));
+		const dir = mgr.output("MyPlugin").find((l) => l.text.startsWith("DIR "))!.text.slice(4);
+		expect(dir).toBe(fs.realpathSync(path.join(root, "MyPlugin-1.0.0", "MyPlugin")));
+		expect(info("MyPlugin").state).toBe("running");
+	});
+
+	test("a plugin at the top level keeps its folder name and shows that folder", async () => {
+		write("flat", KEEP_ALIVE);
+		await mgr.startEnabled();
+		expect(info("flat")).toMatchObject({ state: "new", folder: "flat" });
+	});
+
+	test("two copies of the same plugin: neither starts, both folders shown", async () => {
+		write(path.join("MyPlugin-1.0.0", "MyPlugin"), KEEP_ALIVE);
+		write("MyPlugin", KEEP_ALIVE);
+		await mgr.startEnabled();
+		expect(mgr.list().map((p) => p.id)).toEqual(["MyPlugin"]);
+		expect(info("MyPlugin")).toMatchObject({ state: "invalid", reason: "duplicate" });
+		expect(info("MyPlugin").folder).toBe(["MyPlugin", path.join("MyPlugin-1.0.0", "MyPlugin")].join(" · "));
+		expect(mgr.enable("MyPlugin", { hash: "a".repeat(64), grant: grant() })).toBe("invalid");
+	});
+
+	test("a running plugin stops when a second copy appears", async () => {
+		write("MyPlugin", KEEP_ALIVE);
+		await mgr.startEnabled();
+		enable("MyPlugin");
+		await waitFor(() => info("MyPlugin").state === "running");
+		write(path.join("MyPlugin-2.0.0", "MyPlugin"), KEEP_ALIVE);
+		mgr.scan();
+		await waitFor(() => info("MyPlugin").state === "invalid");
+		expect(info("MyPlugin").reason).toBe("duplicate");
+	});
+
+	test("no single plugin inside (none, or two): not looked into further", async () => {
+		fs.mkdirSync(path.join(root, "empty", "nothing"), { recursive: true });
+		write(path.join("pack", "one"), KEEP_ALIVE);
+		write(path.join("pack", "two"), KEEP_ALIVE);
+		write(path.join("deep", "level1", "level2"), KEEP_ALIVE);
+		await mgr.startEnabled();
+		expect(info("empty")).toMatchObject({ state: "invalid", reason: "manifest_unreadable" });
+		expect(info("pack")).toMatchObject({ state: "invalid", reason: "manifest_unreadable" });
+		expect(info("deep")).toMatchObject({ state: "invalid", reason: "manifest_unreadable" });
+	});
+});

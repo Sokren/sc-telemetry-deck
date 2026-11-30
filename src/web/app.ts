@@ -68,6 +68,8 @@ export function watchGame(read: () => "live" | "no_data", journal: JournalLike, 
 export type AppDeps = {
 	settings: WebSettings;
 	version: string;
+	/** Name of this copy of the app (`SCTD_LABEL`), shown next to its name: a test copy, for instance. */
+	label?: string;
 	/** Version du jeu du schéma / de l'instantané embarqués. */
 	schemaVersion: string;
 	game: GameApi;
@@ -203,6 +205,7 @@ export function createApp(deps: AppDeps): App {
 		return {
 			app: "sc-telemetry-web",
 			version: deps.version,
+			...(deps.label ? { label: deps.label } : {}),
 			telemetry: live ? ("live" as const) : ("no_data" as const),
 			character: actor ? "spawned" : "unknown",
 			schema: deps.schemaVersion,

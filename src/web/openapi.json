@@ -4327,6 +4327,10 @@
 					"version": {
 						"type": "string"
 					},
+					"label": {
+						"type": "string",
+						"description": "Name of this copy of the app (SCTD_LABEL environment variable), for instance TEST; absent when not set (since 1.16.0) — FR : nom de cette copie de l’appli (variable d’environnement SCTD_LABEL), par exemple TEST ; absent s’il n’est pas défini (depuis 1.16.0)"
+					},
 					"telemetry": {
 						"enum": [
 							"live",
@@ -6473,7 +6477,11 @@
 				"properties": {
 					"id": {
 						"type": "string",
-						"description": "Folder name — FR : nom du dossier"
+						"description": "Folder name: the folder holding its plugin.json (since 1.16.0, also one level down when unzipped into its own folder) — FR : nom du dossier qui contient son plugin.json (depuis 1.16.0, aussi un niveau plus bas quand il est dézippé dans son propre dossier)"
+					},
+					"folder": {
+						"type": "string",
+						"description": "Its folder relative to the plugins folder (e.g. MyPlugin-1.0.0/MyPlugin); for a duplicate (reason duplicate), its folders separated by « · » (since 1.16.0) — FR : son dossier par rapport au dossier plugins ; pour un doublon (reason duplicate), ses dossiers séparés par « · » (depuis 1.16.0)"
 					},
 					"state": {
 						"enum": [

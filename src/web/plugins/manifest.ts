@@ -64,7 +64,9 @@ export type PluginInvalidReason =
 	| "node_missing"
 	| "python_missing"
 	| "contract_too_new"
-	| "path_invalid";
+	| "path_invalid"
+	/** Two copies of the same plugin in the plugins folder (two versions unzipped side by side…). */
+	| "duplicate";
 
 /** Où trouver les interpréteurs (le node de l'appli, ou ceux du PATH). */
 export type ExecFinder = { node: () => string | undefined; python: () => string | undefined };

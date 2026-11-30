@@ -57,6 +57,8 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Web app: on each live update, **only the shown tab is redrawn** (the others when you open them): much less work for an old tablet.
 - Game schema updated: 5.0 PTU build 13273298 (5.0.202.35026).
 - Plugins: the **page port** can be picked by the app. With `"page": {}` in `plugin.json`, the app gives a free port at each launch in `SC_TELEMETRY_PAGE_PORT`: two plugins no longer fight over the same port (the second one could not open it and stopped). A fixed port still works (given in the same variable); the enable window warns when another plugin declares the same one. Contract **1.16.0** (`pagePortTakenBy`).
+- Plugins: a plugin **unzipped into its own folder** is found one level down (`plugins\MyPlugin-1.0.0\MyPlugin`) and keeps the name of its folder (`MyPlugin`), so its consents from one version to the next. Two copies of the same plugin: neither starts, the Plugins window shows both folders and asks to keep one. Contract **1.16.0** (`folder`, reason `duplicate`).
+- Web app: the `SCTD_LABEL` environment variable (for instance `TEST`) names a copy of the app, shown in the tab title, the top bar and the console, so it is not mistaken for the usual app. Contract **1.16.0** (`label` in `/api/v1/status`).
 
 ## [0.3.15] — 2026-11-24
 

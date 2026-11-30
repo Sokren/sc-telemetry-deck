@@ -36,6 +36,8 @@ export type PluginInfo = {
 	state: PluginState;
 	/** Raison d'un plugin invalide (manifeste, commande, empreinte). */
 	reason?: string;
+	/** Its folder, relative to the plugins folder (`MyPlugin-1.0.0\\MyPlugin` when unzipped one level down); both for a duplicate. */
+	folder?: string;
 	manifest?: PluginManifest;
 	/** Commande telle qu'elle sera lancée (affichage). */
 	command?: string;
@@ -131,6 +133,41 @@ export function parseSavedPlugins(raw: unknown): Record<string, SavedPlugin> {
 	return out;
 }
 
+/**
+ * Plugins found in the plugins folder, by id: a folder with a `plugin.json` is a plugin named after it; a folder without
+ * one but with exactly one subfolder that has one (a zip unzipped into its own folder, `MyPlugin-1.0.0\\MyPlugin`) is
+ * that subfolder, named after it. Never deeper. Two folders for one id: a duplicate.
+ */
+export function findPluginDirs(root: string): Map<string, string[]> {
+	const out = new Map<string, string[]>();
+	const subdirs = (dir: string): string[] => {
+		try {
+			return fs
+				.readdirSync(dir, { withFileTypes: true })
+				.filter((d) => d.isDirectory())
+				.map((d) => d.name)
+				.sort();
+		} catch {
+			return [];
+		}
+	};
+	const hasManifest = (dir: string) => fs.existsSync(path.join(dir, "plugin.json"));
+	for (const name of subdirs(root)) {
+		const outer = path.join(root, name);
+		let id = name;
+		let dir = outer;
+		if (!hasManifest(outer)) {
+			const inner = subdirs(outer).filter((s) => hasManifest(path.join(outer, s)));
+			if (inner.length === 1) {
+				id = inner[0];
+				dir = path.join(outer, inner[0]);
+			}
+		}
+		out.set(id, [...(out.get(id) ?? []), dir]);
+	}
+	return out;
+}
+
 /** Tue un processus et tous ses descendants (Windows : `taskkill /T /F`). */
 export function killTree(pid: number): Promise<void> {
 	if (process.platform !== "win32") {
@@ -194,6 +231,8 @@ export type PluginAuditEvent = Extract<AuditEvent, `plugin_${string}`>;
 
 export class PluginManager {
 	readonly #entries = new Map<string, Entry>();
+	/** Folders of each plugin, found by the last scan (more than one: a duplicate). */
+	#dirs = new Map<string, string[]>();
 
 	constructor(private readonly o: PluginManagerOptions) {}
 
@@ -206,9 +245,17 @@ export class PluginManager {
 		return all && Object.hasOwn(all, id) ? all[id] : undefined;
 	}
 
+	/** Folder of a plugin: where the last scan found it (one level down for an unzipped folder), else `<plugins>/<id>`. */
+	#dirOf(id: string): string {
+		return this.#dirs.get(id)?.[0] ?? path.join(this.o.dir, id);
+	}
+
 	#readOne(id: string): Entry {
-		const dir = path.join(this.o.dir, id);
-		const read = readPlugin(dir, { finder: this.o.finder, contract: this.o.contract, appPort: portOf(this.o.apiUrl()) });
+		const dir = this.#dirOf(id);
+		const duplicate = (this.#dirs.get(id)?.length ?? 0) > 1;
+		const read: PluginRead = duplicate
+			? { ok: false, id, reason: "duplicate" }
+			: readPlugin(dir, { finder: this.o.finder, contract: this.o.contract, appPort: portOf(this.o.apiUrl()) });
 		const fp = read.ok ? fingerprint(dir) : { error: read.reason };
 		const prev = this.#entries.get(id);
 		const entry: Entry = prev ? Object.assign(prev, { read, fp }) : { read, fp, run: "stopped", intentional: false, crashes: [], output: [] };
@@ -218,15 +265,8 @@ export class PluginManager {
 
 	/** Relit le dossier des plugins (sans rien lancer) ; un plugin en marche dont un fichier a changé est arrêté. */
 	scan(): void {
-		let names: string[] = [];
-		try {
-			names = fs
-				.readdirSync(this.o.dir, { withFileTypes: true })
-				.filter((d) => d.isDirectory())
-				.map((d) => d.name);
-		} catch {
-			/* dossier absent : aucun plugin */
-		}
+		this.#dirs = findPluginDirs(this.o.dir);
+		const names = [...this.#dirs.keys()];
 		for (const id of [...this.#entries.keys()]) if (!names.includes(id)) void this.stop(id).then(() => this.#entries.delete(id));
 		for (const id of names) {
 			const e = this.#readOne(id);
@@ -256,9 +296,10 @@ export class PluginManager {
 
 	#info(id: string, e: Entry): PluginInfo {
 		const state = this.#state(id, e);
-		const info: PluginInfo = { id, state };
+		const folders = this.#dirs.get(id) ?? [this.#dirOf(id)];
+		const info: PluginInfo = { id, state, folder: folders.map((d) => path.relative(this.o.dir, d)).join(" · ") };
 		if (!e.read.ok) return { ...info, reason: e.read.reason, ...(e.proc?.pid ? { pid: e.proc.pid, startedAt: e.startedAt } : {}) };
-		const root = path.join(this.o.dir, id);
+		const root = this.#dirOf(id);
 		const rel = (f: string) => path.relative(fs.existsSync(root) ? fs.realpathSync(root) : root, f).split(path.sep).join("/");
 		const c = e.read.command;
 		info.manifest = e.read.manifest;
@@ -519,7 +560,7 @@ export class PluginManager {
 		if (!e.read.ok || "error" in e.fp) return;
 		const saved = this.#saved(id);
 		if (!saved) return;
-		const root = fs.realpathSync(path.join(this.o.dir, id));
+		const root = fs.realpathSync(this.#dirOf(id));
 		const dataDir = path.join(root, "data");
 		fs.mkdirSync(dataDir, { recursive: true });
 		const page = e.read.manifest.page;

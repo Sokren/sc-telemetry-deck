@@ -57,6 +57,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 - Appli web : à chaque mise à jour en direct, **seul l'onglet affiché est redessiné** (les autres le sont quand on les ouvre) : beaucoup moins de travail pour une vieille tablette.
 - Schéma du jeu mis à jour : 5.0 PTU build 13273298 (5.0.202.35026).
 - Plugins : le **port de la page** peut être choisi par l'appli. Avec `"page": {}` dans `plugin.json`, l'appli donne un port libre à chaque lancement dans `SC_TELEMETRY_PAGE_PORT` : deux plugins ne se disputent plus le même port (le second ne pouvait pas l'ouvrir et s'arrêtait). Un port fixe marche toujours (donné dans la même variable) ; la fenêtre d'activation prévient quand un autre plugin déclare le même. Contrat **1.16.0** (`pagePortTakenBy`).
+- Plugins : un plugin **dézippé dans son propre dossier** est trouvé un niveau plus bas (`plugins\MonPlugin-1.0.0\MonPlugin`) et garde le nom de son dossier (`MonPlugin`), donc ses accords d'une version à l'autre. Deux copies du même plugin : aucune ne se lance, la fenêtre Plugins montre les deux dossiers et demande d'en garder un. Contrat **1.16.0** (`folder`, raison `duplicate`).
+- Appli web : la variable d'environnement `SCTD_LABEL` (par exemple `TEST`) donne un nom à une copie de l'appli, affiché dans le titre de l'onglet, la barre du haut et la console, pour ne pas la confondre avec l'appli habituelle. Contrat **1.16.0** (`label` dans `/api/v1/status`).
 
 ## [0.3.15] — 2026-11-24
 

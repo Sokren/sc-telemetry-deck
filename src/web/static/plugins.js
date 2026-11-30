@@ -450,7 +450,7 @@ export function createPlugins(ctx) {
 		const facts = el("dl", "plg-facts");
 		const fact = (k, v) => facts.append(el("dt", "", k), el("dd", "", v));
 		fact(t("pluginsVersion"), `${p.manifest.version}${p.manifest.author ? ` — ${p.manifest.author}` : ""}`);
-		fact(t("pluginsFolder"), `${data.dir}\\${p.id}`);
+		fact(t("pluginsFolder"), `${data.dir}\\${p.folder ?? p.id}`);
 		fact(t("pluginsCommand"), `${p.command} (${t("pluginsNoShell")})`);
 		fact(t("pluginsFiles"), fmt("pluginsFilesValue", p.files, `${p.hash.slice(0, 4)}…${p.hash.slice(-4)}`));
 		if (p.manifest.page) fact(t("pluginsPage"), p.manifest.page.port === undefined ? t("pluginsPageAuto") : fmt("pluginsPageValue", p.manifest.page.port));

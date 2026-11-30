@@ -17,6 +17,15 @@ import { staticFiles } from "./static-files.js";
 
 export const VERSION = "0.4.0-beta.2";
 
+/**
+ * Name shown next to the app's name (page title, top bar, console) when `SCTD_LABEL` is set: tells a test copy of the
+ * app from the usual one. Trimmed, 20 characters at most, without control characters; empty: none.
+ */
+export function instanceLabel(env: NodeJS.ProcessEnv): string | undefined {
+	const label = [...(env.SCTD_LABEL ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim()].slice(0, 20).join("");
+	return label || undefined;
+}
+
 export type ServerOptions = {
 	settingsDir: string;
 	/** Dossier contenant `sc_extrait.desc` et `actions.json`. */
@@ -158,8 +167,9 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		/* instantané absent : version inconnue */
 	}
 	const openapi = JSON.parse(fs.readFileSync(o.openapiFile, "utf-8"));
+	const label = instanceLabel(process.env);
 	// Première ligne, avant tout ce qui peut échouer (port occupé…) : de quoi s'y retrouver dans une capture.
-	o.log(`SC Telemetry Deck ${VERSION} — API ${openapi.info?.version ?? "?"} — schéma / schema ${schemaVersion}`);
+	o.log(`SC Telemetry Deck ${VERSION}${label ? ` [${label}]` : ""} — API ${openapi.info?.version ?? "?"} — schéma / schema ${schemaVersion}`);
 	// Journaux sur disque, à côté des réglages ; un échec d'écriture est signalé une fois et n'arrête pas l'appli.
 	const journal = new Journal({
 		dir: path.join(o.settingsDir, "logs"),
@@ -180,6 +190,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		// Test de la vérification de version : faire semblant d'être une version plus ancienne.
 		...(process.env.SCTD_PRETEND_VERSION ? { updateVersion: process.env.SCTD_PRETEND_VERSION } : {}),
 		version: VERSION,
+		...(label ? { label } : {}),
 		schemaVersion,
 		game,
 		hub,
