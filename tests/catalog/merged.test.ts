@@ -1,10 +1,11 @@
+import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { SHIP_GROUPS, buildDropdown, type DataSourceItem } from "../../src/catalog/dropdown.js";
 import { MERGED_COMMANDS, commandFor, mergedFor } from "../../src/catalog/merged.js";
 import { readSnapshot } from "../../src/catalog/source.js";
 import { DANGEROUS_ACTIONS } from "../../src/game/dangerous.js";
 
-const snapshot = readSnapshot(new URL("../../schema/actions.json", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"));
+const snapshot = readSnapshot(fileURLToPath(new URL("../../schema/actions.json", import.meta.url)));
 const flat = (items: DataSourceItem[]): { label: string; value: string }[] =>
 	items.flatMap((i) => ("children" in i ? flat(i.children) : [i as { label: string; value: string }]));
 
