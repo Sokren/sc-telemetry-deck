@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { ACTOR_GROUPS, SHIP_GROUPS, buildDropdown, type DataSourceItem } from "../../src/catalog/dropdown.js";
 import en from "../../src/catalog/labels.en.json" with { type: "json" };
@@ -6,7 +7,7 @@ import fr from "../../src/catalog/labels.fr.json" with { type: "json" };
 import { readSnapshot } from "../../src/catalog/source.js";
 import { DANGEROUS_ACTIONS } from "../../src/game/dangerous.js";
 
-const snapshot = readSnapshot(new URL("../../schema/actions.json", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"));
+const snapshot = readSnapshot(fileURLToPath(new URL("../../schema/actions.json", import.meta.url)));
 const shipCategories = SHIP_GROUPS.map((g) => g.category);
 const values = (items: DataSourceItem[]): string[] =>
 	items.flatMap((i) => ("children" in i ? values(i.children) : [i.value]));

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import type {
 	DidReceiveSettingsEvent,
 	KeyDownEvent,
@@ -14,7 +15,7 @@ import { ActionSource, readSnapshot } from "../../src/catalog/source.js";
 import type { GameApi, TriggerResult } from "../../src/game/types.js";
 
 type Obj = Record<string, unknown>;
-const snapshot = readSnapshot(new URL("../../schema/actions.json", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1"));
+const snapshot = readSnapshot(fileURLToPath(new URL("../../schema/actions.json", import.meta.url)));
 const titan = JSON.parse(fs.readFileSync(new URL("../fixtures/titan-pilote.json", import.meta.url), "utf-8")) as { vehicle: Obj; actor: Obj };
 
 class FakeHub {
