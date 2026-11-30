@@ -33,7 +33,7 @@ describe("journal branché à l'appli", () => {
 		});
 		await s.close();
 		const lines = readLines(path.join(settingsDir, "logs"), "audit");
-		expect(lines[0]).toMatchObject({ source: "app", event: "app_start", data: { version: VERSION, contract: "1.15.0" } });
+		expect(lines[0]).toMatchObject({ source: "app", event: "app_start", data: { version: VERSION, contract: "1.16.0" } });
 		expect(lines.at(-1)).toMatchObject({ source: "app", event: "app_stop" });
 	});
 

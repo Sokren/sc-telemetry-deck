@@ -189,7 +189,12 @@ describe("plugin page shown in the app (« page »)", () => {
 		expect(none.ok && none.manifest.page).toBeUndefined();
 	});
 
-	test.each([[{ port: 0 }], [{ port: 80 }], [{ port: 70000 }], [{ port: "8791" }], [{ port: 8791.5 }], [{}], [8791], [{ port: 8743 }]])(
+	test("page: {} = port chosen by the app at each launch", () => {
+		const r = readPlugin(plugin("p3", { ...ok, page: {} }), { finder, contract: CONTRACT, appPort: 8743 });
+		expect(r.ok && r.manifest.page).toEqual({});
+	});
+
+	test.each([[{ port: 0 }], [{ port: 80 }], [{ port: 70000 }], [{ port: "8791" }], [{ port: "auto" }], [{ port: null }], [{ port: 8791.5 }], [8791], [true], [{ port: 8743 }]])(
 		"page %j: manifest_invalid (bad port, or the app's own port)",
 		(page) => {
 			const r = readPlugin(plugin("bad", { ...ok, page }), { finder, contract: CONTRACT, appPort: 8743 });

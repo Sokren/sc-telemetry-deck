@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { AccessStore, type PluginGrant } from "../../src/web/access.js";
 import type { WebSettings } from "../../src/web/config.js";
-import { killTree, parseSavedPlugins, PluginManager } from "../../src/web/plugins/manager.js";
+import { killTree, parseSavedPlugins, pickPagePort, PluginManager } from "../../src/web/plugins/manager.js";
 
 let root: string;
 let settings: WebSettings;
@@ -506,5 +506,112 @@ describe("plugin page announced by the running process (self/page)", () => {
 		mgr.enable("p", { hash: info("p").hash!, grant: grant(), pageLan: true });
 		expect(mgr.pages()).toEqual([]);
 		expect(mgr.relayTarget("p", { lan: false })).toBeUndefined();
+	});
+});
+
+describe("plugin page port chosen by the app (page: {})", () => {
+	const PRINT_PORT = `console.log("PORT " + process.env.SC_TELEMETRY_PAGE_PORT); ${KEEP_ALIVE}`;
+	const portOf = (id: string) => Number(mgr.output(id).find((l) => l.text.startsWith("PORT "))?.text.slice(5));
+	/** Manager whose port picker hands out 30001, 30002… and records the ports it must avoid. */
+	const withPicker = () => {
+		const busy: number[][] = [];
+		let next = 30000;
+		mgr = new PluginManager({
+			dir: root,
+			settings,
+			save: () => saves++,
+			access,
+			apiUrl: () => "http://127.0.0.1:8743",
+			contract: "1.16.0",
+			finder: { node: () => process.execPath, python: () => undefined },
+			restartDelayMs: 20,
+			pickPagePort: (avoid) => {
+				busy.push([...avoid].sort());
+				return ++next;
+			},
+		});
+		return busy;
+	};
+
+	test("a new port for each launch, given in SC_TELEMETRY_PAGE_PORT; only that one can be announced", async () => {
+		withPicker();
+		write("p", PRINT_PORT, { page: {} });
+		await mgr.startEnabled();
+		mgr.enable("p", { hash: info("p").hash!, grant: grant(), page: true });
+		await waitFor(() => portOf("p") > 0);
+		expect(portOf("p")).toBe(30001);
+		expect(mgr.announcePage("p", 30002)).toBe("wrong_port");
+		expect(mgr.announcePage("p", 30001)).toBe("ok");
+		expect(mgr.pages()).toEqual([{ id: "p", name: "p", state: "running", port: 30001, relay: false }]);
+		expect(mgr.relayTarget("p", { lan: false })).toBe(30001);
+		await mgr.restart("p");
+		await waitFor(() => mgr.output("p").filter((l) => l.text.startsWith("PORT ")).length === 2);
+		expect(mgr.output("p").filter((l) => l.text.startsWith("PORT ")).at(-1)?.text).toBe("PORT 30002");
+		expect(mgr.announcePage("p", 30001)).toBe("wrong_port");
+		expect(mgr.announcePage("p", 30002)).toBe("ok");
+		expect(mgr.relayTarget("p", { lan: false })).toBe(30002);
+	});
+
+	test("the consent is for « its page », not a number: saved as auto, relay too", async () => {
+		withPicker();
+		write("p", KEEP_ALIVE, { page: {} });
+		await mgr.startEnabled();
+		mgr.enable("p", { hash: info("p").hash!, grant: grant(), page: true });
+		mgr.enable("p", { hash: info("p").hash!, grant: grant(), pageLan: true });
+		expect(settings.plugins?.p).toMatchObject({ page: "auto", pageLan: "auto" });
+		expect(info("p")).toMatchObject({ pageShown: true, pageRelay: true });
+		const saved = parseSavedPlugins({ a: { enabled: true, hash: "a".repeat(64), grant: grant(), page: "auto", pageLan: "auto" } });
+		expect(saved.a).toMatchObject({ page: "auto", pageLan: "auto" });
+	});
+
+	test("a fixed port moving to page: {} needs the consent again", async () => {
+		withPicker();
+		write("p", KEEP_ALIVE, { page: { port: 8791 } });
+		await mgr.startEnabled();
+		mgr.enable("p", { hash: info("p").hash!, grant: grant(), page: true });
+		write("p", KEEP_ALIVE, { page: {} });
+		mgr.scan();
+		mgr.enable("p", { hash: info("p").hash!, grant: grant() });
+		expect(info("p").pageShown).toBe(false);
+	});
+
+	test("the picker avoids the app's port, fixed page ports and ports of running plugins", async () => {
+		const busy = withPicker();
+		write("a", KEEP_ALIVE, { page: {} });
+		write("b", KEEP_ALIVE, { page: {} });
+		write("f", KEEP_ALIVE, { page: { port: 8791 } });
+		await mgr.startEnabled();
+		enable("a");
+		enable("b");
+		expect(busy[0]).toEqual([8743, 8791]);
+		expect(busy[1]).toEqual([30001, 8743, 8791]);
+	});
+
+	test("a fixed port is given in SC_TELEMETRY_PAGE_PORT too", async () => {
+		withPicker();
+		write("f", PRINT_PORT, { page: { port: 8791 } });
+		await mgr.startEnabled();
+		enable("f");
+		await waitFor(() => portOf("f") > 0);
+		expect(portOf("f")).toBe(8791);
+	});
+
+	test("default picker: a port in 20000-39999, never one to avoid", () => {
+		const avoid = new Set(Array.from({ length: 19990 }, (_, i) => 20000 + i));
+		for (let i = 0; i < 50; i++) {
+			const p = pickPagePort(avoid);
+			expect(p).toBeGreaterThanOrEqual(39990);
+			expect(p).toBeLessThanOrEqual(39999);
+		}
+	});
+
+	test("two plugins declaring the same fixed port: each one names the other", async () => {
+		write("a", KEEP_ALIVE, { page: { port: 8791 } });
+		write("b", KEEP_ALIVE, { page: { port: 8791 } });
+		write("c", KEEP_ALIVE, { page: { port: 8792 } });
+		await mgr.startEnabled();
+		expect(info("a").pagePortTakenBy).toEqual(["b"]);
+		expect(info("b").pagePortTakenBy).toEqual(["a"]);
+		expect(info("c").pagePortTakenBy).toBeUndefined();
 	});
 });

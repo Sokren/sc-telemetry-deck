@@ -56,6 +56,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 - Appli web : **plusieurs onglets ouverts** ne bloquent plus la page. Un onglet caché libère sa connexion en direct au bout d'une seconde et la rouvre au retour (un navigateur n'ouvre que 6 connexions à la fois vers l'appli) ; si une demande reste sans réponse, un message propose de fermer quelques onglets.
 - Appli web : à chaque mise à jour en direct, **seul l'onglet affiché est redessiné** (les autres le sont quand on les ouvre) : beaucoup moins de travail pour une vieille tablette.
 - Schéma du jeu mis à jour : 5.0 PTU build 13273298 (5.0.202.35026).
+- Plugins : le **port de la page** peut être choisi par l'appli. Avec `"page": {}` dans `plugin.json`, l'appli donne un port libre à chaque lancement dans `SC_TELEMETRY_PAGE_PORT` : deux plugins ne se disputent plus le même port (le second ne pouvait pas l'ouvrir et s'arrêtait). Un port fixe marche toujours (donné dans la même variable) ; la fenêtre d'activation prévient quand un autre plugin déclare le même. Contrat **1.16.0** (`pagePortTakenBy`).
 
 ## [0.3.15] — 2026-11-24
 

@@ -114,6 +114,10 @@ export function createPlugins(ctx) {
 	let consent = null;
 	let views = [];
 	let notice = "";
+	/** Command being sent from a plugin's row ({ id, name }), then its result shown on that row for a few seconds. */
+	let pending = null;
+	let done = null;
+	let doneTimer;
 	let busy = false;
 	let timer;
 	let barTimer;
@@ -203,13 +207,27 @@ export function createPlugins(ctx) {
 	async function command(p, name) {
 		busy = true;
 		notice = "";
+		pending = { id: p.id, name };
+		done = null;
+		clearTimeout(doneTimer);
 		render();
 		try {
 			const r = await api(`/api/v1/plugins/${encodeURIComponent(p.id)}/${name}`, { method: "POST" });
 			if (r.status !== 200) notice = bad(fmt("pluginsCommandFailed", (await r.json().catch(() => ({}))).error ?? r.status));
+			else {
+				// Seen on the plugin's own row: a restart is too quick to notice otherwise.
+				const info = await r.json().catch(() => ({}));
+				const at = new Date().toLocaleTimeString(ctx.lang(), { timeStyle: "medium" });
+				done = { id: p.id, text: fmt(`pluginsDone_${name}`, at, info.pid ?? "?") };
+				doneTimer = setTimeout(() => {
+					done = null;
+					if (dialog.open && !busy) render();
+				}, 6000);
+			}
 		} catch {
 			notice = bad(t("accessFailed"));
 		}
+		pending = null;
 		busy = false;
 		await load();
 		render();
@@ -398,7 +416,7 @@ export function createPlugins(ctx) {
 		};
 		if (p.state === "running") {
 			add(`⏹ ${t("pluginsStop")}`, "", () => command(p, "stop"));
-			add(`↻ ${t("pluginsRestart")}`, "", () => command(p, "restart"));
+			add(pending?.id === p.id && pending.name === "restart" ? `↻ ${t("pluginsRestarting")}` : `↻ ${t("pluginsRestart")}`, "", () => command(p, "restart"));
 		}
 		if (p.state === "stopped") {
 			add(`▶ ${t("pluginsStart")}`, "acc-primary", () => command(p, "start"));
@@ -419,6 +437,7 @@ export function createPlugins(ctx) {
 			});
 		}
 		if (row.childElementCount) item.append(row);
+		if (done?.id === p.id) item.append(el("p", "lan-notice", `✓ ${done.text}`));
 		if (openLog === p.id) item.append(renderLog(p));
 		return item;
 	}
@@ -434,9 +453,10 @@ export function createPlugins(ctx) {
 		fact(t("pluginsFolder"), `${data.dir}\\${p.id}`);
 		fact(t("pluginsCommand"), `${p.command} (${t("pluginsNoShell")})`);
 		fact(t("pluginsFiles"), fmt("pluginsFilesValue", p.files, `${p.hash.slice(0, 4)}…${p.hash.slice(-4)}`));
-		if (p.manifest.page) fact(t("pluginsPage"), fmt("pluginsPageValue", p.manifest.page.port));
+		if (p.manifest.page) fact(t("pluginsPage"), p.manifest.page.port === undefined ? t("pluginsPageAuto") : fmt("pluginsPageValue", p.manifest.page.port));
 		box.append(facts);
 		if (p.state === "changed") box.append(el("p", "plg-why warn", t("pluginsChangedWhy")));
+		if (p.pagePortTakenBy) box.append(el("p", "plg-why warn", fmt("pluginsPagePortTaken", p.manifest.page.port, p.pagePortTakenBy.join(", "))));
 
 		box.append(el("h4", "", t("pluginsLevelAsked")));
 		if (p.manifest.rights) {

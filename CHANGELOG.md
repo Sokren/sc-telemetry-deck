@@ -56,6 +56,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Web app: **many open tabs** no longer freeze the page. A hidden tab frees its live connection after one second and reopens it on return (a browser opens only 6 connections at a time to the app); if a request gets no answer, a message suggests closing a few tabs.
 - Web app: on each live update, **only the shown tab is redrawn** (the others when you open them): much less work for an old tablet.
 - Game schema updated: 5.0 PTU build 13273298 (5.0.202.35026).
+- Plugins: the **page port** can be picked by the app. With `"page": {}` in `plugin.json`, the app gives a free port at each launch in `SC_TELEMETRY_PAGE_PORT`: two plugins no longer fight over the same port (the second one could not open it and stopped). A fixed port still works (given in the same variable); the enable window warns when another plugin declares the same one. Contract **1.16.0** (`pagePortTakenBy`).
 
 ## [0.3.15] — 2026-11-24
 

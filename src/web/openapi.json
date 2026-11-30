@@ -2,7 +2,7 @@
 	"openapi": "3.1.0",
 	"info": {
 		"title": "SC Telemetry Deck API",
-		"version": "1.15.0",
+		"version": "1.16.0",
 		"description": "Local API of SC Telemetry Deck: read Star Citizen's state and trigger game actions. Send a token with every request: `Authorization: Bearer <token>`.\n\nTokens, levels, rights and refusal codes: [web app API guide](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.md).\n\nAPI locale de SC Telemetry Deck : lire l'état de Star Citizen et déclencher des actions du jeu. Envoyer un jeton avec chaque requête : `Authorization: Bearer <jeton>`.\n\nJetons, niveaux, droits et codes de refus : [guide de l'API de l'appli](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.fr.md).",
 		"license": {
 			"name": "Unofficial community project — projet communautaire non officiel"
@@ -3121,7 +3121,7 @@
 					"Plugins"
 				],
 				"summary": "Announce the plugin page — annoncer la page du plugin",
-				"description": "Called by the plugin's own process, with its plugin token, once its page port is bound: until then the page has no tab and no relay (a program that took the port first gets nothing). Only the port its plugin.json declares (page.port), only while it runs; cleared when the process exits, so a restarted process announces again. — FR : appelée par le processus du plugin, avec son jeton de plugin, une fois le port de sa page lié : avant ça, la page n’a ni onglet ni relais (un programme qui aurait pris le port avant n’obtient rien). Seulement le port déclaré dans plugin.json (page.port), seulement pendant qu’il tourne ; effacée à la sortie du processus, un processus relancé l’annonce à nouveau.",
+				"description": "Called by the plugin's own process, with its plugin token, once its page port is bound: until then the page has no tab and no relay (a program that took the port first gets nothing). Only the port of this launch, given in SC_TELEMETRY_PAGE_PORT (the one its plugin.json declares in page.port, or the one the app picked for page: {}), only while it runs; cleared when the process exits, so a restarted process announces again. — FR : appelée par le processus du plugin, avec son jeton de plugin, une fois le port de sa page lié : avant ça, la page n’a ni onglet ni relais (un programme qui aurait pris le port avant n’obtient rien). Seulement le port de ce lancement, donné dans SC_TELEMETRY_PAGE_PORT (celui que plugin.json déclare dans page.port, ou celui que l’appli a choisi pour page: {}), seulement pendant qu’il tourne ; effacée à la sortie du processus, un processus relancé l’annonce à nouveau.",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -6541,9 +6541,6 @@
 							},
 							"page": {
 								"type": "object",
-								"required": [
-									"port"
-								],
 								"additionalProperties": false,
 								"properties": {
 									"port": {
@@ -6552,7 +6549,7 @@
 										"maximum": 65535
 									}
 								},
-								"description": "Its own web page on this PC (http://127.0.0.1:<port>/), shown in an app tab if the player accepts — FR : sa propre page web sur ce PC (http://127.0.0.1:<port>/), affichée dans un onglet de l’appli si le joueur l’accepte"
+								"description": "Its own web page on this PC (http://127.0.0.1:<port>/), shown in an app tab if the player accepts. Without port (page: {}), the app picks a free port at each launch and gives it in SC_TELEMETRY_PAGE_PORT (since 1.16.0) — FR : sa propre page web sur ce PC (http://127.0.0.1:<port>/), affichée dans un onglet de l’appli si le joueur l’accepte. Sans port (page: {}), l’appli choisit un port libre à chaque lancement et le donne dans SC_TELEMETRY_PAGE_PORT (depuis 1.16.0)"
 							},
 							"commands": {
 								"type": "object",
@@ -6626,6 +6623,13 @@
 					"pageAnnounced": {
 						"type": "boolean",
 						"description": "Plugin with a page: true once its running process announced it (POST /api/v1/plugins/self/page, after binding its port); without it, no tab and no relay — FR : plugin avec une page : true une fois que son processus l’a annoncée (POST /api/v1/plugins/self/page, après s’être lié à son port) ; sans ça, ni onglet ni relais"
+					},
+					"pagePortTakenBy": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "Plugin with a fixed page port: the other plugins (folder names) declaring the same port; only one of them can open it. Absent when none (since 1.16.0) — FR : plugin à port de page fixe : les autres plugins (noms de dossier) qui déclarent le même port ; un seul peut l’ouvrir. Absent s’il n’y en a pas (depuis 1.16.0)"
 					},
 					"pid": {
 						"type": "integer"

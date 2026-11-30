@@ -26,8 +26,11 @@ export type PluginManifest = {
 	rights?: string[];
 	/** Version minimale du contrat d'API. */
 	contract?: string;
-	/** Its own web page on this PC (`http://127.0.0.1:<port>/`), shown in an app tab if the player accepts. */
-	page?: { port: number };
+	/**
+	 * Its own web page on this PC (`http://127.0.0.1:<port>/`), shown in an app tab if the player accepts. Without
+	 * `port`, the app picks a free one at each launch (`SC_TELEMETRY_PAGE_PORT`).
+	 */
+	page?: { port?: number };
 	/** Commands its page may send (`_sct/cmd`): checked by the app before they reach the plugin; none other exists. */
 	commands?: Record<string, PageCommandSpec>;
 };
@@ -176,10 +179,13 @@ function parseManifest(raw: unknown, contract: string, appPort?: number): Plugin
 		m.contract = o.contract;
 	}
 	if (o.page !== undefined) {
-		const port = obj(o.page)?.port;
-		// A registered port (not a system one), never the app's own port.
-		if (!Number.isInteger(port) || (port as number) < 1024 || (port as number) > 65535 || port === appPort) return "manifest_invalid";
-		m.page = { port: port as number };
+		const page = obj(o.page);
+		if (!page) return "manifest_invalid";
+		const port = page.port;
+		// No port: the app picks one. Otherwise a registered port (not a system one), never the app's own port.
+		if (!("port" in page)) m.page = {};
+		else if (!Number.isInteger(port) || (port as number) < 1024 || (port as number) > 65535 || port === appPort) return "manifest_invalid";
+		else m.page = { port: port as number };
 	}
 	if (o.commands !== undefined) {
 		const commands = parseCommands(o.commands);

@@ -19,9 +19,12 @@ type PageCommands = Record<string, PageCommandSpec>;
 
 /**
  * Ce que le joueur a accordé, gardé dans `settings.json` (`plugins`). `page` : port de la page du plugin que le joueur
- * a accepté d'afficher dans un onglet de l'appli (sans effet si le manifeste annonce un autre port).
+ * a accepté d'afficher dans un onglet de l'appli (sans effet si le manifeste annonce un autre port), ou `"auto"` pour
+ * une page dont l'appli choisit le port (`page: {}`).
  */
-export type SavedPlugin = { enabled: boolean; hash: string; grant: PluginGrant; page?: number; pageLan?: number };
+export type SavedPlugin = { enabled: boolean; hash: string; grant: PluginGrant; page?: PageConsent; pageLan?: PageConsent };
+/** A fixed page port, or `"auto"`: the page whose port the app picks at each launch. */
+export type PageConsent = number | "auto";
 /** Page of a plugin shown in an app tab (the player accepted it); `relay`: also relayed to tablets and phones. */
 export type PluginPage = { id: string; name: string; state: PluginState; port: number; relay: boolean };
 
@@ -47,6 +50,8 @@ export type PluginInfo = {
 	pageRelay?: boolean;
 	/** The running process announced its page (`self/page`, after binding its port). */
 	pageAnnounced?: boolean;
+	/** Other plugins declaring the same fixed page port (only one of them can open it). */
+	pagePortTakenBy?: string[];
 	pid?: number;
 	/** Sorties en erreur dans la dernière minute. */
 	crashes?: number;
@@ -61,6 +66,27 @@ const CRASH_WINDOW_MS = 60_000;
 const MAX_CRASHES = 3;
 /** Variables reprises de l'environnement de l'appli (le reste n'est pas transmis). */
 const KEPT_ENV = ["PATH", "SYSTEMROOT", "TEMP", "TMP", "PATHEXT", "COMSPEC", "WINDIR"];
+/** Ports the app picks a page port from (below Windows' dynamic range, 49152 and up). */
+const PAGE_PORT_MIN = 20000;
+const PAGE_PORT_MAX = 39999;
+
+/**
+ * A page port for a plugin declaring `page: {}`: random in 20000-39999, never one of `avoid`. Taken by another program
+ * all the same: the plugin cannot open it, exits, and its restart gets another port.
+ */
+export function pickPagePort(avoid: ReadonlySet<number>, random: () => number = Math.random): number {
+	const span = PAGE_PORT_MAX - PAGE_PORT_MIN + 1;
+	const start = Math.floor(random() * span);
+	for (let i = 0; i < span; i++) {
+		const port = PAGE_PORT_MIN + ((start + i) % span);
+		if (!avoid.has(port)) return port;
+	}
+	return PAGE_PORT_MIN + start;
+}
+
+/** What the player's page consent is about: the fixed port, or `"auto"`. */
+const pageKey = (m: PluginManifest): PageConsent | undefined => (m.page ? (m.page.port ?? "auto") : undefined);
+const consent = (x: unknown): x is PageConsent => x === "auto" || (Number.isInteger(x) && (x as number) >= 1024 && (x as number) <= 65535);
 
 /** Port of the app address given to plugins; `undefined` if it cannot be read. */
 const portOf = (url: string): number | undefined => {
@@ -97,10 +123,9 @@ export function parseSavedPlugins(raw: unknown): Record<string, SavedPlugin> {
 		const p = obj(v);
 		const grant = parseGrant(p?.grant);
 		if (!validPluginId(id) || !p || typeof p.enabled !== "boolean" || typeof p.hash !== "string" || !HASH.test(p.hash) || !grant) continue;
-		const port = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 1024 && (x as number) <= 65535;
-		const page = port(p.page) ? { page: p.page } : {};
+		const page = consent(p.page) ? { page: p.page } : {};
 		// Relay only with the page consent for the same port.
-		const pageLan = port(p.page) && p.pageLan === p.page ? { pageLan: p.page } : {};
+		const pageLan = consent(p.page) && p.pageLan === p.page ? { pageLan: p.page } : {};
 		out[id] = { enabled: p.enabled, hash: p.hash, grant, ...page, ...pageLan };
 	}
 	return out;
@@ -137,6 +162,8 @@ type Entry = {
 	startedAt?: string;
 	/** Port announced by the running process (`self/page`); cleared at each launch and exit. */
 	announced?: number;
+	/** Page port of the running process (fixed, or picked at launch); cleared at exit. */
+	pagePort?: number;
 };
 
 export type PluginManagerOptions = {
@@ -159,6 +186,8 @@ export type PluginManagerOptions = {
 	onEvent?: (event: PluginAuditEvent, id: string, data?: LogData) => void;
 	/** The plugin's process ended (its page's waiting commands end with it). */
 	onExit?: (id: string) => void;
+	/** Picks the page port of a plugin declaring `page: {}` (tests); `pickPagePort` by default. */
+	pickPagePort?: (avoid: ReadonlySet<number>) => number;
 };
 
 export type PluginAuditEvent = Extract<AuditEvent, `plugin_${string}`>;
@@ -243,6 +272,9 @@ export class PluginManager {
 			info.pageShown = this.#pageShown(id, e);
 			info.pageRelay = this.#pageRelay(id, e);
 			info.pageAnnounced = this.#announced(id, e);
+			const fixed = e.read.manifest.page.port;
+			const others = fixed === undefined ? [] : [...this.#entries].filter(([o, x]) => o !== id && x.read.ok && x.read.manifest.page?.port === fixed).map(([o]) => o).sort();
+			if (others.length) info.pagePortTakenBy = others;
 		}
 		if (e.proc?.pid) Object.assign(info, { pid: e.proc.pid, startedAt: e.startedAt });
 		const recent = e.crashes.filter((t) => Date.now() - t < CRASH_WINDOW_MS).length;
@@ -250,10 +282,10 @@ export class PluginManager {
 		return info;
 	}
 
-	/** Page accepted by the player for the port the manifest announces now. */
+	/** Page accepted by the player for the port the manifest announces now (or for « its page » with `page: {}`). */
 	#pageShown(id: string, e: Entry): boolean {
-		const port = e.read.ok ? e.read.manifest.page?.port : undefined;
-		return port !== undefined && this.#saved(id)?.page === port;
+		const key = e.read.ok ? pageKey(e.read.manifest) : undefined;
+		return key !== undefined && this.#saved(id)?.page === key;
 	}
 
 	/** Relay to tablets and phones accepted for the port the manifest announces now (needs the page consent). */
@@ -261,22 +293,23 @@ export class PluginManager {
 		return this.#pageShown(id, e) && this.#saved(id)?.pageLan === this.#saved(id)?.page;
 	}
 
-	/** The running process announced the port its manifest declares (a squatter on that port announces nothing). */
+	/** The running process announced its page port (a squatter on that port announces nothing). */
 	#announced(_id: string, e: Entry): boolean {
-		return !!e.proc && e.read.ok && e.announced !== undefined && e.announced === e.read.manifest.page?.port;
+		return !!e.proc && e.read.ok && e.announced !== undefined && e.announced === e.pagePort;
 	}
 
 	/**
 	 * The plugin's own process says its page is ready (`POST /api/v1/plugins/self/page`, with its token, after binding
-	 * the port). Only the port its manifest declares, only while it runs; a new process must announce again.
+	 * the port). Only the port of this launch (declared, or picked by the app), only while it runs; a new process must
+	 * announce again.
 	 */
 	announcePage(id: string, port: unknown, o: { dryRun?: boolean } = {}): "ok" | "unknown" | "not_running" | "no_page" | "wrong_port" {
 		const e = this.#entries.get(id);
 		if (!e) return "unknown";
 		if (!e.proc) return "not_running";
 		if (!e.read.ok || !e.read.manifest.page) return "no_page";
-		if (port !== e.read.manifest.page.port) return "wrong_port";
-		if (!o.dryRun) e.announced = port;
+		if (e.pagePort === undefined || port !== e.pagePort) return "wrong_port";
+		if (!o.dryRun) e.announced = e.pagePort;
 		return "ok";
 	}
 
@@ -288,7 +321,7 @@ export class PluginManager {
 		const e = this.#entries.get(id);
 		if (!e?.read.ok || !e.read.manifest.page || !this.#announced(id, e) || !this.#pageShown(id, e)) return undefined;
 		if (o.lan && !this.#pageRelay(id, e)) return undefined;
-		return e.read.manifest.page.port;
+		return e.pagePort;
 	}
 
 	/** Commands its page may send (declared in its `plugin.json`). */
@@ -302,8 +335,8 @@ export class PluginManager {
 		return [...this.#entries.entries()]
 			.sort(([a], [b]) => a.localeCompare(b))
 			.flatMap(([id, e]) =>
-				e.read.ok && e.read.manifest.page && this.#pageShown(id, e) && this.#announced(id, e)
-					? [{ id, name: e.read.manifest.name, state: this.#state(id, e), port: e.read.manifest.page.port, relay: this.#pageRelay(id, e) }]
+				e.read.ok && e.read.manifest.page && e.pagePort !== undefined && this.#pageShown(id, e) && this.#announced(id, e)
+					? [{ id, name: e.read.manifest.name, state: this.#state(id, e), port: e.pagePort, relay: this.#pageRelay(id, e) }]
 					: [],
 			);
 	}
@@ -352,10 +385,10 @@ export class PluginManager {
 		if (input.page !== undefined && typeof input.page !== "boolean") return "invalid";
 		if (input.page === true && !m.page) return "invalid";
 		const before = this.#saved(id)?.page;
-		const page = input.page === true ? m.page?.port : input.page === false ? undefined : before;
+		const page = input.page === true ? pageKey(m) : input.page === false ? undefined : before;
 		// Relay to tablets and phones: only on top of the page consent (same port); absent: the previous choice stays.
 		if (input.pageLan !== undefined && typeof input.pageLan !== "boolean") return "invalid";
-		if (input.pageLan === true && (page === undefined || page !== m.page?.port)) return "invalid";
+		if (input.pageLan === true && (page === undefined || page !== pageKey(m))) return "invalid";
 		const lanBefore = this.#saved(id)?.pageLan;
 		const pageLan = page === undefined ? undefined : input.pageLan === true ? page : input.pageLan === false ? undefined : lanBefore === page ? page : undefined;
 		this.o.settings.plugins = {
@@ -489,6 +522,8 @@ export class PluginManager {
 		const root = fs.realpathSync(path.join(this.o.dir, id));
 		const dataDir = path.join(root, "data");
 		fs.mkdirSync(dataDir, { recursive: true });
+		const page = e.read.manifest.page;
+		const pagePort = page ? (page.port ?? (this.o.pickPagePort ?? pickPagePort)(this.#portsToAvoid(id))) : undefined;
 		const token = this.o.access.issuePlugin(id, e.read.manifest.name, saved.grant);
 		const env: Record<string, string> = {};
 		for (const [k, v] of Object.entries(process.env)) if (v !== undefined && KEPT_ENV.includes(k.toUpperCase())) env[k] = v;
@@ -498,6 +533,7 @@ export class PluginManager {
 			SC_TELEMETRY_PLUGIN_DIR: root,
 			SC_TELEMETRY_DATA_DIR: dataDir,
 			...(this.o.lang ? { SC_TELEMETRY_LANG: this.o.lang() } : {}),
+			...(pagePort !== undefined ? { SC_TELEMETRY_PAGE_PORT: String(pagePort) } : {}),
 		});
 		const c = e.read.command;
 		const argv =
@@ -509,6 +545,7 @@ export class PluginManager {
 		e.intentional = false;
 		e.startedAt = new Date().toISOString();
 		e.announced = undefined;
+		e.pagePort = pagePort;
 		let proc: ChildProcess;
 		try {
 			proc = spawn(c.file, argv, { cwd: root, env, shell: false, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -549,6 +586,7 @@ export class PluginManager {
 				if (e.proc === proc) {
 					e.proc = undefined;
 					e.announced = undefined;
+					e.pagePort = undefined;
 				}
 				this.o.onExit?.(id);
 				this.#revoke(id);
@@ -571,6 +609,18 @@ export class PluginManager {
 			proc.on("error", (err) => finish(null, err));
 			proc.on("close", (code) => finish(code));
 		});
+	}
+
+	/** Ports a picked page port must not take: the app's, fixed page ports of plugins, pages of running plugins. */
+	#portsToAvoid(id: string): Set<number> {
+		const avoid = new Set<number>();
+		const app = portOf(this.o.apiUrl());
+		if (app !== undefined) avoid.add(app);
+		for (const [o, x] of this.#entries) {
+			if (x.read.ok && x.read.manifest.page?.port !== undefined) avoid.add(x.read.manifest.page.port);
+			if (o !== id && x.proc && x.pagePort !== undefined) avoid.add(x.pagePort);
+		}
+		return avoid;
 	}
 
 	#crashed(id: string, e: Entry): void {
