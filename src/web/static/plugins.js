@@ -684,13 +684,24 @@ export function createPlugins(ctx) {
 			// What its buttons can ask the plugin: checked by the app, nothing else gets through.
 			const cmds = Object.entries(p.manifest.commands ?? {});
 			if (cmds.length) {
-				box.append(el("p", "acc-muted", t("pluginsPageCommands")));
+				// Framed button row, folded: a plugin may list dozens of commands. Stays open across redraws once opened.
+				const fold = el("details", "plg-cmds-fold");
+				fold.open = c.cmdsOpen === true;
+				fold.addEventListener("toggle", () => (c.cmdsOpen = fold.open));
+				const sum = el("summary");
+				const text = el("span", "plg-cmds-text");
+				text.append(el("span", "plg-cmds-title", t("pluginsCmdsTitle")), el("span", "plg-cmds-sub", t("pluginsCmdsSub")));
+				sum.append(el("span", "plg-cmds-ic", "🛡"), text, el("span", "plg-cmds-count", String(cmds.length)), el("span", "plg-cmds-chev", "▶"));
+				fold.append(sum);
 				const list = el("ul", "plg-cmds");
 				for (const [name, spec] of cmds) {
 					const args = Object.entries(spec.args ?? {}).map(([a, type]) => (type.endsWith("?") ? `${a}?: ${type.slice(0, -1)}` : `${a}: ${type}`));
 					list.append(el("li", "", `${name}(${args.join(", ")})`));
 				}
-				box.append(list);
+				const body = el("div", "plg-cmds-body");
+				body.append(list);
+				fold.append(body);
+				box.append(fold);
 			} else box.append(el("p", "acc-muted", t("pluginsPageNoCommands")));
 			// Also on tablets and phones, through the app (only on top of the page).
 			if (c.page) {
