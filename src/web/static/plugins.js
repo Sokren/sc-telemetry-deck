@@ -72,6 +72,16 @@ export function consentMode(p) {
 }
 
 /**
+ * "Show its page in the app" at the opening of the consent window: ticked when the plugin has a page (that is what
+ * it is for), except when editing the rights of an enabled plugin, where the player's current choice is kept.
+ * The relay to tablets and phones is never ticked by default.
+ */
+export function startPage(p) {
+	if (!p.manifest?.page) return false;
+	return consentMode(p) === "edit" ? p.pageShown === true : true;
+}
+
+/**
  * Niveau coché à l'ouverture de la fenêtre d'accord : un accord existant au plus égal au niveau demandé est gardé ;
  * sinon le niveau demandé, sauf Pilotage complet → Pilotage (le joueur choisit lui-même Pilotage complet ⚠).
  */
@@ -277,8 +287,8 @@ export function createPlugins(ctx) {
 			mode: consentMode(p),
 			// Modifier les droits d'un plugin déjà activé : pas de nouvelle case de confiance (ses fichiers n'ont pas changé).
 			trust: consentMode(p) === "edit",
-			// Its page in an app tab: off until the player ticks it (or kept when only editing rights).
-			page: p.pageShown === true,
+			// Its page in an app tab: ticked by default (kept as is when only editing rights).
+			page: startPage(p),
 			pageLan: p.pageRelay === true,
 		};
 		// A new version: what it asks for that the player has not seen yet (never ticked by default).
@@ -668,7 +678,8 @@ export function createPlugins(ctx) {
 				c.page = i.checked;
 				render();
 			});
-			l.append(i, el("span", "", ` ${t("pluginsPageShow")}`));
+			// Its manifest asks for a page: same « asked » pill as the rights.
+			l.append(i, el("span", "", ` ${t("pluginsPageShow")}`), el("span", "rgt-asked", t("rightsAsked")));
 			box.append(l, el("p", "acc-muted", t("pluginsPageHelp")));
 			// What its buttons can ask the plugin: checked by the app, nothing else gets through.
 			const cmds = Object.entries(p.manifest.commands ?? {});

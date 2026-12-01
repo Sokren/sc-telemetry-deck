@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error module JS de la page, sans types
-import { idMap } from "../../src/web/static/plugins.js";
+import { idMap, startPage } from "../../src/web/static/plugins.js";
 
 describe("fenêtre Plugins : tables par id", () => {
 	test("un plugin « __proto__ » ou « constructor » sans journal n'a pas d'entrée (la fenêtre restait vide)", () => {
@@ -126,5 +126,24 @@ describe("fenêtre Plugins : badge (relecture)", () => {
 		const { grantBadge } = await import("../../src/web/static/plugins.js");
 		const m = { access: "pilot", rights: ["read.status", "actions.lights_controller"] };
 		expect(grantBadge(m, { level: "pilot", rights: { "read.status": true, "actions.lights_controller": false } })).toBe("read");
+	});
+});
+
+describe("plugin window: its page in an app tab", () => {
+	test("ticked by default when the plugin has a page, on first activation and for a new version", () => {
+		const page = { page: {} };
+		expect(startPage({ state: "new", manifest: page })).toBe(true);
+		expect(startPage({ state: "disabled", manifest: page })).toBe(true);
+		expect(startPage({ state: "changed", manifest: page, grant: { level: "read" } })).toBe(true);
+	});
+
+	test("no page: not ticked", () => {
+		expect(startPage({ state: "new", manifest: {} })).toBe(false);
+	});
+
+	test("editing the rights of an enabled plugin keeps the player's choice", () => {
+		const page = { page: {} };
+		expect(startPage({ state: "running", manifest: page, grant: { level: "read" }, pageShown: false })).toBe(false);
+		expect(startPage({ state: "running", manifest: page, grant: { level: "read" }, pageShown: true })).toBe(true);
 	});
 });
