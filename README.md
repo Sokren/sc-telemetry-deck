@@ -319,4 +319,6 @@ with its own `LICENSE`: copy them as a starting point, even for a closed-source 
 write are yours, under the license you choose. The licenses of the third-party software shipped in the plugin, the
 web app and the exe are in `THIRD_PARTY_NOTICES.txt`, next to them.
 
+**Logo and icons:** © Sokren, all rights reserved. They are not covered by the MPL-2.0 (nor by the MIT license of the examples): you may not reuse them, including in a fork (use your own icon). This covers the web app's `favicon.svg`, `logo.svg` and `apple-touch-icon.png` (`src/web/static/`) and the plugin's icons in `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Designed by [Eman Graphic](https://www.fiverr.com/eman_graphic).
+
 Third-party: the web app's QR codes are made with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT license). “QR Code” is a registered trademark of DENSO WAVE INCORPORATED.
