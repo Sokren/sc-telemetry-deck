@@ -158,6 +158,11 @@ header {
 	padding: 12px 16px;
 	background: var(--panel);
 }
+/* App icon next to the title (transparent background): closer to the title than the header gap. */
+.app-logo {
+	flex: none;
+	margin-right: -4px;
+}
 h1 {
 	font-size: 18px;
 	font-weight: 600;

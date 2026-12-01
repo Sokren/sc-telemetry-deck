@@ -289,4 +289,6 @@ The scripts' messages and comments are in French.
 
 To be decided.
 
+**Logo and icons:** © Sokren, all rights reserved. They are not covered by the project's license: you may not reuse them, including in a fork (use your own icon). This covers the web app's `favicon.svg`, `logo.svg` and `apple-touch-icon.png` (`src/web/static/`) and the plugin's icons in `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Designed by [Eman Graphic](https://www.fiverr.com/eman_graphic).
+
 Third-party: the web app's QR codes are made with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT license). “QR Code” is a registered trademark of DENSO WAVE INCORPORATED.

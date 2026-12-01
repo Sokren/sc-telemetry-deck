@@ -287,4 +287,6 @@ Scripts Python autonomes (`pip install grpcio protobuf`) :
 
 À définir.
 
+**Logo et icônes :** © Sokren, tous droits réservés. Ils ne sont pas couverts par la licence du projet : on ne peut pas les réutiliser, y compris dans un fork (mettez votre propre icône). Cela concerne `favicon.svg`, `logo.svg` et `apple-touch-icon.png` de l'appli web (`src/web/static/`) et les icônes du plugin dans `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Dessinés par [Eman Graphic](https://www.fiverr.com/eman_graphic).
+
 Tiers : les QR codes de l'appli web sont faits avec [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) de Kazuhiko Arase (licence MIT). « QR Code » est une marque déposée de DENSO WAVE INCORPORATED.
