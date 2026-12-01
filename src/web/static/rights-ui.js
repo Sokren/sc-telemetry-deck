@@ -91,6 +91,11 @@ export function setRight(rights, key, value) {
 	return r;
 }
 
+/** Plugin screen: groups with nothing it may tick are folded together (« not requested »), the others shown. */
+export function foldUnasked(groups, ok) {
+	return { shown: groups.filter((g) => g.keys.some(ok)), unasked: groups.filter((g) => !g.keys.some(ok)) };
+}
+
 /** Avertissements en clair (clés i18n), du plus grave au moins grave. */
 export function warningsOf(rights, lan) {
 	const w = [];
@@ -163,6 +168,7 @@ const checkbox = (checked, disabled) => {
  * @param {string} [o.maxLevel] plus haut niveau proposé (plugin : celui que le manifeste demande)
  * @param {(k: string) => boolean} [o.askable] plugin : seulement ce que le manifeste demande
  * @param {{value: boolean, onChange: (v: boolean) => void}} [o.lan] jeton : case « réseau local » dans Sensible
+ * @param {string} [o.levelNote] plugin: note under the levels (replaces the generic one); the caller titles the block
  */
 export function renderRights(o) {
 	const askable = o.askable ?? (() => true);
@@ -173,7 +179,8 @@ export function renderRights(o) {
 	const level = detectLevel(o.rights, keys, ok);
 	const box = el("div", "rgt");
 
-	box.append(el("div", "rgt-hint", o.t("rightsLevel")));
+	// A plugin's window has its own « Level » title: not repeated here.
+	if (!o.levelNote) box.append(el("div", "rgt-hint", o.t("rightsLevel")));
 	const seg = el("div", "rgt-seg");
 	seg.setAttribute("role", "radiogroup");
 	seg.setAttribute("aria-label", o.t("rightsLevel"));
@@ -215,9 +222,11 @@ export function renderRights(o) {
 			queueMicrotask(() => target.focus());
 		}
 	}
-	box.append(seg, el("div", "rgt-hint", o.t(level === "custom" ? "rightsNoteCustom" : "rightsNoteLevel")));
+	box.append(seg, el("div", "rgt-hint", level !== "custom" && o.levelNote ? o.levelNote : o.t(level === "custom" ? "rightsNoteCustom" : "rightsNoteLevel")));
 
-	for (const g of o.groups) {
+	// Plugin: groups it asks nothing in are folded together, so the screen is not full of greyed rights.
+	const { shown, unasked } = o.askable ? foldUnasked(o.groups, ok) : { shown: o.groups, unasked: [] };
+	for (const g of shown) {
 		const { n, total, all } = groupState(g, o.rights, ok);
 		const name = o.t(`rightsGroup_${g.id}`);
 		const grp = el("div", `rgt-grp${g.danger ? " rgt-danger" : ""}`);
@@ -273,8 +282,48 @@ export function renderRights(o) {
 		}
 		box.append(grp);
 	}
+	if (unasked.length) {
+		const total = unasked.reduce((n, g) => n + g.keys.length, 0);
+		const grp = el("div", "rgt-grp rgt-unasked");
+		const head = el("div", "rgt-head");
+		const toggle = el("span", "rgt-toggle");
+		toggle.setAttribute("role", "button");
+		toggle.tabIndex = 0;
+		toggle.setAttribute("aria-expanded", String(Boolean(o.open._unasked)));
+		toggle.append(
+			el("b", "", o.t("rightsUnasked").replace("{0}", String(total))),
+			el("span", "rgt-count", unasked.map((g) => o.t(`rightsGroup_${g.id}`)).join(", ")),
+			el("span", "rgt-chev", o.open._unasked ? "▴" : "▾"),
+		);
+		head.append(toggle);
+		const flip = () => {
+			o.open._unasked = !o.open._unasked;
+			o.onChange(o.rights);
+		};
+		head.addEventListener("click", flip);
+		toggle.addEventListener("keydown", (e) => {
+			if (e.key !== "Enter" && e.key !== " ") return;
+			e.preventDefault();
+			flip();
+		});
+		grp.append(head);
+		if (o.open._unasked) {
+			const body = el("div", "rgt-body");
+			for (const g of unasked) {
+				for (const k of g.keys) {
+					const lab = el("label", "rgt-off");
+					lab.append(checkbox(false, true), el("span", "", ` ${labelOf(o.t, k)}`));
+					lab.title = o.t("rightsNotAsked") ?? "";
+					body.append(lab);
+				}
+			}
+			grp.append(body, el("p", "rgt-hint rgt-unasked-help", o.t("rightsUnaskedHelp")));
+		}
+		box.append(grp);
+	}
 
-	const warns = warningsOf(o.rights, o.lan?.value ?? false);
+	// Plugin: dangerous and protected rights are already in « what it will be able to do ».
+	const warns = warningsOf(o.rights, o.lan?.value ?? false).filter((w) => !o.levelNote || (w !== "rightsWarnProtected" && w !== "rightsWarnDangerous"));
 	if (warns.length) box.append(el("p", "acc-warn", o.t("rightsWarn").replace("{0}", warns.map((w) => o.t(w)).join(o.t("rightsWarnSep")))));
 	return box;
 }

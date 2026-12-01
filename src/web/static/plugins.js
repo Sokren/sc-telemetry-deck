@@ -105,6 +105,57 @@ export function rightsChanges(manifest, askedBefore) {
 	};
 }
 
+/** Section of the plugin list: enabled (running or stopped), to enable (new, disabled, changed) or to fix. */
+export function listSection(p) {
+	if (p.state === "invalid" || p.state === "failed") return "fix";
+	if (p.state === "running" || p.state === "stopped") return "enabled";
+	return "todo";
+}
+
+/**
+ * « What it will be able to do », from what is ticked: lines `{ kind, keys?, danger?, lan?, views? }`, in order
+ * see, act (or noAction), protected (or dangerous), views, page; « nothing » when no right at all is ticked.
+ * A plugin without fine rights (`rights` absent from its manifest) is described by its level.
+ */
+export function canDo(manifest, rights, level, extra = {}) {
+	const lines = [];
+	let see, act, dangerous, protectedOn;
+	if (manifest.rights) {
+		const on = manifest.rights.filter((k) => rights[k] === true);
+		see = on.filter((k) => k.startsWith("read."));
+		act = on.filter((k) => (k.startsWith("actions.") && k !== "actions.dangerous" && k !== "actions.protected") || k === "morse.send");
+		dangerous = on.includes("actions.dangerous");
+		protectedOn = on.includes("actions.protected");
+	} else {
+		see = [];
+		act = level === "read" ? null : [];
+		dangerous = level !== "read";
+		protectedOn = level === "pilot_full";
+	}
+	if (manifest.rights && !see.length && !act.length && !dangerous && !protectedOn) lines.push({ kind: "nothing" });
+	else {
+		if (see.length || !manifest.rights) lines.push({ kind: "see", keys: see });
+		if (act && (act.length || !manifest.rights)) lines.push({ kind: "act", keys: act });
+		else if (!dangerous && !protectedOn) lines.push({ kind: "noAction" });
+		if (protectedOn) lines.push({ kind: "protected", danger: true });
+		else if (dangerous) lines.push({ kind: "dangerous", danger: true });
+	}
+	const v = extra.views;
+	if (v && (v.read || v.create || (v.edit !== false && v.edit !== undefined && !(Array.isArray(v.edit) && !v.edit.length)))) lines.push({ kind: "views", views: v });
+	if (extra.page) lines.push({ kind: "page", lan: extra.pageLan === true });
+	return lines;
+}
+
+/**
+ * Why « Enable » cannot be clicked yet: `"trust"` (the trust box, not asked when only editing rights), `"full"`
+ * (Full pilot needs its own box, instead of a browser confirm), or null.
+ */
+export function enableBlock(c) {
+	if (c.mode !== "edit" && !c.trust) return "trust";
+	if (c.level === "pilot_full" && !c.fullOk) return "full";
+	return null;
+}
+
 /** Table par id de plugin, sans prototype : « __proto__ » ou « constructor » y restent de simples entrées. */
 export const idMap = (v = {}) => Object.assign(Object.create(null), v && typeof v === "object" && !Array.isArray(v) ? v : {});
 
@@ -141,6 +192,8 @@ export function createPlugins(ctx) {
 	let ask = null;
 	let views = [];
 	let notice = "";
+	/** « To fix » section of the list unfolded. */
+	let fixOpen = false;
 	/** Command being sent from a plugin's row ({ id, name }), then its result shown on that row for a few seconds. */
 	let pending = null;
 	let done = null;
@@ -320,7 +373,8 @@ export function createPlugins(ctx) {
 			return render();
 		}
 		const g = grantBody(c.p.manifest, c.rights ?? {}, c.level);
-		if (g.level === "pilot_full" && !confirm(t("accessFullConfirm"))) return;
+		// Full pilot is confirmed by its own box in the panel (no browser confirm).
+		if (enableBlock({ ...c, level: g.level })) return render();
 		busy = true;
 		render();
 		let r = null;
@@ -516,7 +570,10 @@ export function createPlugins(ctx) {
 		// Le niveau dont ses droits sont le préréglage (droits posés par l'API compris), sinon « Personnalisé ».
 		const badge = p.grant && p.manifest ? grantBadge(p.manifest, p.grant) : undefined;
 		const level = badge ?? p.manifest?.access;
-		if (badge === "custom") {
+		if (!p.grant && level) {
+			// Never enabled: what it asks for, not a level it has (dashed).
+			tags.append(el("span", `acc-badge plg-asks acc-${level}`, fmt("pluginsAsksLevel", t(`accessLevel_${level}`))));
+		} else if (badge === "custom") {
 			const on = p.manifest.rights.filter((k) => p.grant.rights[k] === true);
 			const b = el("span", "acc-badge acc-custom", `${t("rightsCustom")} · ${on.length}/${p.manifest.rights.length}`);
 			b.title = on.map((k) => t(labelKey(k)) ?? k).join("\n");
@@ -568,26 +625,80 @@ export function createPlugins(ctx) {
 		return item;
 	}
 
+	/** « What it will be able to do »: summary of what is ticked, updated at each click. */
+	function renderCan(c, level) {
+		const p = c.p;
+		const lines = canDo(p.manifest, c.rights ?? {}, level, {
+			views: p.manifest.views?.length ? { read: c.read, create: c.create, edit: c.edit } : undefined,
+			page: p.manifest.page ? c.page : false,
+			pageLan: c.page && c.pageLan,
+		});
+		const label = (k) => t(labelKey(k)) ?? k.replace(/^actions\./, "").replace(/_/g, " ");
+		const box = el("div", `plg-can${lines.some((l) => l.danger) ? " risk" : ""}`);
+		box.append(el("b", "", t("pluginsCanTitle")));
+		const list = el("ul");
+		for (const l of lines) {
+			let text;
+			if (l.kind === "see") text = l.keys.length ? fmt("pluginsCanSee", l.keys.map(label).join(", ")) : t("pluginsCanSeeGame");
+			else if (l.kind === "act") text = l.keys.length ? fmt("pluginsCanAct", l.keys.map(label).join(", ")) : t("pluginsCanActAny");
+			else if (l.kind === "noAction") text = t("pluginsCanNoAction");
+			else if (l.kind === "dangerous") text = t("pluginsCanDangerous");
+			else if (l.kind === "protected") text = t("pluginsCanProtected");
+			else if (l.kind === "nothing") text = t("pluginsCanNothing");
+			else if (l.kind === "views") {
+				const v = l.views;
+				const parts = [];
+				if (v.read) parts.push(t("pluginsViewsRead"));
+				if (v.edit === "all") parts.push(t("pluginsViewsEditAll"));
+				else if (Array.isArray(v.edit) && v.edit.length) parts.push(fmt("pluginsViewsEditSome", v.edit.length));
+				if (v.create) parts.push(t("pluginsViewsCreate"));
+				text = fmt("pluginsCanViews", parts.join(", "));
+			} else text = t(l.lan ? "pluginsCanPageLan" : "pluginsCanPage");
+			list.append(el("li", l.danger ? "danger" : "", text));
+		}
+		box.append(list);
+		return box;
+	}
+
+	/** A checkbox line of the panel; `redraw`: the summary and the button follow it. */
+	function checkLine(label, on, set, cls = "") {
+		const l = el("label", `opt-check plg-check${cls ? ` ${cls}` : ""}`);
+		const i = el("input");
+		i.type = "checkbox";
+		i.checked = on;
+		i.addEventListener("change", () => {
+			set(i.checked);
+			render();
+		});
+		l.append(i, el("span", "", ` ${label}`));
+		return l;
+	}
+
 	function renderConsent() {
 		const c = consent;
 		const p = c.p;
+		const g = grantBody(p.manifest, c.rights ?? {}, c.level);
 		const box = el("div", "plg-consent");
+		// 1. Title, who and what.
 		box.append(el("h3", "", fmt(c.mode === "edit" ? "pluginsEditTitle" : "pluginsConsentTitle", p.manifest.name)));
-		const facts = el("dl", "plg-facts");
-		const fact = (k, v) => facts.append(el("dt", "", k), el("dd", "", v));
-		fact(t("pluginsVersion"), `${p.manifest.version}${p.manifest.author ? ` — ${p.manifest.author}` : ""}`);
-		fact(t("pluginsFolder"), `${data.dir}\\${p.folder ?? p.id}`);
-		fact(t("pluginsCommand"), `${p.command} (${t("pluginsNoShell")})`);
-		fact(t("pluginsFiles"), fmt("pluginsFilesValue", p.files, `${p.hash.slice(0, 4)}…${p.hash.slice(-4)}`));
-		if (p.manifest.page) fact(t("pluginsPage"), p.manifest.page.port === undefined ? t("pluginsPageAuto") : fmt("pluginsPageValue", p.manifest.page.port));
-		box.append(facts);
-		if (p.state === "changed") box.append(el("p", "plg-why warn", t("pluginsChangedWhy")));
-		if (p.pagePortTakenBy) box.append(el("p", "plg-why warn", fmt("pluginsPagePortTaken", p.manifest.page.port, p.pagePortTakenBy.join(", "))));
+		box.append(el("p", "plg-meta", `v${p.manifest.version}${p.manifest.author ? ` · ${p.manifest.author}` : ""}`));
+		if (p.manifest.description) box.append(el("p", "plg-desc", p.manifest.description));
+		// 2. What it will be able to do.
+		box.append(renderCan(c, g.level));
+		// 3. A new version: what changes.
 		const ch = c.changes;
-		if (ch.levelFrom) box.append(el("p", "plg-why warn", fmt("pluginsLevelRises", t(`accessLevel_${ch.levelFrom}`), t(`accessLevel_${p.manifest.access}`))));
-		if (ch.added.length) box.append(el("p", "plg-why warn", fmt(ch.added.length === 1 ? "pluginsNewRightsOne" : "pluginsNewRightsMany", ch.added.length)));
-		if (ch.removed.length) box.append(el("p", "acc-muted", fmt("pluginsRightsDropped", ch.removed.map((k) => t(labelKey(k)) ?? k).join(", "))));
+		if (p.state === "changed" || ch.levelFrom || ch.added.length || ch.removed.length) {
+			const chg = el("div", "plg-chg");
+			chg.append(el("b", "", t("pluginsChangesTitle")));
+			if (p.state === "changed") chg.append(el("p", "", t("pluginsChangedWhy")));
+			if (ch.levelFrom) chg.append(el("p", "warn", fmt("pluginsLevelRises", t(`accessLevel_${ch.levelFrom}`), t(`accessLevel_${p.manifest.access}`))));
+			if (ch.added.length) chg.append(el("p", "warn", fmt(ch.added.length === 1 ? "pluginsNewRightsOne" : "pluginsNewRightsMany", ch.added.length)));
+			if (ch.removed.length) chg.append(el("p", "acc-muted", fmt("pluginsRightsDropped", ch.removed.map((k) => t(labelKey(k)) ?? k).join(", "))));
+			box.append(chg);
+		}
+		if (p.pagePortTakenBy) box.append(el("p", "plg-why warn", fmt("pluginsPagePortTaken", p.manifest.page.port, p.pagePortTakenBy.join(", "))));
 
+		// 4. Level and rights.
 		box.append(el("h4", "", t("pluginsLevelAsked")));
 		if (p.manifest.rights) {
 			box.append(
@@ -599,6 +710,7 @@ export function createPlugins(ctx) {
 					maxLevel: p.manifest.access,
 					askable: (k) => p.manifest.rights.includes(k),
 					isNew: (k) => ch.added.includes(k),
+					levelNote: fmt("pluginsLevelNote", t(`accessLevel_${p.manifest.access}`)),
 					onChange: (r) => {
 						c.rights = r;
 						render();
@@ -621,66 +733,49 @@ export function createPlugins(ctx) {
 				levels.append(card);
 			}
 			box.append(levels, el("p", "acc-muted", t("pluginsLevelLower")));
-			if (c.level === "pilot_full") box.append(el("p", "acc-warn", t("pluginsFullWarn")));
 		}
 
+		// 5. Your views.
 		const asked = new Set(p.manifest.views ?? []);
 		if (asked.size) {
 			box.append(el("h4", "", t("pluginsViewsTitle")));
-			const check = (label, on, set) => {
-				const l = el("label", "opt-check plg-check");
-				const i = el("input");
-				i.type = "checkbox";
-				i.checked = on;
-				i.addEventListener("change", () => {
-					set(i.checked);
-					render();
-				});
-				l.append(i, el("span", "", ` ${label}`));
-				box.append(l);
-				return l;
-			};
-			if (asked.has("read")) check(t("pluginsViewsReadLong"), c.read, (v) => (c.read = v));
+			if (asked.has("read")) box.append(checkLine(t("pluginsViewsReadLong"), c.read, (v) => (c.read = v)));
 			if (asked.has("edit")) {
-				check(t("pluginsViewsEditLong"), c.edit !== false, (v) => (c.edit = v ? [] : false));
+				box.append(checkLine(t("pluginsViewsEditLong"), c.edit !== false, (v) => (c.edit = v ? [] : false)));
 				if (c.edit !== false) {
 					const sub = el("div", "plg-sub");
-					check(t("pluginsViewsEditAll"), c.edit === "all", (v) => (c.edit = v ? "all" : []));
+					sub.append(checkLine(t("pluginsViewsEditAll"), c.edit === "all", (v) => (c.edit = v ? "all" : [])));
 					if (c.edit !== "all") {
 						for (const v of views) {
-							const l = el("label", "opt-check plg-check");
-							const i = el("input");
-							i.type = "checkbox";
-							i.checked = Array.isArray(c.edit) && c.edit.includes(v.id);
-							i.addEventListener("change", () => {
-								const set = new Set(Array.isArray(c.edit) ? c.edit : []);
-								if (i.checked) set.add(v.id);
-								else set.delete(v.id);
-								c.edit = [...set];
-							});
-							l.append(i, el("span", "", ` ${v.name}`));
-							sub.append(l);
+							sub.append(
+								checkLine(v.name, Array.isArray(c.edit) && c.edit.includes(v.id), (on) => {
+									const set = new Set(Array.isArray(c.edit) ? c.edit : []);
+									if (on) set.add(v.id);
+									else set.delete(v.id);
+									c.edit = [...set];
+								}),
+							);
 						}
 					}
 					box.append(sub);
 				}
 			}
-			if (asked.has("create")) check(fmt("pluginsViewsCreateLong", p.manifest.name), c.create, (v) => (c.create = v));
+			if (asked.has("create")) box.append(checkLine(fmt("pluginsViewsCreateLong", p.manifest.name), c.create, (v) => (c.create = v)));
 		}
 
+		// 6. Its page.
 		if (p.manifest.page) {
 			box.append(el("h4", "", t("pluginsPageTitle")));
-			const l = el("label", "opt-check plg-check");
-			const i = el("input");
-			i.type = "checkbox";
-			i.checked = c.page;
-			i.addEventListener("change", () => {
-				c.page = i.checked;
-				render();
-			});
+			const l = checkLine(t("pluginsPageShow"), c.page, (v) => (c.page = v));
 			// Its manifest asks for a page: same « asked » pill as the rights.
-			l.append(i, el("span", "", ` ${t("pluginsPageShow")}`), el("span", "rgt-asked", t("rightsAsked")));
+			l.append(el("span", "rgt-asked", t("rightsAsked")));
 			box.append(l, el("p", "acc-muted", t("pluginsPageHelp")));
+			// Also on tablets and phones, through the app (only on top of the page).
+			if (c.page) {
+				const sub = el("div", "plg-sub");
+				sub.append(checkLine(t("pluginsPageLan"), c.pageLan, (v) => (c.pageLan = v)), el("p", "acc-muted", t("pluginsPageLanHelp")));
+				box.append(sub);
+			}
 			// What its buttons can ask the plugin: checked by the app, nothing else gets through.
 			const cmds = Object.entries(p.manifest.commands ?? {});
 			if (cmds.length) {
@@ -703,34 +798,28 @@ export function createPlugins(ctx) {
 				fold.append(body);
 				box.append(fold);
 			} else box.append(el("p", "acc-muted", t("pluginsPageNoCommands")));
-			// Also on tablets and phones, through the app (only on top of the page).
-			if (c.page) {
-				const sub = el("div", "plg-sub");
-				const ll = el("label", "opt-check plg-check");
-				const li = el("input");
-				li.type = "checkbox";
-				li.checked = c.pageLan;
-				li.addEventListener("change", () => (c.pageLan = li.checked));
-				ll.append(li, el("span", "", ` ${t("pluginsPageLan")}`));
-				sub.append(ll, el("p", "acc-muted", t("pluginsPageLanHelp")));
-				box.append(sub);
-			}
 		}
+
+		// 7. File protection.
 		box.append(el("p", p.protection === "node" ? "plg-shield" : "acc-warn", p.protection === "node" ? `🛡 ${t("pluginsShieldNode")}` : `⚠ ${t("pluginsShieldNone")}`));
-		box.append(el("p", "acc-warn", `⚠ ${t("pluginsProgramWarn")}`), el("p", "acc-muted", t("pluginsGameWarn")));
-		// Modifier les droits d'un plugin déjà activé (mêmes fichiers) : la confiance est déjà donnée.
-		if (c.mode !== "edit") {
-			const trust = el("label", "opt-check plg-check");
-			const ti = el("input");
-			ti.type = "checkbox";
-			ti.checked = c.trust;
-			ti.addEventListener("change", () => (c.trust = ti.checked));
-			trust.append(ti, el("span", "", ` ${t("pluginsTrust")}`));
-			box.append(trust);
+
+		// 8. Full pilot: its own red box (replaces the browser confirm).
+		if (g.level === "pilot_full") {
+			const full = el("div", "plg-full");
+			full.append(el("p", "", `⚠ ${t("pluginsFullBox")}`), checkLine(t("pluginsFullAck"), c.fullOk === true, (v) => (c.fullOk = v)));
+			box.append(full);
 		}
+		// 9. One warning, next to the trust box (not when only editing rights: trust was given for these files).
+		if (c.mode !== "edit") {
+			const fin = el("div", "plg-final");
+			fin.append(el("p", "", `⚠ ${t("pluginsProgramWarn")}`), checkLine(t("pluginsTrust"), c.trust, (v) => (c.trust = v)));
+			box.append(fin);
+		}
+		const block = enableBlock({ ...c, level: g.level });
 		const row = el("div", "lan-row");
-		const go = button("acc-primary", c.mode !== "edit" ? t("pluginsEnableStart") : p.state === "running" ? t("accessSave") : t("pluginsSaveStart"));
-		go.disabled = busy;
+		const label = c.mode !== "edit" ? (g.level === "pilot_full" ? t("pluginsEnableFull") : t("pluginsEnableStart")) : p.state === "running" ? t("accessSave") : t("pluginsSaveStart");
+		const go = button("acc-primary", label);
+		go.disabled = busy || block !== null;
 		go.addEventListener("click", enable);
 		const cancel = button("", t("accessCancel"));
 		cancel.addEventListener("click", () => {
@@ -740,6 +829,21 @@ export function createPlugins(ctx) {
 		});
 		row.append(go, cancel);
 		box.append(row);
+		if (block) box.append(el("p", "plg-hint", t(block === "trust" ? "pluginsTrustHint" : "pluginsFullHint")));
+
+		// 10. Technical details, folded.
+		const tech = el("details", "plg-tech");
+		tech.open = c.techOpen === true;
+		tech.addEventListener("toggle", () => (c.techOpen = tech.open));
+		tech.append(el("summary", "", t("pluginsTechTitle")));
+		const facts = el("dl", "plg-facts");
+		const fact = (k, v) => facts.append(el("dt", "", k), el("dd", "", v));
+		fact(t("pluginsFolder"), `${data.dir}\\${p.folder ?? p.id}`);
+		fact(t("pluginsCommand"), p.command);
+		fact(t("pluginsFiles"), fmt("pluginsFilesValue", p.files, `${p.hash.slice(0, 4)}…${p.hash.slice(-4)}`));
+		if (p.manifest.page) fact(t("pluginsPage"), p.manifest.page.port === undefined ? t("pluginsPageAuto") : fmt("pluginsPageValue", p.manifest.page.port));
+		tech.append(facts, el("p", "acc-muted", t("pluginsGameWarn")));
+		box.append(tech);
 		return box;
 	}
 
@@ -774,14 +878,29 @@ export function createPlugins(ctx) {
 			box.append(top);
 			if (!data.plugins.length) box.append(el("p", "acc-muted", fmt("pluginsNone", data.dir)));
 			else {
-				const list = el("ul", "acc-list");
-				list.append(...data.plugins.map(renderPlugin));
-				box.append(list);
+				// Three sections: enabled, to enable, to fix (folded at the bottom).
+				for (const sec of ["enabled", "todo", "fix"]) {
+					const items = data.plugins.filter((p) => listSection(p) === sec);
+					if (!items.length) continue;
+					const list = el("ul", "acc-list");
+					list.append(...items.map(renderPlugin));
+					const title = fmt(sec === "enabled" ? "pluginsSecEnabled" : sec === "todo" ? "pluginsSecTodo" : "pluginsSecFix", items.length);
+					if (sec === "fix") {
+						const fold = el("details", "plg-sec-fold");
+						fold.open = fixOpen;
+						fold.addEventListener("toggle", () => (fixOpen = fold.open));
+						fold.append(el("summary", "plg-sec bad", title), list);
+						box.append(fold);
+					} else box.append(el("h3", "plg-sec", title), list);
+				}
 			}
 		}
-		const notes = el("div", "lan-note");
-		for (const key of ["pluginsNoteProgram", "pluginsNoteNew", "pluginsNoteToken"]) notes.append(el("div", "", t(key)));
-		box.append(notes);
+		// General notes: hidden while a plugin is being enabled or a request answered (the panel says it already).
+		if (!consent && !ask) {
+			const notes = el("div", "lan-note");
+			for (const key of ["pluginsNoteProgram", "pluginsNoteNew", "pluginsNoteToken"]) notes.append(el("div", "", t(key)));
+			box.append(notes);
+		}
 		const foot = el("form", "lan-foot");
 		foot.method = "dialog";
 		const close = el("button", "", t("close"));
