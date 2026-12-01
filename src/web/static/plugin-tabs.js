@@ -7,8 +7,41 @@
  * @param {{ id: string, name: string }[]} pages
  */
 export function pluginTabs(pages) {
-	return pages.map((p) => ({ tab: `plugin:${p.id}`, label: `🧩 ${p.name}` }));
+	return pages.map((p) => ({ tab: `plugin:${p.id}`, label: `🧩 ${p.name}`, name: p.name }));
 }
+
+/**
+ * Address of a plugin page's icon, through the relay (`base` = `/plugin-pages/<id>/<ticket>/`): the first
+ * `<link rel="icon">` of its page when it stays under the relay address, otherwise its `favicon.ico`.
+ * @param {string} html its page
+ * @param {string} base
+ */
+export function iconHref(html, base) {
+	const fallback = `${base}favicon.ico`;
+	for (const tag of String(html).match(/<link\b[^>]*>/gi) ?? []) {
+		const attr = (name) => {
+			const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i").exec(tag);
+			return m ? (m[1] ?? m[2] ?? m[3]) : undefined;
+		};
+		if (!(attr("rel") ?? "").toLowerCase().split(/\s+/).includes("icon")) continue;
+		const href = attr("href");
+		if (!href) continue;
+		// Another site, data:, javascript:… : never; a path from its root stays under the relay.
+		if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("//")) return fallback;
+		const url = new URL(href.startsWith("/") ? href.slice(1) : href, `http://relay${base}`);
+		return url.pathname.startsWith(base) ? url.pathname : fallback;
+	}
+	return fallback;
+}
+
+/**
+ * The icon looked up for a plugin page (`{ port, url }`, url null when it had none) no longer holds: the plugin
+ * stopped or its page moved to another port (a restart, maybe a new version that brings an icon). Looked up again.
+ */
+export const iconStale = (held, page) => !!held && (held.port !== page.port || page.state !== "running");
+
+/** A plugin icon is shown only when it is a small image. */
+export const iconOk = (type, size) => /^image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|gif|webp|jpeg)$/.test(type) && size > 0 && size <= 100_000;
 
 /** Plugin id of a `plugin:<id>` tab, otherwise null. */
 export const pluginTabId = (tab) => (tab.startsWith("plugin:") ? tab.slice(7) : null);

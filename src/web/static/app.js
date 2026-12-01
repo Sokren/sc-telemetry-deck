@@ -18,7 +18,7 @@ import { num, setNumberFormat } from "./numbers.js";
 import { pauseWhenHidden, watchSlowRequests } from "./connection-guard.js";
 import { partsFor } from "./tab-parts.js";
 import { quickCommandsFor } from "./grid-migration.js";
-import { hostMessage, isLocalPage, pageContent, pluginTabId, pluginTabs, renewTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
+import { hostMessage, iconHref, iconOk, iconStale, isLocalPage, pageContent, pluginTabId, pluginTabs, renewTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
 
 const TOKEN_KEY = "sctd-token";
 const LANG_KEY = "sctd-lang";
@@ -717,6 +717,36 @@ async function relayTicket(id) {
 	}
 }
 
+/**
+ * Icon of each plugin page, `{ port, url }` (object URL of its favicon, through the relay; url null when it has
+ * none), looked up while its page runs and can be shown here, again after it stops or changes port. The name next
+ * to it stays the one the app writes.
+ */
+const pluginIcons = new Map();
+async function loadPluginIcon(page) {
+	const held = pluginIcons.get(page.id);
+	if (iconStale(held, page)) {
+		if (held.url) URL.revokeObjectURL(held.url);
+		pluginIcons.delete(page.id);
+	}
+	if (pluginIcons.has(page.id) || pageContent(page, { local: LOCAL_PAGE, relayAllowed }).kind !== "relay") return;
+	const entry = { port: page.port, url: null };
+	pluginIcons.set(page.id, entry);
+	const ticket = await relayTicket(page.id);
+	if (!ticket) return pluginIcons.delete(page.id);
+	const base = `/plugin-pages/${encodeURIComponent(page.id)}/${ticket}/`;
+	try {
+		const html = await fetch(base, { credentials: "omit" }).then((r) => (r.ok ? r.text() : ""));
+		const r = await fetch(iconHref(html, base), { credentials: "omit" });
+		const blob = r.ok ? await r.blob() : null;
+		if (!blob || !iconOk(blob.type, blob.size) || pluginIcons.get(page.id) !== entry) return;
+		entry.url = URL.createObjectURL(blob);
+		renderTabs();
+	} catch {
+		/* no icon: 🧩 stays */
+	}
+}
+
 async function loadPluginPages() {
 	if (!token) return;
 	try {
@@ -726,6 +756,7 @@ async function loadPluginPages() {
 		const first = pluginPages === null;
 		pluginPages = list;
 		if (first) relayAllowed = list.length > 0;
+		for (const page of list) loadPluginIcon(page);
 		if (pluginTabId(currentTab) !== null) return showTab(currentTab);
 		renderTabs();
 	} catch {
@@ -750,7 +781,17 @@ function renderPluginTabs() {
 	}
 	tabs.forEach((p, i) => {
 		const b = box.children[i];
-		b.textContent = p.label;
+		const icon = pluginIcons.get(pluginTabId(p.tab))?.url;
+		if (icon) {
+			// Its page's own icon instead of 🧩; the name is still written by the app.
+			if (b.querySelector("img")?.src !== icon || b.lastChild?.textContent !== ` ${p.name}`) {
+				const img = document.createElement("img");
+				img.className = "plugin-ico";
+				img.src = icon;
+				img.alt = "";
+				b.replaceChildren(img, document.createTextNode(` ${p.name}`));
+			}
+		} else b.textContent = p.label;
 		b.setAttribute("aria-selected", String(currentTab === p.tab));
 	});
 }

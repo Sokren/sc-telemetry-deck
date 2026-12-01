@@ -4924,3 +4924,11 @@ dialog .opt-back {
 .plugin-big {
 	font-size: 30px;
 }
+
+/* Plugin tab: its page's own icon (favicon) instead of 🧩. */
+.plugin-ico {
+	width: 18px;
+	height: 18px;
+	object-fit: contain;
+	vertical-align: -3px;
+}

@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { hostMessage, isLocalPage, pageContent, pluginTabId, pluginTabs, renewTarget, ticketNeedsRenewal } from "../../src/web/static/plugin-tabs.js";
+import { hostMessage, iconHref, iconOk, iconStale, isLocalPage, pageContent, pluginTabId, pluginTabs, renewTarget, ticketNeedsRenewal } from "../../src/web/static/plugin-tabs.js";
 
 const page = (over: Record<string, unknown> = {}) => ({ id: "board", name: "Board", state: "running", port: 18791, ...over });
 
 describe("plugin tabs: one 🧩 tab per accepted plugin page", () => {
 	test("tab name given by the app (🧩 + plugin name), in the plugins' order", () => {
 		expect(pluginTabs([page(), page({ id: "radio", name: "Radio" })])).toEqual([
-			{ tab: "plugin:board", label: "🧩 Board" },
-			{ tab: "plugin:radio", label: "🧩 Radio" },
+			{ tab: "plugin:board", label: "🧩 Board", name: "Board" },
+			{ tab: "plugin:radio", label: "🧩 Radio", name: "Radio" },
 		]);
 		expect(pluginTabId("plugin:board")).toBe("board");
 		expect(pluginTabId("view:main")).toBeNull();
@@ -105,5 +105,41 @@ describe("plugin pages: renewal asked by the page (sct.renew)", () => {
 		expect(renewTarget(frames, last, { source: {}, data: { type: "sct.renew" } }, 200_000)).toBeNull();
 		expect(renewTarget(frames, last, { source: a, data: { type: "other" } }, 200_000)).toBeNull();
 		expect(renewTarget(frames, last, { source: a, data: "sct.renew" }, 200_000)).toBeNull();
+	});
+});
+
+describe("plugin tabs: the page's own icon (favicon) when it has one", () => {
+	const base = "/plugin-pages/board/abc123/";
+
+	test("<link rel=icon> of its page, kept under the relay address", () => {
+		expect(iconHref('<head><link rel="icon" href="img/logo.svg"></head>', base)).toBe("/plugin-pages/board/abc123/img/logo.svg");
+		expect(iconHref("<link href='/fav.png' rel='shortcut icon'>", base)).toBe("/plugin-pages/board/abc123/fav.png");
+		expect(iconHref('<link rel="apple-touch-icon" href="t.png"><link rel="icon" href="i.png">', base)).toBe("/plugin-pages/board/abc123/i.png");
+	});
+
+	test("no link, or one leaving the relay (other site, data:, ..): favicon.ico of the page", () => {
+		expect(iconHref("<html><title>x</title></html>", base)).toBe("/plugin-pages/board/abc123/favicon.ico");
+		expect(iconHref('<link rel="icon" href="https://evil.example/x.png">', base)).toBe("/plugin-pages/board/abc123/favicon.ico");
+		expect(iconHref('<link rel="icon" href="data:image/png;base64,AAAA">', base)).toBe("/plugin-pages/board/abc123/favicon.ico");
+		expect(iconHref('<link rel="icon" href="../../other/x.png">', base)).toBe("/plugin-pages/board/abc123/favicon.ico");
+	});
+
+	test("only a small image is shown", () => {
+		expect(iconOk("image/png", 2000)).toBe(true);
+		expect(iconOk("image/svg+xml", 5000)).toBe(true);
+		expect(iconOk("image/x-icon", 1000)).toBe(true);
+		expect(iconOk("text/html", 500)).toBe(false);
+		expect(iconOk("image/png", 300_000)).toBe(false);
+		expect(iconOk("image/png", 0)).toBe(false);
+	});
+});
+
+describe("plugin tabs: the icon is looked up again after a restart", () => {
+	test("forgotten when the plugin stops or its page port changes (an update may bring an icon)", () => {
+		const held = { port: 32785, url: null };
+		expect(iconStale(held, page({ port: 32785 }))).toBe(false);
+		expect(iconStale(held, page({ port: 32900 }))).toBe(true);
+		expect(iconStale(held, page({ port: 32785, state: "stopped" }))).toBe(true);
+		expect(iconStale(undefined, page())).toBe(false);
 	});
 });
