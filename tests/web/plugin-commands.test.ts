@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { checkCommand, CommandHub, type PageCommandMessage } from "../../src/web/plugin-commands.js";
+import { checkCommand, CommandHub, MAX_REPLY_BYTES, type CallFrom, type PageCommandMessage } from "../../src/web/plugin-commands.js";
 import type { PageCommandSpec } from "../../src/web/plugins/manifest.js";
 
 const commands: Record<string, PageCommandSpec> = {
@@ -45,7 +45,7 @@ describe("CommandHub: hands the command to the plugin's stream, waits for its re
 		sent = [];
 		listening = true;
 		hub = new CommandHub({
-			deliver: (plugin, msg) => {
+			deliver: (plugin, _event, msg) => {
 				if (listening) sent.push({ plugin, msg });
 				return listening;
 			},
@@ -112,5 +112,46 @@ describe("CommandHub: hands the command to the plugin's stream, waits for its re
 		const p = hub.send("board", "ping", {});
 		hub.drop("board");
 		expect(await p).toEqual({ status: 503, json: { error: "plugin_stopped" } });
+	});
+});
+
+describe("CommandHub: calls from other tools (plugin.call)", () => {
+	type Sent = [string, string, PageCommandMessage & { from?: CallFrom }];
+	let sent: Sent[];
+	let hub: CommandHub;
+	beforeEach(() => {
+		sent = [];
+		hub = new CommandHub({ deliver: (p, ev, m) => (sent.push([p, ev, m]), true) });
+	});
+
+	test("a call from another tool goes out as plugin.call with the app-written from", async () => {
+		const done = hub.send("wingrock", "mining.estimate", { mass: 3 }, { kind: "external", name: "VoiceAttack" });
+		expect(sent[0][1]).toBe("plugin.call");
+		expect(sent[0][2]).toMatchObject({ command: "mining.estimate", args: { mass: 3 }, from: { kind: "external", name: "VoiceAttack" } });
+		hub.reply("wingrock", { id: sent[0][2].id, result: { value: 12 } });
+		expect(await done).toEqual({ status: 200, json: { result: { value: 12 } } });
+	});
+
+	test("a page command still goes out as page.command, without from", () => {
+		void hub.send("wingrock", "ping", {});
+		expect(sent[0][1]).toBe("page.command");
+		expect(Object.keys(sent[0][2]).sort()).toEqual(["args", "command", "id"]);
+	});
+
+	test("a reply over 64 KiB ends the call with 502 reply_too_big; exactly 64 KiB passes", async () => {
+		expect(MAX_REPLY_BYTES).toBe(64 * 1024);
+		const ok = hub.send("wingrock", "ping", {}, { kind: "app", name: "SC Telemetry Deck" });
+		const big = hub.send("wingrock", "ping", {}, { kind: "app", name: "SC Telemetry Deck" });
+		// JSON.stringify of a string adds its two quotes.
+		expect(hub.reply("wingrock", { id: sent[0][2].id, result: "x".repeat(MAX_REPLY_BYTES - 2) })).toBe("ok");
+		expect(hub.reply("wingrock", { id: sent[1][2].id, result: "x".repeat(MAX_REPLY_BYTES - 1) })).toBe("ok");
+		expect((await ok).status).toBe(200);
+		expect(await big).toEqual({ status: 502, json: { error: "reply_too_big" } });
+	});
+
+	test("the plugin stops while a call waits: 503 plugin_stopped at once", async () => {
+		const done = hub.send("wingrock", "mining.estimate", {}, { kind: "plugin", name: "Other" });
+		hub.drop("wingrock");
+		expect(await done).toEqual({ status: 503, json: { error: "plugin_stopped" } });
 	});
 });

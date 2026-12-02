@@ -10,10 +10,16 @@ import type { PageCommandSpec } from "./plugins/manifest.js";
  */
 
 export type PageCommandMessage = { id: string; command: string; args: Record<string, unknown> };
+/** Who calls a plugin's command from outside its page: always written by the app, never taken from the request. */
+export type CallFrom = { kind: "external" | "plugin" | "app"; name: string };
+export type CommandEvent = "page.command" | "plugin.call";
+type Deliver = (plugin: string, event: CommandEvent, msg: PageCommandMessage & { from?: CallFrom }) => boolean;
 export type CommandCheck = { ok: true; command: string; args: Record<string, unknown> } | { ok: false; error: "bad_request" | "unknown_command" | "bad_arguments" };
 type Answer = { status: number; json: unknown };
 
 const MAX_REASON = 200;
+/** Largest reply a plugin may send (its JSON `result`), in bytes: above it the call ends with 502 `reply_too_big`. */
+export const MAX_REPLY_BYTES = 64 * 1024;
 const ID = /^[0-9a-f]{32}$/;
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 const record = (x: unknown): Record<string, unknown> | undefined => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : undefined);
@@ -47,19 +53,22 @@ export function checkCommand(commands: Record<string, PageCommandSpec> | undefin
 
 export class CommandHub {
 	readonly #pending = new Map<string, { plugin: string; done: (a: Answer) => void; timer: ReturnType<typeof setTimeout> }>();
-	readonly #deliver: (plugin: string, msg: PageCommandMessage) => boolean;
+	readonly #deliver: Deliver;
 	readonly #timeoutMs: number;
 	readonly #maxPending: number;
 
 	/** `deliver`: writes the command on the plugin's own stream(s); false when none is open. */
-	constructor(o: { deliver: (plugin: string, msg: PageCommandMessage) => boolean; timeoutMs?: number; maxPending?: number }) {
+	constructor(o: { deliver: Deliver; timeoutMs?: number; maxPending?: number }) {
 		this.#deliver = o.deliver;
 		this.#timeoutMs = o.timeoutMs ?? 10_000;
 		this.#maxPending = o.maxPending ?? 20;
 	}
 
-	/** Hands a checked command to the plugin; the answer for the page (result, refusal, timeout…). */
-	send(plugin: string, command: string, args: Record<string, unknown>): Promise<Answer> {
+	/**
+	 * Hands a checked command to the plugin; the answer for the caller (result, refusal, timeout…). Without `from` it is a
+	 * command of the plugin's own page (`page.command`); with it, a call from another tool (`plugin.call`).
+	 */
+	send(plugin: string, command: string, args: Record<string, unknown>, from?: CallFrom): Promise<Answer> {
 		if ([...this.#pending.values()].filter((p) => p.plugin === plugin).length >= this.#maxPending) {
 			return Promise.resolve({ status: 429, json: { error: "too_many_pending" } });
 		}
@@ -67,7 +76,8 @@ export class CommandHub {
 		return new Promise<Answer>((resolve) => {
 			const timer = setTimeout(() => this.#end(id, { status: 504, json: { error: "plugin_timeout" } }), this.#timeoutMs);
 			this.#pending.set(id, { plugin, done: resolve, timer });
-			if (!this.#deliver(plugin, { id, command, args })) this.#end(id, { status: 503, json: { error: "plugin_not_listening" } });
+			const delivered = from ? this.#deliver(plugin, "plugin.call", { id, command, args, from: { ...from } }) : this.#deliver(plugin, "page.command", { id, command, args });
+			if (!delivered) this.#end(id, { status: 503, json: { error: "plugin_not_listening" } });
 		});
 	}
 
@@ -78,7 +88,12 @@ export class CommandHub {
 		const failed = own(o, "error");
 		if (failed && (own(o, "result") || typeof o.error !== "string" || [...o.error].length > MAX_REASON)) return "bad_reply";
 		if (this.#pending.get(o.id)?.plugin !== plugin) return "unknown_id";
-		this.#end(o.id, failed ? { status: 422, json: { error: "command_failed", reason: o.error } } : { status: 200, json: { result: o.result ?? null } });
+		if (failed) this.#end(o.id, { status: 422, json: { error: "command_failed", reason: o.error } });
+		else {
+			const result = o.result ?? null;
+			const tooBig = Buffer.byteLength(JSON.stringify(result)) > MAX_REPLY_BYTES;
+			this.#end(o.id, tooBig ? { status: 502, json: { error: "reply_too_big" } } : { status: 200, json: { result } });
+		}
 		return "ok";
 	}
 

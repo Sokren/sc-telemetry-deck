@@ -242,7 +242,7 @@ export function createApp(deps: AppDeps): App {
 	const events = new EventHub({ hub: deps.hub, morse, status, countermeasures, condition, views: (lang) => ({ views: views.list(lang) }) });
 	const contract = String((openapi as { info?: { version?: unknown } }).info?.version ?? "0.0.0");
 	// Plugin page commands: checked here, handed to the plugin's own event stream, answered by `self/reply`.
-	const commands = new CommandHub({ deliver: (plugin, msg) => events.sendToPlugin(plugin, "page.command", msg) });
+	const commands = new CommandHub({ deliver: (plugin, event, msg) => events.sendToPlugin(plugin, event, msg) });
 	const plugins = deps.plugins
 		? new PluginManager({
 				dir: deps.plugins.dir,

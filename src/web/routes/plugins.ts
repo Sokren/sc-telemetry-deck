@@ -32,7 +32,8 @@ export function pluginPageRoutes(deps: {
 			method: "POST",
 			path: "/api/v1/plugins/self/reply",
 			self: true,
-			maxBody: 16 * 1024,
+			// A result may be up to 64 KiB (MAX_REPLY_BYTES), plus its id and JSON escaping.
+			maxBody: 80 * 1024,
 			handle: async ({ caller, body }) => {
 				const id = caller.kind === "external" ? caller.token.plugin?.id : undefined;
 				if (!id) return { status: 403, json: { error: "forbidden", reason: "level" } };
