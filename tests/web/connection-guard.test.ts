@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 // @ts-expect-error page JS module, no types
-import { pauseWhenHidden, watchSlowRequests } from "../../src/web/static/connection-guard.js";
+import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "../../src/web/static/connection-guard.js";
 
 afterEach(() => vi.useRealTimers());
 
@@ -110,5 +110,26 @@ describe("request that hangs: message, then gone when it answers", () => {
 		fail(new Error("offline"));
 		await a;
 		expect(calls).toEqual(["slow", "ok"]);
+	});
+});
+
+describe("tokenRefused", () => {
+	const reply = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status });
+
+	test("401: the token is unknown (device removed on the PC)", async () => {
+		expect(await tokenRefused(reply(401, { error: "unauthorized" }))).toBe(true);
+	});
+
+	test("403 pc_only: the admin token used off the PC (old link of a tablet)", async () => {
+		expect(await tokenRefused(reply(403, { error: "forbidden", reason: "pc_only" }))).toBe(true);
+	});
+
+	test("another 403, a game failure or success: not a refused token, the body stays readable", async () => {
+		const level = reply(403, { error: "forbidden", reason: "level" });
+		expect(await tokenRefused(level)).toBe(false);
+		expect(await level.json()).toEqual({ error: "forbidden", reason: "level" });
+		expect(await tokenRefused(reply(403))).toBe(false);
+		expect(await tokenRefused(reply(502, { reason: "FAILED" }))).toBe(false);
+		expect(await tokenRefused(reply(200, {}))).toBe(false);
 	});
 });

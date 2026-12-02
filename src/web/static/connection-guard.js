@@ -63,3 +63,18 @@ export function watchSlowRequests({ win, slowMs, onSlow, onRecovered }) {
 		return p;
 	};
 }
+
+/**
+ * Is the page's token refused? 401: unknown token (device removed on the PC); 403 pc_only: the admin token used off
+ * the PC (old link of a tablet). The page then asks to scan the QR code again instead of flashing ⚠ on a button.
+ * Reads a copy of the body: the caller can still read the answer.
+ */
+export async function tokenRefused(response) {
+	if (response.status === 401) return true;
+	if (response.status !== 403) return false;
+	const body = await response
+		.clone()
+		.json()
+		.catch(() => ({}));
+	return body?.reason === "pc_only";
+}

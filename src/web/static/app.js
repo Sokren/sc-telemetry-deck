@@ -15,7 +15,7 @@ import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.
 import { shipCard } from "./shipcard.js";
 import { createView } from "./view.js";
 import { num, setNumberFormat } from "./numbers.js";
-import { pauseWhenHidden, watchSlowRequests } from "./connection-guard.js";
+import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
 import { partsFor } from "./tab-parts.js";
 import { quickCommandsFor } from "./grid-migration.js";
 import { hostMessage, iconHref, iconOk, iconStale, isLocalPage, pageContent, pluginTabId, pluginTabs, renewTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
@@ -1084,7 +1084,7 @@ async function triggerEmote(name, el, origin = "character", held = false) {
 			held,
 		);
 		if (!r) return; // cancelled by the player: nothing sent
-		if (r.status === 401) return showMessage(refusedText());
+		if (await tokenRefused(r)) return showMessage(refusedText());
 		const ok = r.status === 200;
 		flashOn(el, ok ? "ok" : "alert");
 		showFailure(el, ok ? null : await r.json().catch(() => ({ reason: String(r.status) })));
@@ -1104,7 +1104,7 @@ async function sendMorse(body, el) {
 			headers: { authorization: `Bearer ${token}`, ...(playing ? {} : { "content-type": "application/json" }) },
 			...(playing ? {} : { body: JSON.stringify(body) }),
 		});
-		if (r.status === 401) return showMessage(refusedText());
+		if (await tokenRefused(r)) return showMessage(refusedText());
 		// Arrêt : message déjà terminé (404) = rien à arrêter, pas une erreur.
 		flashOn(el, r.ok || (playing && r.status === 404) ? "ok" : "alert");
 	} catch {
@@ -1125,7 +1125,7 @@ async function pressFunction(id, el, origin = "ship", mode = "toggle") {
 			el,
 		);
 		if (!r) return; // cancelled by the player: nothing sent
-		if (r.status === 401) return showMessage(refusedText());
+		if (await tokenRefused(r)) return showMessage(refusedText());
 		const ok = r.status === 200;
 		flashOn(el, ok ? "ok" : "alert");
 		showFailure(el, ok ? null : await r.json().catch(() => ({ reason: String(r.status) })));
@@ -1261,8 +1261,7 @@ function connect() {
 		const used = token;
 		try {
 			const r = await fetch("/api/v1/status", { headers: { authorization: `Bearer ${used}` } });
-			// 401 : jeton inconnu ; 403 pc_only : jeton admin utilisé hors du PC (ancien lien d'une tablette).
-			const refused = r.status === 401 || (r.status === 403 && (await r.json().catch(() => ({}))).reason === "pc_only");
+			const refused = await tokenRefused(r);
 			if (refused && mine === source && used === token) {
 				// Nouveau jeton créé dans un autre onglet du PC : repris ici au lieu de « jeton refusé ».
 				const stored = storageGet(TOKEN_KEY);
