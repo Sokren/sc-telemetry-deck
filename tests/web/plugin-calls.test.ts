@@ -6,7 +6,7 @@ import type { AccessLevel, AccessToken, Caller } from "../../src/web/access.js";
 import { callablePlugins, callPlugin, type CallTarget } from "../../src/web/plugin-calls.js";
 import type { CallFrom } from "../../src/web/plugin-commands.js";
 import type { PageCommandSpec } from "../../src/web/plugins/manifest.js";
-import { startTestServer, validateResponse, type TestServer } from "./harness.js";
+import { OPENAPI, startTestServer, validateResponse, type TestServer } from "./harness.js";
 
 const estimate: Record<string, PageCommandSpec> = { "mining.estimate": { args: { mass: "number" }, external: true, description: "Estimates a rock" }, "page.only": { args: {} } };
 
@@ -95,6 +95,12 @@ describe("calling a plugin from another tool (decision)", () => {
 			["wingrock", "VoiceAttack", "mining.estimate", 403],
 			["wingrock", "SC Telemetry Deck", "mining.estimate", 200],
 		]);
+	});
+
+	test("the published contract never promises a level refusal on calls (the ticked right is the consent)", () => {
+		const refused: string = OPENAPI.paths["/api/v1/plugins/{id}/call/{command}"].post.responses["403"].description;
+		expect(refused).toContain("right");
+		expect(refused).not.toMatch(/level|niveau/);
 	});
 
 	test("discovery lists only the plugins the caller may query, never page-only commands", () => {

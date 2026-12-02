@@ -3203,7 +3203,7 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "pc_only: paired device; right: plugins.<id> not ticked; level: token below the plugin's level; lan, stopped as for every route — pc_only : appareil appairé ; right : plugins.<id> non coché ; level : jeton sous le niveau du plugin ; lan, stopped comme partout",
+						"description": "pc_only: paired device; right: plugins.<id> not ticked; lan, stopped as for every route — pc_only : appareil appairé ; right : plugins.<id> non coché ; lan, stopped comme partout",
 						"content": {
 							"application/json": {
 								"schema": {

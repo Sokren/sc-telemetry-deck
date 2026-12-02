@@ -559,7 +559,7 @@ export class PluginManager {
 
 	/**
 	 * A plugin other tools may call: accepted (files unchanged), enabled, with at least one `external` command. Its
-	 * granted level is the floor a caller's token must reach.
+	 * granted level is only shown to callers: the ticked right alone allows a call.
 	 */
 	callTarget(id: string): CallTarget | undefined {
 		const e = this.#entries.get(id);

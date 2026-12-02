@@ -14,7 +14,7 @@ const notFound = { status: 404, json: { error: "not_found" } } as const;
 
 /**
  * Calls to a plugin from another tool, on the PC only: the main token, an external token or another plugin's token
- * (each call checks the ticked right and the level, see `callPlugin`). A paired device never calls.
+ * (each call checks the ticked right, whatever the levels, see `callPlugin`). A paired device never calls.
  */
 export function pluginCallRoutes(deps: { plugins: Pick<PluginManager, "list" | "callTarget" | "noteCall">; commands: Pick<CommandHub, "send"> }): Route[] {
 	const pcOnlyRefusal = { status: 403, json: { error: "forbidden", reason: "pc_only" } } as const;
