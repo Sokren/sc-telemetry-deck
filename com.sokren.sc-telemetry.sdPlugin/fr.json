@@ -1,14 +1,6 @@
 {
-	"Description": "Pilote Star Citizen via l'API de télémétrie locale du jeu.",
+	"Description": "Affiche en direct les données de Star Citizen (vaisseau et personnage) via l'API de télémétrie locale du jeu. Édition LIVE 4.10.3.",
 	"Category": "Star Citizen",
-	"com.sokren.sc-telemetry.actor-action": {
-		"Name": "Actor Action",
-		"Tooltip": "Déclenche une action du personnage ou une émote dans Star Citizen."
-	},
-	"com.sokren.sc-telemetry.morse-code": {
-		"Name": "Morse Code",
-		"Tooltip": "Fait clignoter la torche en morse (la torche doit être éteinte au départ)."
-	},
 	"com.sokren.sc-telemetry.actor-display": {
 		"Name": "Actor Display",
 		"Tooltip": "Affiche une constante du perso (oxygène, santé, température…) avec une jauge colorée.",
@@ -20,7 +12,7 @@
 	},
 	"com.sokren.sc-telemetry.ship-display": {
 		"Name": "Ship Display",
-		"Tooltip": "Affiche une donnée du vaisseau : contre-mesures, armes, vaisseau, boucliers, coque, vitesse, vitesse verticale, altitude radar, G, boost, hydrogène.",
+		"Tooltip": "Affiche une donnée du vaisseau : vaisseau, vitesse, vitesse verticale, altitude radar, G, boost, hydrogène, armes, cardans, contre-mesures.",
 		"Encoder": {
 			"TriggerDescription": {
 				"Rotate": "Changer de donnée"
@@ -32,7 +24,7 @@
 		"Tooltip": "Fonction du vaisseau avec son état réel : train, phares, VTOL, découplage, G-safe, puissance…"
 	},
 	"com.sokren.sc-telemetry.ship-action": {
-		"Name": "Ship Action",
-		"Tooltip": "Commande du vaisseau ou du siège (prêt au vol, ATC, quantum…) ; train, phares, VTOL, puissance… affichent leur état réel."
+		"Name": "État vaisseau",
+		"Tooltip": "Fonction du vaisseau avec son état réel : train, VTOL, découplage, G-safe, phares, puissance… (affichage seul sur la LIVE 4.10.3)."
 	}
 }

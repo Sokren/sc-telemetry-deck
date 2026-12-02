@@ -1,14 +1,6 @@
 {
-	"Description": "Control Star Citizen through the game's local telemetry API.",
+	"Description": "Shows live Star Citizen data (ship and character) through the game's local telemetry API. LIVE 4.10.3 edition.",
 	"Category": "Star Citizen",
-	"com.sokren.sc-telemetry.actor-action": {
-		"Name": "Actor Action",
-		"Tooltip": "Triggers a character action or an emote in Star Citizen."
-	},
-	"com.sokren.sc-telemetry.morse-code": {
-		"Name": "Morse Code",
-		"Tooltip": "Flashes the flashlight in Morse code (the flashlight must be off at start)."
-	},
 	"com.sokren.sc-telemetry.actor-display": {
 		"Name": "Actor Display",
 		"Tooltip": "Shows a character vital (oxygen, health, temperature…) with a colored gauge.",
@@ -20,7 +12,7 @@
 	},
 	"com.sokren.sc-telemetry.ship-display": {
 		"Name": "Ship Display",
-		"Tooltip": "Shows a ship value: countermeasures, weapons, ship, shields, hull, speed, vertical speed, radar altitude, G-force, boost, hydrogen.",
+		"Tooltip": "Shows a ship value: ship, speed, vertical speed, radar altitude, G-force, boost, hydrogen, weapons, gimbals, countermeasures.",
 		"Encoder": {
 			"TriggerDescription": {
 				"Rotate": "Change value"
@@ -32,7 +24,7 @@
 		"Tooltip": "Ship function with live state: landing gear, lights, VTOL, decoupled, G-safe, power…"
 	},
 	"com.sokren.sc-telemetry.ship-action": {
-		"Name": "Ship Action",
-		"Tooltip": "Ship or seat command (flight ready, ATC, quantum…); landing gear, lights, VTOL, power… show their live state."
+		"Name": "Ship Status",
+		"Tooltip": "Ship function with its live state: landing gear, VTOL, decoupled, G-safe, lights, power… (display only on LIVE 4.10.3)."
 	}
 }

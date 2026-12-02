@@ -10,9 +10,10 @@ import type {
 import type { JsonValue } from "@elgato/utils";
 import { SHIP_GROUPS, buildDropdown, type StatefulEntry } from "../catalog/dropdown.js";
 import { labelFor } from "../catalog/labels.js";
-import { MERGED_COMMANDS, mergedFor } from "../catalog/merged.js";
+import { mergedFor } from "../catalog/merged.js";
+import { LIVE_SHIP_ENTRIES } from "../live/edition.js";
 import { isDangerState, SHIP_FUNCTION_IDS, shipFunction, type ShipFunction, type ShipFunctionId } from "../ship/functions.js";
-import { decidePress, type ShipMode } from "../ship/press.js";
+import type { ShipMode } from "../ship/press.js";
 import { renderStatefulKey, toShipView, type ShipStyle } from "../ship/render.js";
 import { readShipState, type ShipState } from "../ship/state.js";
 import type { TelemetryHub } from "../telemetry/hub.js";
@@ -154,37 +155,18 @@ export class ShipCommandAction extends CategoryAction {
 		if (this.#stateful(entry.settings)) await this.#render(entry.action.id, true);
 	}
 
+	/** LIVE 4.10.3 edition: the game has no action API, so a press sends nothing (warning sign on the key). */
 	override async onKeyDown(ev: KeyDownEvent<ShipCommandSettings>): Promise<void> {
-		const s = ev.payload.settings;
-		const fn = stateFunctionOf(s.action);
-		if (!fn) {
-			if (s.action?.startsWith("group:")) {
-				this.deps.log(`Ship Action : regroupement inconnu ${s.action}`);
-				await ev.action.showAlert();
-				return;
-			}
-			return super.onKeyDown(ev);
-		}
-		// L'état fait foi : « Allumer » sur une fonction déjà allumée n'envoie rien.
-		const decision = decidePress(fn, this.#read(fn.id), modeOf(s));
-		if (decision.kind === "noop") {
-			await ev.action.showOk();
-			return;
-		}
-		if (decision.kind === "refuse") {
-			this.deps.log(`Ship Action refusé : ${decision.reason}`);
-			await ev.action.showAlert();
-			return;
-		}
-		await this.pressCommand(ev.action, decision.action);
+		this.deps.log(`Ship Status: no game command on LIVE 4.10.3 (${ev.payload.settings.action ?? "nothing set"})`);
+		await ev.action.showAlert();
 	}
 
+	/** LIVE 4.10.3 edition: only the ship functions whose state LIVE sends, read-only. */
 	override async onSendToPlugin(ev: SendToPluginEvent<JsonValue, ShipCommandSettings>): Promise<void> {
 		const p = ev.payload;
 		if (typeof p !== "object" || p === null || Array.isArray(p) || p.event !== DATASOURCE_EVENT) return;
 		const settings = await ev.action.getSettings();
-		const { actions } = await this.deps.source.getActions();
-		const items = buildDropdown(actions, this.deps.groups, this.deps.lang(), settings.action, MERGED_COMMANDS, SINGLES);
+		const items = buildDropdown([], this.deps.groups, this.deps.lang(), settings.action, [], LIVE_SHIP_ENTRIES);
 		await this.deps.sendToPropertyInspector({ event: DATASOURCE_EVENT, items });
 	}
 

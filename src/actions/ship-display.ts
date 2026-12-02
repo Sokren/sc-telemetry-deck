@@ -12,7 +12,8 @@ import type { JsonValue } from "@elgato/utils";
 import type { Lang } from "../catalog/labels.js";
 import { CountermeasureTracker } from "../display/countermeasures.js";
 import { renderKeySvg, toFeedback } from "../display/render.js";
-import { isShipDisplayValueId, SHIP_DISPLAY_VALUES, shipView, type ShipDisplayValueId } from "../display/ship-values.js";
+import { isShipDisplayValueId, shipView, type ShipDisplayValueId } from "../display/ship-values.js";
+import { LIVE_SHIP_VALUES } from "../live/edition.js";
 import type { TelemetryHub } from "../telemetry/hub.js";
 import { DIAL_LAYOUT, MIN_INTERVAL_MS, VALUES_EVENT } from "./display-action.js";
 import { ThrottledRenderer } from "./throttled-renderer.js";
@@ -87,9 +88,10 @@ export class ShipDisplay extends SingletonAction<ShipDisplaySettings> {
 	override async onDialRotate(ev: DialRotateEvent<ShipDisplaySettings>): Promise<void> {
 		const entry = this.#entries.get(ev.action.id);
 		if (!entry) return;
-		const n = SHIP_DISPLAY_VALUES.length;
-		const i = SHIP_DISPLAY_VALUES.indexOf(entry.value);
-		entry.value = SHIP_DISPLAY_VALUES[(((i + ev.payload.ticks) % n) + n) % n];
+		// LIVE 4.10.3 edition: the dial only goes through the values LIVE sends.
+		const n = LIVE_SHIP_VALUES.length;
+		const i = Math.max(0, LIVE_SHIP_VALUES.indexOf(entry.value));
+		entry.value = LIVE_SHIP_VALUES[(((i + ev.payload.ticks) % n) + n) % n];
 		await ev.action.setSettings({ value: entry.value });
 		await this.#render(ev.action.id, true);
 	}
@@ -98,7 +100,7 @@ export class ShipDisplay extends SingletonAction<ShipDisplaySettings> {
 		const p = ev.payload;
 		if (typeof p !== "object" || p === null || Array.isArray(p) || p.event !== VALUES_EVENT) return;
 		const lang = this.deps.lang();
-		const items = SHIP_DISPLAY_VALUES.map((id) => ({ label: shipView(id, {}, this.#tracker, lang).long, value: id }));
+		const items = LIVE_SHIP_VALUES.map((id) => ({ label: shipView(id, {}, this.#tracker, lang).long, value: id }));
 		await this.deps.sendToPropertyInspector({ event: VALUES_EVENT, items });
 	}
 

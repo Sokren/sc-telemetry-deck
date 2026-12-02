@@ -111,67 +111,21 @@ const retracted = () => {
 	return v;
 };
 
-describe("appui", () => {
-	test.each<[string | undefined, string]>([
-		["on", "v_lights_on"],
-		["toggle", "v_lights_on"],
-		[undefined, "v_lights_on"],
-	])("Phares éteints, mode %s → %s", async (mode, expected) => {
-		const key = new FakeKey({ action: "group:lights", mode: mode as ShipCommandSettings["mode"] });
-		await press(key);
-		expect(triggered).toEqual([expected]);
-		expect(key.calls).toEqual(["ok"]);
-	});
-
-	test("Phares déjà éteints, mode Off → rien envoyé, ✔", async () => {
-		const key = new FakeKey({ action: "group:lights", mode: "off" });
-		await press(key);
-		expect(triggered).toEqual([]);
-		expect(key.calls).toEqual(["ok"]);
-	});
-
-	test("hors du vaisseau (état inconnu) → la commande du mode, comme avant", async () => {
-		hub.sections.vehicle = undefined;
-		await press(new FakeKey({ action: "group:lights" }));
-		expect(triggered).toEqual(["v_lights"]);
-	});
-
-	test("train sorti, bascule → rentrer", async () => {
-		await press(new FakeKey({ action: "group:gear" }));
-		expect(triggered).toEqual(["v_retract_landing_system"]);
-	});
-
-	test("fonction absente du vaisseau → ⚠ + journal, rien envoyé", async () => {
-		const key = new FakeKey({ action: "group:doors_closed" });
+// LIVE 4.10.3 edition: the game has no action API, so a press never sends anything.
+describe("appui (édition LIVE 4.10.3)", () => {
+	test.each<[string, ShipCommandSettings]>([
+		["fonction avec état (phares, mode on)", { action: "group:lights", mode: "on" }],
+		["train, bascule", { action: "group:gear" }],
+		["commande unique déjà réglée", { action: "v_flightready" }],
+		["action sensible (autodestruction)", { action: "v_self_destruct" }],
+		["regroupement inconnu", { action: "group:inexistant" }],
+		["touche vide", {}],
+	])("%s → rien envoyé, ⚠ + journal", async (_name, settings) => {
+		const key = new FakeKey(settings);
 		await press(key);
 		expect(triggered).toEqual([]);
 		expect(key.calls).toEqual(["alert"]);
 		expect(logs).toHaveLength(1);
-	});
-
-	test("refus du jeu → ⚠ + journal", async () => {
-		result = { ok: false, reason: "TRIGGER_GAME_ACTION_STATUS_FILTERED" };
-		const key = new FakeKey({ action: "group:lights" });
-		await press(key);
-		expect(key.calls).toEqual(["alert"]);
-		expect(logs[0]).toContain("TRIGGER_GAME_ACTION_STATUS_FILTERED");
-	});
-
-	test("commande unique : envoyée telle quelle (le mode est ignoré)", async () => {
-		await press(new FakeKey({ action: "v_flightready", mode: "off" }));
-		expect(triggered).toEqual(["v_flightready"]);
-	});
-
-	test("action sensible (autodestruction) : envoyée en un appui", async () => {
-		await press(new FakeKey({ action: "v_self_destruct" }));
-		expect(triggered).toEqual(["v_self_destruct"]);
-	});
-
-	test("regroupement inconnu → ⚠, rien envoyé", async () => {
-		const key = new FakeKey({ action: "group:inexistant" });
-		await press(key);
-		expect(triggered).toEqual([]);
-		expect(key.calls).toEqual(["alert"]);
 	});
 });
 
@@ -180,8 +134,6 @@ describe("touches déjà réglées", () => {
 		const key = new FakeKey({ action: "v_lights_on" });
 		await appear(key);
 		expect(key.settings).toEqual({ action: "group:lights", mode: "on" });
-		await press(key);
-		expect(key.calls.at(-1)).toBe("ok");
 	});
 
 	test("ancienne touche Ship Toggle → Ship Action avec état, mode / style / alerte gardés", () => {
@@ -336,5 +288,19 @@ describe("panneau", () => {
 		expect(json).toContain("group:cruise");
 		expect(json).not.toContain('"v_lights_on"');
 		expect(json).not.toContain('"v_ifcs_toggle_esp"');
+	});
+
+	test("édition LIVE 4.10.3 : seulement les 13 fonctions avec état envoyées par la LIVE, aucune commande", async () => {
+		await action.onSendToPlugin({ action: new FakeKey({}), payload: { event: "getActions" } } as unknown as SendToPluginEvent<JsonValue, ShipCommandSettings>);
+		const json = JSON.stringify(toPI[0]);
+		const values = [...json.matchAll(/"value":"([^"]+)"/g)].map((m) => m[1]).sort();
+		expect(values).toEqual(
+			["cruise", "decoupled", "esp", "gear", "gsafe", "lights", "night_vision", "power_engines", "power_main", "power_shields", "power_weapons", "proximity", "vtol"].map((f) => `group:${f}`),
+		);
+	});
+
+	test("édition LIVE 4.10.3 : touche réglée sur une fonction absente de la LIVE → gardée en tête de liste", async () => {
+		await action.onSendToPlugin({ action: new FakeKey({ action: "group:doors_closed" }), payload: { event: "getActions" } } as unknown as SendToPluginEvent<JsonValue, ShipCommandSettings>);
+		expect(JSON.stringify(toPI[0])).toContain("group:doors_closed");
 	});
 });

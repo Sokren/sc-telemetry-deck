@@ -1,41 +1,9 @@
 {
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"Name": "SC Telemetry Deck",
-	"Version": "0.3.15.0",
+	"Version": "0.3.16.0",
 	"Author": "Sokren",
 	"Actions": [
-		{
-			"Name": "Actor Action",
-			"UUID": "com.sokren.sc-telemetry.actor-action",
-			"Icon": "imgs/actions/actor-action/icon",
-			"Tooltip": "Triggers a character action or an emote in Star Citizen.",
-			"PropertyInspectorPath": "ui/actor-action.html",
-			"Controllers": [
-				"Keypad"
-			],
-			"States": [
-				{
-					"Image": "imgs/actions/actor-action/key",
-					"TitleAlignment": "bottom"
-				}
-			]
-		},
-		{
-			"Name": "Morse Code",
-			"UUID": "com.sokren.sc-telemetry.morse-code",
-			"Icon": "imgs/actions/morse-code/icon",
-			"Tooltip": "Flashes the flashlight in Morse code (the flashlight must be off at start).",
-			"PropertyInspectorPath": "ui/morse-code.html",
-			"Controllers": [
-				"Keypad"
-			],
-			"States": [
-				{
-					"Image": "imgs/actions/morse-code/key",
-					"TitleAlignment": "bottom"
-				}
-			]
-		},
 		{
 			"Name": "Actor Display",
 			"UUID": "com.sokren.sc-telemetry.actor-display",
@@ -63,7 +31,7 @@
 			"Name": "Ship Display",
 			"UUID": "com.sokren.sc-telemetry.ship-display",
 			"Icon": "imgs/actions/ship-display/icon",
-			"Tooltip": "Shows a ship value: countermeasures, weapons, ship, shields, hull, speed, vertical speed, radar altitude, G-force, boost, hydrogen.",
+			"Tooltip": "Shows a ship value: ship, speed, vertical speed, radar altitude, G-force, boost, hydrogen, weapons, gimbals, countermeasures.",
 			"PropertyInspectorPath": "ui/ship-display.html",
 			"Controllers": [
 				"Keypad",
@@ -100,10 +68,10 @@
 			]
 		},
 		{
-			"Name": "Ship Action",
+			"Name": "Ship Status",
 			"UUID": "com.sokren.sc-telemetry.ship-action",
 			"Icon": "imgs/actions/ship-action/icon",
-			"Tooltip": "Ship or seat command (flight ready, ATC, quantum…); landing gear, lights, VTOL, power… show their live state.",
+			"Tooltip": "Ship function with its live state: landing gear, VTOL, decoupled, G-safe, lights, power… (display only on LIVE 4.10.3).",
 			"PropertyInspectorPath": "ui/ship-action.html",
 			"Controllers": [
 				"Keypad"
@@ -119,7 +87,7 @@
 	"Category": "Star Citizen",
 	"CategoryIcon": "imgs/plugin/category-icon",
 	"CodePath": "bin/plugin.js",
-	"Description": "Control Star Citizen through the game's local telemetry API.",
+	"Description": "Shows live Star Citizen data (ship and character) through the game's local telemetry API. LIVE 4.10.3 edition.",
 	"Icon": "imgs/plugin/marketplace",
 	"SDKVersion": 3,
 	"Software": {

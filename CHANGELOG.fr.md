@@ -28,6 +28,18 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 - Vérification de version : seules les **versions principales** sont proposées (`x.y.z`). Préversions, bêtas et versions candidates sont ignorées, même si elles ne sont pas marquées « pre-release » sur GitHub, et une bêta n'est jamais comptée comme plus récente que la version du même numéro.
 - Schéma du jeu mis à jour : 5.0 PTU build 13273298 (5.0.202.35026).
 
+## [0.3.16] (2026-12-02) · Plugin Stream Deck, édition LIVE 4.10.3
+
+Publiée depuis la branche `live-4.10` : plugin seulement, l'appli web reste en 0.3.15. **Cette version retire volontairement des fonctions** : la 5.0 PTU ne démarre plus le service de télémétrie et la LIVE 4.10.3 n'a pas d'API d'actions. Elles reviendront quand le jeu les exposera de nouveau.
+
+### Retiré
+- **Actor Action** (émotes) et **Morse Code** : elles ont besoin de l'API d'actions du jeu, absente de la LIVE 4.10.3.
+- **Ship Display** : boucliers, coque, groupe d'armes, saut quantique (3 valeurs). **Actor Display** : mode, lieu, CrimeStat, zone d'armistice, mission, FPS, ping.
+
+### Changé
+- **Ship Action devient « État vaisseau »** : état réel de 13 fonctions du vaisseau, un appui n'envoie rien (⚠). Les touches déjà réglées continuent de marcher.
+- Textes d'aide plus courts dans les panneaux, anglais en premier. Nouvelle icône du plugin.
+
 ## [0.3.15] — 2026-11-24
 
 ### Ajouté
@@ -243,6 +255,7 @@ Première version.
 ### Problèmes connus
 - En 5.0 PTU, le jeu accepte l'action `mobiglas` mais n'ouvre pas le mobiGlas.
 
+[0.3.16]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.16
 [0.3.15]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.15
 [0.3.14]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.14
 [0.3.13]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.13

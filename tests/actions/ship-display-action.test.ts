@@ -141,24 +141,22 @@ describe("Ship Display", () => {
 		expect(key.sent.at(-1)).toBe("image:Brouill.|5");
 	});
 
-	test("molette : +1 et −1 en boucle sur les 18 valeurs, réglage enregistré", async () => {
+	test("molette (édition LIVE 4.10.3) : +1 et −1 en boucle sur les 12 valeurs de la LIVE, réglage enregistré", async () => {
 		const dial = new FakeAction("d1", true);
 		await appear(dial, { value: "noise" });
 		dial.settings = { value: "noise" };
 		await rotate(dial, 1);
 		expect(dial.settings).toEqual({ value: "weapons" });
-		await rotate(dial, 2);
+		await rotate(dial, 1);
 		expect(dial.settings).toEqual({ value: "gimbals" });
 		await rotate(dial, 1);
 		expect(dial.settings).toEqual({ value: "ship" });
-		await rotate(dial, 8);
+		await rotate(dial, 6);
 		expect(dial.settings).toEqual({ value: "hydrogen" });
-		await rotate(dial, 3);
-		expect(dial.settings).toEqual({ value: "quantum_calibration" });
 		await rotate(dial, 1);
 		expect(dial.settings).toEqual({ value: "countermeasures" });
 		await rotate(dial, -1);
-		expect(dial.settings).toEqual({ value: "quantum_calibration" });
+		expect(dial.settings).toEqual({ value: "hydrogen" });
 	});
 
 	test("disparition → désabonnement", async () => {
@@ -168,7 +166,7 @@ describe("Ship Display", () => {
 		expect(hub.listeners.size).toBe(0);
 	});
 
-	test("getValues → 18 valeurs, libellés longs en français", async () => {
+	test("getValues (édition LIVE 4.10.3) → 12 valeurs, libellés longs en français", async () => {
 		await action.onSendToPlugin({ action: new FakeAction("k1"), payload: { event: "getValues" } } as unknown as SendToPluginEvent<JsonValue, ShipDisplaySettings>);
 		expect(toPI[0]).toEqual({
 			event: "getValues",
@@ -177,20 +175,14 @@ describe("Ship Display", () => {
 				{ label: "Leurres", value: "decoys" },
 				{ label: "Brouilleurs", value: "noise" },
 				{ label: "Armes prêtes à tirer", value: "weapons" },
-				{ label: "Groupe d'armes actif", value: "weapon_group" },
 				{ label: "Cardans", value: "gimbals" },
 				{ label: "Vaisseau", value: "ship" },
-				{ label: "Boucliers", value: "shields" },
-				{ label: "Coque", value: "hull" },
 				{ label: "Vitesse", value: "speed" },
 				{ label: "Vitesse verticale", value: "vertical_speed" },
 				{ label: "Altitude radar", value: "radar_altitude" },
 				{ label: "Accélération (G)", value: "g_force" },
 				{ label: "Réserve de boost", value: "boost" },
 				{ label: "Hydrogène", value: "hydrogen" },
-				{ label: "Saut quantique (état, temps restant)", value: "quantum" },
-				{ label: "Saut quantique : distance restante", value: "quantum_distance" },
-				{ label: "Saut quantique : calibrage", value: "quantum_calibration" },
 			],
 		});
 	});

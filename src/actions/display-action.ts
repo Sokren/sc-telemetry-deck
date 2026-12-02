@@ -25,6 +25,8 @@ export const MIN_INTERVAL_MS = 250;
 const DEFAULT_VALUE: DisplayValueId = "oxygen";
 /** Données proposées : les constantes, puis celles du build 13273298 (mode, lieu, CrimeStat, mission, FPS, ping). */
 export const ACTOR_DISPLAY_VALUES: readonly ActorValueId[] = [...DISPLAY_VALUES, ...ACTOR_SITUATION_VALUES];
+/** LIVE 4.10.3 edition: only the vitals, the build 13273298 values (mode, location, CrimeStat…) do not exist on LIVE. */
+export const LIVE_ACTOR_VALUES: readonly ActorValueId[] = DISPLAY_VALUES;
 export type ActorValueId = DisplayValueId | ActorSituationId;
 
 /** Réglages enregistrés par touche / molette. */
@@ -98,9 +100,9 @@ export class DisplayAction extends SingletonAction<DisplaySettings> {
 	override async onDialRotate(ev: DialRotateEvent<DisplaySettings>): Promise<void> {
 		const entry = this.#entries.get(ev.action.id);
 		if (!entry) return;
-		const n = ACTOR_DISPLAY_VALUES.length;
-		const i = ACTOR_DISPLAY_VALUES.indexOf(entry.value);
-		entry.value = ACTOR_DISPLAY_VALUES[(((i + ev.payload.ticks) % n) + n) % n];
+		const n = LIVE_ACTOR_VALUES.length;
+		const i = Math.max(0, LIVE_ACTOR_VALUES.indexOf(entry.value));
+		entry.value = LIVE_ACTOR_VALUES[(((i + ev.payload.ticks) % n) + n) % n];
 		await ev.action.setSettings({ value: entry.value });
 		await this.#render(ev.action.id, true);
 	}
@@ -109,7 +111,7 @@ export class DisplayAction extends SingletonAction<DisplaySettings> {
 		const p = ev.payload;
 		if (typeof p !== "object" || p === null || Array.isArray(p) || p.event !== VALUES_EVENT) return;
 		const lang = this.deps.lang();
-		const items = ACTOR_DISPLAY_VALUES.map((id) => ({ label: this.#view(id, lang, true).long, value: id }));
+		const items = LIVE_ACTOR_VALUES.map((id) => ({ label: this.#view(id, lang, true).long, value: id }));
 		await this.deps.sendToPropertyInspector({ event: VALUES_EVENT, items });
 	}
 

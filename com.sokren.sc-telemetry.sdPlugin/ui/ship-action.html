@@ -1,44 +1,24 @@
 <!doctype html>
 <html>
 	<head>
-		<title>Ship Action</title>
+		<title>Ship Status</title>
 		<meta charset="utf-8" />
 		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
 	</head>
 	<body>
-		<!-- Liste fournie par le plugin (événement « getActions ») : fonctions avec état (on / off / bascule) en une ligne. -->
-		<sdpi-item label="Action">
+		<!-- LIVE 4.10.3 edition: list sent by the plugin ("getActions" event), ship functions with a state, read-only. -->
+		<sdpi-item label="Function / Fonction">
 			<sdpi-select setting="action" datasource="getActions" hot-reload loading="…"></sdpi-select>
-		</sdpi-item>
-		<sdpi-item label="Mode">
-			<sdpi-select setting="mode" default="toggle">
-				<option value="toggle">Bascule / Toggle</option>
-				<option value="on">Allumer / On</option>
-				<option value="off">Éteindre / Off</option>
-			</sdpi-select>
 		</sdpi-item>
 		<sdpi-item label="Image">
 			<sdpi-select setting="style" default="text">
-				<option value="text">A — Texte / Text</option>
-				<option value="led">B — Voyant / LED</option>
-				<option value="fill">C — Fond coloré / Filled</option>
-				<option value="plain">Sans état (icône fixe) / No state (fixed icon)</option>
+				<option value="text">A, Text / Texte</option>
+				<option value="led">B, LED / Voyant</option>
+				<option value="fill">C, Filled / Fond coloré</option>
 			</sdpi-select>
 		</sdpi-item>
-		<sdpi-item label="Alerte / Warning">
-			<sdpi-checkbox setting="dangerAlert" default="true" label="Rouge si dangereux / Red when dangerous"></sdpi-checkbox>
-		</sdpi-item>
 		<sdpi-item>
-			<p>
-				Fonctions avec état (train, phares, VTOL, puissance, portes…) : la touche montre l'état réel du vaisseau,
-				« — » hors du vaisseau. Un appui mène à l'état voulu (« Allumer » sur une fonction déjà allumée n'envoie rien).
-				Le titre du Stream Deck remplace le nom affiché ; vide = nom par défaut.
-				Mode, image et alerte sont ignorés pour les commandes simples.<br />
-				Functions with a state (landing gear, lights, VTOL, power, doors…): the key shows the ship's real state,
-				"—" outside a ship. A press leads to the wanted state ("On" on a function already on sends nothing).
-				The Stream Deck title replaces the displayed name; empty = default name.
-				Mode, image and warning are ignored for single commands.
-			</p>
+			<p>"—" = no value from the game / pas de valeur du jeu</p>
 		</sdpi-item>
 	</body>
 </html>
