@@ -147,3 +147,51 @@ describe("plugin window: its page in an app tab", () => {
 		expect(startPage({ state: "running", manifest: page, grant: { level: "read" }, pageShown: true })).toBe(true);
 	});
 });
+
+describe("enable window: commands open to other tools", () => {
+	test("external commands: listed with description, new ones marked", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { externalList } = await import("../../src/web/static/plugins.js");
+		expect(externalList({ commands: { a: { args: {} }, b: { args: {}, external: true, description: "Estimates" }, c: { args: {}, external: true } } }, { external: ["b"] })).toEqual([
+			{ name: "b", description: "Estimates", isNew: false },
+			{ name: "c", isNew: true },
+		]);
+		// No earlier consent (first enable): nothing is « new », as for rights.
+		expect(externalList({ commands: { c: { args: {}, external: true } } }, undefined)).toEqual([{ name: "c", isNew: false }]);
+		expect(externalList({}, undefined)).toEqual([]);
+	});
+});
+
+describe("enable window: who may query this plugin", () => {
+	test("tokens and plugins with its id in calls; sorted, stopped ones marked", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { whoCanQuery } = await import("../../src/web/static/plugins.js");
+		const plugins = [
+			{ id: "wingrock", manifest: { name: "WingRock" }, grant: { level: "pilot" } },
+			{ id: "pulse", manifest: { name: "WingPulse" }, grant: { level: "pilot", calls: ["wingrock"] } },
+			{ id: "other", manifest: { name: "Other" }, grant: { level: "read", calls: ["x"] } },
+			{ id: "fresh", manifest: { name: "Fresh" } },
+		];
+		const tokens = [
+			{ id: "t1", name: "VoiceAttack", level: "read", calls: ["wingrock"] },
+			{ id: "t2", name: "Overlay", level: "pilot_full", calls: ["wingrock"], stopped: { until: null } },
+			{ id: "t3", name: "Nothing", level: "pilot" },
+		];
+		expect(whoCanQuery("wingrock", plugins, tokens)).toEqual([
+			{ kind: "token", name: "Overlay", stopped: true },
+			{ kind: "token", name: "VoiceAttack", stopped: false },
+			{ kind: "plugin", name: "WingPulse", stopped: false },
+		]);
+		expect(whoCanQuery("other", plugins, tokens)).toEqual([]);
+	});
+});
+
+describe("enable window: « what it will be able to do » names the plugins it may query", () => {
+	test("a query line only when calls are given", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { canDo } = await import("../../src/web/static/plugins.js");
+		const m = { access: "read" };
+		expect(canDo(m, {}, "read", { calls: ["WingRock"] })).toContainEqual({ kind: "query", names: ["WingRock"] });
+		expect(canDo(m, {}, "read", { calls: [] }).some((l: { kind: string }) => l.kind === "query")).toBe(false);
+	});
+});

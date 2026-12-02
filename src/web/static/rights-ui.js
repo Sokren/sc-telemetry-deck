@@ -327,3 +327,81 @@ export function renderRights(o) {
 	if (warns.length) box.append(el("p", "acc-warn", o.t("rightsWarn").replace("{0}", warns.map((w) => o.t(w)).join(o.t("rightsWarnSep")))));
 	return box;
 }
+
+/** Commands other tools may call (`external: true` in its plugin.json), with the description the plugin wrote. */
+const externalDetails = (manifest) =>
+	Object.entries(manifest?.commands ?? {}).flatMap(([name, spec]) => (spec?.external === true ? [{ name, ...(spec.description ? { description: spec.description } : {}) }] : []));
+
+/**
+ * Plugins a token (or another plugin) may be allowed to query: accepted, with `external` commands, never `selfId`.
+ * Unticked unless its id is in `calls`. Any level: the tick is the player's consent (the plugin's level is only shown).
+ */
+export function callChoices(plugins, calls, selfId) {
+	const ticked = new Set(calls ?? []);
+	return (plugins ?? []).flatMap((p) => {
+		const details = externalDetails(p.manifest);
+		if (!p.grant || p.id === selfId || !details.length) return [];
+		const commands = details.map((d) => d.name);
+		return [{ id: p.id, name: p.manifest.name, level: p.grant.level, count: commands.length, commands, details, checked: ticked.has(p.id) }];
+	});
+}
+
+/** `calls` to save: the ticked choices, plus ids not offered right now (a removed plugin keeps its right). */
+export function callsToSend(choices, calls) {
+	const offered = new Set(choices.map((c) => c.id));
+	return [...choices.filter((c) => c.checked).map((c) => c.id), ...(calls ?? []).filter((id) => !offered.has(id))];
+}
+
+/**
+ * Group « 🔌 Query plugins »: one box per plugin from `callChoices`, never ticked by a level (the rule is said under the
+ * title). Absent (null) when no plugin declares `external` commands.
+ * @param {object} o
+ * @param {(key: string) => string | undefined} o.t
+ * @param {ReturnType<typeof callChoices>} o.choices
+ * @param {(id: string, on: boolean) => void} o.onChange
+ */
+export function renderCallGroup(o) {
+	if (!o.choices.length) return null;
+	const fmt = (key, ...args) => args.reduce((s, a, i) => s.replaceAll(`{${i}}`, a), o.t(key) ?? key);
+	/** Text with `{0}` replaced by a bold name. */
+	const withName = (key, name) => {
+		const span = el("span");
+		const [before, after = ""] = (o.t(key) ?? key).split("{0}");
+		span.append(document.createTextNode(` ${before}`), el("b", "", name), document.createTextNode(after));
+		return span;
+	};
+	const grp = el("div", "rgt-grp rgt-calls");
+	const head = el("div", "rgt-head");
+	const on = o.choices.filter((c) => c.checked).length;
+	head.append(el("b", "", o.t("rightsCallsTitle")), el("span", "rgt-count", `${on} / ${o.choices.length}`));
+	grp.append(head, el("p", "rgt-hint rgt-calls-rule", o.t("rightsCallsHint")));
+	const body = el("div", "rgt-calls-body");
+	for (const c of o.choices) {
+		const level = o.t(`accessLevel_${c.level}`) ?? c.level;
+		const row = el("div", "rgt-call");
+		const lab = el("label");
+		const cb = checkbox(c.checked, false);
+		cb.addEventListener("change", () => o.onChange(c.id, cb.checked));
+		const badge = el("span", `acc-badge acc-${c.level}`, level);
+		badge.setAttribute("aria-label", fmt("rightsCallsLevelAria", level));
+		lab.append(cb, withName("rightsCallsQuery", c.name), badge);
+		row.append(lab);
+		// Its commands, unfolded on demand with the descriptions its plugin wrote (shown as written, quoted).
+		const more = el("details", "rgt-call-more");
+		const sum = el("summary", "", `${fmt(c.count === 1 ? "rightsCallsCommandsOne" : "rightsCallsCommands", String(c.count), c.commands.join(", "))} · ${o.t("rightsCallsShow")}`);
+		more.append(sum);
+		const list = el("ul", "rgt-call-list");
+		for (const d of c.details) {
+			const li = el("li");
+			li.append(el("code", "", d.name));
+			if (d.description) li.append(document.createTextNode(o.t("pluginsExternalSep") ?? " : "), el("q", "plg-ext-desc", d.description));
+			list.append(li);
+		}
+		if (c.details.some((d) => d.description)) list.append(el("li", "rgt-hint", o.t("pluginsExternalByPlugin")));
+		more.append(list);
+		row.append(more);
+		body.append(row);
+	}
+	grp.append(body);
+	return grp;
+}

@@ -4,7 +4,37 @@
 // ne se lance qu'après la fenêtre de consentement, qui montre la commande exacte, les fichiers et ce qu'il demande.
 
 import { isAlert } from "./access.js";
-import { canTick, capRights, ceilingOf, detectLevel, groupsFor, labelKey, presetRights, renderRights } from "./rights-ui.js";
+import { callChoices, callsToSend, canTick, capRights, ceilingOf, detectLevel, groupsFor, labelKey, presetRights, renderCallGroup, renderRights } from "./rights-ui.js";
+
+/**
+ * Who may query plugin `id`: external tokens, then other plugins, with it ticked (`calls`). `stopped`: a stopped token
+ * or a plugin not running.
+ */
+export function whoCanQuery(id, plugins, tokens) {
+	const byName = (a, b) => a.name.localeCompare(b.name);
+	const stoppedToken = (t) => !!t.stopped && (t.stopped.until === null || Date.parse(t.stopped.until) > Date.now());
+	const fromTokens = (tokens ?? [])
+		.filter((t) => t.calls?.includes(id))
+		.map((t) => ({ kind: "token", name: t.name, stopped: stoppedToken(t) }))
+		.sort(byName);
+	const fromPlugins = (plugins ?? [])
+		.filter((p) => p.id !== id && p.grant?.calls?.includes(id))
+		.map((p) => ({ kind: "plugin", name: p.manifest?.name ?? p.id, stopped: p.state !== undefined && p.state !== "running" }))
+		.sort(byName);
+	return [...fromTokens, ...fromPlugins];
+}
+
+/**
+ * Commands other tools will be able to call (`external: true`), with their description. `isNew`: not in the last
+ * consent (`askedBefore.external`); without an earlier consent (first enable) nothing is new, as for rights. An older
+ * consent without `external` predates these commands: they are all new.
+ */
+export function externalList(manifest, askedBefore) {
+	const before = askedBefore ? new Set(askedBefore.external ?? []) : null;
+	return Object.entries(manifest?.commands ?? {}).flatMap(([name, spec]) =>
+		spec?.external === true ? [{ name, ...(spec.description ? { description: spec.description } : {}), isNew: before !== null && !before.has(name) }] : [],
+	);
+}
 
 const LEVELS = ["read", "pilot", "pilot_full"];
 /** Liste et journaux pendant que la fenêtre est ouverte ; indicateur de la barre du haut sinon. */
@@ -165,6 +195,7 @@ export function canDo(manifest, rights, level, extra = {}) {
 	const v = extra.views;
 	if (v && (v.read || v.create || (v.edit !== false && v.edit !== undefined && !(Array.isArray(v.edit) && !v.edit.length)))) lines.push({ kind: "views", views: v });
 	if (extra.page) lines.push({ kind: "page", lan: extra.pageLan === true });
+	if (extra.calls?.length) lines.push({ kind: "query", names: extra.calls });
 	return lines;
 }
 
@@ -203,6 +234,8 @@ export function createPlugins(ctx) {
 	const dialog = document.getElementById("plugins");
 	/** @type {{dir: string, plugins: any[]} | null} */
 	let data = null;
+	/** External tokens (`GET /api/v1/access/tokens`), for « Who can query it ». */
+	let tokens = [];
 	/** Journaux : `{calls, output}` par plugin. */
 	let logs = idMap();
 	const seen = readSeen();
@@ -253,6 +286,13 @@ export function createPlugins(ctx) {
 						}
 					}),
 			);
+			// External tokens: who may query each plugin (« Who can query it »); kept as is when unreadable.
+			try {
+				const tk = await api("/api/v1/access/tokens");
+				if (tk.ok) tokens = (await tk.json()).tokens ?? [];
+			} catch {
+				/* keep the last list */
+			}
 			data = next;
 			logs = out;
 			return true;
@@ -388,6 +428,8 @@ export function createPlugins(ctx) {
 			// Its page in an app tab: ticked by default (kept as is when only editing rights).
 			page: startPage(p),
 			pageLan: p.pageRelay === true,
+			// Plugins it may query (ticked one by one, never by a level).
+			calls: [...(p.grant?.calls ?? [])],
 		};
 		// A new version: what it asks for that the player has not seen yet (never ticked by default).
 		consent.changes = consent.mode === "review" ? rightsChanges(p.manifest, p.askedBefore) : rightsChanges(null, null);
@@ -432,6 +474,7 @@ export function createPlugins(ctx) {
 					...(g.rights ? { rights: g.rights } : {}),
 					views: { read: c.read, edit: c.edit === false || (Array.isArray(c.edit) && !c.edit.length) ? false : c.edit, create: c.create },
 					...(c.p.manifest.page ? { page: c.page, pageLan: c.page && c.pageLan } : {}),
+					calls: callsToSend(callChoices(data?.plugins, c.calls, c.p.id), c.calls),
 				}),
 			});
 		} catch {
@@ -692,6 +735,10 @@ export function createPlugins(ctx) {
 			views: p.manifest.views?.length ? { read: c.read, create: c.create, edit: c.edit } : undefined,
 			page: p.manifest.page ? c.page : false,
 			pageLan: c.page && c.pageLan,
+			// Plugins it may query (ticked).
+			calls: callChoices(data?.plugins, c.calls, p.id)
+				.filter((x) => x.checked)
+				.map((x) => x.name),
 		});
 		const label = (k) => t(labelKey(k)) ?? k.replace(/^actions\./, "").replace(/_/g, " ");
 		const box = el("div", `plg-can${lines.some((l) => l.danger) ? " risk" : ""}`);
@@ -705,6 +752,7 @@ export function createPlugins(ctx) {
 			else if (l.kind === "dangerous") text = t("pluginsCanDangerous");
 			else if (l.kind === "protected") text = t("pluginsCanProtected");
 			else if (l.kind === "nothing") text = t("pluginsCanNothing");
+			else if (l.kind === "query") text = fmt("pluginsCanQuery", l.names.join(", "));
 			else if (l.kind === "views") {
 				const v = l.views;
 				const parts = [];
@@ -745,6 +793,39 @@ export function createPlugins(ctx) {
 		if (p.manifest.description) box.append(el("p", "plg-desc", p.manifest.description));
 		// 2. What it will be able to do.
 		box.append(renderCan(c, g.level));
+		// 2b. What other tools will be able to ask it (nothing to tick: declaring opens nothing by itself).
+		const ext = externalList(p.manifest, c.mode === "review" ? p.askedBefore : undefined);
+		if (ext.length) {
+			const block = el("div", "plg-ext");
+			block.append(el("b", "", t("pluginsExternalTitle")));
+			const list = el("ul");
+			for (const x of ext) {
+				const li = el("li");
+				li.append(el("code", "", x.name));
+				// Written by the plugin, shown as is: quoted and muted, never like the app's own text.
+				if (x.description) li.append(document.createTextNode(t("pluginsExternalSep")), el("q", "plg-ext-desc", x.description));
+				if (x.isNew) li.append(document.createTextNode(" "), el("span", "rgt-new", t("pluginsExternalNew")));
+				list.append(li);
+			}
+			if (ext.some((x) => x.description)) list.append(el("li", "plg-ext-by", t("pluginsExternalByPlugin")));
+			block.append(list, el("p", "", fmt("pluginsExternalNote", p.manifest.name, t(`accessLevel_${g.level}`))));
+			// Calls come on its event stream: without « Live stream » it never hears them.
+			if (p.manifest.rights && g.rights?.["read.events"] !== true) block.append(el("p", "warn", t("pluginsExternalNoEvents")));
+			// Who has the « Query » right on it today (tokens, other plugins).
+			const who = whoCanQuery(p.id, data?.plugins ?? [], tokens);
+			block.append(el("b", "plg-who-title", t("pluginsWhoTitle")));
+			if (!who.length) block.append(el("p", "acc-muted", fmt("pluginsWhoNone", p.manifest.name)));
+			else {
+				const wl = el("ul", "plg-who");
+				for (const w of who) {
+					const li = el("li", w.stopped ? "acc-muted" : "", `${w.kind === "token" ? "🔑" : "🧩"} ${w.name} ${t(w.kind === "token" ? "pluginsWhoToken" : "pluginsWhoPlugin")}`);
+					if (w.stopped) li.append(el("span", "plg-who-off", ` — ${t("pluginsWhoStopped")}`));
+					wl.append(li);
+				}
+				block.append(wl);
+			}
+			box.append(block);
+		}
 		// 3. A new version: what changes.
 		const ch = c.changes;
 		if (p.state === "changed" || ch.levelFrom || ch.added.length || ch.removed.length) {
@@ -794,6 +875,16 @@ export function createPlugins(ctx) {
 			}
 			box.append(levels, el("p", "acc-muted", t("pluginsLevelLower")));
 		}
+		// Other plugins it may query (never ticked by a level).
+		const calls = renderCallGroup({
+			t,
+			choices: callChoices(data?.plugins, c.calls, p.id),
+			onChange: (id, on) => {
+				c.calls = on ? [...c.calls.filter((x) => x !== id), id] : c.calls.filter((x) => x !== id);
+				render();
+			},
+		});
+		if (calls) box.append(calls);
 
 		// 5. Your views.
 		const asked = new Set(p.manifest.views ?? []);
@@ -1012,6 +1103,18 @@ export function createPlugins(ctx) {
 		clearTimeout(timer);
 		timer = setTimeout(poll, POLL_OPEN_MS);
 	}
+	// « ← » inside a plugin (rights, request) goes back to the plugin list, not to Options.
+	dialog.backLabel = () => (consent || ask ? t("backToPlugins") : undefined);
+	dialog.backTitle = () => (consent || ask ? t("backToListTitle") : "");
+	dialog.goBack = () => {
+		if (!consent && !ask) return false;
+		consent = null;
+		ask = null;
+		notice = "";
+		render();
+		dialog.scrollTop = 0;
+		return true;
+	};
 	openBtn.addEventListener("click", () => open());
 	pill.addEventListener("click", () => open({ pill: true }));
 	dialog.addEventListener("close", () => {

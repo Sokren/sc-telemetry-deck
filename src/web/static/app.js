@@ -503,8 +503,10 @@ function addBackButton(dialog) {
 	const back = document.createElement("button");
 	back.type = "button";
 	back.className = "opt-back";
-	back.textContent = t("backToOptions");
+	back.textContent = dialog.backLabel?.() ?? t("backToOptions");
 	back.addEventListener("click", () => {
+		// A window showing a sub-screen (a plugin's rights) goes back to its own list first.
+		if (dialog.goBack?.()) return;
 		dialog.dataset.backToOptions = "1";
 		dialog.close();
 	});
@@ -518,7 +520,14 @@ for (const id of new Set([...document.querySelectorAll("#options [data-leave]")]
 	const dialog = $(id);
 	// Ouverture (parfois après un chargement, ex. QR code) et contenu refait (langue) : remettre le bouton.
 	new MutationObserver(() => {
-		if (dialog.open) addBackButton(dialog);
+		if (!dialog.open) return;
+		addBackButton(dialog);
+		// Its label follows the screen shown (« ← Plugins » inside a plugin, else « ← Options »).
+		const back = dialog.querySelector(".opt-back");
+		const label = dialog.backLabel?.() ?? t("backToOptions");
+		if (back && back.textContent !== label) back.textContent = label;
+		const title = dialog.backTitle?.() ?? "";
+		if (back && back.title !== title) back.title = title;
 	}).observe(dialog, { attributes: true, attributeFilter: ["open"], childList: true, subtree: true });
 	dialog.addEventListener("close", () => {
 		const back = dialog.dataset.backToOptions;

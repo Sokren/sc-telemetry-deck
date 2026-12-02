@@ -165,3 +165,45 @@ describe("écran des droits : petits défauts de la relecture", () => {
 		expect(news.keys).toEqual(["actions.unknown", "actions.gone_cat"]);
 	});
 });
+
+describe("rights screen: query plugins", () => {
+	const names: Record<string, string> = { wingrock: "WingRock", wingpulse: "WingPulse", me: "Me", page: "Page" };
+	const p = (id: string, level: string, external: string[], o: Record<string, unknown> = {}) => ({
+		id,
+		state: "running",
+		grant: { level },
+		manifest: { name: names[id], commands: Object.fromEntries([...external.map((c) => [c, { args: {}, external: true }]), ["page.only", { args: {} }]]) },
+		...o,
+	});
+
+	test("call choices: unticked by default, any level (the tick is the consent), never the plugin itself", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { callChoices } = await import("../../src/web/static/rights-ui.js");
+		const plugins = [p("wingrock", "read", ["mining.estimate", "mining.prices"]), p("wingpulse", "pilot", ["group.status"]), p("me", "read", ["x.y"]), p("page", "read", [])];
+		expect(callChoices(plugins, [], "me")).toEqual([
+			{ id: "wingrock", name: "WingRock", level: "read", count: 2, commands: ["mining.estimate", "mining.prices"], details: [{ name: "mining.estimate" }, { name: "mining.prices" }], checked: false },
+			{ id: "wingpulse", name: "WingPulse", level: "pilot", count: 1, commands: ["group.status"], details: [{ name: "group.status" }], checked: false },
+		]);
+		expect(callChoices(plugins, ["wingpulse"]).find((c: { id: string }) => c.id === "wingpulse")).toMatchObject({ checked: true });
+		// Descriptions written by the plugin come with the commands (« show »).
+		const described = { ...p("wingrock", "read", []), manifest: { name: "WingRock", commands: { "a.b": { args: {}, external: true, description: "Estimates" } } } };
+		expect(callChoices([described], [])[0].details).toEqual([{ name: "a.b", description: "Estimates" }]);
+		// Not accepted yet (no grant): not offered.
+		expect(callChoices([p("wingrock", "read", ["a.b"], { grant: undefined, state: "new" })], [])).toEqual([]);
+	});
+
+	test("calls sent: ticked ones, plus ids of plugins not offered right now (removed plugin keeps its right)", async () => {
+		// @ts-expect-error module JS de la page, sans types
+		const { callChoices, callsToSend } = await import("../../src/web/static/rights-ui.js");
+		const choices = callChoices([p("wingrock", "read", ["a.b"]), p("wingpulse", "pilot", ["c.d"])], ["wingrock", "gone"]);
+		expect(callsToSend(choices, ["wingrock", "gone"])).toEqual(["wingrock", "gone"]);
+	});
+
+	test("level presets never tick a call right", () => {
+		const keys = keysOf();
+		for (const level of ["read", "pilot", "pilot_full"]) {
+			expect(Object.keys(presetRights(level, keys)).some((k) => k.startsWith("plugins."))).toBe(false);
+			expect(Object.keys(bodyFor(presetRights(level, keys), keys))).not.toContain("calls");
+		}
+	});
+});

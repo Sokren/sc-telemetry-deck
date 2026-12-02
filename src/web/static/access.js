@@ -3,7 +3,7 @@
 // un niveau (Lecture, Pilotage, Pilotage complet) et l'option réseau local. Sur le PC seulement (l'API répond
 // 403 ailleurs). Un jeton n'est montré qu'une fois, juste après sa création.
 
-import { bodyFor, capRights, groupsFor, labelKey, presetRights, renderRights } from "./rights-ui.js";
+import { bodyFor, callChoices, callsToSend, capRights, groupsFor, labelKey, presetRights, renderCallGroup, renderRights } from "./rights-ui.js";
 
 /** Rafraîchissement de la liste et des journaux pendant que la fenêtre est ouverte. */
 const POLL_MS = 2000;
@@ -57,7 +57,9 @@ export function createAccess(ctx) {
 	/** Formulaire ouvert : `null`, `"new"` ou l'id du jeton modifié. */
 	let form = null;
 	/** Formulaire : nom, droits cochés (un niveau ou personnalisés), réseau local. */
-	let draft = { name: "", rights: {}, lan: false };
+	let draft = { name: "", rights: {}, lan: false, calls: [] };
+	/** Installed plugins (for « Query plugins »); empty when the list cannot be read. */
+	let plugins = [];
 	/** Catégories d'actions du jeu lancé (sinon les 11 connues) et groupes dépliés de l'écran des droits. */
 	let categories = [];
 	let openGroups = {};
@@ -75,6 +77,19 @@ export function createAccess(ctx) {
 	let busy = false;
 	let timer;
 	let barTimer;
+	// « ← » while a token is being edited or created, or its log is open, goes back to the token list, not to Options.
+	const inSub = () => form !== null || openLog !== null;
+	dialog.backLabel = () => (inSub() ? t("backToAccess") : undefined);
+	dialog.backTitle = () => (inSub() ? t("backToListTitle") : "");
+	dialog.goBack = () => {
+		if (!inSub()) return false;
+		form = null;
+		openLog = null;
+		notice = "";
+		render();
+		dialog.scrollTop = 0;
+		return true;
+	};
 
 	/** Message d'erreur : en rouge, bien visible (un message simple reste discret). */
 	const bad = (text) => ({ bad: true, text });
@@ -92,12 +107,21 @@ export function createAccess(ctx) {
 			if (r.status !== 200) return false;
 			const list = (await r.json()).tokens;
 			const next = {};
-			await Promise.all(list.map((tok) => loadLog(tok.id, next)));
+			await Promise.all([...list.map((tok) => loadLog(tok.id, next)), loadPlugins()]);
 			tokens = list;
 			logs = next;
 			return true;
 		} catch {
 			return false;
+		}
+	}
+
+	async function loadPlugins() {
+		try {
+			const r = await api("/api/v1/plugins");
+			if (r.ok) plugins = (await r.json()).plugins ?? [];
+		} catch {
+			/* list unavailable: no « Query plugins » group */
 		}
 	}
 
@@ -147,7 +171,8 @@ export function createAccess(ctx) {
 			notice = bad(fmt("accessNameTaken", name));
 			return render();
 		}
-		const body = { name, lan: draft.lan, ...bodyFor(draft.rights, keys()) };
+		const level = bodyFor(draft.rights, keys());
+		const body = { name, lan: draft.lan, ...level, calls: callsToSend(callChoices(plugins, draft.calls), draft.calls) };
 		if (body.level === "pilot_full" && !confirm(draft.lan ? t("accessFullLanConfirm") : t("accessFullConfirm"))) return;
 		const isNew = form === "new";
 		const r = await send(isNew ? "/api/v1/access/tokens" : `/api/v1/access/tokens/${encodeURIComponent(form)}`, isNew ? "POST" : "PUT", body);
@@ -278,6 +303,16 @@ export function createAccess(ctx) {
 				},
 			}),
 		);
+		// Plugins this token may query (never ticked by a level).
+		const calls = renderCallGroup({
+			t,
+			choices: callChoices(plugins, draft.calls),
+			onChange: (id, on) => {
+				draft.calls = on ? [...draft.calls.filter((x) => x !== id), id] : draft.calls.filter((x) => x !== id);
+				render();
+			},
+		});
+		if (calls) box.append(calls);
 
 		const row = el("div", "lan-row");
 		const ok = button("acc-primary", form === "new" ? t("accessCreate") : t("accessSave"));
@@ -393,7 +428,7 @@ export function createAccess(ctx) {
 		edit.disabled = busy;
 		edit.addEventListener("click", () => {
 			form = tok.id;
-			draft = { name: tok.name, rights: rightsOf(tok), lan: tok.lan };
+			draft = { name: tok.name, rights: rightsOf(tok), lan: tok.lan, calls: [...(tok.calls ?? [])] };
 			openGroups = freshOpen();
 			notice = "";
 			render();
@@ -471,7 +506,7 @@ export function createAccess(ctx) {
 			add.disabled = busy || tokens.length >= 20;
 			add.addEventListener("click", () => {
 				form = "new";
-				draft = { name: "", rights: presetRights("read", keys({})), lan: false };
+				draft = { name: "", rights: presetRights("read", keys({})), lan: false, calls: [] };
 				openGroups = freshOpen();
 				notice = "";
 				render();

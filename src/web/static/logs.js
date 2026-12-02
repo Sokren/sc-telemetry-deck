@@ -96,6 +96,16 @@ export function createLogs(ctx) {
 	let names = { tokens: {}, plugins: {} };
 	let notice = "";
 	let busy = false;
+	// « ← » while the export preview is shown goes back to the logs window, not to Options.
+	dialog.backLabel = () => (preview ? t("backToLogs") : undefined);
+	dialog.backTitle = () => (preview ? t("backToListTitle") : "");
+	dialog.goBack = () => {
+		if (!preview) return false;
+		preview = null;
+		render();
+		dialog.scrollTop = 0;
+		return true;
+	};
 
 	const api = (path, init = {}) => fetch(path, { ...init, headers: { authorization: `Bearer ${ctx.token()}` } });
 	const size = (bytes) => {

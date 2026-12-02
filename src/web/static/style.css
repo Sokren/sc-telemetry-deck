@@ -4945,3 +4945,95 @@ dialog .opt-back {
 	object-fit: contain;
 	vertical-align: -3px;
 }
+
+/* Rights screen: « Query plugins » (one box per plugin with external commands). */
+.rgt-calls .rgt-head {
+	cursor: default;
+}
+.rgt-calls-rule {
+	padding: 0 10px 4px;
+	margin: 0;
+}
+.rgt-calls-body {
+	padding: 0 10px 6px 10px;
+}
+.rgt-call {
+	border-top: 1px solid var(--line);
+	padding: 4px 0;
+}
+.rgt-call:first-child {
+	border-top: 0;
+}
+.rgt-call label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 14px;
+	min-height: 40px;
+	cursor: pointer;
+}
+.rgt-call-more {
+	margin: -4px 0 4px 26px;
+	font-size: 12.5px;
+	color: var(--muted);
+}
+.rgt-call-more summary {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+.rgt-call-list {
+	margin: 0 0 4px;
+	padding-left: 18px;
+}
+.rgt-call-list li {
+	margin: 3px 0;
+	overflow-wrap: anywhere;
+}
+/* Descriptions written by a plugin: quoted and muted, never like the app's own text. */
+.plg-ext-desc {
+	color: var(--muted);
+	font-style: italic;
+	quotes: "« " " »" "“" "”";
+}
+.plg-ext-by {
+	list-style: none;
+	margin-left: -18px;
+	color: var(--muted);
+	font-size: 12.5px;
+}
+.rgt-calls > .rgt-hint {
+	padding: 0 10px 8px;
+}
+/* Enable window: commands other tools will be able to call. */
+.plg-ext {
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	padding: 10px 12px;
+	margin: 0 0 12px;
+}
+.plg-ext ul {
+	margin: 4px 0 6px;
+	padding-left: 18px;
+}
+.plg-ext li {
+	margin: 3px 0;
+	overflow-wrap: anywhere;
+}
+.plg-ext p {
+	margin: 6px 0 0;
+	font-size: 13.5px;
+}
+.plg-ext p.warn {
+	color: var(--warn);
+	font-weight: 600;
+}
+.plg-ext .plg-who-title {
+	display: block;
+	margin-top: 10px;
+}
+.plg-who-off {
+	color: var(--muted);
+}
