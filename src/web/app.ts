@@ -23,11 +23,10 @@ import { ConditionTracker } from "../display/condition.js";
 import { CountermeasureTracker } from "../display/countermeasures.js";
 import { ActionCapability } from "./capability.js";
 import { EventHub } from "./events.js";
-import { DEFAULT_LAYOUT } from "./layout.js";
 import { actionRoutes } from "./routes/actions.js";
 import { deviceRoutes, deviceStream, lanRoutes } from "./routes/lan.js";
 import { DeviceStore } from "./devices.js";
-import { layoutRoutes } from "./routes/layout.js";
+import { keyRoutes } from "./routes/keys.js";
 import { morseRoutes } from "./routes/morse.js";
 import { panelRoutes } from "./routes/panels.js";
 import { shipRoutes } from "./routes/ship.js";
@@ -200,7 +199,6 @@ export function createApp(deps: AppDeps): App {
 		const c = characterOf(deps.hub.section("actor"), "en");
 		return { locomotion: c.locomotion, crewRole: c.crewRole };
 	});
-	const layout = () => DEFAULT_LAYOUT;
 	const capability = deps.capability ?? new ActionCapability(deps.game);
 	const status = () => {
 		const actor = deps.hub.section("actor");
@@ -241,7 +239,7 @@ export function createApp(deps: AppDeps): App {
 	// Jetons externes (empreintes dans settings.json) ; « sur le PC » = même règle que les routes du réseau local.
 	const access = new AccessStore(deps.settings, save);
 	const isLocal = deps.isLocal ?? ((req: IncomingMessage) => isLoopback(req.socket.remoteAddress));
-	const events = new EventHub({ hub: deps.hub, game: deps.game, morse, layout, status, countermeasures, condition, views: (lang) => ({ views: views.list(lang) }) });
+	const events = new EventHub({ hub: deps.hub, morse, status, countermeasures, condition, views: (lang) => ({ views: views.list(lang) }) });
 	const contract = String((openapi as { info?: { version?: unknown } }).info?.version ?? "0.0.0");
 	// Plugin page commands: checked here, handed to the plugin's own event stream, answered by `self/reply`.
 	const commands = new CommandHub({ deliver: (plugin, msg) => events.sendToPlugin(plugin, "page.command", msg) });
@@ -359,7 +357,7 @@ export function createApp(deps: AppDeps): App {
 			}),
 		),
 		...deviceRoutes({ devices, journal }),
-		...layoutRoutes({ hub: deps.hub, game: loggedGame, morse, layout, onFeedback: (i, f) => events.feedback(i, f) }),
+		...keyRoutes({ hub: deps.hub, morse }),
 		{ method: "GET", path: "/api/v1/openapi.json", public: true, handle: async () => ({ status: 200, json: openapi }) },
 		{
 			method: "GET",

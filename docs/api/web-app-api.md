@@ -167,13 +167,11 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | `POST` | `/api/v1/morse` | Send a message in Morse with the flashlight or the ship lights (`202`, `409` if a message is already playing) |
 | `DELETE` | `/api/v1/morse` | Stop the message |
 
-### Grid and views
+### Views
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/layout` | Buttons of the former Grid tab (for tools) |
 | `GET` | `/api/v1/keys/image` | “Stream Deck key” image of a view item (page only) |
-| `POST` | `/api/v1/layout/tiles/{index}/press` | Press a tile |
 | `GET` | `/api/v1/views` | List the views (10 at most) |
 | `POST` | `/api/v1/views` | Create a view, blank or from a template (`{"template": "instrument_panel", "name": "…"}`) |
 | `GET` | `/api/v1/views/templates` | View templates (`xeneon_pilot`, `instrument_panel`), `?lang=fr` or `en` |
@@ -290,8 +288,6 @@ data: {"views":[…]}
 |---|---|---|
 | `status` | On connection, then when it changes | Same object as `GET /api/v1/status` |
 | `state` | When a value changes, 4 per second at most | `vitals`, `ship`, `character`, `shipStatus`, `morse` |
-| `tile` | When a tile image changes | `{index, image, hold?}` |
-| `feedback` | After a tile press | `{index, feedback, detail?}` |
 | `views` | On connection, then when a view is created, saved or deleted | Same object as `GET /api/v1/views` |
 
 The server sends a `: ping` comment every 15 seconds.

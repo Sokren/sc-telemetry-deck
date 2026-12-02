@@ -71,21 +71,3 @@ describe("flux d'événements filtré par les droits", () => {
 		expect(before).toMatch(/^[0-9a-f]{12}$/);
 	});
 });
-
-describe("flux : retour d'appui des tuiles", () => {
-	test("pas envoyé à un jeton sans read.ship", async () => {
-		const c = await s.call("POST", "/api/v1/access/tokens", { body: { name: "sans-vaisseau-fb", level: "read", lan: false, rights: { "read.events": true, "read.status": true } } });
-		const res = await fetch(`${s.url}/api/v1/events`, { headers: { authorization: `Bearer ${c.body.secret}` } });
-		const reader = res.body!.getReader();
-		await reader.read();
-		await s.call("POST", "/api/v1/layout/tiles/0/press");
-		let text = "";
-		const end = Date.now() + 800;
-		while (Date.now() < end) {
-			const r = await Promise.race([reader.read(), new Promise<{ done: true; value: undefined }>((ok) => setTimeout(() => ok({ done: true, value: undefined }), 200))]);
-			if (r.value) text += new TextDecoder().decode(r.value);
-		}
-		await reader.cancel();
-		expect(text).not.toContain("event: feedback");
-	});
-});

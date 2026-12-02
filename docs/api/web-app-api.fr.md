@@ -167,13 +167,11 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | `POST` | `/api/v1/morse` | Émettre un message en morse avec la torche ou les phares (`202`, `409` si un message est déjà en cours) |
 | `DELETE` | `/api/v1/morse` | Arrêter le message |
 
-### Grille et vues
+### Vues
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
-| `GET` | `/api/v1/layout` | Boutons de l’ancien onglet Grille (pour les outils) |
 | `GET` | `/api/v1/keys/image` | Image « Touche Stream Deck » d’une case de vue (page seulement) |
-| `POST` | `/api/v1/layout/tiles/{index}/press` | Appuyer sur une tuile |
 | `GET` | `/api/v1/views` | Lister les vues (10 au plus) |
 | `POST` | `/api/v1/views` | Créer une vue, vide ou depuis un modèle (`{"template": "instrument_panel", "name": "…"}`) |
 | `GET` | `/api/v1/views/templates` | Modèles de vues (`xeneon_pilot`, `instrument_panel`), `?lang=fr` ou `en` |
@@ -290,8 +288,6 @@ data: {"views":[…]}
 |---|---|---|
 | `status` | À la connexion, puis à chaque changement | Même objet que `GET /api/v1/status` |
 | `state` | Quand une valeur change, 4 fois par seconde au plus | `vitals`, `ship`, `character`, `shipStatus`, `morse` |
-| `tile` | Quand l'image d'une tuile change | `{index, image, hold?}` |
-| `feedback` | Après l'appui sur une tuile | `{index, feedback, detail?}` |
 | `views` | À la connexion, puis à chaque création, enregistrement ou suppression d'une vue | Même objet que `GET /api/v1/views` |
 
 Le serveur envoie un commentaire `: ping` toutes les 15 secondes.

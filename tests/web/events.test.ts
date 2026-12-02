@@ -2,7 +2,6 @@ import { EventEmitter } from "node:events";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { EventHub } from "../../src/web/events.js";
-import type { Tile } from "../../src/web/layout.js";
 import { MorseControl } from "../../src/web/morse-control.js";
 import { startTestServer, type TestServer } from "./harness.js";
 
@@ -44,12 +43,6 @@ class FakeHub {
 	}
 }
 
-const LAYOUT: Tile[] = [
-	{ type: "actor-display", settings: { value: "oxygen" } },
-	{ type: "actor-display", settings: { value: "heart_rate" } },
-	{ type: "actor-action", settings: { action: "emote_wave" } },
-];
-
 let hub: FakeHub;
 let events: EventHub;
 beforeEach(() => {
@@ -58,9 +51,7 @@ beforeEach(() => {
 	const game = { trigger: async () => ({ ok: true as const }) };
 	events = new EventHub({
 		hub,
-		game,
 		morse: new MorseControl(game),
-		layout: () => LAYOUT,
 		status: () => ({ telemetry: hub.actor ? "live" : "no_data" }),
 	});
 });
@@ -70,12 +61,12 @@ afterEach(() => {
 });
 
 describe("EventHub", () => {
-	test("connexion → en-têtes SSE, état, toutes les tuiles, constantes et vaisseau", () => {
+	test("connexion → en-têtes SSE, état, constantes et vaisseau ; plus d'images de tuiles (Grille retirée)", () => {
 		const c = new FakeClient();
 		events.connect(c.req, c.res, "fr");
 		expect(c.res.writeHead).toHaveBeenCalledWith(200, expect.objectContaining({ "content-type": expect.stringContaining("text/event-stream") }));
 		expect(c.events("status")).toEqual([{ event: "status", data: { telemetry: "no_data" } }]);
-		expect(c.events("tile").map((e) => e.data.index)).toEqual([0, 1, 2]);
+		expect(c.events("tile")).toEqual([]);
 		const state = c.events("state")[0].data;
 		expect(state.vitals).toHaveLength(13);
 		expect(state.ship).toHaveLength(18);
@@ -84,14 +75,13 @@ describe("EventHub", () => {
 		expect(state.morse).toEqual({ playing: false, text: "", light: "flashlight", progress: null });
 	});
 
-	test("changement du flux → seulement les tuiles qui changent, + état", () => {
+	test("changement du flux → état renvoyé une fois, rien si rien ne change", () => {
 		const c = new FakeClient();
 		events.connect(c.req, c.res, "fr");
 		c.chunks = [];
 		hub.actor = { vitals: { heart_rate: 70 } };
 		hub.emit();
 		vi.advanceTimersByTime(300);
-		expect(c.events("tile").map((e) => e.data.index)).toEqual([1]); // cœur seulement : l'oxygène reste « — », l'émote ne change pas
 		expect(c.events("status")).toEqual([{ event: "status", data: { telemetry: "live" } }]);
 		expect(c.events("state")).toHaveLength(1);
 		c.chunks = [];
@@ -111,18 +101,8 @@ describe("EventHub", () => {
 			vi.advanceTimersByTime(20);
 		}
 		vi.advanceTimersByTime(300);
-		expect(c.events("tile").length).toBeLessThanOrEqual(2);
-		expect(c.events("tile").at(-1)?.data.index).toBe(1);
-	});
-
-	test("retour d'appui diffusé à tous les clients", () => {
-		const a = new FakeClient();
-		const b = new FakeClient();
-		events.connect(a.req, a.res, "fr");
-		events.connect(b.req, b.res, "en");
-		events.feedback(2, { feedback: "ok" });
-		expect(a.events("feedback")).toEqual([{ event: "feedback", data: { index: 2, feedback: "ok" } }]);
-		expect(b.events("feedback")).toHaveLength(1);
+		expect(c.events("state").length).toBeLessThanOrEqual(2);
+		expect(c.events("state").at(-1)?.data.vitals).toContainEqual(expect.objectContaining({ id: "heart_rate" }));
 	});
 
 	test("déconnexion → plus d'écriture ; hub désabonné quand plus aucun client", () => {
@@ -186,7 +166,7 @@ describe("GET /api/v1/events (serveur réel)", () => {
 		let text = "";
 		while (!text.includes("event: state")) text += new TextDecoder().decode((await reader.read()).value);
 		expect(text).toContain("event: status");
-		expect(text.match(/event: tile/g)).toHaveLength(10);
+		expect(text).not.toContain("event: tile");
 		ctrl.abort();
 	});
 });

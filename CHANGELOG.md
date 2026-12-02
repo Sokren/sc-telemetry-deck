@@ -44,7 +44,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - The event stream no longer sends views to external tokens, and only the allowed views to a plugin.
 
 ### Changed
-- Web app: **no more Grid tab**. Its buttons are in the *Quick commands* template (＋ New view); a device that had it open gets that view (created once) and opens it by itself. The `GET /api/v1/layout` route stays for tools.
+- Web app: **no more Grid tab**. Its buttons are in the *Quick commands* template (＋ New view); a device that had it open gets that view (created once) and opens it by itself. The Grid's API is removed as well (nothing used it any more): `GET /api/v1/layout`, `POST /api/v1/layout/tiles/{index}/press` and the `tile` / `feedback` events of the live stream (contract **1.17.0**). The « Key » style of view items keeps `GET /api/v1/keys/image`.
 - Web app: the console **no longer shows the access token** (screenshots, stream); **Enter** in the black window reopens the page. When the page has no token, its message says what to do (Enter, or the token from `settings.json` added to the address); on a tablet or phone, it points to the QR code.
 - **Debug** tab: while recording, a warning reminds you that the file contains your game data (player name, location, balance, mission).
 - API contract: the **refusal codes** (`unauthorized`, `forbidden` and its reasons, `bad_host`, `lan_disabled`) are described and frozen: new ones may be added, none is renamed or removed.

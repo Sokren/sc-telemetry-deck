@@ -2,24 +2,19 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Lang } from "../catalog/labels.js";
 import { DISPLAY_VALUES } from "../display/values.js";
-import type { GameApi } from "../game/types.js";
 import { SHIP_FUNCTION_IDS } from "../ship/functions.js";
 import type { ConditionTracker } from "../display/condition.js";
 import type { CountermeasureTracker } from "../display/countermeasures.js";
 import type { TelemetryHub } from "../telemetry/hub.js";
-import type { Tile } from "./layout.js";
 import type { MorseControl } from "./morse-control.js";
 import type { Can } from "./rights.js";
 import { characterOf, gameOf, shipStatusOf } from "./panels.js";
 import { shipStateOf } from "./routes/ship.js";
 import { vitalOf } from "./routes/vitals.js";
-import { renderTile, type TileFeedback, tileNeedsHold } from "./tiles.js";
 
 export type EventHubDeps = {
 	hub: Pick<TelemetryHub, "subscribe" | "section">;
-	game: Pick<GameApi, "trigger">;
 	morse: MorseControl;
-	layout: () => readonly Tile[];
 	status: () => unknown;
 	/** Contre-mesures : plus grand stock vu par modèle de vaisseau (partagé avec l'API). */
 	countermeasures?: CountermeasureTracker;
@@ -38,7 +33,6 @@ type Client = {
 	remote: string;
 	lang: Lang;
 	status?: string;
-	tiles: string[];
 	state?: string;
 	views?: string;
 	tokenId?: string;
@@ -52,8 +46,7 @@ type Client = {
 const PING_MS = 15_000;
 
 /**
- * Flux temps réel (Server-Sent Events) : état de l'appli, images des tuiles qui changent,
- * constantes et fonctions vaisseau, retours d'appui. Abonné au flux du jeu tant qu'un client écoute.
+ * Flux temps réel (Server-Sent Events) : état de l'appli, constantes et fonctions vaisseau, état du perso, vues. Abonné au flux du jeu tant qu'un client écoute.
  */
 export class EventHub {
 	readonly #clients = new Set<Client>();
@@ -80,7 +73,6 @@ export class EventHub {
 			res,
 			remote: req.socket?.remoteAddress ?? "",
 			lang,
-			tiles: [],
 			...(tokenId ? { tokenId } : {}),
 			...(seeViews !== undefined ? { seeViews } : {}),
 			...(access ? { can: access.can } : {}),
@@ -103,12 +95,6 @@ export class EventHub {
 	/** Marks of the open streams (`tokenId`), e.g. `device:<id>` for a paired device. */
 	streamIds(): string[] {
 		return [...this.#clients].flatMap((c) => (c.tokenId ? [c.tokenId] : []));
-	}
-
-	/** Retour ✔ / ⚠ d'un appui de tuile, pour toutes les pages connectées. */
-	feedback(index: number, feedback: TileFeedback): void {
-		// Comme les images des touches : réservé à qui lit le vaisseau.
-		for (const c of this.#clients) if (!c.can || c.can["read.ship"] === true) this.#write(c, "feedback", { index, ...feedback });
 	}
 
 	/** Event for one plugin only, on the streams its own token opened; false when it has none open. */
@@ -184,17 +170,6 @@ export class EventHub {
 				c.views = views;
 				this.#writeRaw(c, "views", views);
 			}
-		}
-		const ctx = { hub: this.deps.hub, morse: this.deps.morse, lang: c.lang };
-		// Images des touches : l'état du vaisseau et du perso en clair, donc réservées à qui lit le vaisseau.
-		if (may("read.ship")) {
-			this.deps.layout().forEach((tile, index) => {
-				const image = renderTile(tile, ctx);
-				if (image !== c.tiles[index]) {
-					c.tiles[index] = image;
-					this.#write(c, "tile", { index, image, ...(tileNeedsHold(tile) ? { hold: true } : {}) });
-				}
-			});
 		}
 		const actor = this.deps.hub.section("actor");
 		// Chaque partie de « state » suit le droit de lecture de la route équivalente (absente, pas null, sans le droit).

@@ -960,50 +960,11 @@
 				}
 			}
 		},
-		"/api/v1/layout": {
-			"get": {
-				"operationId": "getLayout",
-				"tags": [
-					"Layout"
-				],
-				"summary": "Button grid of the page — grille de boutons de la page",
-				"description": "Tiles of the web page with their current image. Each tile has a type and its settings. — FR : tuiles de la page web avec leur image actuelle. Chaque tuile a un type et ses réglages.",
-				"parameters": [
-					{
-						"name": "lang",
-						"in": "query",
-						"required": false,
-						"schema": {
-							"enum": [
-								"fr",
-								"en"
-							]
-						},
-						"description": "Label language (default: Accept-Language) — FR : langue des libellés (par défaut : Accept-Language)"
-					}
-				],
-				"responses": {
-					"200": {
-						"description": "Grid — grille",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Layout"
-								}
-							}
-						}
-					},
-					"401": {
-						"$ref": "#/components/responses/Unauthorized"
-					}
-				}
-			}
-		},
 		"/api/v1/keys/image": {
 			"get": {
 				"operationId": "getKeyImage",
 				"tags": [
-					"Layout"
+					"View"
 				],
 				"summary": "Key image of a view item — image de touche d’une case de vue",
 				"description": "“Key” style of a view item: the same drawing as the Stream Deck plugin key, with the current state (ship function, vital or action). Web page only (external tokens: 403). — FR : style « Touche » d’une case de vue : le même dessin que la touche du plugin Stream Deck, avec l’état actuel (fonction vaisseau, constante ou action). Page web seulement (jetons externes : 403).",
@@ -1112,68 +1073,6 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
-					}
-				}
-			}
-		},
-		"/api/v1/layout/tiles/{index}/press": {
-			"post": {
-				"operationId": "pressTile",
-				"tags": [
-					"Layout"
-				],
-				"summary": "Press a tile — appuyer sur une tuile",
-				"description": "Presses the tile: toggles a ship function from its state, sends an action, or starts / stops Morse. An eject tile must be held 1.5 s on the page (hold: true in the tile event). — FR : appuie sur la tuile : bascule une fonction vaisseau selon son état, envoie une action, ou lance / arrête le morse. Une tuile d'éjection se maintient 1,5 s sur la page (hold: true dans l'événement de la tuile).",
-				"parameters": [
-					{
-						"name": "index",
-						"in": "path",
-						"required": true,
-						"schema": {
-							"type": "integer",
-							"minimum": 0
-						}
-					}
-				],
-				"responses": {
-					"200": {
-						"description": "Feedback — retour",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/TileFeedback"
-								}
-							}
-						}
-					},
-					"401": {
-						"$ref": "#/components/responses/Unauthorized"
-					},
-					"404": {
-						"description": "No tile at this index — pas de tuile à cet index",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
-					}
-				},
-				"requestBody": {
-					"required": false,
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"confirm": {
-										"type": "boolean",
-										"description": "The player confirmed this dangerous action on the device — FR : le joueur a confirmé cette action dangereuse sur l’appareil"
-									}
-								}
-							}
-						}
 					}
 				}
 			}
@@ -1869,7 +1768,7 @@
 					"Realtime"
 				],
 				"summary": "Real-time events (SSE) — événements temps réel (SSE)",
-				"description": "Server-Sent Events stream. Events: status (same object as /status, when it changes), tile {index, image, hold?} (only tiles whose image changed), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (at most 4 per second, only when changed), feedback {index, feedback, detail?} after a tile press, views (same object as GET /views) on connection and whenever a view is created, saved or deleted. morse.progress: null, or the letter being sent {letter, code ('.' and '-'), sign (index of the lit sign, -1 between signs), round, rounds, wordGap (pause before the next word)}. tile.hold: true when the tile must be held 1.5 s before its press is sent (eject). A ': ping' comment every 15 s. Browsers' EventSource cannot send headers: pass the token as ?t=. — FR : flux Server-Sent Events. Événements : status (même objet que /status, quand il change), tile {index, image, hold?} (seulement les tuiles dont l'image change), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (au plus 4 par seconde, seulement si changé), feedback {index, feedback, detail?} après un appui de tuile, views (même objet que GET /views) à la connexion et à chaque création, enregistrement ou suppression d’une vue. morse.progress : null, ou la lettre en cours {letter, code (« . » et « - »), sign (indice du signe allumé, -1 entre deux signes), round, rounds, wordGap (pause avant le mot suivant)}. tile.hold : vrai quand la tuile doit être maintenue 1,5 s avant l’envoi de l’appui (éjection). Un commentaire « : ping » toutes les 15 s. EventSource ne peut pas envoyer d'en-tête : passer le jeton en ?t=. External and plugin tokens first receive an access event { rev } (see GET /api/v1/access/me), and the stream only carries what their read.* rights allow (state parts absent, not null). — FR : les jetons externes et de plugin reçoivent d'abord un événement access { rev } (voir GET /api/v1/access/me), et le flux ne transporte que ce que leurs droits read.* permettent (parties de state absentes, pas null).",
+				"description": "Server-Sent Events stream. Events: status (same object as /status, when it changes), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (at most 4 per second, only when changed), views (same object as GET /views) on connection and whenever a view is created, saved or deleted. morse.progress: null, or the letter being sent {letter, code ('.' and '-'), sign (index of the lit sign, -1 between signs), round, rounds, wordGap (pause before the next word)}. A ': ping' comment every 15 s. Browsers' EventSource cannot send headers: pass the token as ?t=. — FR : flux Server-Sent Events. Événements : status (même objet que /status, quand il change), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (au plus 4 par seconde, seulement si changé), views (même objet que GET /views) à la connexion et à chaque création, enregistrement ou suppression d’une vue. morse.progress : null, ou la lettre en cours {letter, code (« . » et « - »), sign (indice du signe allumé, -1 entre deux signes), round, rounds, wordGap (pause avant le mot suivant)}. Un commentaire « : ping » toutes les 15 s. EventSource ne peut pas envoyer d'en-tête : passer le jeton en ?t=. External and plugin tokens first receive an access event { rev } (see GET /api/v1/access/me), and the stream only carries what their read.* rights allow (state parts absent, not null). — FR : les jetons externes et de plugin reçoivent d'abord un événement access { rev } (voir GET /api/v1/access/me), et le flux ne transporte que ce que leurs droits read.* permettent (parties de state absentes, pas null).",
 				"parameters": [
 					{
 						"name": "lang",
@@ -5108,63 +5007,6 @@
 							"flashlight",
 							"ship_lights"
 						]
-					}
-				}
-			},
-			"Tile": {
-				"type": "object",
-				"required": [
-					"type",
-					"settings"
-				],
-				"properties": {
-					"type": {
-						"enum": [
-							"actor-action",
-							"actor-display",
-							"ship-toggle",
-							"ship-action",
-							"morse"
-						]
-					},
-					"settings": {
-						"type": "object",
-						"description": "actor-action: {action}; actor-display: {value}; ship-toggle: {function, mode, style}; ship-action: {action, mode}; morse: {text, unitMs, repeat}"
-					},
-					"image": {
-						"type": "string",
-						"description": "SVG data URI — FR : image SVG (data URI)"
-					}
-				}
-			},
-			"Layout": {
-				"type": "object",
-				"required": [
-					"tiles"
-				],
-				"properties": {
-					"tiles": {
-						"type": "array",
-						"items": {
-							"$ref": "#/components/schemas/Tile"
-						}
-					}
-				}
-			},
-			"TileFeedback": {
-				"type": "object",
-				"required": [
-					"feedback"
-				],
-				"properties": {
-					"feedback": {
-						"enum": [
-							"ok",
-							"alert"
-						]
-					},
-					"detail": {
-						"type": "string"
 					}
 				}
 			},
