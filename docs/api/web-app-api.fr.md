@@ -37,7 +37,7 @@ Tous les points d'accès sauf `/api/v1/openapi.json` demandent un jeton.
 - Les navigateurs ne peuvent pas ajouter d'en-tête à un `EventSource` ni à un lien : passe alors le jeton admin ou d'appareil en `?t=<JETON>`.
 - Les jetons externes ne marchent que dans l'en-tête `Authorization`, et seulement sur les routes que leurs droits permettent. Ils se créent depuis le PC avec `POST /api/v1/access/tokens`.
 - Un jeton de plugin est donné par l'appli au lancement du plugin, dans la variable d'environnement `SC_TELEMETRY_TOKEN` (avec `SC_TELEMETRY_URL`, et `SC_TELEMETRY_PAGE_PORT` pour un plugin qui a une page). Il est nouveau à chaque lancement, gardé en mémoire seulement, et marche comme un jeton externe : dans l'en-tête `Authorization`, sur ce PC, selon ses droits (`GET /api/v1/access/me`).
-- Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (sauf `GET /api/v1/plugins/pages` et `POST /api/v1/plugins/{id}/page-ticket`, utilisées aussi par la page d'un téléphone, et `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` et `POST /api/v1/plugins/self/rights-request`, réservées au jeton du plugin lui-même), `PUT /api/v1/update`, `POST /api/v1/update/check`. Pas `POST /api/v1/lan/pair` (sans jeton : le code d'invitation) ni `PUT /api/v1/lan/devices/self` (le jeton propre de l'appareil).
+- Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (sauf `GET /api/v1/plugins/pages` et `POST /api/v1/plugins/{id}/page-ticket`, utilisées aussi par la page d'un téléphone, et `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` et `POST /api/v1/plugins/self/rights-request`, réservées au jeton du plugin lui-même, et `GET /api/v1/plugins/calls` et `POST /api/v1/plugins/{id}/call/{command}`, pour interroger un plugin), `PUT /api/v1/update`, `POST /api/v1/update/check`. Pas `POST /api/v1/lan/pair` (sans jeton : le code d'invitation) ni `PUT /api/v1/lan/devices/self` (le jeton propre de l'appareil).
 - Un appareil reçoit son jeton par appairage : ⚙ Options → Tablette / téléphone → **Ajouter un appareil** affiche un QR code (lien à usage unique `?pair=<code>`, 2 minutes) ; la page de l'appareil appelle `POST /api/v1/lan/pair` avec le code et reçoit son jeton, une seule fois. **Retirer** (`DELETE /api/v1/lan/devices/{id}`) arrête ce jeton aussitôt.
 - Les actions dangereuses depuis un appareil suivent la règle choisie dans la même fenêtre : un appui, une confirmation (par défaut : `428 confirm_required` tant que la requête n'est pas renvoyée avec `"confirm": true`) ou jamais (`403 dangerous_action`).
 
@@ -115,7 +115,7 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | Statut | `error` | Signification |
 |---|---|---|
 | `401` | `unauthorized` | Jeton absent ou faux |
-| `403` | `forbidden` | Refusé, avec une raison (`reason`) : `level`, `lan`, `stopped`, `view`, `pc_only`, `dangerous_action` |
+| `403` | `forbidden` | Refusé, avec une raison (`reason`) : `level`, `lan`, `stopped`, `view`, `pc_only`, `dangerous_action`, `right` (appel d'un plugin sans son droit `plugins.<id>`) |
 | `403` | `bad_host` | En-tête `Host` avec un nom de domaine : seuls localhost ou une adresse IP sont acceptés |
 | `403` | `lan_disabled` | Appel depuis le réseau local alors que cet accès est coupé |
 
@@ -322,6 +322,41 @@ Un plugin qui a sa propre page web l'affiche dans un onglet 🧩, dans un cadre 
 Le message ne contient ni jeton ni état. Son origine cible est `"*"`, la seule qu'accepte un cadre d'origine opaque. Côté page, ne l'accepte que si `event.source === window.parent`, `event.origin === location.origin` et `type === "sct.host"`, et ne garde que les couleurs qui suivent `^#[0-9a-f]{6}$` ; ignore tout autre message.
 
 Recommandation aux auteurs : affiche la page dans la langue de l'appli si le plugin la propose, sinon en anglais, sinon dans sa seule langue. Suis les couleurs de l'appli, sauf si le joueur a choisi un autre thème dans les réglages du plugin.
+
+## Interroger un plugin depuis un autre outil
+
+Depuis le contrat 1.17.0, un autre outil (un jeton externe, un autre plugin, l'appli) peut demander quelque chose à un plugin, par une seule porte choisie par l'appli. Un plugin ne crée jamais de route.
+
+**Côté plugin.** Marque les commandes que d'autres outils peuvent appeler avec `"external": true` dans `plugin.json`, avec une `description` facultative (une ligne, 120 caractères, affichée telle quelle) :
+
+```json
+"commands": {
+  "mining.estimate": { "args": { "rock": "string", "mass": "number" }, "external": true, "description": "Estime la valeur d'un rocher" },
+  "page.refresh": { "args": {} }
+}
+```
+
+- Une commande sans `external` reste réservée à sa page. Un plugin sans page peut déclarer `commands` si toutes sont `external`.
+- L'appel arrive sur le flux d'événements du plugin (il lui faut `read.events`) : `plugin.call` `{ "id", "command", "args", "from": { "kind": "external" | "plugin" | "app", "name": "VoiceAttack" } }`. `from` est écrit par l'appli, jamais par l'appelant. Réponds par `POST /api/v1/plugins/self/reply` `{ "id", "result" }` ou `{ "id", "error" }`, comme pour une commande de page. La réponse fait 64 Ko au plus.
+- La fenêtre d'activation montre ces commandes. Rien ne s'ouvre tant que le joueur n'a pas coché « Interroger <nom> » pour un jeton ou un autre plugin ; les appelants agissent alors avec les droits du plugin.
+
+**Côté appelant.** `POST /api/v1/plugins/{id}/call/{command}` avec les arguments comme corps (un objet JSON, 4 Ko au plus), depuis le PC seulement. Un appareil appairé n'appelle jamais (`403 pc_only`).
+
+- Un jeton doit avoir le droit `plugins.<id>` (`can["plugins.wingrock"]` dans `GET /api/v1/access/me`). Aucun niveau ne le donne : le joueur le coche un par un. Son niveau doit être au moins celui accordé au plugin, vérifié à chaque appel.
+- `GET /api/v1/plugins/calls` liste les plugins que cet appelant peut interroger, avec leurs commandes `external` (nom, arguments, description) et s'ils sont en marche.
+
+| Code | Corps | Quand |
+|---|---|---|
+| 200 | `{ "result": … }` | le plugin a répondu (64 Ko au plus, sinon 502 `reply_too_big`) |
+| 422 | `{ "error": "command_failed", "reason": "…" }` | le plugin a répondu une erreur |
+| 400 | `bad_arguments` | arguments manquants, en trop ou du mauvais type ; `self_call` : un plugin qui s'appelle lui-même |
+| 403 | `forbidden` (raison `right` / `level`) | pas le droit `plugins.<id>`, ou plugin d'un niveau plus haut |
+| 404 | `unknown_command` | plugin inconnu, commande inconnue **ou non `external`** (même réponse : ne révèle pas les commandes de page) |
+| 429 | `too_many_pending` | déjà 20 appels en attente pour ce plugin |
+| 503 | `plugin_not_running` / `plugin_not_listening` | arrêté, ou son flux d'événements n'est pas ouvert |
+| 504 | `plugin_timeout` | pas de réponse en 10 s |
+
+Les journaux ne gardent jamais les arguments ni la réponse : celui de l'appelant montre la route et son code, celui du plugin appelé « Appelé par VoiceAttack : mining.estimate (200) ».
 
 ## Actions sensibles
 

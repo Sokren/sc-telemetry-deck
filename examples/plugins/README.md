@@ -16,6 +16,7 @@ d'une source que tu connais.
 | `views` | droits demandés sur les vues : `read`, `edit`, `create` (facultatif) |
 | `rights` | droits demandés un par un, clés de `can` (ex. `["read.status", "actions.lights_controller"]`, facultatif) : le joueur en accorde une partie dans la fenêtre d'activation (cases marquées « demandé »), jamais au-dessus de `access` |
 | `contract` | version minimale du contrat d'API |
+| `commands` | commandes que sa page peut envoyer (`{ "args": { "nom": "string" } }`, facultatif) ; avec `"external": true` (et une `description` d'une ligne), d'autres outils peuvent aussi l'appeler par `POST /api/v1/plugins/{id}/call/{commande}`, si le joueur leur a coché « Interroger » ce plugin. Le plugin la reçoit en `plugin.call` sur son flux d'événements (`from` dit qui appelle) et répond par `POST /api/v1/plugins/self/reply` |
 | `updates` | `{ "github": "propriétaire/dépôt" }` d'un dépôt GitHub **public** (facultatif) : l'appli signale ses nouvelles versions (releases `vX.Y.Z`), une fois par jour si la vérification des mises à jour est activée ; elle ne télécharge rien |
 
 Le plugin reçoit `SC_TELEMETRY_URL`, `SC_TELEMETRY_TOKEN` (en-tête `Authorization: Bearer …`),
@@ -34,6 +35,10 @@ and first in the event stream) changes as soon as its rights change. The optiona
 one (keys of `can`); the player grants part of them in the enable window (boxes marked “requested”), never above `access`.
 The optional `updates` field (`{ "github": "owner/repository" }`, a **public** GitHub repository) lets the app show its new
 versions (releases `vX.Y.Z`), once a day while update checks are on; it never downloads anything.
+The optional `commands` field lists the commands its page may send (`{ "args": { "name": "string" } }`); with
+`"external": true` (and a one-line `description`), other tools may call one too, with
+`POST /api/v1/plugins/{id}/call/{command}`, once the player ticks « Query » this plugin for them. The plugin gets it as
+`plugin.call` on its event stream (`from` says who calls) and answers with `POST /api/v1/plugins/self/reply`.
 
 ## Licence / License
 

@@ -37,7 +37,7 @@ Every endpoint except `/api/v1/openapi.json` needs a token.
 - Browsers cannot add headers to `EventSource` or to a page link: pass the admin or device token as `?t=<TOKEN>` instead.
 - External tokens work only in the `Authorization` header, and only on the routes their rights allow. They are created from the PC with `POST /api/v1/access/tokens`.
 - The app gives a plugin token when it starts the plugin, in the `SC_TELEMETRY_TOKEN` environment variable (with `SC_TELEMETRY_URL`, and `SC_TELEMETRY_PAGE_PORT` for a plugin with a page). It is new at each start, kept in memory only, and works like an external token: in the `Authorization` header, on this PC, within its rights (`GET /api/v1/access/me`).
-- Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` and `POST /api/v1/plugins/self/rights-request`, for the plugin's own token), `PUT /api/v1/update`, `POST /api/v1/update/check`. Not `POST /api/v1/lan/pair` (no token: the invitation code) nor `PUT /api/v1/lan/devices/self` (the device's own token).
+- Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` and `POST /api/v1/plugins/self/rights-request`, for the plugin's own token, and `GET /api/v1/plugins/calls` and `POST /api/v1/plugins/{id}/call/{command}`, for calling a plugin), `PUT /api/v1/update`, `POST /api/v1/update/check`. Not `POST /api/v1/lan/pair` (no token: the invitation code) nor `PUT /api/v1/lan/devices/self` (the device's own token).
 - A device gets its token by pairing: ⚙ Options → Tablet / phone → **Add a device** shows a QR code (one-time link `?pair=<code>`, 2 minutes); the device's page calls `POST /api/v1/lan/pair` with the code and gets its token once. **Remove** (`DELETE /api/v1/lan/devices/{id}`) ends that token at once.
 - Dangerous actions from a device follow the rule chosen in the same window: one press, a confirmation (default: `428 confirm_required` until the request is sent again with `"confirm": true`), or never (`403 dangerous_action`).
 
@@ -115,7 +115,7 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | Status | `error` | Meaning |
 |---|---|---|
 | `401` | `unauthorized` | Token missing or wrong |
-| `403` | `forbidden` | Not allowed, with a `reason`: `level`, `lan`, `stopped`, `view`, `pc_only`, `dangerous_action` |
+| `403` | `forbidden` | Not allowed, with a `reason`: `level`, `lan`, `stopped`, `view`, `pc_only`, `dangerous_action`, `right` (calling a plugin without its `plugins.<id>` right) |
 | `403` | `bad_host` | `Host` header with a domain name: only localhost or an IP address is accepted |
 | `403` | `lan_disabled` | Call from the local network while that access is off |
 
@@ -322,6 +322,41 @@ A plugin with its own web page shows it in a 🧩 tab, inside a fully isolated f
 The message holds no token and no state. Its target origin is `"*"`, the only one an opaque frame accepts. On the page side, accept it only when `event.source === window.parent`, `event.origin === location.origin` and `type === "sct.host"`, and keep only colors matching `^#[0-9a-f]{6}$`; ignore any other message.
 
 Recommendation to authors: show the page in the app's language when the plugin offers it, otherwise in English, otherwise in its only language. Follow the app's colors unless the player chose another theme in the plugin's own settings.
+
+## Calling a plugin from another tool
+
+Since contract 1.17.0, another tool (an external token, another plugin, the app) can ask a plugin something, through one door chosen by the app. A plugin never creates a route.
+
+**Plugin side.** Mark the commands other tools may call with `"external": true` in `plugin.json`, with an optional `description` (one line, 120 characters, shown as written):
+
+```json
+"commands": {
+  "mining.estimate": { "args": { "rock": "string", "mass": "number" }, "external": true, "description": "Estimates a rock's value" },
+  "page.refresh": { "args": {} }
+}
+```
+
+- A command without `external` stays for its page only. A plugin without a page may declare `commands` if all of them are `external`.
+- The call arrives on the plugin's own events stream (it needs `read.events`): `plugin.call` `{ "id", "command", "args", "from": { "kind": "external" | "plugin" | "app", "name": "VoiceAttack" } }`. `from` is written by the app, never by the caller. Answer with `POST /api/v1/plugins/self/reply` `{ "id", "result" }` or `{ "id", "error" }`, as for a page command. The answer is 64 KB at most.
+- The enable window shows these commands. Nothing opens until the player ticks « Query <name> » for a token or another plugin; callers then act with the plugin's rights.
+
+**Caller side.** `POST /api/v1/plugins/{id}/call/{command}` with the arguments as the body (a JSON object, 4 KB at most), from the PC only. A paired device never calls (`403 pc_only`).
+
+- A token needs the `plugins.<id>` right (`can["plugins.wingrock"]` in `GET /api/v1/access/me`). No level gives it: the player ticks it one by one. Its level must be at least the level granted to the plugin, checked at each call.
+- `GET /api/v1/plugins/calls` lists the plugins this caller may query, with their `external` commands (name, arguments, description) and whether they run.
+
+| Code | Body | When |
+|---|---|---|
+| 200 | `{ "result": … }` | the plugin answered (64 KB at most, otherwise 502 `reply_too_big`) |
+| 422 | `{ "error": "command_failed", "reason": "…" }` | the plugin answered with an error |
+| 400 | `bad_arguments` | arguments missing, extra or of the wrong type; `self_call`: a plugin calling itself |
+| 403 | `forbidden` (reason `right` / `level`) | no `plugins.<id>` right, or a plugin of a higher level |
+| 404 | `unknown_command` | unknown plugin, unknown command **or not `external`** (same answer: page commands are not revealed) |
+| 429 | `too_many_pending` | already 20 calls waiting for this plugin |
+| 503 | `plugin_not_running` / `plugin_not_listening` | stopped, or its events stream is not open |
+| 504 | `plugin_timeout` | no answer in 10 s |
+
+Logs never hold the arguments nor the answer: the caller's log shows the route and its status, the called plugin's log « Called by VoiceAttack: mining.estimate (200) ».
 
 ## Sensitive actions
 
