@@ -18,6 +18,8 @@ const SVG = "http://www.w3.org/2000/svg";
  * @param {string} [ref] référence de la case (cap → règle ; voyant boost → carte seulement)
  */
 export function stylesFor(kind, isGauge, ref) {
+	// Saved Morse message: card or Stream Deck key (free Morse has no fixed text to draw).
+	if (kind === "morse") return ["card", "key"];
 	if (!STYLED_KINDS.includes(kind)) return ["card"];
 	// Mêmes règles que l'appli (stylesAllowed dans src/web/view.ts).
 	// « key » : drawn like the Stream Deck key (vitals, ship functions, actions).

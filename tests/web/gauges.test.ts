@@ -20,6 +20,10 @@ describe("jauges : styles permis", () => {
 		expect(stylesFor("action", null)).toEqual(["card", "slide", "hold", "key"]);
 		expect(stylesFor("ship_info", false, "boost")).toEqual(["card"]);
 	});
+	test("saved Morse message: card or Stream Deck key; free Morse: card only (no fixed text to draw)", () => {
+		expect(stylesFor("morse", null)).toEqual(["card", "key"]);
+		expect(stylesFor("morse_free", null)).toEqual(["card"]);
+	});
 	test("règle de cap sans fin : on passe 359 → 0 par le plus court, sans repartir en arrière", () => {
 		expect(unwrapHeading(359, 1)).toBe(361);
 		expect(unwrapHeading(1, 359)).toBe(-1);

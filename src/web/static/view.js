@@ -400,6 +400,7 @@ export function createView(ctx) {
 		}
 		if (style === "hold") return el("div", "card function vhold-prev", `⏱ ${label}`);
 		if (style === "key") return el("div", "card function vkey-prev", `▣ ${label}`);
+		if (item.kind === "morse") return el("div", "card function", `📡 ${label}`);
 		return el("div", "card function", label);
 	}
 
@@ -799,7 +800,8 @@ export function createView(ctx) {
 				edit.addEventListener("click", () => editMorse(item));
 				ctl.append(edit);
 			}
-			if (!NO_LABEL.includes(item.kind)) {
+			// Saved Morse message: no label (its text is its name), but a style (card or Stream Deck key).
+			if (!NO_LABEL.includes(item.kind) || item.kind === "morse") {
 				const style = button("vstyle", "⚙", t("itemSettings"));
 				style.addEventListener("click", () => openStyleMenu(item, style));
 				ctl.append(style);
@@ -1245,14 +1247,15 @@ export function createView(ctx) {
 		name.addEventListener("keydown", (e) => e.key === "Enter" && closeMenu());
 		const nameRow = el("label", "vslabel-row");
 		nameRow.append(el("span", "", t("itemLabel")), name);
-		if (!STYLED_KINDS.includes(item.kind)) {
+		const morse = item.kind === "morse";
+		if (!STYLED_KINDS.includes(item.kind) && !morse) {
 			menu.replaceChildren(el("p", "vstitle", labelOf(item)), nameRow);
 			return showStyleMenu(anchor, name);
 		}
-		const data = itemData(item);
+		const data = morse ? null : itemData(item);
 		const info = INFO_KINDS.includes(item.kind);
 		// D'après la constante (liste connue) plutôt que la frame : à pied, les instruments n'ont pas de pourcentage.
-		const isGauge = info ? false : GAUGES.includes(item.ref) || typeof data.percent === "number";
+		const isGauge = info || morse ? false : GAUGES.includes(item.ref) || typeof data.percent === "number";
 		const current = item.display?.style ?? "card";
 		const list = el("div", "vslist");
 		list.setAttribute("role", "radiogroup");
@@ -1273,7 +1276,7 @@ export function createView(ctx) {
 			});
 			list.append(b);
 		}
-		const parts = [el("p", "vstitle", labelOf(item)), nameRow];
+		const parts = [el("p", "vstitle", morse ? `📡 ${labelOf(item)}` : labelOf(item)), ...(morse ? [] : [nameRow])];
 		// Solde : longueur affichée (compacte 12,3 k ou tous les chiffres).
 		if (item.kind === "vital" && item.ref === "balance") {
 			const row = el("div", "vlook");
