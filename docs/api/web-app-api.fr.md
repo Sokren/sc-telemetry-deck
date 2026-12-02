@@ -342,7 +342,7 @@ Depuis le contrat 1.17.0, un autre outil (un jeton externe, un autre plugin, l'a
 
 **Côté appelant.** `POST /api/v1/plugins/{id}/call/{command}` avec les arguments comme corps (un objet JSON, 4 Ko au plus), depuis le PC seulement. Un appareil appairé n'appelle jamais (`403 pc_only`).
 
-- Un jeton doit avoir le droit `plugins.<id>` (`can["plugins.wingrock"]` dans `GET /api/v1/access/me`). Aucun niveau ne le donne : le joueur le coche un par un. Son niveau doit être au moins celui accordé au plugin, vérifié à chaque appel.
+- Un jeton doit avoir le droit `plugins.<id>` (`can["plugins.wingrock"]` dans `GET /api/v1/access/me`). Aucun niveau ne le donne : le joueur le coche un par un. La case suffit, quels que soient les niveaux : le plugin répond avec ses propres droits, donc ne coche que des plugins à qui tu confies ce qu'ils peuvent faire.
 - `GET /api/v1/plugins/calls` liste les plugins que cet appelant peut interroger, avec leurs commandes `external` (nom, arguments, description) et s'ils sont en marche.
 
 | Code | Corps | Quand |
@@ -350,7 +350,7 @@ Depuis le contrat 1.17.0, un autre outil (un jeton externe, un autre plugin, l'a
 | 200 | `{ "result": … }` | le plugin a répondu (64 Ko au plus, sinon 502 `reply_too_big`) |
 | 422 | `{ "error": "command_failed", "reason": "…" }` | le plugin a répondu une erreur |
 | 400 | `bad_arguments` | arguments manquants, en trop ou du mauvais type ; `self_call` : un plugin qui s'appelle lui-même |
-| 403 | `forbidden` (raison `right` / `level`) | pas le droit `plugins.<id>`, ou plugin d'un niveau plus haut |
+| 403 | `forbidden` (raison `right`) | pas le droit `plugins.<id>` |
 | 404 | `unknown_command` | plugin inconnu, commande inconnue **ou non `external`** (même réponse : ne révèle pas les commandes de page) |
 | 429 | `too_many_pending` | déjà 20 appels en attente pour ce plugin |
 | 503 | `plugin_not_running` / `plugin_not_listening` | arrêté, ou son flux d'événements n'est pas ouvert |

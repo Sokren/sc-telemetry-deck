@@ -35,13 +35,16 @@ function setup(o: { level?: AccessLevel; running?: boolean } = {}) {
 }
 
 describe("calling a plugin from another tool (decision)", () => {
-	test.each([
-		["no right", { calls: [] }, "right"],
-		["plugin above the token's level", { level: "read" as const, calls: ["wingrock"] }, "level"],
-	])("%s → refused", async (_n, o, reason) => {
+	test("no right → refused", async () => {
 		const { call, sent } = setup({ level: "pilot" });
-		expect(await call(token(o), "mining.estimate", { mass: 3 })).toEqual({ status: 403, json: { error: "forbidden", reason } });
+		expect(await call(token({ calls: [] }), "mining.estimate", { mass: 3 })).toEqual({ status: 403, json: { error: "forbidden", reason: "right" } });
 		expect(sent).toEqual([]);
+	});
+
+	test("the ticked right is enough: a read token may query a plugin granted pilot", async () => {
+		const { call, sent } = setup({ level: "pilot" });
+		expect(await call(token({ level: "read", calls: ["wingrock"] }), "mining.estimate", { mass: 3 })).toEqual({ status: 200, json: { result: { value: 1 } } });
+		expect(sent).toHaveLength(1);
 	});
 
 	test("a page-only command answers exactly like an unknown command and an unknown plugin (404, not noted)", async () => {
@@ -101,7 +104,8 @@ describe("calling a plugin from another tool (decision)", () => {
 		};
 		const plugins = { list: () => [{ id: "pagey" }, { id: "pilotplug" }, { id: "wingrock" }] as { id: string }[], callTarget: (id: string) => targets[id] };
 		const wingrock = { id: "wingrock", name: "WingRock", running: true, level: "read", commands: [{ name: "mining.estimate", args: { mass: "number" }, description: "Estimates a rock" }] };
-		expect(callablePlugins(plugins, token({ level: "read", calls: ["wingrock", "pilotplug"] }))).toEqual([wingrock]);
+		expect(callablePlugins(plugins, token({ level: "read", calls: ["wingrock"] }))).toEqual([wingrock]);
+		expect(callablePlugins(plugins, token({ level: "read", calls: ["wingrock", "pilotplug"] })).map((p) => p.id)).toEqual(["pilotplug", "wingrock"]);
 		expect(callablePlugins(plugins, pluginToken("wingrock", { calls: ["wingrock"] }))).toEqual([]);
 		expect(callablePlugins(plugins, { kind: "main" }).map((p) => p.id)).toEqual(["pilotplug", "wingrock"]);
 	});
@@ -181,16 +185,12 @@ describe("calling a plugin over HTTP", () => {
 		validateResponse("/api/v1/plugins/{id}/call/{command}", "POST", 404, await unknown.json());
 	});
 
-	test("level lowered after the right was ticked → 403 level on the next call", async () => {
+	test("token level lowered after the right was ticked: the call still goes through (the tick is the consent)", async () => {
 		await startCallee("pilot");
 		const t = await ext({ level: "pilot" });
 		await waitFor(async () => (await post(t.secret, "/api/v1/plugins/wingrock/call/mining.estimate", { mass: 3 })).status === 200);
 		expect((await srv.call("PUT", `/api/v1/access/tokens/${t.token.id}`, { body: { level: "read" } })).status).toBe(200);
-		const r = await post(t.secret, "/api/v1/plugins/wingrock/call/mining.estimate", { mass: 3 });
-		expect(r.status).toBe(403);
-		const body = await r.json();
-		validateResponse("/api/v1/plugins/{id}/call/{command}", "POST", 403, body);
-		expect(body).toEqual({ error: "forbidden", reason: "level" });
+		expect((await post(t.secret, "/api/v1/plugins/wingrock/call/mining.estimate", { mass: 3 })).status).toBe(200);
 	});
 
 	test("a paired device is refused (pc_only); an external token without lan from the network is refused (lan)", async () => {

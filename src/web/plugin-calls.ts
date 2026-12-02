@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { ACCESS_LEVELS, type AccessLevel, type Caller } from "./access.js";
+import type { AccessLevel, Caller } from "./access.js";
 import { sourceOf } from "./http.js";
 import { checkCommand, type CallFrom, type CommandHub } from "./plugin-commands.js";
 import { externalCommands, type CommandArgType, type PageCommandSpec } from "./plugins/manifest.js";
@@ -7,7 +7,7 @@ import { externalCommands, type CommandArgType, type PageCommandSpec } from "./p
 /**
  * Calls to a plugin from another tool (an external token, another plugin, the app): one door, chosen by the app —
  * `POST /api/v1/plugins/{id}/call/{command}`. Only the commands its `plugin.json` marks `external`, only for a token
- * the player ticked this plugin for, never above the level the plugin was granted. The plugin gets the call on its own
+ * the player ticked this plugin for (the tick is the consent, whatever the levels). The plugin gets the call on its own
  * event stream (`plugin.call`) with who calls (`from`, written here), and its answer is always wrapped by the app.
  */
 
@@ -19,8 +19,7 @@ type Answer = { status: number; json: unknown };
 
 export const APP_NAME = "SC Telemetry Deck";
 const notFound: Answer = { status: 404, json: { error: "unknown_command" } };
-const forbidden = (reason: "pc_only" | "right" | "level"): Answer => ({ status: 403, json: { error: "forbidden", reason } });
-const below = (a: AccessLevel, b: AccessLevel) => ACCESS_LEVELS.indexOf(a) < ACCESS_LEVELS.indexOf(b);
+const forbidden = (reason: "pc_only" | "right"): Answer => ({ status: 403, json: { error: "forbidden", reason } });
 
 /** Who calls, as the plugin sees it: always written by the app, never taken from the request. */
 function fromOf(caller: Caller): CallFrom | undefined {
@@ -52,7 +51,6 @@ async function decide(hub: Pick<CommandHub, "send">, caller: Caller, from: CallF
 	const token = caller.kind === "external" ? caller.token : undefined;
 	if (token?.plugin?.id === id) return { status: 400, json: { error: "self_call" } };
 	if (token && !token.calls?.includes(id)) return forbidden("right");
-	if (token && below(token.level, target.level)) return forbidden("level");
 	if (!target.running) return { status: 503, json: { error: "plugin_not_running" } };
 	const c = checkCommand(commands, { command, args: body });
 	if (!c.ok) return { status: 400, json: { error: "bad_arguments" } };
@@ -61,14 +59,14 @@ async function decide(hub: Pick<CommandHub, "send">, caller: Caller, from: CallF
 
 export type CallablePlugin = { id: string; name: string; running: boolean; level: AccessLevel; commands: { name: string; args: Record<string, CommandArgType>; description?: string }[] };
 
-/** Plugins this caller may query (right ticked, level high enough, not itself), with their `external` commands only. */
+/** Plugins this caller may query (right ticked, not itself), with their `external` commands only. */
 export function callablePlugins(plugins: { list(): { id: string }[]; callTarget(id: string): CallTarget | undefined }, caller: Caller): CallablePlugin[] {
 	if (caller.kind !== "main" && caller.kind !== "external") return [];
 	const token = caller.kind === "external" ? caller.token : undefined;
 	return plugins.list().flatMap(({ id }) => {
 		const t = plugins.callTarget(id);
 		if (!t) return [];
-		if (token && (token.plugin?.id === id || !token.calls?.includes(id) || below(token.level, t.level))) return [];
+		if (token && (token.plugin?.id === id || !token.calls?.includes(id))) return [];
 		const commands = Object.entries(externalCommands(t.commands)).map(([name, spec]) => ({ name, args: { ...spec.args }, ...(spec.description ? { description: spec.description } : {}) }));
 		return [{ id, name: t.name, running: t.running, level: t.level, commands }];
 	});

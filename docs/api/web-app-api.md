@@ -342,7 +342,7 @@ Since contract 1.17.0, another tool (an external token, another plugin, the app)
 
 **Caller side.** `POST /api/v1/plugins/{id}/call/{command}` with the arguments as the body (a JSON object, 4 KB at most), from the PC only. A paired device never calls (`403 pc_only`).
 
-- A token needs the `plugins.<id>` right (`can["plugins.wingrock"]` in `GET /api/v1/access/me`). No level gives it: the player ticks it one by one. Its level must be at least the level granted to the plugin, checked at each call.
+- A token needs the `plugins.<id>` right (`can["plugins.wingrock"]` in `GET /api/v1/access/me`). No level gives it: the player ticks it one by one. The tick is enough, whatever the levels: the plugin answers with its own rights, so tick only plugins you trust with what they may do.
 - `GET /api/v1/plugins/calls` lists the plugins this caller may query, with their `external` commands (name, arguments, description) and whether they run.
 
 | Code | Body | When |
@@ -350,7 +350,7 @@ Since contract 1.17.0, another tool (an external token, another plugin, the app)
 | 200 | `{ "result": … }` | the plugin answered (64 KB at most, otherwise 502 `reply_too_big`) |
 | 422 | `{ "error": "command_failed", "reason": "…" }` | the plugin answered with an error |
 | 400 | `bad_arguments` | arguments missing, extra or of the wrong type; `self_call`: a plugin calling itself |
-| 403 | `forbidden` (reason `right` / `level`) | no `plugins.<id>` right, or a plugin of a higher level |
+| 403 | `forbidden` (reason `right`) | no `plugins.<id>` right |
 | 404 | `unknown_command` | unknown plugin, unknown command **or not `external`** (same answer: page commands are not revealed) |
 | 429 | `too_many_pending` | already 20 calls waiting for this plugin |
 | 503 | `plugin_not_running` / `plugin_not_listening` | stopped, or its events stream is not open |
