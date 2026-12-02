@@ -107,9 +107,9 @@ describe("contract: refusal shapes of PC-only routes", () => {
 		expect(loose.map(key)).toEqual([]);
 	});
 
-	test("a PC-only route called off the PC: { error: \"pc_only\" } matches the contract; a mobile token: forbidden / pc_only", () => {
-		validateResponse("/api/v1/lan", "GET", 403, { error: "pc_only" });
+	test("a PC-only route called off the PC: one 403 shape, forbidden / pc_only (the old bare { error: \"pc_only\" } is gone)", () => {
 		validateResponse("/api/v1/lan", "GET", 403, { error: "forbidden", reason: "pc_only" });
+		expect(() => validateResponse("/api/v1/lan", "GET", 403, { error: "pc_only" })).toThrow();
 		validateResponse("/api/v1/access/tokens", "POST", 403, { error: "forbidden", reason: "level" });
 		expect(() => validateResponse("/api/v1/lan", "GET", 403, { error: "nope" })).toThrow();
 	});

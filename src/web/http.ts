@@ -336,7 +336,6 @@ export function createHandler(
 			// Refus décidé par la route elle-même (action protégée, route du PC seulement…).
 			const refused = "stream" in reply ? undefined : (reply.json as { error?: unknown; reason?: unknown } | undefined);
 			if ((status === 401 || status === 403) && refused?.error === "forbidden" && typeof refused.reason === "string") deny(refused.reason, route);
-			else if (status === 403 && refused?.error === "pc_only") deny("pc_only", route);
 			if (!("stream" in reply)) send(res, reply);
 		})().catch(() => {
 			auth.journal?.diag("error", "app", "internal", "Internal error", { method: (req.method ?? "GET").toUpperCase(), route: routePath });

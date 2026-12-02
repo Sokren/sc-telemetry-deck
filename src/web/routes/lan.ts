@@ -9,7 +9,7 @@ import { isLoopback, type LanChange, type LanManager } from "../lan.js";
 
 const VIEW_ID = /^[A-Za-z0-9_-]{1,32}$/;
 const DANGER: readonly DangerPolicy[] = ["press", "confirm", "never"];
-const pcOnly = { status: 403, json: { error: "pc_only" } } as const;
+const pcOnly = { status: 403, json: { error: "forbidden", reason: "pc_only" } } as const;
 /** Stream mark of a paired device (`EventHub.connect`, `closeFor`). */
 export const deviceStream = (id: string) => `device:${id}`;
 

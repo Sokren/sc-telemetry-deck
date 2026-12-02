@@ -8,7 +8,7 @@ import { sourceOf, type Route } from "../http.js";
 import { MAX_LOG_BYTES, readLines, scrub, type JournalLike, type LogLine } from "../journal.js";
 import { zip } from "../zip.js";
 
-const pcOnly = { status: 403, json: { error: "pc_only" } } as const;
+const pcOnly = { status: 403, json: { error: "forbidden", reason: "pc_only" } } as const;
 
 /** Ligne sans adresse IP (jamais dans l'aperçu ni dans l'export). */
 function withoutIp(line: LogLine): LogLine {

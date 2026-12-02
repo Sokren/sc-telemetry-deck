@@ -6,7 +6,7 @@ import { sourceOf, type Route } from "../http.js";
 import { NULL_JOURNAL, type JournalLike } from "../journal.js";
 import { describeCaller } from "../rights.js";
 
-const pcOnly = { status: 403, json: { error: "pc_only" } } as const;
+const pcOnly = { status: 403, json: { error: "forbidden", reason: "pc_only" } } as const;
 const notFound = { status: 404, json: { error: "not_found" } } as const;
 const invalid = { status: 400, json: { error: "invalid_token" } } as const;
 

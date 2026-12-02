@@ -9,7 +9,7 @@ import type { CommandHub } from "../plugin-commands.js";
 import type { PageTickets } from "../plugin-relay.js";
 import { callablePlugins, callPlugin } from "../plugin-calls.js";
 
-const pcOnly = { status: 403, json: { error: "pc_only" } } as const;
+const pcOnly = { status: 403, json: { error: "forbidden", reason: "pc_only" } } as const;
 const notFound = { status: 404, json: { error: "not_found" } } as const;
 
 /**
@@ -17,13 +17,12 @@ const notFound = { status: 404, json: { error: "not_found" } } as const;
  * (each call checks the ticked right, whatever the levels, see `callPlugin`). A paired device never calls.
  */
 export function pluginCallRoutes(deps: { plugins: Pick<PluginManager, "list" | "callTarget" | "noteCall">; commands: Pick<CommandHub, "send"> }): Route[] {
-	const pcOnlyRefusal = { status: 403, json: { error: "forbidden", reason: "pc_only" } } as const;
 	return [
 		{
 			method: "GET",
 			path: "/api/v1/plugins/calls",
 			self: true,
-			handle: async ({ caller }) => (caller.kind === "mobile" ? pcOnlyRefusal : { status: 200, json: { plugins: callablePlugins(deps.plugins, caller) } }),
+			handle: async ({ caller }) => (caller.kind === "mobile" ? pcOnly : { status: 200, json: { plugins: callablePlugins(deps.plugins, caller) } }),
 		},
 		{
 			method: "POST",
