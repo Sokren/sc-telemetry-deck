@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ACCESS_LEVELS, type AccessLevel } from "../access.js";
 import { isCustomRight } from "../rights.js";
+import { validPluginId } from "./plugin-id.js";
 import { GITHUB_REPO } from "./updates.js";
 
 /**
@@ -84,15 +85,7 @@ export type PluginInvalidReason =
 /** Où trouver les interpréteurs (le node de l'appli, ou ceux du PATH). */
 export type ExecFinder = { node: () => string | undefined; python: () => string | undefined };
 
-export const PLUGIN_ID = /^[A-Za-z0-9_-]{1,64}$/;
-
-/**
- * Nom de dossier valable : `PLUGIN_ID`, et pas un nom réservé de JavaScript (`__proto__`, `constructor`, `toString`…)
- * qui, utilisé comme clé des réglages, changerait l'objet au lieu d'y ajouter une entrée.
- */
-export function validPluginId(id: string): boolean {
-	return PLUGIN_ID.test(id) && id !== "__proto__" && !(id in Object.prototype);
-}
+export { PLUGIN_ID, validPluginId } from "./plugin-id.js";
 const VERSION = /^[0-9A-Za-z.+-]{1,20}$/;
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 /** Caractères d'une ligne de commande : jamais dans `exec` (le lancement se fait sans shell, mais on refuse net). */

@@ -214,3 +214,39 @@ describe("external tokens: level lowered without new rights (review)", () => {
 		expect(u.rights).toEqual({ "read.ship": true, "actions.lights_controller": false });
 	});
 });
+
+describe("calls: plugins a token may query (never part of rights)", () => {
+	test("create keeps unique valid ids, without making the token custom", () => {
+		const r = new AccessStore(settings(), () => {}).create({ name: "VA", level: "read", lan: false, calls: ["wingrock", "wingrock"] });
+		if (typeof r === "string") throw new Error(r);
+		expect(r.token.calls).toEqual(["wingrock"]);
+		expect(r.token.rights).toBeUndefined();
+	});
+	test.each([
+		["not a list", "wingrock"],
+		["a name like a path", ["../x"]],
+		["a reserved name", ["__proto__"]],
+		["more than 50", Array.from({ length: 51 }, (_, i) => `p${i}`)],
+	])("create refuses %s", (_n, calls) => {
+		expect(new AccessStore(settings(), () => {}).create({ name: "X", level: "read", lan: false, calls })).toBe("invalid");
+	});
+	test("update: absent keeps them, an empty list removes them", () => {
+		const store = new AccessStore(settings(), () => {});
+		const r = store.create({ name: "VA", level: "read", lan: false, calls: ["wingrock"] });
+		if (typeof r === "string") throw new Error(r);
+		expect(store.update(r.token.id, { name: "VA2" })).toMatchObject({ calls: ["wingrock"] });
+		expect(store.update(r.token.id, { calls: [] })).not.toHaveProperty("calls");
+	});
+	test("read from settings.json: invalid ids dropped, the token kept", () => {
+		const saved = { id: "abc", name: "VA", level: "read", lan: false, hash: "0".repeat(64), last4: "abcd", created: "t" };
+		expect(parseAccess([{ ...saved, calls: ["ok", "../bad", 3] }])[0].calls).toEqual(["ok"]);
+		expect(parseAccess([{ ...saved, calls: [] }])[0]).not.toHaveProperty("calls");
+	});
+	test("a plugin's token gets the calls of its grant, also when regranted", () => {
+		const store = new AccessStore(settings(), () => {});
+		const secret = store.issuePlugin("me", "Me", { level: "read", views: { read: false, edit: false, create: false }, calls: ["other"] });
+		expect(store.find(secret)?.calls).toEqual(["other"]);
+		store.regrantPlugin("me", { level: "read", views: { read: false, edit: false, create: false } });
+		expect(store.find(secret)?.calls).toBeUndefined();
+	});
+});

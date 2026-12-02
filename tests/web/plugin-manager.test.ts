@@ -670,3 +670,18 @@ describe("plugin unzipped with one extra folder level (plugins/MyPlugin-1.0.0/My
 		expect(info("deep")).toMatchObject({ state: "invalid", reason: "manifest_unreadable" });
 	});
 });
+
+describe("query rights (calls) in a plugin's grant", () => {
+	test("enable keeps grant.calls and records the accepted external commands", () => {
+		write("caller", KEEP_ALIVE, { commands: { "mining.estimate": { args: {}, external: true } } });
+		mgr.scan();
+		const r = enable("caller", grant({ calls: ["other"] }));
+		expect(r.grant?.calls).toEqual(["other"]);
+		expect(info("caller").askedBefore?.external).toEqual(["mining.estimate"]);
+	});
+	test("enable refuses invalid calls", () => {
+		write("bad", KEEP_ALIVE);
+		mgr.scan();
+		expect(mgr.enable("bad", { hash: info("bad").hash!, grant: { ...grant(), calls: ["../x"] } })).toBe("invalid");
+	});
+});

@@ -191,10 +191,10 @@ describe("plugin rights request: the player answers", () => {
 describe("what the manifest asked for, remembered at each consent", () => {
 	test("saved at enable and shown as askedBefore; read back from settings.json", async () => {
 		await running();
-		expect(settings.plugins!.p.asked).toEqual({ access: "pilot", rights: RIGHTS });
-		expect(info("p").askedBefore).toEqual({ access: "pilot", rights: RIGHTS });
+		expect(settings.plugins!.p.asked).toEqual({ access: "pilot", rights: RIGHTS, external: [] });
+		expect(info("p").askedBefore).toEqual({ access: "pilot", rights: RIGHTS, external: [] });
 		const back = parseSavedPlugins(JSON.parse(JSON.stringify(settings.plugins)));
-		expect(back.p.asked).toEqual({ access: "pilot", rights: RIGHTS });
+		expect(back.p.asked).toEqual({ access: "pilot", rights: RIGHTS, external: [] });
 	});
 
 	test("bad asked / noAsk entries are dropped, the plugin stays", () => {

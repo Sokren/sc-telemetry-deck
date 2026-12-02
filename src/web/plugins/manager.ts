@@ -2,12 +2,12 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { ACCESS_LEVELS, type AccessLevel, type AccessStore, type PluginGrant, type ViewGrant } from "../access.js";
+import { ACCESS_LEVELS, cleanCalls, parseCalls, type AccessLevel, type AccessStore, type PluginGrant, type ViewGrant } from "../access.js";
 import type { WebSettings } from "../config.js";
 import { cleanRights, isCustomRight, parseRightsInput, rightAllowedAt } from "../rights.js";
 import type { AuditEvent, LogData } from "../journal.js";
 import { compareVersions, type LatestRelease } from "../update-check.js";
-import { fingerprint, readPlugin, validPluginId, type ExecFinder, type PageCommandSpec, type PluginManifest, type PluginRead } from "./manifest.js";
+import { externalCommands, fingerprint, readPlugin, validPluginId, type ExecFinder, type PageCommandSpec, type PluginManifest, type PluginRead } from "./manifest.js";
 
 type PageCommands = Record<string, PageCommandSpec>;
 
@@ -43,7 +43,8 @@ export type PluginUpdate = LatestRelease & { skipped?: true };
 /** A fixed page port, or `"auto"`: the page whose port the app picks at each launch. */
 export type PageConsent = number | "auto";
 /** Level and rights a manifest asks for. */
-export type AskedRights = { access: AccessLevel; rights: string[] };
+/** `external`: its commands open to other tools (absent for an older consent). */
+export type AskedRights = { access: AccessLevel; rights: string[]; external?: string[] };
 /** A running plugin asks the player for rights its manifest lists but that are not granted (PC only, in memory). */
 export type RightsRequest = { rights: string[]; reason?: string; at: string };
 export type RightsRequestResult = "pending" | "granted" | "not_running" | "bad_request" | "not_in_manifest" | "protected" | "already_pending" | "refused_recently" | "refused_until_update";
@@ -146,7 +147,8 @@ export function parseGrant(x: unknown): PluginGrant | undefined {
 	const views = parseViewGrant(o?.views);
 	if (!o || !(ACCESS_LEVELS as readonly unknown[]).includes(o.level) || !views) return undefined;
 	const rights = cleanRights(o.rights);
-	return { level: o.level as PluginGrant["level"], views, ...(rights ? { rights } : {}) };
+	const calls = cleanCalls(o.calls);
+	return { level: o.level as PluginGrant["level"], views, ...(rights ? { rights } : {}), ...(calls ? { calls } : {}) };
 }
 
 /** Plugins enregistrés dans `settings.json` ; une entrée invalide est ignorée. */
@@ -164,7 +166,9 @@ export function parseSavedPlugins(raw: unknown): Record<string, SavedPlugin> {
 		const askedRaw = obj(p.asked);
 		const rightList = (x: unknown): string[] | undefined => (Array.isArray(x) && x.length <= 100 && x.every((k) => typeof k === "string" && isCustomRight(k)) ? [...new Set(x as string[])] : undefined);
 		const askedRights = rightList(askedRaw?.rights);
-		const asked = askedRaw && (ACCESS_LEVELS as readonly unknown[]).includes(askedRaw.access) && askedRights ? { asked: { access: askedRaw.access as AccessLevel, rights: askedRights } } : {};
+		// Commands open to other tools when last accepted (the next version marks the new ones).
+		const askedExternal = Array.isArray(askedRaw?.external) ? [...new Set((askedRaw.external as unknown[]).filter((x): x is string => typeof x === "string" && x.length <= 40))].slice(0, 50) : undefined;
+		const asked = askedRaw && (ACCESS_LEVELS as readonly unknown[]).includes(askedRaw.access) && askedRights ? { asked: { access: askedRaw.access as AccessLevel, rights: askedRights, ...(askedExternal ? { external: askedExternal } : {}) } } : {};
 		const noAskList = rightList(p.noAsk);
 		const noAsk = noAskList?.length ? { noAsk: noAskList } : {};
 		const version = typeof p.version === "string" && VERSION.test(p.version) ? { version: p.version } : {};
@@ -599,7 +603,12 @@ export class PluginManager {
 		// ceux qu'il demande (sous le niveau), jamais tout le niveau.
 		const requested = m.rights ? Object.fromEntries(m.rights.filter((k) => rightAllowedAt(parsed.level, k)).map((k) => [k, true])) : undefined;
 		const kept = rawRights === undefined ? (this.#saved(id)?.grant.rights ?? requested) : (wanted ?? undefined);
-		const grant: PluginGrant = { ...base, ...(kept ? { rights: kept } : {}) };
+		// Plugins it may query: absent from the consent, those already granted stay; an empty list removes them.
+		const givenCalls = parseCalls((input.grant as { calls?: unknown }).calls);
+		if (givenCalls === "invalid") return "invalid";
+		const { calls: _c, ...noCalls } = base;
+		const calls = givenCalls ?? this.#saved(id)?.grant.calls;
+		const grant: PluginGrant = { ...noCalls, ...(kept ? { rights: kept } : {}), ...(calls?.length ? { calls } : {}) };
 		const asked = new Set(m.views ?? []);
 		if (ACCESS_LEVELS.indexOf(grant.level) > ACCESS_LEVELS.indexOf(m.access)) return "invalid";
 		if ((grant.views.read && !asked.has("read")) || (grant.views.edit !== false && !asked.has("edit")) || (grant.views.create && !asked.has("create"))) return "invalid";
@@ -614,7 +623,7 @@ export class PluginManager {
 		const lanBefore = this.#saved(id)?.pageLan;
 		const pageLan = page === undefined ? undefined : input.pageLan === true ? page : input.pageLan === false ? undefined : lanBefore === page ? page : undefined;
 		// What it asks for now (the next version shows what is new); « never ask again » lasts until its files change.
-		const askedNow: AskedRights = { access: m.access, rights: [...(m.rights ?? [])] };
+		const askedNow: AskedRights = { access: m.access, rights: [...(m.rights ?? [])], external: Object.keys(externalCommands(m.commands)) };
 		const noAsk = this.#saved(id)?.hash === e.fp.hash ? this.#saved(id)?.noAsk : undefined;
 		const skipUpdate = this.#saved(id)?.skipUpdate;
 		this.o.settings.plugins = {

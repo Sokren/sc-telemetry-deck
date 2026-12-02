@@ -74,7 +74,7 @@ async function start(id = "p") {
 	const on = await srv.call("POST", `/api/v1/plugins/${id}/enable`, { body: { hash: p.hash, level: "read", views, rights: { "read.status": true, "read.events": true } } });
 	expect(on.status).toBe(200);
 	validateResponse("/api/v1/plugins/{id}/enable", "POST", 200, on.body);
-	expect(on.body.askedBefore).toEqual({ access: "pilot", rights: ["read.status", "read.events", "actions.spaceship_power", "actions.protected"] });
+	expect(on.body.askedBefore).toEqual({ access: "pilot", rights: ["read.status", "read.events", "actions.spaceship_power", "actions.protected"], external: [] });
 }
 const output = async (id = "p") => ((await srv.call("GET", `/api/v1/plugins/${id}/log`)).body.output as { text: string }[]).map((l) => l.text);
 

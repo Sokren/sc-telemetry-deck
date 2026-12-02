@@ -41,7 +41,7 @@ export function accessRoutes(deps: {
 			handle: async ({ req, body: raw, caller }) => {
 				if (!deps.isLocal(req)) return pcOnly;
 				const b = body(raw);
-				const r = store.create({ name: b.name, level: b.level, lan: b.lan, rights: b.rights });
+				const r = store.create({ name: b.name, level: b.level, lan: b.lan, rights: b.rights, calls: b.calls });
 				if (r === "invalid") return invalid;
 				if (r === "too_many") return { status: 409, json: { error: "too_many" } };
 				if (r === "name_taken") return nameTaken;
@@ -56,7 +56,7 @@ export function accessRoutes(deps: {
 				if (!deps.isLocal(req)) return pcOnly;
 				const b = body(raw);
 				const before = store.list().find((t) => t.id === params.id);
-				const r = store.update(params.id, { name: b.name, level: b.level, lan: b.lan, rights: b.rights });
+				const r = store.update(params.id, { name: b.name, level: b.level, lan: b.lan, rights: b.rights, calls: b.calls });
 				if (r === "unknown") return notFound;
 				if (r === "invalid") return invalid;
 				if (r === "name_taken") return nameTaken;

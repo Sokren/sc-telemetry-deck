@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import crypto from "node:crypto";
 import type { WebSettings } from "./config.js";
+import { validPluginId } from "./plugins/plugin-id.js";
 import { capRights, cleanRights, parseRightsInput, type RightsMap } from "./rights.js";
 
 /**
@@ -25,11 +26,13 @@ export type AccessToken = {
 	plugin?: { id: string; views: ViewGrant };
 	/** Droits choisis un par un (absent = ceux du niveau), toujours plafonnés par le niveau. */
 	rights?: RightsMap;
+	/** Plugins it may query (`plugins.<id>` in `can`): never from a level, always ticked one by one. */
+	calls?: string[];
 };
 /** Droits d'un plugin sur les vues : lire toutes, modifier (toutes ou une liste d'ids), créer les siennes. */
 export type ViewGrant = { read: boolean; edit: false | "all" | string[]; create: boolean };
 /** Ce que le joueur accorde à un plugin à son activation. */
-export type PluginGrant = { level: AccessLevel; views: ViewGrant; rights?: RightsMap };
+export type PluginGrant = { level: AccessLevel; views: ViewGrant; rights?: RightsMap; calls?: string[] };
 /** Dangerous actions from a paired device: one press like on the PC, a confirmation on the device, or never. */
 export type DangerPolicy = "press" | "confirm" | "never";
 /**
@@ -60,6 +63,23 @@ const sha256 = (s: string) => crypto.createHash("sha256").update(s).digest("hex"
 const obj = (x: unknown): Record<string, unknown> | undefined =>
 	x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : undefined;
 const isLevel = (x: unknown): x is AccessLevel => (ACCESS_LEVELS as readonly unknown[]).includes(x);
+/** At most this many plugins a token may query. */
+export const MAX_CALLS = 50;
+
+/** Plugins to query read from `settings.json`: invalid ids dropped; none = absent. */
+export function cleanCalls(raw: unknown): string[] | undefined {
+	if (!Array.isArray(raw)) return undefined;
+	const ids = [...new Set(raw.filter((x): x is string => typeof x === "string" && validPluginId(x)))].slice(0, MAX_CALLS);
+	return ids.length ? ids : undefined;
+}
+
+/** Plugins to query sent to the API: `undefined` = not given; a list (maybe empty) of valid ids; `invalid` otherwise. */
+export function parseCalls(raw: unknown): string[] | undefined | "invalid" {
+	if (raw === undefined) return undefined;
+	if (!Array.isArray(raw) || raw.length > MAX_CALLS || !raw.every((x) => typeof x === "string" && validPluginId(x))) return "invalid";
+	return [...new Set(raw as string[])];
+}
+const withCalls = (calls: string[] | undefined) => (calls?.length ? { calls } : {});
 
 /** Nom nettoyé (1 à 32 caractères), ou `undefined`. */
 function cleanName(x: unknown): string | undefined {
@@ -85,7 +105,7 @@ export function parseAccess(raw: unknown): AccessToken[] {
 		const stop = obj(o.stopped);
 		const stopped = stop && (stop.until === null || (typeof stop.until === "string" && !Number.isNaN(Date.parse(stop.until)))) ? { until: stop.until as string | null } : undefined;
 		const rights = cleanRights(o.rights);
-		out.push({ id: o.id, name, level: o.level, lan: o.lan, hash: o.hash, last4: o.last4, created: o.created, ...(stopped ? { stopped } : {}), ...(rights ? { rights } : {}) });
+		out.push({ id: o.id, name, level: o.level, lan: o.lan, hash: o.hash, last4: o.last4, created: o.created, ...(stopped ? { stopped } : {}), ...(rights ? { rights } : {}), ...withCalls(cleanCalls(o.calls)) });
 	}
 	return out;
 }
@@ -123,11 +143,13 @@ export class AccessStore {
 		return this.settings.access ?? [];
 	}
 
-	create(input: { name: unknown; level: unknown; lan: unknown; rights?: unknown }): { token: AccessToken; secret: string } | "invalid" | "too_many" | "name_taken" {
+	create(input: { name: unknown; level: unknown; lan: unknown; rights?: unknown; calls?: unknown }): { token: AccessToken; secret: string } | "invalid" | "too_many" | "name_taken" {
 		const name = cleanName(input.name);
 		if (!name || !isLevel(input.level) || typeof input.lan !== "boolean") return "invalid";
 		const rights = input.rights === undefined ? null : parseRightsInput(input.rights, input.level);
 		if (rights === "invalid") return "invalid";
+		const calls = parseCalls(input.calls);
+		if (calls === "invalid") return "invalid";
 		const tokens = this.list();
 		if (nameTaken(tokens, name)) return "name_taken";
 		if (tokens.length >= MAX_TOKENS) return "too_many";
@@ -135,14 +157,14 @@ export class AccessStore {
 		let id: string;
 		do id = crypto.randomBytes(6).toString("base64url");
 		while (tokens.some((t) => t.id === id));
-		const token: AccessToken = { id, name, level: input.level, lan: input.lan, hash: sha256(secret), last4: secret.slice(-4), created: new Date().toISOString(), ...(rights ? { rights } : {}) };
+		const token: AccessToken = { id, name, level: input.level, lan: input.lan, hash: sha256(secret), last4: secret.slice(-4), created: new Date().toISOString(), ...(rights ? { rights } : {}), ...withCalls(calls) };
 		this.settings.access = [...tokens, token];
 		this.save();
 		return { token, secret };
 	}
 
 	/** `rights` absent : droits inchangés (encore plafonnés par le nouveau niveau à la lecture) ; `null` : retour au niveau. */
-	update(id: string, patch: { name?: unknown; level?: unknown; lan?: unknown; rights?: unknown }): AccessToken | "invalid" | "unknown" | "name_taken" {
+	update(id: string, patch: { name?: unknown; level?: unknown; lan?: unknown; rights?: unknown; calls?: unknown }): AccessToken | "invalid" | "unknown" | "name_taken" {
 		const tokens = this.list();
 		const current = tokens.find((t) => t.id === id);
 		if (!current) return "unknown";
@@ -153,9 +175,12 @@ export class AccessStore {
 		// No rights given: keep the saved ones, capped to the new level (a right above it does not stay in the file).
 		const rights = patch.rights === undefined ? (current.rights ? capRights(current.rights, level) : null) : parseRightsInput(patch.rights, level);
 		if (rights === "invalid") return "invalid";
+		// No list given: the plugins it may query stay; an empty list removes them.
+		const given = parseCalls(patch.calls);
+		if (given === "invalid") return "invalid";
 		if (nameTaken(tokens, name, id)) return "name_taken";
-		const { rights: _old, ...rest } = current;
-		const token: AccessToken = { ...rest, name, level, lan, ...(rights ? { rights } : {}) };
+		const { rights: _old, calls: oldCalls, ...rest } = current;
+		const token: AccessToken = { ...rest, name, level, lan, ...(rights ? { rights } : {}), ...withCalls(given ?? oldCalls) };
 		this.settings.access = tokens.map((t) => (t.id === id ? token : t));
 		this.save();
 		return token;
@@ -232,6 +257,7 @@ export class AccessStore {
 			created: new Date().toISOString(),
 			plugin: { id: pluginId, views: grant.views },
 			...(grant.rights ? { rights: grant.rights } : {}),
+			...withCalls(grant.calls),
 		});
 		return secret;
 	}
@@ -240,8 +266,8 @@ export class AccessStore {
 	regrantPlugin(pluginId: string, grant: PluginGrant): void {
 		const tok = this.#plugins.get(pluginId);
 		if (!tok) return;
-		const { rights: _old, ...rest } = tok;
-		this.#plugins.set(pluginId, { ...rest, level: grant.level, plugin: { id: pluginId, views: grant.views }, ...(grant.rights ? { rights: grant.rights } : {}) });
+		const { rights: _old, calls: _calls, ...rest } = tok;
+		this.#plugins.set(pluginId, { ...rest, level: grant.level, plugin: { id: pluginId, views: grant.views }, ...(grant.rights ? { rights: grant.rights } : {}), ...withCalls(grant.calls) });
 	}
 
 	/** Le jeton du plugin ne marche plus (arrêt, relance, fermeture de l'appli). */

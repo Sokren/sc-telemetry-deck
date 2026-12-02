@@ -6756,6 +6756,13 @@
 								"items": {
 									"type": "string"
 								}
+							},
+							"external": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "Its commands open to other tools at that consent (absent for an older consent) — FR : ses commandes ouvertes aux autres outils à cet accord (absent pour un accord plus ancien)"
 							}
 						},
 						"description": "What its manifest asked for when the player last accepted it: a new version shows the rights that are new — FR : ce que son manifeste demandait au dernier accord du joueur : une nouvelle version montre les droits nouveaux"

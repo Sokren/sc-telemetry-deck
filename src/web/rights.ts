@@ -128,6 +128,8 @@ export function capabilitiesOf(caller: Caller, categories: readonly string[]): C
 	can["views.read"] = views.read;
 	can["views.edit"] = Array.isArray(views.edit) ? [...views.edit] : views.edit;
 	can["views.create"] = views.create;
+	// Plugins it may query: only those ticked one by one, never from a level (absent = not allowed).
+	for (const id of token?.calls ?? []) can[`plugins.${id}`] = true;
 	// Jeton principal : PC seulement ; téléphone : réseau local par nature ; plugin : lancé sur le PC, jamais.
 	can["net.lan"] = caller.kind === "mobile" || (token !== undefined && !token.plugin && token.lan);
 	can.admin = caller.kind === "main";
