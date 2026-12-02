@@ -115,7 +115,7 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | Status | `error` | Meaning |
 |---|---|---|
 | `401` | `unauthorized` | Token missing or wrong |
-| `403` | `forbidden` | Not allowed, with a `reason`: `level`, `lan`, `stopped`, `view`, `pc_only`, `dangerous_action`, `right` (calling a plugin without its `plugins.<id>` right) |
+| `403` | `forbidden` | Not allowed, with a `reason`: `level`, `lan`, `stopped`, `view`, `pc_only`, `dangerous_action` |
 | `403` | `bad_host` | `Host` header with a domain name: only localhost or an IP address is accepted |
 | `403` | `lan_disabled` | Call from the local network while that access is off |
 
@@ -350,8 +350,7 @@ Since contract 1.17.0, another tool (an external token, another plugin, the app)
 | 200 | `{ "result": … }` | the plugin answered (64 KB at most, otherwise 502 `reply_too_big`) |
 | 422 | `{ "error": "command_failed", "reason": "…" }` | the plugin answered with an error |
 | 400 | `bad_arguments` | arguments missing, extra or of the wrong type; `self_call`: a plugin calling itself |
-| 403 | `forbidden` (reason `right`) | no `plugins.<id>` right |
-| 404 | `unknown_command` | unknown plugin, unknown command **or not `external`** (same answer: page commands are not revealed) |
+| 404 | `unknown_command` | unknown plugin, unknown command, command **not `external`**, or **no `plugins.<id>` right** (same answer: a token cannot learn which plugins are installed nor their page commands; on the PC, the history notes `access_denied` with reason `right`) |
 | 429 | `too_many_pending` | already 20 calls waiting for this plugin |
 | 503 | `plugin_not_running` / `plugin_not_listening` | stopped, or its events stream is not open |
 | 504 | `plugin_timeout` | no answer in 10 s |

@@ -3128,7 +3128,7 @@
 					"Plugins"
 				],
 				"summary": "Query a plugin — interroger un plugin",
-				"description": "Calls a command its plugin.json marks external, on the PC only (main token, external token or another plugin's token; never a paired device). The body is the command's arguments as a JSON object (4 KiB at most), checked against the declared types. A token needs the plugins.<id> right (always ticked one by one, whatever the levels: the plugin answers with its own rights), checked at each call. The plugin gets plugin.call { id, command, args, from } on its event stream, from written by the app ({ kind: app | plugin | external, name }), and answers with POST /api/v1/plugins/self/reply. Unknown plugin, unknown command and page-only command give the same 404. — FR : appelle une commande que son plugin.json marque external, depuis le PC seulement (jeton principal, jeton externe ou jeton d'un autre plugin ; jamais un appareil appairé). Le corps est l'objet des arguments (4 Ko au plus), vérifié selon les types déclarés. Un jeton doit avoir le droit plugins.<id> (toujours coché un par un, quels que soient les niveaux : le plugin répond avec ses propres droits), vérifié à chaque appel. Le plugin reçoit plugin.call { id, command, args, from } sur son flux d'événements, from écrit par l'appli ({ kind: app | plugin | external, name }), et répond par POST /api/v1/plugins/self/reply. Plugin inconnu, commande inconnue et commande de page seulement donnent le même 404.",
+				"description": "Calls a command its plugin.json marks external, on the PC only (main token, external token or another plugin's token; never a paired device). The body is the command's arguments as a JSON object (4 KiB at most), checked against the declared types. A token needs the plugins.<id> right (always ticked one by one, whatever the levels: the plugin answers with its own rights), checked at each call; without it, the plugin answers the same 404 as an unknown plugin (only the PC's history says why: access_denied, reason right). The plugin gets plugin.call { id, command, args, from } on its event stream, from written by the app ({ kind: app | plugin | external, name }), and answers with POST /api/v1/plugins/self/reply. Unknown plugin, unknown command and page-only command give the same 404. — FR : appelle une commande que son plugin.json marque external, depuis le PC seulement (jeton principal, jeton externe ou jeton d'un autre plugin ; jamais un appareil appairé). Le corps est l'objet des arguments (4 Ko au plus), vérifié selon les types déclarés. Un jeton doit avoir le droit plugins.<id> (toujours coché un par un, quels que soient les niveaux : le plugin répond avec ses propres droits), vérifié à chaque appel ; sans lui, le plugin répond le même 404 qu'un plugin inconnu (seul l'historique du PC dit pourquoi : access_denied, raison right). Le plugin reçoit plugin.call { id, command, args, from } sur son flux d'événements, from écrit par l'appli ({ kind: app | plugin | external, name }), et répond par POST /api/v1/plugins/self/reply. Plugin inconnu, commande inconnue et commande de page seulement donnent le même 404.",
 				"parameters": [
 					{
 						"name": "id",
@@ -3203,7 +3203,7 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "pc_only: paired device; right: plugins.<id> not ticked; lan, stopped as for every route — pc_only : appareil appairé ; right : plugins.<id> non coché ; lan, stopped comme partout",
+						"description": "pc_only: paired device; lan, stopped as for every route — pc_only : appareil appairé ; lan, stopped comme partout",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -3213,7 +3213,7 @@
 						}
 					},
 					"404": {
-						"description": "No such plugin, or no such external command — pas de tel plugin, ou pas de telle commande external",
+						"description": "No such plugin, no such external command, or plugins.<id> not ticked for this token (the same answer: nothing is revealed) — pas de tel plugin, pas de telle commande external, ou plugins.<id> non coché pour ce jeton (la même réponse : rien n'est révélé)",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -6665,10 +6665,9 @@
 							"stopped",
 							"view",
 							"dangerous_action",
-							"pc_only",
-							"right"
+							"pc_only"
 						],
-						"description": "level: route not open to this token's level; lan: token not allowed off the PC; stopped: token stopped from the PC (for a while or until restarted); view: plugin token without this right on views (read, edit this view, create); dangerous_action: protected action (eject, self destruct, unlock) needs pilot_full; pc_only: admin token used off the PC, or a paired device on an administration route; right: plugins.<id> not ticked for this token (calling a plugin) — FR : level : route fermée à ce niveau ; lan : jeton interdit hors du PC ; stopped : jeton stoppé depuis le PC (pour un temps ou jusqu’à reprise) ; view : jeton de plugin sans ce droit sur les vues (lire, modifier cette vue, créer) ; dangerous_action : action protégée (éjection, autodestruction, déverrouillage), il faut pilot_full ; pc_only : jeton admin utilisé hors du PC, ou appareil appairé sur une route d’administration ; right : plugins.<id> non coché pour ce jeton (appel d’un plugin)"
+						"description": "level: route not open to this token's level; lan: token not allowed off the PC; stopped: token stopped from the PC (for a while or until restarted); view: plugin token without this right on views (read, edit this view, create); dangerous_action: protected action (eject, self destruct, unlock) needs pilot_full; pc_only: admin token used off the PC, or a paired device on an administration route — FR : level : route fermée à ce niveau ; lan : jeton interdit hors du PC ; stopped : jeton stoppé depuis le PC (pour un temps ou jusqu’à reprise) ; view : jeton de plugin sans ce droit sur les vues (lire, modifier cette vue, créer) ; dangerous_action : action protégée (éjection, autodestruction, déverrouillage), il faut pilot_full ; pc_only : jeton admin utilisé hors du PC, ou appareil appairé sur une route d’administration"
 					}
 				}
 			},

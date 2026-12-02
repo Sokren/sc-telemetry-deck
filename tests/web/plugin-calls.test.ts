@@ -7,6 +7,7 @@ import { callablePlugins, callPlugin, type CallTarget } from "../../src/web/plug
 import type { CallFrom } from "../../src/web/plugin-commands.js";
 import type { PageCommandSpec } from "../../src/web/plugins/manifest.js";
 import { OPENAPI, startTestServer, validateResponse, type TestServer } from "./harness.js";
+import { MemoryJournal } from "./memory-journal.js";
 
 const estimate: Record<string, PageCommandSpec> = { "mining.estimate": { args: { mass: "number" }, external: true, description: "Estimates a rock" }, "page.only": { args: {} } };
 
@@ -35,9 +36,15 @@ function setup(o: { level?: AccessLevel; running?: boolean } = {}) {
 }
 
 describe("calling a plugin from another tool (decision)", () => {
-	test("no right → refused", async () => {
+	test("no right → answered exactly like an unknown plugin (404, nothing revealed), the refusal kept for the history", async () => {
 		const { call, sent } = setup({ level: "pilot" });
-		expect(await call(token({ calls: [] }), "mining.estimate", { mass: 3 })).toEqual({ status: 403, json: { error: "forbidden", reason: "right" } });
+		const refused = await call(token({ calls: [] }), "mining.estimate", { mass: 3 });
+		const unknown = await call(token({ calls: [] }), "mining.estimate", { mass: 3 }, "ghost");
+		const seen = (a: { status: number; json: unknown }) => ({ status: a.status, json: a.json });
+		expect(seen(refused)).toEqual({ status: 404, json: { error: "unknown_command" } });
+		expect(seen(unknown)).toEqual(seen(refused));
+		expect(seen(await call(token({ calls: [] }), "page.only", {}))).toEqual(seen(refused));
+		expect(refused).toMatchObject({ denied: "right" });
 		expect(sent).toEqual([]);
 	});
 
@@ -92,15 +99,16 @@ describe("calling a plugin from another tool (decision)", () => {
 		await call(token({ calls: [] }), "mining.estimate", { mass: 1 });
 		await call({ kind: "main" }, "mining.estimate", { mass: 1 });
 		expect(noted).toEqual([
-			["wingrock", "VoiceAttack", "mining.estimate", 403],
+			["wingrock", "VoiceAttack", "mining.estimate", 404],
 			["wingrock", "SC Telemetry Deck", "mining.estimate", 200],
 		]);
 	});
 
-	test("the published contract never promises a level refusal on calls (the ticked right is the consent)", () => {
-		const refused: string = OPENAPI.paths["/api/v1/plugins/{id}/call/{command}"].post.responses["403"].description;
-		expect(refused).toContain("right");
-		expect(refused).not.toMatch(/level|niveau/);
+	test("the published contract: no level or right refusal on calls, an unticked plugin answers 404 like an unknown one", () => {
+		const responses = OPENAPI.paths["/api/v1/plugins/{id}/call/{command}"].post.responses;
+		expect(responses["403"].description).not.toMatch(/\blevel\b|niveau|\bright\b/);
+		expect(responses["404"].description).toMatch(/tick/);
+		validateResponse("/api/v1/plugins/{id}/call/{command}", "POST", 404, { error: "unknown_command" });
 	});
 
 	test("discovery lists only the plugins the caller may query, never page-only commands", () => {
@@ -139,10 +147,12 @@ describe("calling a plugin over HTTP", () => {
 	let dir: string;
 	let srv: TestServer;
 	let local = true;
+	let journal: MemoryJournal;
 	beforeEach(async () => {
 		dir = fs.mkdtempSync(path.join(os.tmpdir(), "sc-calls-"));
 		local = true;
-		srv = await startTestServer({ game: null, extra: { isLocal: () => local, plugins: { dir, finder: { node: () => process.execPath, python: () => undefined }, openFolder: () => {} } } });
+		journal = new MemoryJournal();
+		srv = await startTestServer({ game: null, extra: { journal, isLocal: () => local, plugins: { dir, finder: { node: () => process.execPath, python: () => undefined }, openFolder: () => {} } } });
 	});
 	afterEach(async () => {
 		await srv.close();
@@ -189,6 +199,21 @@ describe("calling a plugin over HTTP", () => {
 		const unknown = await post(secret, "/api/v1/plugins/wingrock/call/page.only", {});
 		expect(unknown.status).toBe(404);
 		validateResponse("/api/v1/plugins/{id}/call/{command}", "POST", 404, await unknown.json());
+	});
+
+	test("a token without the tick: an installed plugin answers exactly like an unknown one; the history keeps the reason", async () => {
+		await startCallee();
+		const ticked = await ext({ name: "Ticked" });
+		await waitFor(async () => (await post(ticked.secret, "/api/v1/plugins/wingrock/call/mining.estimate", { mass: 3 })).status === 200);
+		const { token: t, secret } = await ext({ name: "Not ticked", calls: [] });
+		journal.audits.length = 0;
+		const installed = await post(secret, "/api/v1/plugins/wingrock/call/mining.estimate", { mass: 3 });
+		const ghost = await post(secret, "/api/v1/plugins/ghost/call/mining.estimate", { mass: 3 });
+		const body = await installed.json();
+		expect([installed.status, body]).toEqual([ghost.status, await ghost.json()]);
+		expect(installed.status).toBe(404);
+		validateResponse("/api/v1/plugins/{id}/call/{command}", "POST", 404, body);
+		expect(journal.audits.filter((a) => a.event === "access_denied")).toContainEqual({ event: "access_denied", source: `api:ext:${t.id}`, reason: "right", data: { route: "/api/v1/plugins/{id}/call/{command}" } });
 	});
 
 	test("token level lowered after the right was ticked: the call still goes through (the tick is the consent)", async () => {

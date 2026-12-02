@@ -24,7 +24,8 @@ export type Ctx = {
 };
 
 /** Réponse d'une route ; `stream` : la route écrit elle-même la réponse (Server-Sent Events). */
-export type Reply = { status: number; json?: unknown; text?: string; data?: Buffer; contentType?: string } | { stream: true };
+/** `denied`: refusal reason written in the history (`access_denied`) while the caller gets another answer (a 404). */
+export type Reply = { status: number; json?: unknown; text?: string; data?: Buffer; contentType?: string; denied?: string } | { stream: true };
 
 export type Route = {
 	method: Method;
@@ -140,7 +141,7 @@ export type Auth = {
  * Codes de refus du contrat, gelés : on peut en ajouter, jamais en renommer ni en retirer (outils et plugins s'appuient
  * dessus ; test `refusal-codes`). `reason` d'un 403 `forbidden` ; `dangerous_action` est renvoyée par les routes d'action.
  */
-export const FORBIDDEN_REASONS = ["level", "lan", "stopped", "view", "pc_only", "dangerous_action", "right"] as const;
+export const FORBIDDEN_REASONS = ["level", "lan", "stopped", "view", "pc_only", "dangerous_action"] as const;
 /** `error` d'un refus : 401 `unauthorized`, 403 `forbidden` / `bad_host` / `lan_disabled`. */
 export const REFUSAL_ERRORS = ["unauthorized", "forbidden", "bad_host", "lan_disabled"] as const;
 export type ForbiddenReason = (typeof FORBIDDEN_REASONS)[number];
@@ -336,6 +337,7 @@ export function createHandler(
 			// Refus décidé par la route elle-même (action protégée, route du PC seulement…).
 			const refused = "stream" in reply ? undefined : (reply.json as { error?: unknown; reason?: unknown } | undefined);
 			if ((status === 401 || status === 403) && refused?.error === "forbidden" && typeof refused.reason === "string") deny(refused.reason, route);
+			else if (!("stream" in reply) && reply.denied) deny(reply.denied, route);
 			if (!("stream" in reply)) send(res, reply);
 		})().catch(() => {
 			auth.journal?.diag("error", "app", "internal", "Internal error", { method: (req.method ?? "GET").toUpperCase(), route: routePath });

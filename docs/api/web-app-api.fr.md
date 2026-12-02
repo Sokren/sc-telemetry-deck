@@ -115,7 +115,7 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | Statut | `error` | Signification |
 |---|---|---|
 | `401` | `unauthorized` | Jeton absent ou faux |
-| `403` | `forbidden` | Refusé, avec une raison (`reason`) : `level`, `lan`, `stopped`, `view`, `pc_only`, `dangerous_action`, `right` (appel d'un plugin sans son droit `plugins.<id>`) |
+| `403` | `forbidden` | Refusé, avec une raison (`reason`) : `level`, `lan`, `stopped`, `view`, `pc_only`, `dangerous_action` |
 | `403` | `bad_host` | En-tête `Host` avec un nom de domaine : seuls localhost ou une adresse IP sont acceptés |
 | `403` | `lan_disabled` | Appel depuis le réseau local alors que cet accès est coupé |
 
@@ -350,8 +350,7 @@ Depuis le contrat 1.17.0, un autre outil (un jeton externe, un autre plugin, l'a
 | 200 | `{ "result": … }` | le plugin a répondu (64 Ko au plus, sinon 502 `reply_too_big`) |
 | 422 | `{ "error": "command_failed", "reason": "…" }` | le plugin a répondu une erreur |
 | 400 | `bad_arguments` | arguments manquants, en trop ou du mauvais type ; `self_call` : un plugin qui s'appelle lui-même |
-| 403 | `forbidden` (raison `right`) | pas le droit `plugins.<id>` |
-| 404 | `unknown_command` | plugin inconnu, commande inconnue **ou non `external`** (même réponse : ne révèle pas les commandes de page) |
+| 404 | `unknown_command` | plugin inconnu, commande inconnue, commande **non `external`**, ou **pas le droit `plugins.<id>`** (même réponse : un jeton ne peut savoir ni quels plugins sont installés, ni leurs commandes de page ; sur le PC, l'historique note `access_denied` avec la raison `right`) |
 | 429 | `too_many_pending` | déjà 20 appels en attente pour ce plugin |
 | 503 | `plugin_not_running` / `plugin_not_listening` | arrêté, ou son flux d'événements n'est pas ouvert |
 | 504 | `plugin_timeout` | pas de réponse en 10 s |
