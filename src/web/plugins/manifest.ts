@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ACCESS_LEVELS, type AccessLevel } from "../access.js";
 import { isCustomRight } from "../rights.js";
+import { GITHUB_REPO } from "./updates.js";
 
 /**
  * Lecture d'un plugin : `plugins/<dossier>/plugin.json` décrit un programme séparé que l'appli lance **sans shell**.
@@ -33,6 +34,8 @@ export type PluginManifest = {
 	page?: { port?: number };
 	/** Commands its page may send (`_sct/cmd`): checked by the app before they reach the plugin; none other exists. */
 	commands?: Record<string, PageCommandSpec>;
+	/** Where its new versions are published (a public GitHub repository, `owner/name`): the app shows them. */
+	updates?: { github: string };
 };
 
 /** Simple argument types; a trailing « ? » makes the argument optional. */
@@ -194,6 +197,11 @@ function parseManifest(raw: unknown, contract: string, appPort?: number): Plugin
 		// Only a page sends commands.
 		if (!commands || !m.page) return "manifest_invalid";
 		m.commands = commands;
+	}
+	if (o.updates !== undefined) {
+		const u = obj(o.updates);
+		if (!u || Object.keys(u).some((k) => k !== "github") || typeof u.github !== "string" || !GITHUB_REPO.test(u.github)) return "manifest_invalid";
+		m.updates = { github: u.github };
 	}
 	return m;
 }

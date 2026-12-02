@@ -6,6 +6,7 @@ import { ACCESS_LEVELS, type AccessLevel, type AccessStore, type PluginGrant, ty
 import type { WebSettings } from "../config.js";
 import { cleanRights, isCustomRight, parseRightsInput, rightAllowedAt } from "../rights.js";
 import type { AuditEvent, LogData } from "../journal.js";
+import { compareVersions, type LatestRelease } from "../update-check.js";
 import { fingerprint, readPlugin, validPluginId, type ExecFinder, type PageCommandSpec, type PluginManifest, type PluginRead } from "./manifest.js";
 
 type PageCommands = Record<string, PageCommandSpec>;
@@ -32,7 +33,13 @@ export type SavedPlugin = {
 	asked?: AskedRights;
 	/** Rights the player refused « for good » (until its files change): it may not ask for them again. */
 	noAsk?: string[];
+	/** Version (from its manifest) the player last accepted: a new version shows « before → now ». */
+	version?: string;
+	/** Newer release the player chose to ignore (no more alert for that number). */
+	skipUpdate?: string;
 };
+/** A newer stable release of a plugin, found on its GitHub repository (`skipped`: the player ignores it). */
+export type PluginUpdate = LatestRelease & { skipped?: true };
 /** A fixed page port, or `"auto"`: the page whose port the app picks at each launch. */
 export type PageConsent = number | "auto";
 /** Level and rights a manifest asks for. */
@@ -65,6 +72,10 @@ export type PluginInfo = {
 	grant?: PluginGrant;
 	/** What its manifest asked for when the player last accepted it (absent for an older consent). */
 	askedBefore?: AskedRights;
+	/** Version the player last accepted (absent for an older consent). */
+	acceptedVersion?: string;
+	/** A newer release of an accepted plugin declaring `updates.github` (update check on). */
+	update?: PluginUpdate;
 	/** Its pending request for more rights, if any (only rights still not granted). */
 	request?: RightsRequest;
 	/** Its page is shown in an app tab (accepted for the port its manifest announces). */
@@ -82,6 +93,7 @@ export type PluginInfo = {
 };
 
 const HASH = /^[0-9a-f]{64}$/;
+const VERSION = /^[0-9A-Za-z.+-]{1,20}$/;
 const VIEW_ID = /^[A-Za-z0-9_-]{1,32}$/;
 const MAX_OUTPUT = 200;
 const MAX_LINE = 500;
@@ -155,7 +167,9 @@ export function parseSavedPlugins(raw: unknown): Record<string, SavedPlugin> {
 		const asked = askedRaw && (ACCESS_LEVELS as readonly unknown[]).includes(askedRaw.access) && askedRights ? { asked: { access: askedRaw.access as AccessLevel, rights: askedRights } } : {};
 		const noAskList = rightList(p.noAsk);
 		const noAsk = noAskList?.length ? { noAsk: noAskList } : {};
-		out[id] = { enabled: p.enabled, hash: p.hash, grant, ...page, ...pageLan, ...asked, ...noAsk };
+		const version = typeof p.version === "string" && VERSION.test(p.version) ? { version: p.version } : {};
+		const skipUpdate = typeof p.skipUpdate === "string" && VERSION.test(p.skipUpdate) ? { skipUpdate: p.skipUpdate } : {};
+		out[id] = { enabled: p.enabled, hash: p.hash, grant, ...page, ...pageLan, ...asked, ...noAsk, ...version, ...skipUpdate };
 	}
 	return out;
 }
@@ -258,6 +272,8 @@ export type PluginManagerOptions = {
 	notify?: (id: string, answer: RightsAnswer) => void;
 	/** Clock (tests). */
 	now?: () => number;
+	/** Latest release known for a GitHub repository (`PluginUpdates.get`); absent: no update shown. */
+	updateOf?: (repo: string) => LatestRelease | undefined;
 	/** Picks the page port of a plugin declaring `page: {}` (tests); `pickPagePort` by default. */
 	pickPagePort?: (avoid: ReadonlySet<number>) => number;
 };
@@ -353,6 +369,9 @@ export class PluginManager {
 		const saved = this.#saved(id);
 		if (saved) info.grant = saved.grant;
 		if (saved?.asked) info.askedBefore = saved.asked;
+		if (saved?.version) info.acceptedVersion = saved.version;
+		const update = saved ? this.#update(e.read.manifest, saved) : undefined;
+		if (update) info.update = update;
 		const request = this.#openRequest(id, e);
 		if (request) info.request = request;
 		if (e.read.manifest.page) {
@@ -367,6 +386,25 @@ export class PluginManager {
 		const recent = e.crashes.filter((t) => Date.now() - t < CRASH_WINDOW_MS).length;
 		if (recent) info.crashes = recent;
 		return info;
+	}
+
+	/** A newer release of an accepted plugin, from the repository its manifest declares. */
+	#update(m: PluginManifest, saved: SavedPlugin): PluginUpdate | undefined {
+		const latest = m.updates ? this.o.updateOf?.(m.updates.github) : undefined;
+		if (!latest || compareVersions(latest.version, m.version) <= 0) return undefined;
+		return { version: latest.version, url: latest.url, publishedAt: latest.publishedAt, ...(saved.skipUpdate === latest.version ? { skipped: true as const } : {}) };
+	}
+
+	/** « Ignore this version »: no more alert for the release shown now (the next one alerts again). */
+	skipUpdate(id: string, version: unknown): PluginInfo | "unknown" | "invalid" {
+		const e = this.#entries.get(id);
+		const saved = this.#saved(id);
+		if (!e) return "unknown";
+		const update = e.read.ok && saved ? this.#update(e.read.manifest, saved) : undefined;
+		if (!saved || !update || version !== update.version) return "invalid";
+		this.o.settings.plugins = { ...this.o.settings.plugins, [id]: { ...saved, skipUpdate: update.version } };
+		this.o.save();
+		return this.#info(id, e);
 	}
 
 	/** Page accepted by the player for the port the manifest announces now (or for « its page » with `page: {}`). */
@@ -578,9 +616,20 @@ export class PluginManager {
 		// What it asks for now (the next version shows what is new); « never ask again » lasts until its files change.
 		const askedNow: AskedRights = { access: m.access, rights: [...(m.rights ?? [])] };
 		const noAsk = this.#saved(id)?.hash === e.fp.hash ? this.#saved(id)?.noAsk : undefined;
+		const skipUpdate = this.#saved(id)?.skipUpdate;
 		this.o.settings.plugins = {
 			...this.o.settings.plugins,
-			[id]: { enabled: true, hash: e.fp.hash, grant, ...(page !== undefined ? { page } : {}), ...(pageLan !== undefined ? { pageLan } : {}), asked: askedNow, ...(noAsk?.length ? { noAsk } : {}) },
+			[id]: {
+				enabled: true,
+				hash: e.fp.hash,
+				grant,
+				...(page !== undefined ? { page } : {}),
+				...(pageLan !== undefined ? { pageLan } : {}),
+				asked: askedNow,
+				...(noAsk?.length ? { noAsk } : {}),
+				version: m.version,
+				...(skipUpdate ? { skipUpdate } : {}),
+			},
 		};
 		this.o.save();
 		e.crashes = [];

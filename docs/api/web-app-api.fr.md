@@ -69,11 +69,18 @@ Un plugin qui a besoin d'un droit qu'il n'a pas peut l'obtenir de deux façons. 
 
 1. **Nouvelle version** : ajoute le droit dans `rights` de `plugin.json`. Ses fichiers changent : l'appli l'arrête et redemande au joueur ; la fenêtre d'activation marque les droits **nouveaux** depuis le dernier accord, jamais cochés d'office.
 2. **Pendant qu'il tourne** : `POST /api/v1/plugins/self/rights-request` `{"rights": ["actions.spaceship_power"], "reason": "…"}` avec son propre jeton. Seulement des droits listés dans son `plugin.json` et non accordés par le joueur. Jamais `actions.protected` (`403 protected` : éjection, autodestruction et déverrouillage s'accordent seulement dans la fenêtre d'activation), jamais un droit absent de son `plugin.json` (`403 not_in_manifest`).
-   - `202` `{"request": "pending"}` : le joueur voit 🔑 dans la barre du haut et répond sur le PC. Rien ne s'affiche sur les tablettes ni les téléphones.
+   - `202` `{"request": "pending"}` : le joueur la voit dans « Demande ton attention » (fenêtre Plugins, et « ⚠ N à voir » dans la barre du haut) et répond sur le PC. Rien ne s'affiche sur les tablettes ni les téléphones.
    - La réponse arrive sur le flux d'événements du plugin : `rights.answer` `{"granted": […], "refused": […]}`. Si des droits sont accordés, le flux se ferme ensuite et se rouvre avec un nouveau `rev` : relis `GET /api/v1/access/me`. Ce flux demande le droit `read.events` : liste-le dans `plugin.json` (et qu'il soit coché), sinon le plugin n'entend pas la réponse et doit relire `GET /api/v1/access/me` de temps en temps pour voir ses nouveaux droits.
    - Une demande à la fois (`409 already_pending`) ; elle s'arrête avec le processus.
    - Un droit refusé attend 30 minutes (`429 refused_recently`, `retryAfter` en secondes), ou la prochaine version du plugin si le joueur a choisi « ne plus demander » (`429 refused_until_update`). Relancer le plugin n'y change rien.
    - La `reason` (une ligne, 140 caractères) est montrée au joueur comme écrite par le plugin, sans vérification.
+
+### Versions et mises à jour d'un plugin
+
+- `version` dans `plugin.json` : `x.y.z`, à changer à **chaque** publication. Quand ses fichiers changent, la fenêtre Plugins affiche « 1.0.0 → 1.1.0 » (`acceptedVersion` dans `GET /api/v1/plugins`) et demande au joueur de le revoir.
+- `updates` (facultatif, depuis le contrat 1.17.0) : `{ "github": "propriétaire/dépôt" }`, un dépôt GitHub **public**. Une fois par jour, et seulement si « Vérifier les mises à jour » est activé dans ⚙ Options, l'appli lit ses releases (tags `x.y.z` principaux seulement ; brouillons et préversions ignorés). Une version plus récente d'un plugin accepté apparaît dans « Demande ton attention » avec le lien vers sa page de release (`update` dans `GET /api/v1/plugins`). L'appli ne télécharge ni n'installe rien : le joueur dézippe la nouvelle version dans le dossier plugins, puis la revoit.
+- « Ignorer cette version » (`POST /api/v1/plugins/{id}/skip-update` `{"version": "1.1.0"}`, PC seulement) : plus d'alerte pour ce numéro ; la version suivante alerte de nouveau.
+- Publie une release avec un tag `vX.Y.Z` (non cochée « pre-release »), le zip du dossier du plugin et des notes. Un dépôt privé ne peut pas être lu par l'appli.
 
 ## Accès réseau
 

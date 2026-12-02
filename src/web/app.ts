@@ -37,6 +37,7 @@ import { DebugRecorder } from "./debug.js";
 import { ActionLog, originOf } from "./action-log.js";
 import { characterOf } from "./panels.js";
 import { UpdateChecker, type LatestRelease } from "./update-check.js";
+import { PluginUpdates } from "./plugins/updates.js";
 import { updateRoutes } from "./routes/update.js";
 import type { SchemaField } from "../game/schema-tree.js";
 import { viewsRoutes, visibleViews } from "./routes/view.js";
@@ -77,6 +78,8 @@ export type AppDeps = {
 	source: ActionSource;
 	/** Dernière release publiée (par défaut : lue sur GitHub). */
 	latestRelease?: () => Promise<LatestRelease>;
+	/** Latest release of a plugin's GitHub repository (tests: never GitHub); `fetchLatestRelease` by default. */
+	pluginRelease?: (repo: string) => Promise<LatestRelease>;
 	/** Version comparée à la dernière release (par défaut `version` ; un test peut faire semblant d'être plus vieux). */
 	updateVersion?: string;
 	/** Sections et champs du schéma du jeu (mode debug : champs prévus mais pas envoyés) ; absent → inconnus. */
@@ -230,6 +233,8 @@ export function createApp(deps: AppDeps): App {
 		},
 	});
 	updates.start();
+	// New versions of plugins declaring `updates.github`: same setting as the app's own check.
+	const pluginUpdates = new PluginUpdates({ auto: () => deps.settings.updateCheck !== false, ...(deps.pluginRelease ? { latest: deps.pluginRelease } : {}) });
 	const lan = deps.lanFactory?.(deps.settings, save) ?? new LanManager({ settings: deps.settings, save, listen: async () => true, cards: () => [] });
 	const devices = new DeviceStore({ settings: deps.settings, save });
 	const views = new ViewStore(deps.viewFile);
@@ -253,6 +258,7 @@ export function createApp(deps: AppDeps): App {
 				onEvent: (event, id, data) => journal.audit(event, `plugin:${id}`, data ? { data } : {}),
 				onExit: (id) => commands.drop(id),
 				notify: (id, answer) => void events.sendToPlugin(id, "rights.answer", answer),
+				updateOf: (repo) => pluginUpdates.get(repo),
 			})
 		: undefined;
 	const explorer = (dir: string) => {

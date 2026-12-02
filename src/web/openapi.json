@@ -3469,6 +3469,97 @@
 				}
 			}
 		},
+		"/api/v1/plugins/{id}/skip-update": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "skipPluginUpdate",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Ignore a plugin's new version — ignorer la nouvelle version d’un plugin",
+				"description": "PC only, app token. No more alert for the release shown in update (version must be that one); the next release alerts again (since 1.17.0). — FR : PC seulement, jeton de l’appli. Plus d’alerte pour la version montrée dans update (version doit être celle-là) ; la suivante alerte de nouveau (depuis 1.17.0).",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"version"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"version": {
+										"type": "string"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Ignored: the plugin — ignorée : le plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginInfo"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "invalid_version: not the release shown now (or none) — pas la version montrée (ou aucune)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (pc_only), or a token not allowed here (forbidden, with its reason) — FR : appel hors du PC (pc_only), ou jeton refusé ici (forbidden, avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/Forbidden"
+										},
+										{
+											"$ref": "#/components/schemas/PcOnly"
+										}
+									]
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/v1/plugins/{id}/rights-answer": {
 			"parameters": [
 				{
@@ -6770,6 +6861,39 @@
 						"type": "string",
 						"description": "Its folder relative to the plugins folder (e.g. MyPlugin-1.0.0/MyPlugin); for a duplicate (reason duplicate), its folders separated by « · » (since 1.16.0) — FR : son dossier par rapport au dossier plugins ; pour un doublon (reason duplicate), ses dossiers séparés par « · » (depuis 1.16.0)"
 					},
+						"acceptedVersion": {
+							"type": "string",
+							"description": "Version (from its manifest) the player last accepted: a new version shows « before → now » (since 1.17.0) — FR : version (de son manifeste) acceptée en dernier par le joueur : une nouvelle version montre « avant → maintenant » (depuis 1.17.0)"
+						},
+						"update": {
+							"type": "object",
+							"required": [
+								"version",
+								"url",
+								"publishedAt"
+							],
+							"additionalProperties": false,
+							"properties": {
+								"version": {
+									"type": "string"
+								},
+								"url": {
+									"type": "string",
+									"description": "Its GitHub release page — FR : sa page de release GitHub"
+								},
+								"publishedAt": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"skipped": {
+									"const": true,
+									"description": "The player chose « Ignore this version » — FR : le joueur a choisi « Ignorer cette version »"
+								}
+							},
+							"description": "A newer stable release of an accepted plugin whose manifest declares updates.github, read on GitHub once a day while the app's update check is on; nothing is downloaded (since 1.17.0) — FR : une version principale plus récente d’un plugin accepté dont le manifeste déclare updates.github, lue sur GitHub une fois par jour si la vérification des mises à jour de l’appli est activée ; rien n’est téléchargé (depuis 1.17.0)"
+						},
 					"askedBefore": {
 						"type": "object",
 						"required": [
@@ -6894,6 +7018,20 @@
 								},
 								"description": "Its own web page on this PC (http://127.0.0.1:<port>/), shown in an app tab if the player accepts. Without port (page: {}), the app picks a free port at each launch and gives it in SC_TELEMETRY_PAGE_PORT (since 1.16.0) — FR : sa propre page web sur ce PC (http://127.0.0.1:<port>/), affichée dans un onglet de l’appli si le joueur l’accepte. Sans port (page: {}), l’appli choisit un port libre à chaque lancement et le donne dans SC_TELEMETRY_PAGE_PORT (depuis 1.16.0)"
 							},
+								"updates": {
+									"type": "object",
+									"required": [
+										"github"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"github": {
+											"type": "string",
+											"pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$"
+										}
+									},
+									"description": "Where its new versions are published: a public GitHub repository owner/name (since 1.17.0) — FR : où ses nouvelles versions sont publiées : un dépôt GitHub public propriétaire/nom (depuis 1.17.0)"
+								},
 							"commands": {
 								"type": "object",
 								"maxProperties": 50,

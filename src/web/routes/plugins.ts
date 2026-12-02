@@ -188,6 +188,17 @@ export function pluginRoutes(deps: {
 				return reply(r);
 			},
 		},
+		{
+			// « Ignore this version »: no more alert for the release shown now (PC only).
+			method: "POST",
+			path: "/api/v1/plugins/{id}/skip-update",
+			handle: async ({ req, params, body: raw }) => {
+				if (!deps.isLocal(req)) return pcOnly;
+				const r = plugins.skipUpdate(params.id, body(raw).version);
+				if (r === "invalid") return { status: 400, json: { error: "invalid_version" } };
+				return reply(r);
+			},
+		},
 		command("start"),
 		command("stop"),
 		command("restart"),

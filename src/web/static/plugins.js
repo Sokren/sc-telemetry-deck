@@ -105,11 +105,33 @@ export function rightsChanges(manifest, askedBefore) {
 	};
 }
 
-/** Section of the plugin list: enabled (running or stopped), to enable (new, disabled, changed) or to fix. */
+/** A newer release the player has not ignored. */
+const updateShown = (p) => !!p.update && !p.update.skipped;
+
+/**
+ * Section of the plugin list: needs your attention (changed, update available, rights request, failed), enabled
+ * (running or stopped), to enable (new, disabled) or to fix (invalid files). A plugin is in one section only.
+ */
 export function listSection(p) {
-	if (p.state === "invalid" || p.state === "failed") return "fix";
+	if (p.state === "invalid") return "fix";
+	if (attentionRank(p) < 4) return "attention";
 	if (p.state === "running" || p.state === "stopped") return "enabled";
 	return "todo";
+}
+
+/** Order in « needs your attention »: to review, update available, rights request, failed (4: not there). */
+export function attentionRank(p) {
+	if (p.state === "changed") return 0;
+	if (updateShown(p)) return 1;
+	if (p.request) return 2;
+	if (p.state === "failed") return 3;
+	return 4;
+}
+
+/** Release page of a plugin update, only on GitHub (the server checks it too). */
+export function releaseUrl(update) {
+	const url = update?.url;
+	return typeof url === "string" && url.startsWith("https://github.com/") ? url : undefined;
 }
 
 /**
@@ -272,14 +294,20 @@ export function createPlugins(ctx) {
 		const running = enabled.filter((p) => p.state === "running");
 		const failed = enabled.filter((p) => p.state === "failed");
 		const errors = enabled.reduce((n, p) => n + unseenErrors(p.id), 0);
-		// A rights request waits for the player: orange with 🔑 (a failed plugin, red, comes first).
+		// Something waits for the player's decision (to review, update, rights request): orange (failed, red, comes first).
 		const asking = enabled.filter((p) => p.request);
-		pill.className = `plg-pill ${failed.length ? "bad" : errors || asking.length ? "warn" : "ok"}`;
-		pill.textContent = `🧩 ${fmt(running.length === 1 ? "pluginsOne" : "pluginsMany", running.length)}${failed.length ? ` · ${fmt("pluginsFailedCount", failed.length)}` : errors ? ` · ⚠ ${errors}` : ""}${asking.length ? ` · 🔑 ${asking.length}` : ""}`;
+		const review = enabled.filter((p) => p.state === "changed");
+		const updates = enabled.filter(updateShown);
+		const toSee = enabled.filter((p) => listSection(p) === "attention" && p.state !== "failed").length;
+		const names = (list) => list.map((p) => p.manifest?.name ?? p.id).join(", ");
+		pill.className = `plg-pill ${failed.length ? "bad" : errors || toSee ? "warn" : "ok"}`;
+		pill.textContent = `🧩 ${fmt(running.length === 1 ? "pluginsOne" : "pluginsMany", running.length)}${failed.length ? ` · ${fmt("pluginsFailedCount", failed.length)}` : ""}${toSee ? ` · ⚠ ${fmt("pluginsAttentionCount", toSee)}` : !failed.length && errors ? ` · ⚠ ${errors}` : ""}`;
 		const piloting = running.filter((p) => p.grant.level !== "read").length;
 		pill.title = [
 			fmt("pluginsPillRunning", running.length, piloting),
-			asking.length ? fmt("pluginsPillRequests", asking.map((p) => p.manifest?.name ?? p.id).join(", ")) : "",
+			updates.length ? fmt("pluginsPillUpdates", names(updates)) : "",
+			review.length ? fmt("pluginsPillReview", names(review)) : "",
+			asking.length ? fmt("pluginsPillRequests", names(asking)) : "",
 			errors ? fmt("pluginsPillErrors", errors) : "",
 			failed.length ? fmt("pluginsPillFailed", failed.map((p) => p.manifest?.name ?? p.id).join(", ")) : "",
 		]
@@ -311,6 +339,23 @@ export function createPlugins(ctx) {
 			notice = bad(t("accessFailed"));
 		}
 		pending = null;
+		busy = false;
+		await load();
+		render();
+	}
+
+	/** « Ignore this version »: no more alert for this release (the next one alerts again). */
+	async function skipUpdate(p) {
+		busy = true;
+		notice = "";
+		render();
+		try {
+			const r = await api(`/api/v1/plugins/${encodeURIComponent(p.id)}/skip-update`, { method: "POST", body: JSON.stringify({ version: p.update.version }) });
+			if (r.status !== 200) notice = bad(fmt("pluginsCommandFailed", (await r.json().catch(() => ({}))).error ?? r.status));
+			else notice = fmt("pluginsUpdateSkipped", p.manifest?.name ?? p.id, p.update.version);
+		} catch {
+			notice = bad(t("accessFailed"));
+		}
 		busy = false;
 		await load();
 		render();
@@ -546,7 +591,9 @@ export function createPlugins(ctx) {
 		const item = el("li", "acc-item");
 		const head = el("div", "acc-head");
 		const id = el("div", "acc-id");
-		id.append(el("b", "", p.manifest?.name ?? p.id), el("span", "acc-last4", p.manifest ? `v${p.manifest.version}${p.manifest.author ? ` · ${p.manifest.author}` : ""}` : ""));
+		// A new version to review: « before → now ».
+		const ver = p.manifest && p.state === "changed" && p.acceptedVersion && p.acceptedVersion !== p.manifest.version ? `v${p.acceptedVersion} → ${p.manifest.version}` : p.manifest ? `v${p.manifest.version}` : "";
+		id.append(el("b", "", p.manifest?.name ?? p.id), el("span", "acc-last4", ver ? `${ver}${p.manifest.author ? ` · ${p.manifest.author}` : ""}` : ""));
 		const tags = el("div", "acc-tags");
 		if (openLog === p.id) markSeen(p.id);
 		const errors = unseenErrors(p.id);
@@ -564,6 +611,7 @@ export function createPlugins(ctx) {
 			k.addEventListener("click", () => openRequest(p.id));
 			tags.append(k);
 		}
+		if (updateShown(p)) tags.append(el("span", "acc-badge plg-new", fmt("pluginsUpdateBadge", p.update.version)));
 		tags.append(el("span", `acc-badge acc-run ${stateClass[p.state] ?? ""}`, stateText(p)));
 		const added = p.state === "changed" ? rightsChanges(p.manifest, p.askedBefore).added.length : 0;
 		if (added) tags.append(el("span", "acc-badge plg-new", fmt("pluginsNewRightsBadge", added)));
@@ -586,6 +634,11 @@ export function createPlugins(ctx) {
 		if (vt) item.append(el("div", "acc-muted", vt));
 		if (p.grant?.level === "pilot_full" && p.state !== "disabled") item.append(el("p", "acc-warn", t("pluginsFullWarn")));
 		if (p.state === "changed") item.append(el("p", "plg-why warn", t("pluginsChangedWhy")));
+		if (updateShown(p)) {
+			const d = new Date(p.update.publishedAt ?? "");
+			const on = Number.isNaN(d.getTime()) ? "" : fmt("pluginsUpdateOn", d.toLocaleDateString(ctx.lang(), { day: "2-digit", month: "2-digit" }));
+			item.append(el("p", "plg-why", fmt("pluginsUpdateWhy", on, p.manifest?.version ?? "?")));
+		}
 		if (p.state === "failed") item.append(el("p", "acc-warn", t("pluginsFailedWhy")));
 		if (p.state === "invalid") item.append(el("p", "acc-warn", fmt("pluginsInvalidWhy", t(`plgReason_${p.reason}`) || p.reason)));
 
@@ -597,6 +650,13 @@ export function createPlugins(ctx) {
 			row.append(b);
 		};
 		if (p.request) add(`🔑 ${t("pluginsRequestOpen")}…`, "acc-primary", () => openRequest(p.id));
+		const url = updateShown(p) ? releaseUrl(p.update) : undefined;
+		if (url) {
+			// The new version is installed by the player (unzipped into the plugins folder), then reviewed here.
+			add(fmt("pluginsUpdateOpen", p.update.version), p.state === "changed" ? "" : "acc-primary", () => window.open(url, "_blank", "noopener"));
+			add(`📂 ${t("pluginsOpenFolder")}`, "", () => api("/api/v1/plugins/open-folder", { method: "POST" }).catch(() => null));
+			add(t("pluginsUpdateSkip"), "", () => skipUpdate(p));
+		}
 		if (p.state === "running") {
 			add(`⏹ ${t("pluginsStop")}`, "", () => command(p, "stop"));
 			add(pending?.id === p.id && pending.name === "restart" ? `↻ ${t("pluginsRestarting")}` : `↻ ${t("pluginsRestart")}`, "", () => command(p, "restart"));
@@ -878,14 +938,19 @@ export function createPlugins(ctx) {
 			box.append(top);
 			if (!data.plugins.length) box.append(el("p", "acc-muted", fmt("pluginsNone", data.dir)));
 			else {
-				// Three sections: enabled, to enable, to fix (folded at the bottom).
-				for (const sec of ["enabled", "todo", "fix"]) {
+				// Sections: needs your attention (always open, on top), enabled, to enable, to fix (folded at the bottom).
+				for (const sec of ["attention", "enabled", "todo", "fix"]) {
 					const items = data.plugins.filter((p) => listSection(p) === sec);
 					if (!items.length) continue;
+					if (sec === "attention") items.sort((a, b) => attentionRank(a) - attentionRank(b));
 					const list = el("ul", "acc-list");
 					list.append(...items.map(renderPlugin));
-					const title = fmt(sec === "enabled" ? "pluginsSecEnabled" : sec === "todo" ? "pluginsSecTodo" : "pluginsSecFix", items.length);
-					if (sec === "fix") {
+					const title = fmt({ attention: "pluginsSecAttention", enabled: "pluginsSecEnabled", todo: "pluginsSecTodo", fix: "pluginsSecFix" }[sec], items.length);
+					if (sec === "attention") {
+						const att = el("section", "plg-att");
+						att.append(el("h3", "plg-sec warn", title), list);
+						box.append(att);
+					} else if (sec === "fix") {
 						const fold = el("details", "plg-sec-fold");
 						fold.open = fixOpen;
 						fold.addEventListener("toggle", () => (fixOpen = fold.open));

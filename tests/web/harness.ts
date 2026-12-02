@@ -52,6 +52,7 @@ export async function startTestServer(opts: { game?: FakeHandlers | null; extra?
 		debugSchema: streamSchemaTree(loadSchema(fileURLToPath(DESC_PATH))),
 		// Jamais d'appel à GitHub pendant les tests.
 		latestRelease: async () => ({ version: "0.0.0-test", url: "https://example.invalid/release", publishedAt: null }),
+		pluginRelease: async () => ({ version: "0.0.0-test", url: "https://example.invalid/release", publishedAt: null }),
 		// Dossier de plugins vide par défaut : toutes les routes du contrat existent, rien n'est lancé.
 		plugins: { dir: path.join(dir, "plugins"), finder: { node: () => process.execPath, python: () => undefined }, openFolder: () => {} },
 		// Jamais d'explorateur ouvert pendant les tests.

@@ -69,11 +69,18 @@ A plugin that needs a right it does not have can get it two ways. The player alw
 
 1. **New version**: add the right to `rights` in `plugin.json`. Its files change, so the app stops it and asks the player again; the enable window marks the rights that are **new** since the last consent, never ticked by default.
 2. **While it runs**: `POST /api/v1/plugins/self/rights-request` `{"rights": ["actions.spaceship_power"], "reason": "…"}` with its own token. Only rights its `plugin.json` lists and the player did not grant. Never `actions.protected` (`403 protected`: eject, self destruct and unlock are granted only in the enable window), never a right its `plugin.json` does not list (`403 not_in_manifest`).
-   - `202` `{"request": "pending"}`: the player sees 🔑 in the top bar and answers on the PC. Nothing appears on tablets or phones.
+   - `202` `{"request": "pending"}`: the player sees it in « Needs your attention » (Plugins window, and « ⚠ N to check » in the top bar) and answers on the PC. Nothing appears on tablets or phones.
    - The answer comes on the plugin's events stream: `rights.answer` `{"granted": […], "refused": […]}`. When rights are granted, the stream then closes and reopens with a new `rev`: read `GET /api/v1/access/me` again. This stream needs the `read.events` right: list it in `plugin.json` (and have it ticked), otherwise the plugin does not hear the answer and must read `GET /api/v1/access/me` from time to time to see its new rights.
    - One request at a time (`409 already_pending`); it ends when the process exits.
    - A refused right waits 30 minutes (`429 refused_recently`, `retryAfter` in seconds), or until the plugin's next version if the player chose « never » (`429 refused_until_update`). Restarting the plugin does not reset this.
    - The `reason` (one line, 140 characters) is shown to the player as written by the plugin, not checked.
+
+### Versions and updates of a plugin
+
+- `version` in `plugin.json`: `x.y.z`, changed at **every** release. When its files change, the Plugins window shows « 1.0.0 → 1.1.0 » (`acceptedVersion` in `GET /api/v1/plugins`) and asks the player to review it.
+- `updates` (optional, since contract 1.17.0): `{ "github": "owner/repository" }`, a **public** GitHub repository. Once a day, and only while « Check for updates » is on in ⚙ Options, the app reads its releases (stable `x.y.z` tags only; drafts and pre-releases ignored). A newer version of an accepted plugin shows in « Needs your attention » with the link to its release page (`update` in `GET /api/v1/plugins`). The app never downloads or installs anything: the player unzips the new version into the plugins folder, then reviews it.
+- « Ignore this version » (`POST /api/v1/plugins/{id}/skip-update` `{"version": "1.1.0"}`, PC only): no more alert for that number; the next release alerts again.
+- Publish a release with a tag `vX.Y.Z` (not marked pre-release), the zip of the plugin folder and notes. A private repository cannot be read by the app.
 
 ## Network access
 

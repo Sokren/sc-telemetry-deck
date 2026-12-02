@@ -1,19 +1,42 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { canDo, enableBlock, listSection } from "../../src/web/static/plugins.js";
+import { attentionRank, canDo, enableBlock, listSection, releaseUrl } from "../../src/web/static/plugins.js";
 // @ts-expect-error page JS module, no types
 import { foldUnasked, groupsFor, canTick } from "../../src/web/static/rights-ui.js";
 import { I18N } from "../../src/web/static/i18n.js";
 
-describe("plugin list: three sections", () => {
-	test("running or stopped → enabled; new, disabled or changed → to enable; invalid or failed → to fix", () => {
+describe("plugin list: sections", () => {
+	test("running or stopped → enabled; new or disabled → to enable; invalid → to fix", () => {
 		expect(listSection({ state: "running", grant: {} })).toBe("enabled");
 		expect(listSection({ state: "stopped", grant: {} })).toBe("enabled");
 		expect(listSection({ state: "new" })).toBe("todo");
 		expect(listSection({ state: "disabled", grant: {} })).toBe("todo");
-		expect(listSection({ state: "changed", grant: {} })).toBe("todo");
 		expect(listSection({ state: "invalid" })).toBe("fix");
-		expect(listSection({ state: "failed", grant: {} })).toBe("fix");
+	});
+
+	test("changed, update available, rights request or failed → needs your attention (in that order)", () => {
+		const changed = { state: "changed", grant: {} };
+		const update = { state: "running", grant: {}, update: { version: "0.2.0", url: "https://github.com/a/b/releases/tag/v0.2.0" } };
+		const request = { state: "running", grant: {}, request: { rights: ["x"] } };
+		const failed = { state: "failed", grant: {} };
+		for (const p of [changed, update, request, failed]) expect(listSection(p)).toBe("attention");
+		expect([failed, request, update, changed].sort((a, b) => attentionRank(a) - attentionRank(b))).toEqual([changed, update, request, failed]);
+		// An ignored version: back where it was.
+		expect(listSection({ ...update, update: { ...update.update, skipped: true } })).toBe("enabled");
+	});
+
+	test("a release link is shown only for a GitHub page", () => {
+		expect(releaseUrl({ url: "https://github.com/a/b/releases/tag/v1.0.0" })).toBe("https://github.com/a/b/releases/tag/v1.0.0");
+		expect(releaseUrl({ url: "javascript:alert(1)" })).toBeUndefined();
+		expect(releaseUrl({ url: "https://github.com.evil.example/a" })).toBeUndefined();
+		expect(releaseUrl(undefined)).toBeUndefined();
+	});
+
+	test("texts exist in French and English", () => {
+		for (const key of ["pluginsSecAttention", "pluginsUpdateBadge", "pluginsUpdateWhy", "pluginsUpdateOn", "pluginsUpdateOpen", "pluginsUpdateSkip", "pluginsUpdateSkipped", "pluginsAttentionCount", "pluginsPillUpdates", "pluginsPillReview"]) {
+			expect(I18N.fr[key], key).toBeTruthy();
+			expect(I18N.en[key], key).toBeTruthy();
+		}
 	});
 });
 

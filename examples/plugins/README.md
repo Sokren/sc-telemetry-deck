@@ -16,6 +16,7 @@ d'une source que tu connais.
 | `views` | droits demandés sur les vues : `read`, `edit`, `create` (facultatif) |
 | `rights` | droits demandés un par un, clés de `can` (ex. `["read.status", "actions.lights_controller"]`, facultatif) : le joueur en accorde une partie dans la fenêtre d'activation (cases marquées « demandé »), jamais au-dessus de `access` |
 | `contract` | version minimale du contrat d'API |
+| `updates` | `{ "github": "propriétaire/dépôt" }` d'un dépôt GitHub **public** (facultatif) : l'appli signale ses nouvelles versions (releases `vX.Y.Z`), une fois par jour si la vérification des mises à jour est activée ; elle ne télécharge rien |
 
 Le plugin reçoit `SC_TELEMETRY_URL`, `SC_TELEMETRY_TOKEN` (en-tête `Authorization: Bearer …`),
 `SC_TELEMETRY_PLUGIN_DIR` et `SC_TELEMETRY_DATA_DIR` (le seul dossier où un plugin Node peut écrire).
@@ -31,6 +32,8 @@ four environment variables. To learn what it was granted, it calls `GET /api/v1/
 (e.g. `can["actions.spaceship_power"]`), never the level name; it ignores keys it does not know. `rev` (in the answer
 and first in the event stream) changes as soon as its rights change. The optional `rights` field asks for rights one by
 one (keys of `can`); the player grants part of them in the enable window (boxes marked “requested”), never above `access`.
+The optional `updates` field (`{ "github": "owner/repository" }`, a **public** GitHub repository) lets the app show its new
+versions (releases `vX.Y.Z`), once a day while update checks are on; it never downloads anything.
 
 ## Licence / License
 
