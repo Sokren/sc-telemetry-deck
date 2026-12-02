@@ -3,6 +3,7 @@
     "private": true,
     "description": "Plugin Stream Deck pour Star Citizen, via l'API de télémétrie locale du jeu",
     "type": "module",
+    "license": "MPL-2.0",
     "scripts": {
         "build": "rollup -c",
         "watch": "rollup -c -w --watch.onEnd=\"streamdeck restart com.sokren.sc-telemetry\"",

@@ -287,7 +287,7 @@ The scripts' messages and comments are in French.
 
 ## License
 
-To be decided.
+The source code is licensed under the [Mozilla Public License 2.0](LICENSE) (MPL 2.0).
 
 **Logo and icons:** © Sokren, all rights reserved. They are not covered by the project's license: you may not reuse them, including in a fork (use your own icon). This covers the web app's `favicon.svg`, `logo.svg` and `apple-touch-icon.png` (`src/web/static/`) and the plugin's icons in `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Designed by [Eman Graphic](https://www.fiverr.com/eman_graphic).
 

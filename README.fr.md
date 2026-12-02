@@ -285,7 +285,7 @@ Scripts Python autonomes (`pip install grpcio protobuf`) :
 
 ## Licence
 
-À définir.
+Le code source est sous [Mozilla Public License 2.0](LICENSE) (MPL 2.0).
 
 **Logo et icônes :** © Sokren, tous droits réservés. Ils ne sont pas couverts par la licence du projet : on ne peut pas les réutiliser, y compris dans un fork (mettez votre propre icône). Cela concerne `favicon.svg`, `logo.svg` et `apple-touch-icon.png` de l'appli web (`src/web/static/`) et les icônes du plugin dans `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Dessinés par [Eman Graphic](https://www.fiverr.com/eman_graphic).
 
