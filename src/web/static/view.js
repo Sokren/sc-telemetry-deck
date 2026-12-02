@@ -3,6 +3,7 @@
 // dans l'appli (une route par vue : /api/v1/views/{id}) et rendues à partir de l'événement « state ». Édition au cadenas : glisser-déposer souris + tactile (événements
 // pointer), menu « Ajouter », largeur, taille, renommage. Aucune bibliothèque.
 
+import { tokenRefused } from "./connection-guard.js";
 import { renderGauge, stylesFor } from "./gauges.js";
 import { moneyText } from "./numbers.js";
 import { openExport, openImport, openNewView } from "./share.js";
@@ -168,6 +169,7 @@ const button = (cls, text, title) => {
  * @param {(name: string, el: HTMLElement) => void} ctx.triggerAction
  * @param {(body: object, el: HTMLElement) => void} ctx.morse envoie un message morse (ou arrête celui en cours)
  * @param {(text: string) => void} ctx.showMessage
+ * @param {() => void} ctx.showRefused the page's token is refused (401, or 403 pc_only): asks to scan the QR code again
  * @param {{ get(k: string): string | null, set(k: string, v: string): void }} ctx.storage
  * @param {(id: string) => void} ctx.openView ouvre l'onglet d'une vue (après un import)
  */
@@ -1044,7 +1046,7 @@ export function createView(ctx) {
 		const id = view.id;
 		try {
 			const r = await api(`/api/v1/views/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ name: view.name, sections: view.sections, ...(view.look ? { look: view.look } : {}) }) });
-			if (r.status === 401) return ctx.showMessage(t("badToken"));
+			if (await tokenRefused(r)) return ctx.showRefused();
 			if (r.status === 404) return id === currentId && ctx.onMissing();
 			if (!r.ok) return ctx.showMessage(t("viewSaveFailed"));
 			// Version normalisée par l'appli (nom ou titre vide, trop long) : reprise si rien n'a bougé depuis.
@@ -1080,7 +1082,7 @@ export function createView(ctx) {
 		const id = view.id;
 		try {
 			const r = await api(`/api/v1/views/${encodeURIComponent(id)}`, { method: "DELETE" });
-			if (r.status === 401) return ctx.showMessage(t("badToken"));
+			if (await tokenRefused(r)) return ctx.showRefused();
 			if (r.status === 409) return ctx.showMessage(t("lastView"));
 			if (r.status !== 204 && r.status !== 404) return ctx.showMessage(t("viewSaveFailed"));
 		} catch {
@@ -1569,7 +1571,10 @@ export function createView(ctx) {
 			const body = template ? { template: template.id, name: uniqueName(template.name, names) } : { name: newViewName() };
 			try {
 				const r = await api("/api/v1/views", { method: "POST", body: JSON.stringify(body) });
-				if (r.status === 401) return fail("badToken");
+				if (await tokenRefused(r)) {
+					ctx.showRefused();
+					return null;
+				}
 				if (r.status === 409) return fail("tooManyViews");
 				if (!r.ok) return fail("viewSaveFailed");
 				const created = await r.json();

@@ -111,6 +111,14 @@ function setStatus(kind, text) {
 
 // Jeton refusé : texte du PC ou de la tablette selon l'appareil (voir DEVICE_KEYS).
 const refusedText = () => t("badToken");
+/**
+ * Token refused (unknown, or the admin token off the PC): says what to do. On a tablet or phone, ⚙ Options is hidden
+ * too: nothing in it works without a token, the device must scan an invitation QR code again.
+ */
+function showRefused(text = refusedText()) {
+	showMessage(text);
+	if (!ON_PC) $("options-open").hidden = true;
+}
 
 /** Just paired: its name in the PC list, with « Rename » (once, until closed). */
 function showPaired(device) {
@@ -378,7 +386,7 @@ const debugTab = createDebug({
 	top: debugPerf,
 	t: (k) => t(k),
 	request: (method, url) => fetch(url, { method, headers: { authorization: `Bearer ${token}` } }),
-	onUnauthorized: () => showMessage(refusedText()),
+	onUnauthorized: () => showRefused(),
 	lang: () => lang,
 });
 $("tab-debug").hidden = !debugOn;
@@ -1084,7 +1092,7 @@ async function triggerEmote(name, el, origin = "character", held = false) {
 			held,
 		);
 		if (!r) return; // cancelled by the player: nothing sent
-		if (await tokenRefused(r)) return showMessage(refusedText());
+		if (await tokenRefused(r)) return showRefused();
 		const ok = r.status === 200;
 		flashOn(el, ok ? "ok" : "alert");
 		showFailure(el, ok ? null : await r.json().catch(() => ({ reason: String(r.status) })));
@@ -1104,7 +1112,7 @@ async function sendMorse(body, el) {
 			headers: { authorization: `Bearer ${token}`, ...(playing ? {} : { "content-type": "application/json" }) },
 			...(playing ? {} : { body: JSON.stringify(body) }),
 		});
-		if (await tokenRefused(r)) return showMessage(refusedText());
+		if (await tokenRefused(r)) return showRefused();
 		// Arrêt : message déjà terminé (404) = rien à arrêter, pas une erreur.
 		flashOn(el, r.ok || (playing && r.status === 404) ? "ok" : "alert");
 	} catch {
@@ -1125,7 +1133,7 @@ async function pressFunction(id, el, origin = "ship", mode = "toggle") {
 			el,
 		);
 		if (!r) return; // cancelled by the player: nothing sent
-		if (await tokenRefused(r)) return showMessage(refusedText());
+		if (await tokenRefused(r)) return showRefused();
 		const ok = r.status === 200;
 		flashOn(el, ok ? "ok" : "alert");
 		showFailure(el, ok ? null : await r.json().catch(() => ({ reason: String(r.status) })));
@@ -1270,7 +1278,7 @@ function connect() {
 					return connect();
 				}
 				source.close();
-				showMessage(refusedText());
+				showRefused();
 			}
 		} catch {
 			/* l'appli est fermée : EventSource se reconnecte seul */
@@ -1348,6 +1356,7 @@ const viewCtx = {
 	holdToPress,
 	holdActions: HOLD_ACTIONS,
 	morse: sendMorse,
+	showRefused: () => showRefused(),
 	showMessage,
 	storage: { get: storageGet, set: storageSet },
 };
@@ -1556,7 +1565,7 @@ const savedTab = storageGet(TAB_KEY);
 showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : savedTab === "myview" ? "view:main" : savedTab || HOME);
 if (!token) {
 	setStatus("off", "");
-	showMessage(t(pairing === "invalid" ? "pairInvalid" : "needToken"));
+	showRefused(t(pairing === "invalid" ? "pairInvalid" : "needToken"));
 } else {
 	if (pairing === "invalid") showMessage(t("pairInvalid"));
 	else if (pairing) showPaired(pairing);
