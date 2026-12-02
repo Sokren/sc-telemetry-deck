@@ -225,6 +225,19 @@ describe("calling a plugin over HTTP", () => {
 		expect((await srv.call("GET", "/api/v1/plugins/calls")).body.plugins).toHaveLength(1);
 	});
 
+	test("enable over HTTP saves calls: the plugins this plugin may query", async () => {
+		fs.mkdirSync(path.join(dir, "caller"), { recursive: true });
+		fs.writeFileSync(path.join(dir, "caller", "plugin.json"), JSON.stringify({ name: "Caller", version: "1.0.0", run: { exec: "node", args: ["main.mjs"] }, access: "read" }));
+		fs.writeFileSync(path.join(dir, "caller", "main.mjs"), "setInterval(() => {}, 1000);");
+		const p = (await srv.call("POST", "/api/v1/plugins/scan")).body.plugins[0];
+		const on = await srv.call("POST", "/api/v1/plugins/caller/enable", { body: { hash: p.hash, level: "read", views: { read: false, edit: false, create: false }, calls: ["wingrock"] } });
+		expect(on.status).toBe(200);
+		validateResponse("/api/v1/plugins/{id}/enable", "POST", 200, on.body);
+		expect(on.body.grant.calls).toEqual(["wingrock"]);
+		const bad = await srv.call("POST", "/api/v1/plugins/caller/enable", { body: { hash: p.hash, level: "read", views: { read: false, edit: false, create: false }, calls: "wingrock" } });
+		expect(bad.body).toEqual({ error: "invalid_plugin_grant" });
+	});
+
 	test("the called plugin's log shows who called which command, never the arguments", async () => {
 		await startCallee();
 		const { secret } = await ext();

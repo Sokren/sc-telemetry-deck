@@ -1768,7 +1768,7 @@
 					"Realtime"
 				],
 				"summary": "Real-time events (SSE) — événements temps réel (SSE)",
-				"description": "Server-Sent Events stream. Events: status (same object as /status, when it changes), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (at most 4 per second, only when changed), views (same object as GET /views) on connection and whenever a view is created, saved or deleted. morse.progress: null, or the letter being sent {letter, code ('.' and '-'), sign (index of the lit sign, -1 between signs), round, rounds, wordGap (pause before the next word)}. A ': ping' comment every 15 s. Browsers' EventSource cannot send headers: pass the token as ?t=. — FR : flux Server-Sent Events. Événements : status (même objet que /status, quand il change), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (au plus 4 par seconde, seulement si changé), views (même objet que GET /views) à la connexion et à chaque création, enregistrement ou suppression d’une vue. morse.progress : null, ou la lettre en cours {letter, code (« . » et « - »), sign (indice du signe allumé, -1 entre deux signes), round, rounds, wordGap (pause avant le mot suivant)}. Un commentaire « : ping » toutes les 15 s. EventSource ne peut pas envoyer d'en-tête : passer le jeton en ?t=. External and plugin tokens first receive an access event { rev } (see GET /api/v1/access/me), and the stream only carries what their read.* rights allow (state parts absent, not null). — FR : les jetons externes et de plugin reçoivent d'abord un événement access { rev } (voir GET /api/v1/access/me), et le flux ne transporte que ce que leurs droits read.* permettent (parties de state absentes, pas null).",
+				"description": "Server-Sent Events stream. Events: status (same object as /status, when it changes), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (at most 4 per second, only when changed), views (same object as GET /views) on connection and whenever a view is created, saved or deleted. morse.progress: null, or the letter being sent {letter, code ('.' and '-'), sign (index of the lit sign, -1 between signs), round, rounds, wordGap (pause before the next word)}. A ': ping' comment every 15 s. Browsers' EventSource cannot send headers: pass the token as ?t=. — FR : flux Server-Sent Events. Événements : status (même objet que /status, quand il change), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (au plus 4 par seconde, seulement si changé), views (même objet que GET /views) à la connexion et à chaque création, enregistrement ou suppression d’une vue. morse.progress : null, ou la lettre en cours {letter, code (« . » et « - »), sign (indice du signe allumé, -1 entre deux signes), round, rounds, wordGap (pause avant le mot suivant)}. Un commentaire « : ping » toutes les 15 s. EventSource ne peut pas envoyer d'en-tête : passer le jeton en ?t=. External and plugin tokens first receive an access event { rev } (see GET /api/v1/access/me), and the stream only carries what their read.* rights allow (state parts absent, not null). — FR : les jetons externes et de plugin reçoivent d'abord un événement access { rev } (voir GET /api/v1/access/me), et le flux ne transporte que ce que leurs droits read.* permettent (parties de state absentes, pas null). Plugin stream: page.command {id, command, args} (its page) and plugin.call {id, command, args, from {kind: app | plugin | external, name}} (another tool), both answered with POST /api/v1/plugins/self/reply. — FR : flux d’un plugin : page.command {id, command, args} (sa page) et plugin.call {id, command, args, from {kind: app | plugin | external, name}} (un autre outil), tous deux avec réponse par POST /api/v1/plugins/self/reply.",
 				"parameters": [
 					{
 						"name": "lang",
@@ -3950,6 +3950,16 @@
 											}
 										],
 										"description": "Rights chosen one by one, among those the manifest requests (`rights`), never above the level. Absent: the saved ones stay (first enable: the requested ones under the level); null: back to the level's rights. — FR : droits choisis un par un, parmi ceux que demande le manifeste, jamais au-dessus du niveau. Absent : ceux enregistrés restent (première activation : ceux demandés sous le niveau) ; null : retour aux droits du niveau."
+									},
+									"calls": {
+										"type": "array",
+										"maxItems": 50,
+										"uniqueItems": true,
+										"items": {
+											"type": "string",
+											"pattern": "^[A-Za-z0-9_-]{1,64}$"
+										},
+										"description": "Plugins this plugin may query (another plugin's external commands). Absent when enabling: the ones already ticked stay. — FR : plugins que ce plugin peut interroger (commandes external d'un autre plugin). Absent à l'activation : ceux déjà cochés restent."
 									},
 									"page": {
 										"type": "boolean",
@@ -6818,6 +6828,16 @@
 					"rights": {
 						"$ref": "#/components/schemas/Rights"
 					},
+					"calls": {
+						"type": "array",
+						"maxItems": 50,
+						"uniqueItems": true,
+						"items": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9_-]{1,64}$"
+						},
+						"description": "Plugins this token may query (POST /api/v1/plugins/{id}/call/{command}): plugins.<id> in can. Never given by a level, always ticked one by one. — FR : plugins que ce jeton peut interroger (POST /api/v1/plugins/{id}/call/{command}) : plugins.<id> dans can. Jamais donné par un niveau, toujours coché un par un."
+					},
 					"id": {
 						"type": "string"
 					},
@@ -6878,6 +6898,16 @@
 							}
 						],
 						"description": "Absent: unchanged; null: back to the level's rights; a right above the level is refused (400 invalid_token). — FR : absent : inchangés ; null : retour aux droits du niveau ; un droit au-dessus du niveau est refusé (400 invalid_token)."
+					},
+					"calls": {
+						"type": "array",
+						"maxItems": 50,
+						"uniqueItems": true,
+						"items": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9_-]{1,64}$"
+						},
+						"description": "Plugins this token may query. Absent: unchanged; []: none. — FR : plugins que ce jeton peut interroger. Absent : inchangés ; [] : aucun."
 					},
 					"name": {
 						"type": "string",
@@ -7007,6 +7037,16 @@
 							}
 						],
 						"description": "Rights granted one by one, among those the manifest asks for (rights), never above level. Absent when enabling: the ones already granted stay; null: the level's rights. — FR : droits accordés un par un, parmi ceux que demande le manifeste (rights), jamais au-dessus de level. Absent à l'activation : ceux déjà accordés restent ; null : droits du niveau."
+					},
+					"calls": {
+						"type": "array",
+						"maxItems": 50,
+						"uniqueItems": true,
+						"items": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9_-]{1,64}$"
+						},
+						"description": "Plugins this plugin may query (another plugin's external commands). Absent when enabling: the ones already ticked stay. — FR : plugins que ce plugin peut interroger (commandes external d'un autre plugin). Absent à l'activation : ceux déjà cochés restent."
 					},
 					"level": {
 						"enum": [
@@ -7245,10 +7285,20 @@
 													"boolean?"
 												]
 											}
+										},
+										"external": {
+											"const": true,
+											"description": "Other tools may call it (POST /api/v1/plugins/{id}/call/{command}), with the player's consent — FR : d'autres outils peuvent l'appeler, avec l'accord du joueur"
+										},
+										"description": {
+											"type": "string",
+											"minLength": 1,
+											"maxLength": 120,
+											"description": "One line shown to the player and to calling tools — FR : une ligne montrée au joueur et aux outils qui appellent"
 										}
 									}
 								},
-								"description": "Commands its page may send (POST _sct/cmd under the relay, sct.send): the app refuses any other, and any argument missing, extra or of another type, before the plugin sees it; the plugin gets them as page.command on its own event stream and answers with POST /api/v1/plugins/self/reply. Simple types; a trailing « ? » = optional. Needs page. — FR : commandes que sa page peut envoyer (POST _sct/cmd sous le relais, sct.send) : l’appli refuse toute autre, et tout argument manquant, en trop ou d’un autre type, avant que le plugin ne la voie ; le plugin les reçoit en page.command sur son propre flux d’événements et répond par POST /api/v1/plugins/self/reply. Types simples ; « ? » à la fin = facultatif. Demande page."
+								"description": "Commands its page may send (POST _sct/cmd under the relay, sct.send): the app refuses any other, and any argument missing, extra or of another type, before the plugin sees it; the plugin gets them as page.command on its own event stream and answers with POST /api/v1/plugins/self/reply. Simple types; a trailing « ? » = optional. Needs page, unless every command is external (callable by other tools only). — FR : commandes que sa page peut envoyer (POST _sct/cmd sous le relais, sct.send) : l’appli refuse toute autre, et tout argument manquant, en trop ou d’un autre type, avant que le plugin ne la voie ; le plugin les reçoit en page.command sur son propre flux d’événements et répond par POST /api/v1/plugins/self/reply. Types simples ; « ? » à la fin = facultatif. Demande page, sauf si toutes les commandes sont external (appelables seulement par d’autres outils)."
 							}
 						}
 					},

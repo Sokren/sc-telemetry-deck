@@ -193,7 +193,8 @@ export function pluginRoutes(deps: {
 				// `rights` absent : ceux déjà accordés restent (le lanceur décide) ; présent (même null) : transmis tel quel.
 				const r = plugins.enable(params.id, {
 					hash: b.hash,
-					grant: { level: b.level, views: b.views, ...(b.rights !== undefined ? { rights: b.rights } : {}) },
+					// `calls` absent: the plugins it may already query stay; present: checked by the manager.
+					grant: { level: b.level, views: b.views, ...(b.rights !== undefined ? { rights: b.rights } : {}), ...(b.calls !== undefined ? { calls: b.calls } : {}) },
 					...(b.page !== undefined ? { page: b.page } : {}),
 					...(b.pageLan !== undefined ? { pageLan: b.pageLan } : {}),
 				});
