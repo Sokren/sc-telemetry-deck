@@ -41,7 +41,17 @@ export type PluginManifest = {
 /** Simple argument types; a trailing « ? » makes the argument optional. */
 export const COMMAND_ARG_TYPES = ["string", "number", "integer", "boolean"] as const;
 export type CommandArgType = (typeof COMMAND_ARG_TYPES)[number] | `${(typeof COMMAND_ARG_TYPES)[number]}?`;
-export type PageCommandSpec = { args: Record<string, CommandArgType> };
+/**
+ * A declared command: its arguments; `external`: other tools may also call it (`POST /api/v1/plugins/{id}/call/…`),
+ * not only its page; `description`: one line shown to the player as is (not checked).
+ */
+export type PageCommandSpec = { args: Record<string, CommandArgType>; external?: true; description?: string };
+const MAX_DESCRIPTION = 120;
+
+/** Only the commands other tools may call (empty when none). */
+export function externalCommands(commands: Record<string, PageCommandSpec> | undefined): Record<string, PageCommandSpec> {
+	return Object.fromEntries(Object.entries(commands ?? {}).filter(([, c]) => c.external === true));
+}
 const COMMAND_NAME = /^[a-z][a-z0-9_.-]{0,39}$/;
 const ARG_NAME = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
 const MAX_COMMANDS = 50;
@@ -139,7 +149,10 @@ function parseCommands(raw: unknown): Record<string, PageCommandSpec> | undefine
 	const out: Record<string, PageCommandSpec> = {};
 	for (const [name, spec] of Object.entries(o)) {
 		const c = obj(spec);
-		if (!COMMAND_NAME.test(name) || !plainKey(name) || !c || Object.keys(c).some((k) => k !== "args")) return undefined;
+		if (!COMMAND_NAME.test(name) || !plainKey(name) || !c || Object.keys(c).some((k) => k !== "args" && k !== "external" && k !== "description")) return undefined;
+		if (c.external !== undefined && c.external !== true) return undefined;
+		const description = typeof c.description === "string" ? c.description.trim() : undefined;
+		if (c.description !== undefined && (!description || [...description].length > MAX_DESCRIPTION || /[\r\n]/.test(description))) return undefined;
 		const args = c.args === undefined ? {} : obj(c.args);
 		if (!args || Object.keys(args).length > MAX_COMMAND_ARGS) return undefined;
 		const typed: Record<string, CommandArgType> = {};
@@ -147,7 +160,7 @@ function parseCommands(raw: unknown): Record<string, PageCommandSpec> | undefine
 			if (!ARG_NAME.test(a) || !plainKey(a) || typeof t !== "string" || !(COMMAND_ARG_TYPES as readonly string[]).includes(t.replace(/\?$/, ""))) return undefined;
 			typed[a] = t as CommandArgType;
 		}
-		out[name] = { args: typed };
+		out[name] = { args: typed, ...(c.external === true ? { external: true as const } : {}), ...(description ? { description } : {}) };
 	}
 	return out;
 }
@@ -194,8 +207,8 @@ function parseManifest(raw: unknown, contract: string, appPort?: number): Plugin
 	}
 	if (o.commands !== undefined) {
 		const commands = parseCommands(o.commands);
-		// Only a page sends commands.
-		if (!commands || !m.page) return "manifest_invalid";
+		// Only a page sends page commands; a plugin without a page may only declare commands for other tools.
+		if (!commands || (!m.page && Object.values(commands).some((c) => c.external !== true))) return "manifest_invalid";
 		m.commands = commands;
 	}
 	if (o.updates !== undefined) {

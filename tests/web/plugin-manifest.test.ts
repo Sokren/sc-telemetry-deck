@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { fingerprint, readPlugin, type ExecFinder } from "../../src/web/plugins/manifest.js";
+import { externalCommands, fingerprint, readPlugin, type ExecFinder } from "../../src/web/plugins/manifest.js";
 
 let root: string;
 beforeEach(() => {
@@ -233,5 +233,39 @@ describe("page commands declared in plugin.json (« commands »)", () => {
 	test("commands without a page: manifest_invalid (only a page sends them)", () => {
 		const r = readPlugin(plugin("np", { ...ok, commands: { ping: {} } }), { finder, contract: CONTRACT, appPort: 8743 });
 		expect(r).toMatchObject({ ok: false, reason: "manifest_invalid" });
+	});
+});
+
+describe("plugin.json: commands callable by other tools", () => {
+	const readOf = (extra: object, folder = "ext") => readPlugin(plugin(folder, { ...ok, ...extra }), { finder, contract: CONTRACT, appPort: 8743 });
+	const manifestOf = (extra: object) => {
+		const r = readOf(extra);
+		if (!r.ok) throw new Error(r.reason);
+		return r.manifest;
+	};
+
+	test("external accepts only true; description up to 120 chars on one line", () => {
+		expect(manifestOf({ commands: { "a.b": { args: {}, external: true, description: "Estimates a rock" } }, page: {} }).commands?.["a.b"]).toEqual({
+			args: {},
+			external: true,
+			description: "Estimates a rock",
+		});
+		for (const bad of [{ external: false }, { external: "yes" }, { description: "x".repeat(121) }, { description: "a\nb" }, { description: 3 }, { description: "  " }])
+			expect(readOf({ commands: { "a.b": { args: {}, ...bad } }, page: {} }), JSON.stringify(bad)).toMatchObject({ ok: false, reason: "manifest_invalid" });
+	});
+
+	test("a plugin without a page may declare external commands, not page-only ones", () => {
+		expect(manifestOf({ commands: { "a.b": { args: {}, external: true } } }).commands).toEqual({ "a.b": { args: {}, external: true } });
+		expect(readOf({ commands: { "a.b": { args: {}, external: true }, "c.d": { args: {} } } })).toMatchObject({ ok: false, reason: "manifest_invalid" });
+	});
+
+	test("a command name can never look like a route", () => {
+		for (const name of ["../x", "a/b", "A.b", "", "a".repeat(41)])
+			expect(readOf({ commands: { [name]: { args: {}, external: true } } }), name).toMatchObject({ ok: false, reason: "manifest_invalid" });
+	});
+
+	test("externalCommands keeps only the external ones", () => {
+		expect(Object.keys(externalCommands({ a: { args: {} }, b: { args: {}, external: true } }))).toEqual(["b"]);
+		expect(externalCommands(undefined)).toEqual({});
 	});
 });
