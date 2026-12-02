@@ -3013,6 +3013,338 @@
 				}
 			}
 		},
+		"/api/v1/plugins/calls": {
+			"get": {
+				"operationId": "listCallablePlugins",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Plugins this caller may query — plugins que l'appelant peut interroger",
+				"description": "Accepted and enabled plugins with external commands that this caller may call (right ticked, level high enough, not itself), with those commands only. The main token sees them all; a paired device is refused. — FR : plugins acceptés et activés ayant des commandes external que l'appelant peut appeler (droit coché, niveau suffisant, pas lui-même), avec ces commandes seulement. Le jeton principal les voit tous ; un appareil appairé est refusé.",
+				"responses": {
+					"200": {
+						"description": "Callable plugins — plugins interrogeables",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"plugins"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"plugins": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"id",
+													"name",
+													"running",
+													"level",
+													"commands"
+												],
+												"additionalProperties": false,
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"running": {
+														"type": "boolean"
+													},
+													"level": {
+														"enum": [
+															"read",
+															"pilot",
+															"pilot_full"
+														]
+													},
+													"commands": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"required": [
+																"name",
+																"args"
+															],
+															"additionalProperties": false,
+															"properties": {
+																"name": {
+																	"type": "string"
+																},
+																"args": {
+																	"type": "object",
+																	"additionalProperties": {
+																		"enum": [
+																			"string",
+																			"number",
+																			"integer",
+																			"boolean",
+																			"string?",
+																			"number?",
+																			"integer?",
+																			"boolean?"
+																		]
+																	}
+																},
+																"description": {
+																	"type": "string",
+																	"maxLength": 120
+																}
+															}
+														}
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Paired device (pc_only), or lan / stopped — appareil appairé (pc_only), ou lan / stopped",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/call/{command}": {
+			"post": {
+				"operationId": "callPlugin",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Query a plugin — interroger un plugin",
+				"description": "Calls a command its plugin.json marks external, on the PC only (main token, external token or another plugin's token; never a paired device). The body is the command's arguments as a JSON object (4 KiB at most), checked against the declared types. A token needs the plugins.<id> right (always ticked one by one) and a level at least the plugin's granted level, checked at each call. The plugin gets plugin.call { id, command, args, from } on its event stream, from written by the app ({ kind: app | plugin | external, name }), and answers with POST /api/v1/plugins/self/reply. Unknown plugin, unknown command and page-only command give the same 404. — FR : appelle une commande que son plugin.json marque external, depuis le PC seulement (jeton principal, jeton externe ou jeton d'un autre plugin ; jamais un appareil appairé). Le corps est l'objet des arguments (4 Ko au plus), vérifié selon les types déclarés. Un jeton doit avoir le droit plugins.<id> (toujours coché un par un) et un niveau au moins égal à celui accordé au plugin, vérifiés à chaque appel. Le plugin reçoit plugin.call { id, command, args, from } sur son flux d'événements, from écrit par l'appli ({ kind: app | plugin | external, name }), et répond par POST /api/v1/plugins/self/reply. Plugin inconnu, commande inconnue et commande de page seulement donnent le même 404.",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "command",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"description": "The command's arguments — FR : les arguments de la commande"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "The plugin's answer, wrapped by the app — la réponse du plugin, emballée par l'appli",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"result"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"result": {}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Arguments not as declared (or not an object), or a plugin calling itself — arguments non conformes (ou pas un objet), ou plugin qui s'appelle lui-même",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"bad_arguments",
+												"self_call",
+												"bad_request"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "pc_only: paired device; right: plugins.<id> not ticked; level: token below the plugin's level; lan, stopped as for every route — pc_only : appareil appairé ; right : plugins.<id> non coché ; level : jeton sous le niveau du plugin ; lan, stopped comme partout",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "No such plugin, or no such external command — pas de tel plugin, ou pas de telle commande external",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"unknown_command"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "The plugin refused (its reason, 200 characters at most) — le plugin a refusé (sa raison, 200 caractères au plus)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error",
+										"reason"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"const": "command_failed"
+										},
+										"reason": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "20 calls already waiting for this plugin — 20 appels attendent déjà ce plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"too_many_pending"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "The plugin's answer is over 64 KiB — la réponse du plugin dépasse 64 Ko",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"reply_too_big"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "Plugin not running, not reading its event stream, or stopped while the call waited — plugin arrêté, ne lisant pas son flux, ou arrêté pendant l'appel",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"plugin_not_running",
+												"plugin_not_listening",
+												"plugin_stopped"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"504": {
+						"description": "No answer in 10 s — pas de réponse en 10 s",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"plugin_timeout"
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/v1/plugins/self/rights-request": {
 			"post": {
 				"operationId": "requestPluginRights",
@@ -6381,9 +6713,10 @@
 							"stopped",
 							"view",
 							"dangerous_action",
-							"pc_only"
+							"pc_only",
+							"right"
 						],
-						"description": "level: route not open to this token's level; lan: token not allowed off the PC; stopped: token stopped from the PC (for a while or until restarted); view: plugin token without this right on views (read, edit this view, create); dangerous_action: protected action (eject, self destruct, unlock) needs pilot_full; pc_only: admin token used off the PC, or a paired device on an administration route — FR : level : route fermée à ce niveau ; lan : jeton interdit hors du PC ; stopped : jeton stoppé depuis le PC (pour un temps ou jusqu’à reprise) ; view : jeton de plugin sans ce droit sur les vues (lire, modifier cette vue, créer) ; dangerous_action : action protégée (éjection, autodestruction, déverrouillage), il faut pilot_full ; pc_only : jeton admin utilisé hors du PC, ou appareil appairé sur une route d’administration"
+						"description": "level: route not open to this token's level; lan: token not allowed off the PC; stopped: token stopped from the PC (for a while or until restarted); view: plugin token without this right on views (read, edit this view, create); dangerous_action: protected action (eject, self destruct, unlock) needs pilot_full; pc_only: admin token used off the PC, or a paired device on an administration route; right: plugins.<id> not ticked for this token (calling a plugin) — FR : level : route fermée à ce niveau ; lan : jeton interdit hors du PC ; stopped : jeton stoppé depuis le PC (pour un temps ou jusqu’à reprise) ; view : jeton de plugin sans ce droit sur les vues (lire, modifier cette vue, créer) ; dangerous_action : action protégée (éjection, autodestruction, déverrouillage), il faut pilot_full ; pc_only : jeton admin utilisé hors du PC, ou appareil appairé sur une route d’administration ; right : plugins.<id> non coché pour ce jeton (appel d’un plugin)"
 					}
 				}
 			},

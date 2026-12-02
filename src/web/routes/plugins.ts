@@ -7,9 +7,33 @@ import type { Route } from "../http.js";
 import type { PluginManager } from "../plugins/manager.js";
 import type { CommandHub } from "../plugin-commands.js";
 import type { PageTickets } from "../plugin-relay.js";
+import { callablePlugins, callPlugin } from "../plugin-calls.js";
 
 const pcOnly = { status: 403, json: { error: "pc_only" } } as const;
 const notFound = { status: 404, json: { error: "not_found" } } as const;
+
+/**
+ * Calls to a plugin from another tool, on the PC only: the main token, an external token or another plugin's token
+ * (each call checks the ticked right and the level, see `callPlugin`). A paired device never calls.
+ */
+export function pluginCallRoutes(deps: { plugins: Pick<PluginManager, "list" | "callTarget" | "noteCall">; commands: Pick<CommandHub, "send"> }): Route[] {
+	const pcOnlyRefusal = { status: 403, json: { error: "forbidden", reason: "pc_only" } } as const;
+	return [
+		{
+			method: "GET",
+			path: "/api/v1/plugins/calls",
+			self: true,
+			handle: async ({ caller }) => (caller.kind === "mobile" ? pcOnlyRefusal : { status: 200, json: { plugins: callablePlugins(deps.plugins, caller) } }),
+		},
+		{
+			method: "POST",
+			path: "/api/v1/plugins/{id}/call/{command}",
+			self: true,
+			maxBody: 4096,
+			handle: async ({ caller, params, body }) => callPlugin(deps, caller, params.id, params.command, body),
+		},
+	];
+}
 
 /**
  * Gestion des plugins : jeton principal seulement (aucun niveau `access`), depuis le PC seulement. Activer demande

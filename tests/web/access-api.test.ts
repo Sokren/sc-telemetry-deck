@@ -19,7 +19,8 @@ const READ = [
 	"GET /api/v1/game",
 ];
 /** Routes de l'appelant lui-même : ouvertes à tout jeton en marche, quel que soit son niveau. */
-const SELF = ["GET /api/v1/access/me"];
+// Calling a plugin checks its own right (`plugins.<id>`) and level inside the route.
+const SELF = ["GET /api/v1/access/me", "GET /api/v1/plugins/calls", "POST /api/v1/plugins/{id}/call/{command}"];
 const PILOT = ["POST /api/v1/actions/{name}/trigger", "POST /api/v1/ship/functions/{id}/press", "POST /api/v1/morse", "DELETE /api/v1/morse"];
 
 /** Valeurs plausibles des paramètres de chemin. */

@@ -6,6 +6,7 @@ import { ACCESS_LEVELS, cleanCalls, parseCalls, type AccessLevel, type AccessSto
 import type { WebSettings } from "../config.js";
 import { cleanRights, isCustomRight, parseRightsInput, rightAllowedAt } from "../rights.js";
 import type { AuditEvent, LogData } from "../journal.js";
+import type { CallBy, CallTarget } from "../plugin-calls.js";
 import { compareVersions, type LatestRelease } from "../update-check.js";
 import { externalCommands, fingerprint, readPlugin, validPluginId, type ExecFinder, type PageCommandSpec, type PluginManifest, type PluginRead } from "./manifest.js";
 
@@ -554,6 +555,26 @@ export class PluginManager {
 	commandsOf(id: string): PageCommands | undefined {
 		const e = this.#entries.get(id);
 		return e?.read.ok ? e.read.manifest.commands : undefined;
+	}
+
+	/**
+	 * A plugin other tools may call: accepted (files unchanged), enabled, with at least one `external` command. Its
+	 * granted level is the floor a caller's token must reach.
+	 */
+	callTarget(id: string): CallTarget | undefined {
+		const e = this.#entries.get(id);
+		const saved = this.#saved(id);
+		if (!e?.read.ok || this.#fileState(id, e) !== "ok" || !saved?.enabled || !saved.grant) return undefined;
+		const commands = e.read.manifest.commands ?? {};
+		if (Object.keys(externalCommands(commands)).length === 0) return undefined;
+		return { name: e.read.manifest.name, running: this.#state(id, e) === "running", level: saved.grant.level, commands };
+	}
+
+	/** A call that reached this plugin's checks: one line in its log (who, which command, status; never the arguments). */
+	noteCall(id: string, by: CallBy, command: string, status: number): void {
+		const e = this.#entries.get(id);
+		if (e) this.#line(e, "app", `Appelé par ${by.name} : ${command} (${status}) / Called by ${by.name}: ${command} (${status})`);
+		this.o.onEvent?.("plugin_called", id, { by: by.source, command, status });
 	}
 
 	/** Plugin pages shown in app tabs: accepted by the player and announced by the running process. */

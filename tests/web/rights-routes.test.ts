@@ -58,7 +58,8 @@ describe("droits : une seule source de vérité pour les routes", () => {
 		const others = Object.entries(OPENAPI.paths as Record<string, Record<string, { security?: unknown[] }>>)
 			.filter(([p, ops]) => ops.get && !(Array.isArray(ops.get.security) && ops.get.security.length === 0))
 			.map(([p]) => p)
-			.filter((p) => !(p in READ_ROUTES) && p !== "/api/v1/access/me");
+			// `plugins/calls` lists what the caller may query (its own right, checked inside the route).
+			.filter((p) => !(p in READ_ROUTES) && p !== "/api/v1/access/me" && p !== "/api/v1/plugins/calls");
 		expect(others.length).toBeGreaterThan(5);
 		for (const p of others) expect(await status(tokens.complet, concrete(p)), p).toBe(403);
 	});

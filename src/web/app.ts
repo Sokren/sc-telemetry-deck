@@ -11,7 +11,7 @@ import type { WebSettings } from "./config.js";
 import { createHandler, type Route } from "./http.js";
 import { AccessStore } from "./access.js";
 import { accessMeRoute, accessRoutes } from "./routes/access.js";
-import { pluginPageRoutes, pluginRoutes } from "./routes/plugins.js";
+import { pluginCallRoutes, pluginPageRoutes, pluginRoutes } from "./routes/plugins.js";
 import { checkCommand, CommandHub } from "./plugin-commands.js";
 import { createPluginRelay, PageTickets, tokenKey } from "./plugin-relay.js";
 import { PluginManager } from "./plugins/manager.js";
@@ -317,6 +317,7 @@ export function createApp(deps: AppDeps): App {
 		accessMeRoute({ source: known }),
 		...adminOnly(accessRoutes({ store: access, isLocal, closeStreams: (id) => events.closeFor(id), journal })),
 		...adminOnly(plugins ? pluginRoutes({ plugins, access, isLocal, openFolder }) : []),
+		...(plugins ? pluginCallRoutes({ plugins, commands }) : []),
 		...(plugins
 			? pluginPageRoutes({
 					plugins,

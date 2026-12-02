@@ -140,7 +140,7 @@ export type Auth = {
  * Codes de refus du contrat, gelés : on peut en ajouter, jamais en renommer ni en retirer (outils et plugins s'appuient
  * dessus ; test `refusal-codes`). `reason` d'un 403 `forbidden` ; `dangerous_action` est renvoyée par les routes d'action.
  */
-export const FORBIDDEN_REASONS = ["level", "lan", "stopped", "view", "pc_only", "dangerous_action"] as const;
+export const FORBIDDEN_REASONS = ["level", "lan", "stopped", "view", "pc_only", "dangerous_action", "right"] as const;
 /** `error` d'un refus : 401 `unauthorized`, 403 `forbidden` / `bad_host` / `lan_disabled`. */
 export const REFUSAL_ERRORS = ["unauthorized", "forbidden", "bad_host", "lan_disabled"] as const;
 export type ForbiddenReason = (typeof FORBIDDEN_REASONS)[number];

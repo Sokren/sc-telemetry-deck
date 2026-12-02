@@ -28,6 +28,7 @@ export const AUDIT_EVENTS = [
 	"plugin_started",
 	"plugin_stopped",
 	"plugin_crashed",
+	"plugin_called",
 	"dangerous_action",
 	"access_denied",
 	"logs_cleared",
