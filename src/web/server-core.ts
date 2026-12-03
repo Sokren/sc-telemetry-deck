@@ -15,7 +15,7 @@ import { loadSettings, saveSettings } from "./config.js";
 import { isLoopback, LanManager } from "./lan.js";
 import { staticFiles } from "./static-files.js";
 
-export const VERSION = "0.4.0-beta.4";
+export const VERSION = "0.4.0";
 
 /**
  * Name shown next to the app's name (page title, top bar, console) when `SCTD_LABEL` is set: tells a test copy of the

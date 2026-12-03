@@ -9,7 +9,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 > **Beta** — the game's telemetry API is new, undocumented by CIG and may change with any patch.
 > 4.10.3 (LIVE) = display only, 5.0 (PTU) = display + actions.
 
-## [Unreleased]
+## [0.4.0] — 2026-12-03
 
 ### Added
 - **Logs on disk** (`%APPDATA%\SC Telemetry Deck\logs`): the **history** of actions (tokens, local network, plugins, dangerous actions, grouped refusals) and the **diagnostic** (game data, errors), with no token or personal game data, about 11 MB at most. **⚙ Options → Logs** window: size, folder, **export for support** (zip, after a readable preview, without IP addresses), clear. API contract: `GET` / `DELETE /api/v1/logs`, `/api/v1/logs/open-folder`, `/api/v1/logs/preview`, `/api/v1/logs/export` (admin token, PC only).
@@ -71,6 +71,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Plugins: a plugin's tab shows **the icon of its page** instead of 🧩 when it has one (small image from the page's own folder, through the app; looked up again when the page restarts). « 📱 Also on tablet and phone (through the app) ».
 
 ### Fixed
+- Plugins: a Node plugin started with **Node 25 or later** (including the portable version) could no longer reach the app or open its page, because these Node versions also block the network. The app opens the network for it (`--allow-net`); its files stay limited to its folder.
 - Tablet or phone whose link no longer works (device removed on the PC, or an old link holding the PC's token): the ship functions, emotes, Morse and view saves now show « scan the QR code again » instead of flashing ⚠ or « cannot save », and ⚙ Options is hidden on that page.
 
 ## [0.3.15] — 2026-11-24
@@ -281,6 +282,7 @@ First release.
 ### Known issues
 - In 5.0 PTU the game accepts the `mobiglas` action but does not open the mobiGlas.
 
+[0.4.0]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.4.0
 [0.3.15]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.15
 [0.3.14]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.14
 [0.3.13]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.13

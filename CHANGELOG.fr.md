@@ -9,7 +9,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 > **Bêta** — l'API de télémétrie du jeu est récente, non documentée par CIG et peut changer à chaque patch.
 > 4.10.3 (LIVE) = affichage seulement, 5.0 (PTU) = affichage + actions.
 
-## [Non publié]
+## [0.4.0] — 2026-12-03
 
 ### Ajouté
 - **Journaux sur disque** (`%APPDATA%\SC Telemetry Deck\logs`) : l'**historique** des gestes (jetons, réseau local, plugins, actions dangereuses, refus regroupés) et le **diagnostic** (données du jeu, erreurs), sans jeton ni donnée de jeu personnelle, environ 11 Mo au plus. Fenêtre **⚙ Options → Journaux** : taille, dossier, **export pour le support** (zip, après un aperçu lisible, sans adresse IP), vider. Contrat d'API : `GET` / `DELETE /api/v1/logs`, `/api/v1/logs/open-folder`, `/api/v1/logs/preview`, `/api/v1/logs/export` (jeton admin, PC seulement).
@@ -71,6 +71,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 - Plugins : l'onglet d'un plugin affiche **l'icône de sa page** au lieu de 🧩 quand elle en a une (petite image du dossier de la page, par l'appli ; recherchée à nouveau quand la page redémarre). « 📱 Aussi sur tablette et téléphone (via l'appli) ».
 
 ### Corrigé
+- Plugins : un plugin Node lancé avec **Node 25 ou plus récent** (dont la version portable) ne pouvait plus joindre l'appli ni ouvrir sa page, car ces versions de Node bloquent aussi le réseau. L'appli lui ouvre le réseau (`--allow-net`) ; ses fichiers restent limités à son dossier.
 - Tablette ou téléphone dont le lien ne marche plus (appareil retiré sur le PC, ou ancien lien avec le jeton du PC) : les fonctions du vaisseau, les émotes, le morse et l'enregistrement des vues affichent maintenant « rescanne le QR code » au lieu de clignoter ⚠ ou de dire « enregistrement impossible », et ⚙ Options est caché sur cette page.
 
 ## [0.3.15] — 2026-11-24
@@ -288,6 +289,7 @@ Première version.
 ### Problèmes connus
 - En 5.0 PTU, le jeu accepte l'action `mobiglas` mais n'ouvre pas le mobiGlas.
 
+[0.4.0]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.4.0
 [0.3.15]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.15
 [0.3.14]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.14
 [0.3.13]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.13
