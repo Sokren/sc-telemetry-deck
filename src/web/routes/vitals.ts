@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { Lang } from "../../catalog/labels.js";
 import { toView } from "../../display/format.js";
 import { DISPLAY_VALUES, isDisplayValueId, readValue, type DisplayValueId } from "../../display/values.js";
@@ -32,11 +33,13 @@ export function vitalRoutes(deps: { hub: Pick<TelemetryHub, "section"> }): Route
 		{
 			method: "GET",
 			path: "/api/v1/vitals",
+			right: "read.character",
 			handle: async ({ lang }) => ({ status: 200, json: DISPLAY_VALUES.map((id) => vitalOf(id, deps.hub.section("actor"), lang)) }),
 		},
 		{
 			method: "GET",
 			path: "/api/v1/vitals/{id}",
+			right: "read.character",
 			handle: async ({ params, lang }) =>
 				isDisplayValueId(params.id)
 					? { status: 200, json: vitalOf(params.id, deps.hub.section("actor"), lang) }

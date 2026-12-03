@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 /**
  * Releases du dépôt public (lecture seule, aucune donnée envoyée). La liste plutôt que `/releases/latest` : on ne
  * propose que les versions principales, même si une bêta n'a pas été cochée « pre-release » sur GitHub.
@@ -46,9 +47,10 @@ export function compareVersions(a: string, b: string): number {
 /**
  * Lit la plus haute version principale publiée sur GitHub (5 s maximum) : brouillons, préversions et tags avec
  * suffixe (`-beta`, `-rc`…) ignorés. En-tête générique : aucune information sur le joueur.
+ * `api` : the releases of another public repository (a plugin's); `urlPrefix` : the release page it must start with.
  */
-export async function fetchLatestRelease(fetchImpl: typeof fetch = fetch): Promise<LatestRelease> {
-	const r = await fetchImpl(RELEASES_API, {
+export async function fetchLatestRelease(fetchImpl: typeof fetch = fetch, api: string = RELEASES_API, urlPrefix?: string): Promise<LatestRelease> {
+	const r = await fetchImpl(api, {
 		headers: { accept: "application/vnd.github+json", "user-agent": "sc-telemetry-deck" },
 		signal: AbortSignal.timeout(5000),
 	});
@@ -59,6 +61,8 @@ export async function fetchLatestRelease(fetchImpl: typeof fetch = fetch): Promi
 	for (const x of body as { tag_name?: unknown; html_url?: unknown; published_at?: unknown; draft?: unknown; prerelease?: unknown }[]) {
 		if (!x || x.draft === true || x.prerelease === true) continue;
 		if (typeof x.tag_name !== "string" || !STABLE_TAG.test(x.tag_name) || typeof x.html_url !== "string") continue;
+		// A plugin's release: its page must stay in its own repository (GitHub may write the names in another case).
+		if (urlPrefix && !x.html_url.toLowerCase().startsWith(urlPrefix.toLowerCase())) continue;
 		const version = x.tag_name.replace(/^v/i, "");
 		if (!best || compareVersions(version, best.version) > 0) {
 			best = { version, url: x.html_url, publishedAt: typeof x.published_at === "string" ? x.published_at : null };

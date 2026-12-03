@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createRequire } from "node:module";
@@ -8,15 +9,24 @@ import type { GameApi } from "../game/types.js";
 import type { TelemetryHub } from "../telemetry/hub.js";
 import type { WebSettings } from "./config.js";
 import { createHandler, type Route } from "./http.js";
+import { AccessStore } from "./access.js";
+import { accessMeRoute, accessRoutes } from "./routes/access.js";
+import { pluginCallRoutes, pluginPageRoutes, pluginRoutes } from "./routes/plugins.js";
+import { checkCommand, CommandHub } from "./plugin-commands.js";
+import { createPluginRelay, PageTickets, tokenKey } from "./plugin-relay.js";
+import { PluginManager } from "./plugins/manager.js";
+import type { ExecFinder } from "./plugins/manifest.js";
+import { spawn } from "node:child_process";
 import { isLoopback, LanManager } from "./lan.js";
 import { MorseControl } from "./morse-control.js";
+import { ConditionTracker } from "../display/condition.js";
 import { CountermeasureTracker } from "../display/countermeasures.js";
 import { ActionCapability } from "./capability.js";
 import { EventHub } from "./events.js";
-import { DEFAULT_LAYOUT } from "./layout.js";
 import { actionRoutes } from "./routes/actions.js";
-import { lanRoutes } from "./routes/lan.js";
-import { layoutRoutes } from "./routes/layout.js";
+import { deviceRoutes, deviceStream, lanRoutes } from "./routes/lan.js";
+import { DeviceStore } from "./devices.js";
+import { keyRoutes } from "./routes/keys.js";
 import { morseRoutes } from "./routes/morse.js";
 import { panelRoutes } from "./routes/panels.js";
 import { shipRoutes } from "./routes/ship.js";
@@ -26,16 +36,40 @@ import { DebugRecorder } from "./debug.js";
 import { ActionLog, originOf } from "./action-log.js";
 import { characterOf } from "./panels.js";
 import { UpdateChecker, type LatestRelease } from "./update-check.js";
+import { PluginUpdates } from "./plugins/updates.js";
 import { updateRoutes } from "./routes/update.js";
 import type { SchemaField } from "../game/schema-tree.js";
-import { viewsRoutes } from "./routes/view.js";
+import { viewsRoutes, visibleViews } from "./routes/view.js";
 import { vitalRoutes } from "./routes/vitals.js";
-import { ViewStore } from "./view.js";
+import { ViewStore, type NamedView } from "./view.js";
+import { NULL_JOURNAL, type JournalLike } from "./journal.js";
+import { describeCaller } from "./rights.js";
+import { KnownActions } from "./known-actions.js";
+import { logsRoutes } from "./routes/logs.js";
+
+/**
+ * Surveille l'arrivée des données du jeu : une ligne de diagnostic à chaque changement d'état (jamais à chaque
+ * sondage). Au démarrage, « pas de données » n'est pas une perte. Renvoie l'arrêt.
+ */
+export function watchGame(read: () => "live" | "no_data", journal: JournalLike, everyMs = 5000): () => void {
+	let last: "live" | "no_data" | undefined;
+	const timer = setInterval(() => {
+		const now = read();
+		if (now === last) return;
+		if (now === "live") journal.diag("info", "game", "game_data", "Game data received");
+		else if (last === "live") journal.diag("warn", "game", "game_data_lost", "No more game data");
+		last = now;
+	}, everyMs);
+	timer.unref?.();
+	return () => clearInterval(timer);
+}
 
 /** Ce dont l'appli a besoin ; complété au fil des étapes. */
 export type AppDeps = {
 	settings: WebSettings;
 	version: string;
+	/** Name of this copy of the app (`SCTD_LABEL`), shown next to its name: a test copy, for instance. */
+	label?: string;
 	/** Version du jeu du schéma / de l'instantané embarqués. */
 	schemaVersion: string;
 	game: GameApi;
@@ -43,6 +77,8 @@ export type AppDeps = {
 	source: ActionSource;
 	/** Dernière release publiée (par défaut : lue sur GitHub). */
 	latestRelease?: () => Promise<LatestRelease>;
+	/** Latest release of a plugin's GitHub repository (tests: never GitHub); `fetchLatestRelease` by default. */
+	pluginRelease?: (repo: string) => Promise<LatestRelease>;
 	/** Version comparée à la dernière release (par défaut `version` ; un test peut faire semblant d'être plus vieux). */
 	updateVersion?: string;
 	/** Sections et champs du schéma du jeu (mode debug : champs prévus mais pas envoyés) ; absent → inconnus. */
@@ -63,11 +99,32 @@ export type AppDeps = {
 	lanFactory?: (settings: WebSettings, save: () => void) => LanManager;
 	/** L'appel vient-il du PC ? (par défaut : adresse distante locale). */
 	isLocal?: (req: IncomingMessage) => boolean;
+	/**
+	 * Plugins lancés par l'appli (dossier `plugins` à côté de l'exe) ; absent → pas de plugins. `apiUrl` : adresse
+	 * donnée aux plugins (par défaut `http://127.0.0.1:<port des réglages>`) ; `openFolder` : explorateur Windows.
+	 */
+	plugins?: { dir: string; finder: ExecFinder; apiUrl?: () => string; openFolder?: (dir: string) => void };
 	/** Fichiers statiques de la page (étape suivante). */
 	fallback?: (req: IncomingMessage, res: ServerResponse) => boolean;
+	/** Journaux sur disque (historique + diagnostic) ; absent → rien n'est écrit. */
+	journal?: JournalLike;
+	/** Ouvre le dossier des journaux (par défaut : explorateur Windows). */
+	logsOpenFolder?: (dir: string) => void;
 };
 
-export type App = { routes: Route[]; handler: ReturnType<typeof createHandler>; lan: LanManager; close(): void };
+export type App = {
+	routes: Route[];
+	handler: ReturnType<typeof createHandler>;
+	lan: LanManager;
+	access: AccessStore;
+	/** Lanceur de plugins (absent sans `deps.plugins`). */
+	plugins?: PluginManager;
+	/** Tickets of plugin pages relayed to tablets and phones (checked by the relay, outside the API routes). */
+	pageTickets: PageTickets;
+	/** Paired tablets and phones. */
+	devices: DeviceStore;
+	close(): void;
+};
 
 const DOC_FILES: Record<string, string> = {
 	"swagger-ui.css": "text/css; charset=utf-8",
@@ -116,6 +173,11 @@ function defaultOpenapi(): unknown {
 }
 
 /** Construit les routes de l'API publique v1 et le gestionnaire HTTP. */
+/** Clé des flux d'événements ouverts avec le jeton mobile (les ids de jetons externes n'ont pas de `:`, ceux des plugins commencent par `plugin:`). */
+
+/** Routes d'administration : jeton admin seulement (le jeton mobile reçoit 403 `pc_only`). */
+const adminOnly = (routes: Route[]): Route[] => routes.map((r) => ({ ...r, admin: true as const }));
+
 export function createApp(deps: AppDeps): App {
 	const openapi = deps.openapi ?? defaultOpenapi();
 	const swaggerDir = deps.swaggerDir ?? defaultSwaggerDir();
@@ -126,6 +188,9 @@ export function createApp(deps: AppDeps): App {
 	const unsubscribe = deps.hub.subscribe(() =>
 		countermeasures.observe({ weapons: deps.hub.section("weapons"), vehicle: deps.hub.section("vehicle"), actor: deps.hub.section("actor") }),
 	);
+	// Character condition (alive, downed, dead): read from every raw frame, since game events last one frame only.
+	const condition = new ConditionTracker();
+	const stopCondition = deps.hub.onFrame((frame) => condition.observe(frame as Record<string, unknown>));
 	// Mode debug : cadence, derniers événements et enregistrement des frames brutes (lecture seule).
 	const recorder = new DebugRecorder(deps.hub);
 	// Journal des actions envoyées par la page et l'API (mode debug) ; le morse garde le client brut (trop bavard).
@@ -134,7 +199,6 @@ export function createApp(deps: AppDeps): App {
 		const c = characterOf(deps.hub.section("actor"), "en");
 		return { locomotion: c.locomotion, crewRole: c.crewRole };
 	});
-	const layout = () => DEFAULT_LAYOUT;
 	const capability = deps.capability ?? new ActionCapability(deps.game);
 	const status = () => {
 		const actor = deps.hub.section("actor");
@@ -142,12 +206,18 @@ export function createApp(deps: AppDeps): App {
 		return {
 			app: "sc-telemetry-web",
 			version: deps.version,
-			telemetry: live ? "live" : "no_data",
+			...(deps.label ? { label: deps.label } : {}),
+			telemetry: live ? ("live" as const) : ("no_data" as const),
 			character: actor ? "spawned" : "unknown",
 			schema: deps.schemaVersion,
 			actions: capability.value,
 		};
 	};
+	const journal = deps.journal ?? NULL_JOURNAL;
+	// Actions connues pour les droits : liste du jeu reçue en dernier + instantané (une seule source pour toutes les routes).
+	const known = new KnownActions(deps.source);
+	// Diagnostic : données du jeu arrivées / perdues (lu ici, sans toucher au TelemetryHub du plugin Stream Deck).
+	const stopGameWatch = watchGame(() => status().telemetry, journal);
 	const save = deps.saveSettings ?? (() => {});
 	// Nouvelle version de l'appli : au démarrage puis chaque jour (désactivable), ou à la demande.
 	const updates = new UpdateChecker({
@@ -161,9 +231,50 @@ export function createApp(deps: AppDeps): App {
 		},
 	});
 	updates.start();
+	// New versions of plugins declaring `updates.github`: same setting as the app's own check.
+	const pluginUpdates = new PluginUpdates({ auto: () => deps.settings.updateCheck !== false, ...(deps.pluginRelease ? { latest: deps.pluginRelease } : {}) });
 	const lan = deps.lanFactory?.(deps.settings, save) ?? new LanManager({ settings: deps.settings, save, listen: async () => true, cards: () => [] });
+	const devices = new DeviceStore({ settings: deps.settings, save });
 	const views = new ViewStore(deps.viewFile);
-	const events = new EventHub({ hub: deps.hub, game: deps.game, morse, layout, status, countermeasures, views: (lang) => ({ views: views.list(lang) }) });
+	// Jetons externes (empreintes dans settings.json) ; « sur le PC » = même règle que les routes du réseau local.
+	const access = new AccessStore(deps.settings, save);
+	const isLocal = deps.isLocal ?? ((req: IncomingMessage) => isLoopback(req.socket.remoteAddress));
+	const events = new EventHub({ hub: deps.hub, morse, status, countermeasures, condition, views: (lang) => ({ views: views.list(lang) }) });
+	const contract = String((openapi as { info?: { version?: unknown } }).info?.version ?? "0.0.0");
+	// Plugin page commands: checked here, handed to the plugin's own event stream, answered by `self/reply`.
+	const commands = new CommandHub({ deliver: (plugin, event, msg) => events.sendToPlugin(plugin, event, msg) });
+	const plugins = deps.plugins
+		? new PluginManager({
+				dir: deps.plugins.dir,
+				settings: deps.settings,
+				save,
+				access,
+				apiUrl: deps.plugins.apiUrl ?? (() => `http://127.0.0.1:${deps.settings.port}`),
+				contract,
+				finder: deps.plugins.finder,
+				closeStreams: (id) => events.closeFor(id),
+				onEvent: (event, id, data) => journal.audit(event, `plugin:${id}`, data ? { data } : {}),
+				onExit: (id) => commands.drop(id),
+				notify: (id, answer) => void events.sendToPlugin(id, "rights.answer", answer),
+				updateOf: (repo) => pluginUpdates.get(repo),
+			})
+		: undefined;
+	const explorer = (dir: string) => {
+		fs.mkdirSync(dir, { recursive: true });
+		spawn("explorer.exe", [dir], { detached: true, stdio: "ignore", windowsHide: false }).unref();
+	};
+	const openFolder = deps.plugins?.openFolder ?? explorer;
+	// Page tickets bound to the token that asked (admin or a paired device): removing the device ends its tickets.
+	const pageTickets = new PageTickets({ alive: (k) => k === tokenKey(deps.settings.token) || (k.startsWith("device:") && devices.has(k.slice("device:".length))) });
+	const relay = createPluginRelay({
+		target: (id, o) => plugins?.relayTarget(id, o),
+		tickets: pageTickets,
+		isLocal,
+		command: async (id, body) => {
+			const c = checkCommand(plugins?.commandsOf(id), body);
+			return c.ok ? commands.send(id, c.command, c.args) : { status: 400, json: { error: c.error } };
+		},
+	});
 	// Vue enregistrée (depuis n'importe quel appareil) → renvoyée à toutes les pages connectées.
 	const stopView = views.onChange(() => events.refresh());
 	// Changement de capacité (jeu relancé dans une autre version) → état renvoyé aux pages connectées.
@@ -174,32 +285,80 @@ export function createApp(deps: AppDeps): App {
 		{
 			method: "GET",
 			path: "/api/v1/status",
+			right: "read.status",
 			handle: async () => ({ status: 200, json: status() }),
 		},
 		{
 			method: "GET",
 			path: "/api/v1/events",
-			handle: async ({ req, res, lang }) => {
-				events.connect(req, res, lang);
+			right: "read.events",
+			handle: async ({ req, res, lang, caller }) => {
+				// Vues dans le flux : selon les droits de l'appelant (aucune pour un jeton externe).
+				const see = caller.kind === "external" ? (all: unknown) => ({ views: visibleViews(caller, (all as { views: NamedView[] }).views) }) : undefined;
+				const none = caller.kind === "external" && visibleViews(caller, []) === null;
+				// Flux marqué par jeton : un jeton externe (révocation) ou un appareil appairé (retiré sur le PC).
+				const tokenId = caller.kind === "external" ? caller.token.id : caller.kind === "mobile" && caller.device ? deviceStream(caller.device) : undefined;
+				// Jeton externe : le flux suit ses droits (`can`) et commence par leur empreinte (`rev`).
+				const me = caller.kind === "external" ? describeCaller(caller, known.getSnapshot().map((a) => a.category)) : undefined;
+				// A plugin's own stream also carries its page's commands (`page.command`).
+				const plugin = caller.kind === "external" ? caller.token.plugin?.id : undefined;
+				events.connect(req, res, lang, tokenId, none ? null : see, me ? { can: me.can, rev: me.rev, ...(plugin ? { plugin } : {}) } : undefined);
 				return { stream: true };
 			},
 		},
-		...actionRoutes({ ...deps, game: loggedGame }),
+		...actionRoutes({ ...deps, source: known, game: loggedGame }),
 		...vitalRoutes(deps),
 		...telemetryRoutes(deps),
 		...debugRoutes({ hub: deps.hub, recorder, actionLog, schema: deps.debugSchema ?? null, version: deps.version, schemaVersion: deps.schemaVersion }),
-		...shipRoutes({ ...deps, game: loggedGame }),
-		...panelRoutes({ hub: deps.hub, countermeasures }),
+		...shipRoutes({ ...deps, source: known, game: loggedGame }),
+		...panelRoutes({ hub: deps.hub, countermeasures, condition }),
 		...morseRoutes({ morse }),
 		...updateRoutes({ updates }),
+		accessMeRoute({ source: known }),
+		...adminOnly(accessRoutes({ store: access, isLocal, closeStreams: (id) => events.closeFor(id), journal })),
+		...adminOnly(plugins ? pluginRoutes({ plugins, access, isLocal, openFolder }) : []),
+		...(plugins ? pluginCallRoutes({ plugins, commands }) : []),
+		...(plugins
+			? pluginPageRoutes({
+					plugins,
+					tickets: pageTickets,
+					commands,
+					isLocal,
+					keyOf: (caller) => (caller.kind === "main" ? tokenKey(deps.settings.token) : caller.kind === "mobile" && caller.device ? deviceStream(caller.device) : undefined),
+				})
+			: []),
+		...adminOnly(
+			logsRoutes({
+				journal,
+				isLocal,
+				openFolder: deps.logsOpenFolder ?? explorer,
+				secrets: () => [deps.settings.token],
+				// Contexte pour le support : versions et réglages, jamais un jeton ni un nom choisi par le joueur.
+				info: () => ({
+					version: deps.version,
+					contract,
+					schema: deps.schemaVersion,
+					os: process.platform,
+					lan: deps.settings.lan,
+					tokens: access.list().length,
+					plugins: Object.entries(deps.settings.plugins ?? {}).filter(([, p]) => p.enabled).map(([id]) => id),
+				}),
+			}),
+		),
 		...viewsRoutes({ views, version: deps.version }),
-		...lanRoutes({
-			lan,
-			isLocal: deps.isLocal ?? ((req) => isLoopback(req.socket.remoteAddress)),
-			remotes: () => events.remotes(),
-			onToken: () => events.close(),
-		}),
-		...layoutRoutes({ hub: deps.hub, game: loggedGame, morse, layout, onFeedback: (i, f) => events.feedback(i, f) }),
+		...adminOnly(
+			lanRoutes({
+				lan,
+				isLocal,
+				devices,
+				remotes: () => events.remotes(),
+				streams: () => events.streamIds(),
+				closeDevice: (id) => events.closeFor(deviceStream(id)),
+				journal,
+			}),
+		),
+		...deviceRoutes({ devices, journal }),
+		...keyRoutes({ hub: deps.hub, morse }),
 		{ method: "GET", path: "/api/v1/openapi.json", public: true, handle: async () => ({ status: 200, json: openapi }) },
 		{
 			method: "GET",
@@ -225,14 +384,34 @@ export function createApp(deps: AppDeps): App {
 	return {
 		routes: tracked,
 		lan,
-		handler: createHandler(tracked, () => deps.settings.token, deps.fallback),
+		access,
+		...(plugins ? { plugins } : {}),
+		pageTickets,
+		devices,
+		handler: createHandler(
+			tracked,
+			{
+				main: () => deps.settings.token,
+				device: (token) => devices.find(token),
+				seen: (id) => devices.seen(id),
+				dangerous: () => deps.settings.lanDangerous ?? "confirm",
+				store: access,
+				isLocal,
+				journal,
+			},
+			(req, res) => relay(req, res) || (deps.fallback?.(req, res) ?? false),
+		),
 		close: () => {
+			// Filet : le serveur attend déjà `plugins.close()` avant ; ici, au cas où.
+			void plugins?.close();
+			stopGameWatch();
 			stopCapability();
 			stopView();
 			lan.stop();
 			capability.stop();
 			events.close();
 			recorder.close();
+			stopCondition();
 			updates.stop();
 			unsubscribe();
 		},

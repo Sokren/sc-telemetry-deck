@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MPL-2.0
+import { defaultFinder } from "./plugins/find.js";
 import { loadSchema } from "../game/schema.js";
 import { streamSchemaTree, type SchemaField } from "../game/schema-tree.js";
 import { exec } from "node:child_process";
@@ -8,11 +10,21 @@ import { ActionSource, readSnapshot } from "../catalog/source.js";
 import { createGameApi } from "../game/create.js";
 import { TelemetryHub } from "../telemetry/hub.js";
 import { createApp } from "./app.js";
+import { Journal } from "./journal.js";
 import { loadSettings, saveSettings } from "./config.js";
 import { isLoopback, LanManager } from "./lan.js";
 import { staticFiles } from "./static-files.js";
 
-export const VERSION = "0.3.15";
+export const VERSION = "0.4.0";
+
+/**
+ * Name shown next to the app's name (page title, top bar, console) when `SCTD_LABEL` is set: tells a test copy of the
+ * app from the usual one. Trimmed, 20 characters at most, without control characters; empty: none.
+ */
+export function instanceLabel(env: NodeJS.ProcessEnv): string | undefined {
+	const label = [...(env.SCTD_LABEL ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim()].slice(0, 20).join("");
+	return label || undefined;
+}
 
 export type ServerOptions = {
 	settingsDir: string;
@@ -26,9 +38,22 @@ export type ServerOptions = {
 	gameAddress?: string;
 	openBrowser: boolean;
 	log: (msg: string) => void;
+	/** Console interactive : la ligne de la page dit qu'Entrée la rouvre (voir `openPage`). */
+	reopenHint?: boolean;
+	/** Dossier des plugins (à côté de l'exe) ; absent → pas de plugins. */
+	pluginsDir?: string;
+	/** Lancé depuis l'exe (Node SEA) : `node` des plugins cherché dans le PATH. */
+	isSea?: boolean;
 };
 
-export type RunningServer = { url: string; pageUrl: string; token: string; close(): Promise<void> };
+export type RunningServer = {
+	url: string;
+	pageUrl: string;
+	token: string;
+	/** Ouvre la page dans le navigateur, jeton compris (la console, elle, ne montre jamais le jeton). */
+	openPage(): void;
+	close(): Promise<void>;
+};
 
 /** Ouvre une adresse dans le navigateur par défaut (Windows). */
 function openInBrowser(url: string): void {
@@ -141,32 +166,49 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	} catch {
 		/* instantané absent : version inconnue */
 	}
+	const openapi = JSON.parse(fs.readFileSync(o.openapiFile, "utf-8"));
+	const label = instanceLabel(process.env);
+	// Première ligne, avant tout ce qui peut échouer (port occupé…) : de quoi s'y retrouver dans une capture.
+	o.log(`SC Telemetry Deck ${VERSION}${label ? ` [${label}]` : ""} — API ${openapi.info?.version ?? "?"} — schéma / schema ${schemaVersion}`);
+	// Journaux sur disque, à côté des réglages ; un échec d'écriture est signalé une fois et n'arrête pas l'appli.
+	const journal = new Journal({
+		dir: path.join(o.settingsDir, "logs"),
+		secrets: () => [settings.token],
+		onFailure: (e) => o.log(`Journaux : écriture impossible / Logs: cannot write (${(e as NodeJS.ErrnoException).code ?? "?"})`),
+	});
+	journal.audit("app_start", "app", { data: { version: VERSION, contract: String(openapi.info?.version ?? "?"), schema: schemaVersion } });
 	let debugSchema: SchemaField[] | null = null;
 	try {
 		debugSchema = streamSchemaTree(loadSchema(path.join(o.dataDir, "sc_extrait.desc")));
 	} catch {
 		/* schéma illisible : déjà signalé par createGameApi ; le debug montre seulement ce qui arrive */
 	}
+	const files = staticFiles(o.staticDir, () => (app.plugins?.pages() ?? []).length > 0);
 	const app = createApp({
 		settings,
 		debugSchema,
 		// Test de la vérification de version : faire semblant d'être une version plus ancienne.
 		...(process.env.SCTD_PRETEND_VERSION ? { updateVersion: process.env.SCTD_PRETEND_VERSION } : {}),
 		version: VERSION,
+		...(label ? { label } : {}),
 		schemaVersion,
 		game,
 		hub,
 		source: new ActionSource(game, () => readSnapshot(snapshotFile)),
-		openapi: JSON.parse(fs.readFileSync(o.openapiFile, "utf-8")),
+		openapi,
 		swaggerDir: o.swaggerDir,
 		viewFile: path.join(o.settingsDir, "view.json"),
 		saveSettings: () => saveSettings(o.settingsDir, settings),
+		...(o.pluginsDir ? { plugins: { dir: o.pluginsDir, finder: defaultFinder(!!o.isSea), apiUrl: () => `http://127.0.0.1:${listener.port}` } } : {}),
 		lanFactory: (s, save) => new LanManager({ settings: s, save, listen: (hosts) => listener.listen(hosts), port: () => listener.port }),
-		fallback: staticFiles(o.staticDir),
+		// The page's files (frames: only the accepted plugin pages); the app answers `/plugin-pages/…` (relay) before.
+		fallback: files,
+		journal,
 	});
 	// Accès réseau coupé : rien d'autre que le PC, même si une écoute réseau n'est pas encore fermée.
 	const guarded: http.RequestListener = (req, res) => {
 		if (!settings.lan && !isLoopback(req.socket.remoteAddress)) {
+			journal.audit("access_denied", "app", { reason: "lan_disabled", data: { ip: req.socket.remoteAddress ?? "" } });
 			res.writeHead(403, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
 			res.end(JSON.stringify({ error: "lan_disabled" }));
 			return;
@@ -177,23 +219,44 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	try {
 		await app.lan.start();
 	} catch (e) {
+		const code = (e as NodeJS.ErrnoException).code;
+		journal.diag("error", "app", code === "EADDRINUSE" ? "port_in_use" : "listen_failed", "The app could not start", {
+			port: listener.port || (o.port ?? settings.port),
+			...(code ? { code } : {}),
+		});
 		app.close();
 		game.close();
+		await journal.close();
 		throw e;
 	}
 	const url = `http://127.0.0.1:${listener.port}`;
 	const pageUrl = `${url}/?t=${settings.token}`;
-	o.log(`SC Telemetry Deck ${VERSION} — page : ${pageUrl}`);
+	// Jamais le jeton admin dans la console (captures d'écran, stream) : le navigateur le reçoit, la console non.
+	o.log(`Page : ${url}${o.reopenHint ? " — Entrée pour la rouvrir / Enter to reopen it" : ""}`);
 	o.log(`API : ${url}/api/docs`);
 	if (o.openBrowser) openInBrowser(pageUrl);
+	// Plugins activés et inchangés : lancés maintenant que l'API répond. Un nouveau plugin ne se lance jamais seul.
+	// Sortie du processus, même brutale : les plugins sont tués avec lui (ils ne survivent pas à l'appli).
+	const killPlugins = () => app.plugins?.killAllSync();
+	process.on("exit", killPlugins);
+	if (app.plugins) {
+		await app.plugins.startEnabled();
+		const running = app.plugins.list().filter((p) => p.state === "running").length;
+		o.log(`Plugins : ${running} lancé(s) / started — ${app.plugins.dir}`);
+	}
 	return {
 		url,
 		pageUrl,
 		token: settings.token,
+		openPage: () => openInBrowser(pageUrl),
 		async close() {
+			process.off("exit", killPlugins);
+			await app.plugins?.close();
 			app.close();
 			await listener.close();
 			game.close();
+			journal.audit("app_stop", "app");
+			await journal.close();
 		},
 	};
 }

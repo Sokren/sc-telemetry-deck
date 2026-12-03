@@ -10,6 +10,7 @@ dist/
 dist-web/
 dist-exe/
 dist-portable/
+dist-voiceattack/
 *.sdPlugin/bin/
 *.sdPlugin/logs/
 *.sdPlugin/data/
@@ -49,3 +50,6 @@ desktop.ini
 docs/superpowers/
 roundtable-mcp*
 docs/reddit-post.md
+
+# Plugins de test (lancés par l’appli web en développement)
+/plugins/

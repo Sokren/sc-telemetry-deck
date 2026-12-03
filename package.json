@@ -1,9 +1,9 @@
 {
     "name": "sc-telemetry-deck",
     "private": true,
+    "license": "MPL-2.0",
     "description": "Plugin Stream Deck pour Star Citizen, via l'API de télémétrie locale du jeu",
     "type": "module",
-    "license": "MPL-2.0",
     "scripts": {
         "build": "rollup -c",
         "watch": "rollup -c -w --watch.onEnd=\"streamdeck restart com.sokren.sc-telemetry\"",
@@ -12,7 +12,10 @@
         "start:web": "node dist-web/server.mjs",
         "build:exe": "node scripts/build-exe.mjs",
         "build:portable": "node scripts/build-portable.mjs",
-        "templates:export": "node scripts/export-templates.mjs"
+		"build:voiceattack": "node scripts/build-voiceattack.mjs",
+        "templates:export": "node scripts/export-templates.mjs",
+        "license:check": "node scripts/license-headers.mjs",
+        "license:fix": "node scripts/license-headers.mjs --fix"
     },
     "engines": {
         "node": ">=24"

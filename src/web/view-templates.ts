@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { Lang } from "../catalog/labels.js";
 import type { ItemDisplay, ItemKind, ItemSize, ViewInput, ViewItem, ViewSection } from "./view.js";
 
@@ -5,7 +6,7 @@ import type { ItemDisplay, ItemKind, ItemSize, ViewInput, ViewItem, ViewSection 
  * Modèles de vues proposés au « + » d'une nouvelle vue. Un modèle n'est qu'un point de départ : la vue créée est une
  * vue « Ma vue » normale, modifiable comme les autres. Textes en français et en anglais selon la langue de la page.
  */
-export type TemplateId = "xeneon_pilot" | "instrument_panel";
+export type TemplateId = "xeneon_pilot" | "instrument_panel" | "character_sheet" | "quick_commands";
 export type ViewTemplate = {
 	id: TemplateId;
 	/** Taille d'écran conseillée (px). */
@@ -183,14 +184,110 @@ function instrumentPanel(lang: Lang): ViewInput {
 	};
 }
 
+const SHEET_TEXT = {
+	name: { fr: "Fiche RPG", en: "RPG sheet" },
+	description: {
+		fr: "Fiche de personnage façon jeu de rôle pour tablette : ressources, caractéristiques, effets, recherché, quête et environnement. Le vaisseau n'y est pas (la vue automatique passe au cockpit) ; l'encart « Mon vaisseau » s'ajoute au besoin.",
+		en: "Role-playing character sheet for a tablet: resources, stats, effects, wanted level, quest and environment. No ship (the automatic view switches to the cockpit); the « My ship » card can be added if needed.",
+	},
+	hero: { fr: "Personnage", en: "Character" },
+	resources: { fr: "Ressources", en: "Resources" },
+	stats: { fr: "Caractéristiques", en: "Stats" },
+	effects: { fr: "Effets", en: "Effects" },
+	quest: { fr: "Quête en cours", en: "Current quest" },
+	environment: { fr: "Environnement", en: "Environment" },
+} satisfies Record<string, Text>;
+
+/** Character sheet (tablet 1280×800), `rpg` look: used on foot, so no ship section. */
+function characterSheet(lang: Lang): ViewInput {
+	const t = (k: keyof typeof SHEET_TEXT) => SHEET_TEXT[k][lang];
+	return {
+		name: t("name"),
+		look: "rpg",
+		sections: [
+			section("hero", t("hero"), "full", [item("who", "who_card", undefined, 3), item("balance", "vital", "balance", 1, "number")]),
+			section("resources", t("resources"), "full", [
+				item("health", "vital", "health", 2, "bar"),
+				item("oxygen", "vital", "oxygen", 2, "bar"),
+				item("hunger", "vital", "hunger", 2, "bar"),
+				item("thirst", "vital", "thirst", 2, "bar"),
+			]),
+			section("stats", t("stats"), "half", [
+				item("body_temperature", "vital", "body_temperature", 2, "line"),
+				item("heart_rate", "vital", "heart_rate", 2, "line"),
+				item("intoxication", "vital", "intoxication", 2, "line"),
+				item("radiation", "vital", "radiation", 2, "line"),
+			]),
+			section("effects", t("effects"), "half", [item("effects", "effects_card", undefined, 2)]),
+			section("quest", t("quest"), "half", [item("mission", "mission_card", undefined, 2)]),
+			section("environment", t("environment"), "half", [
+				item("external_temperature", "vital", "external_temperature", 2, "line"),
+				item("gravity", "vital", "gravity", 2, "line"),
+				item("pressure", "vital", "pressure", 2, "line"),
+				item("breathable", "vital", "breathable", 2, "line"),
+			]),
+		],
+	};
+}
+
+const QUICK_TEXT = {
+	name: { fr: "Commandes rapides", en: "Quick commands" },
+	description: {
+		fr: "Les boutons de l'ancien onglet Grille et d'autres commandes courantes : prêt au vol, train, phares, VTOL, mode, énergie, quantique, contrôle aérien, appontage, vision nocturne ; constantes, torche, visière, mobiGlas, salut et SOS en morse.",
+		en: "The buttons of the former Grid tab and other common commands: flight ready, gear, lights, VTOL, mode, power, quantum, ATC, docking, night vision; vitals, flashlight, visor, mobiGlas, wave and SOS in Morse.",
+	},
+	ship: { fr: "Vaisseau", en: "Ship" },
+	character: { fr: "Personnage", en: "Character" },
+} satisfies Record<string, Text>;
+
+/** The former Grid tab as a view (any screen): Stream Deck keys, 8 per row, with more common commands. */
+function quickCommands(lang: Lang): ViewInput {
+	const t = (k: keyof typeof QUICK_TEXT) => QUICK_TEXT[k][lang];
+	return {
+		name: t("name"),
+		sections: [
+			section("ship", t("ship"), "full", [
+				item("flight_ready", "action", "v_flightready", 0.5, "key"),
+				item("gear", "ship_function", "gear", 0.5, "key"),
+				item("lights", "ship_function", "lights", 0.5, "key"),
+				item("vtol", "ship_function", "vtol", 0.5, "key"),
+				item("decoupled", "ship_function", "decoupled", 0.5, "key"),
+				item("master_nav", "ship_function", "master_nav", 0.5, "key"),
+				item("power_engines", "ship_function", "power_engines", 0.5, "key"),
+				item("power_main", "ship_function", "power_main", 0.5, "key"),
+				item("quantum_drive", "action", "v_toggle_qdrive_engagement", 0.5, "key"),
+				item("atc", "action", "v_atc_request", 0.5, "key"),
+				item("docking", "action", "v_toggle_docking_request", 0.5, "key"),
+				item("night_vision", "ship_function", "night_vision", 0.5, "key"),
+			]),
+			section("character", t("character"), "full", [
+				item("oxygen", "vital", "oxygen", 0.5, "key"),
+				item("health", "vital", "health", 0.5, "key"),
+				item("hunger", "vital", "hunger", 0.5, "key"),
+				item("thirst", "vital", "thirst", 0.5, "key"),
+				item("body_temperature", "vital", "body_temperature", 0.5, "key"),
+				item("flashlight", "action", "toggle_flashlight", 0.5, "key"),
+				item("visor_wipe", "action", "visor_wipe", 0.5, "key"),
+				item("mobiglas", "action", "mobiglas", 0.5, "key"),
+				item("wave", "action", "emote_wave", 0.5, "key"),
+				{ id: "sos", kind: "morse", size: 0.5, settings: { text: "SOS", light: "flashlight", unitMs: 400, repeat: 1 }, display: { style: "key" } },
+			]),
+		],
+	};
+}
+
 export const VIEW_TEMPLATES: readonly ViewTemplate[] = [
 	{ id: "xeneon_pilot", size: { width: 2560, height: 720 }, build: xeneonPilot },
 	{ id: "instrument_panel", size: { width: 1280, height: 800 }, build: instrumentPanel },
+	{ id: "character_sheet", size: { width: 1280, height: 800 }, build: characterSheet },
+	{ id: "quick_commands", size: { width: 1280, height: 800 }, build: quickCommands },
 ];
 
 const DESCRIPTIONS: Record<TemplateId, { name: Text; description: Text }> = {
 	xeneon_pilot: { name: XENEON_TEXT.name, description: XENEON_TEXT.description },
 	instrument_panel: { name: INSTRUMENT_TEXT.name, description: INSTRUMENT_TEXT.description },
+	character_sheet: { name: SHEET_TEXT.name, description: SHEET_TEXT.description },
+	quick_commands: { name: QUICK_TEXT.name, description: QUICK_TEXT.description },
 };
 
 export function templateById(id: unknown): ViewTemplate | undefined {

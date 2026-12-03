@@ -218,54 +218,13 @@ main {
 #message {
 	color: var(--warn);
 	max-width: 40em;
+	white-space: pre-line;
 }
-.grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-	gap: 12px;
-	max-width: 1100px;
+#message.ok {
+	color: var(--text);
 }
-.tile {
-	position: relative;
-	aspect-ratio: 1;
-	border: 0;
-	padding: 0;
-	border-radius: 14px;
-	overflow: hidden;
-	background: #111418;
-	cursor: pointer;
-	touch-action: manipulation;
-	transition: transform 0.08s;
-}
-.tile:active {
-	transform: scale(0.96);
-}
-.tile img {
-	width: 100%;
-	height: 100%;
-	display: block;
-}
-.tile .flash {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	font-size: 48px;
-	font-weight: 700;
-	opacity: 0;
-	transition: opacity 0.3s;
-	pointer-events: none;
-}
-.tile .flash.ok {
-	color: var(--ok);
-	background: rgba(17, 20, 24, 0.6);
-	opacity: 1;
-}
-.tile .flash.alert {
-	color: var(--warn);
-	background: rgba(17, 20, 24, 0.6);
-	opacity: 1;
+#message button {
+	margin-left: 4px;
 }
 
 /* ---------- Onglets ---------- */
@@ -828,6 +787,18 @@ dialog button {
 	color: var(--warn);
 	background: transparent;
 }
+.vplugin {
+	font-size: 13px;
+	color: var(--muted);
+	margin: 0 0 8px;
+}
+.vplugin.off {
+	color: var(--warn);
+	border: 1px solid var(--warn);
+	border-radius: 6px;
+	padding: 6px 10px;
+	font-weight: 600;
+}
 .vhint {
 	margin-top: 14px;
 	max-width: 60em;
@@ -1081,6 +1052,14 @@ dialog.lan {
 	font-size: 13px;
 	color: var(--muted);
 }
+.lan-notice.acc-notice-bad {
+	color: var(--bad-text);
+	background: color-mix(in srgb, var(--bad) 14%, transparent);
+	border: 1px solid var(--bad);
+	border-radius: 6px;
+	padding: 8px 10px;
+	font-weight: 600;
+}
 .lan-error {
 	font-size: 13px;
 	color: var(--warn);
@@ -1170,6 +1149,101 @@ dialog.lan {
 	gap: 8px;
 	margin-bottom: 12px;
 }
+/* Paired devices: invitation, list, dangerous actions */
+.lan-sec {
+	background: var(--inset);
+	border-radius: 10px;
+	padding: 12px 14px;
+	margin: 12px 0;
+}
+.lan-sec h3 {
+	font-size: 14px;
+	margin: 0 0 8px;
+}
+.lan-help,
+.lan-left {
+	font-size: 13px;
+	color: var(--muted);
+	margin: 0 0 8px;
+}
+.lan-left {
+	color: var(--accent);
+	font-variant-numeric: tabular-nums;
+}
+.lan-ok {
+	color: var(--ok-text);
+	margin: 0 0 8px;
+}
+.lan-sec button.primary {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+.lan-sec button.danger {
+	border-color: var(--bad);
+	color: var(--bad-text);
+}
+.lan-devs {
+	list-style: none;
+	margin: 0 0 8px;
+	padding: 0;
+}
+.lan-devs li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 7px 0;
+	border-top: 1px solid var(--line);
+}
+.lan-devs li:first-child {
+	border-top: 0;
+}
+.lan-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--line-strong);
+	flex: none;
+}
+.lan-dot.on {
+	background: var(--ok);
+}
+.lan-grow {
+	flex: 1;
+	min-width: 0;
+}
+.lan-name {
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+.lan-new {
+	font-size: 11px;
+	font-weight: 400;
+	border: 1px solid var(--ok);
+	color: var(--ok-text);
+	border-radius: 999px;
+	padding: 0 6px;
+	margin-left: 6px;
+}
+.lan-meta {
+	font-size: 12px;
+	color: var(--muted);
+}
+.lan-radio {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	padding: 3px 0;
+	cursor: pointer;
+}
+.lan-radio input {
+	accent-color: var(--accent);
+	margin-top: 3px;
+}
+.lan-net {
+	display: block;
+	font-size: 13px;
+	margin: 0 0 8px;
+}
 .lan-adv {
 	margin-top: 14px;
 	font-size: 13px;
@@ -1208,6 +1282,752 @@ dialog.lan {
 		flex-direction: column;
 		align-items: center;
 	}
+}
+
+/* ---------- Accès externes ---------- */
+.acc-list {
+	list-style: none;
+	margin: 0 0 12px;
+	padding: 0;
+	display: grid;
+	gap: 8px;
+}
+.acc-item {
+	background: var(--inset);
+	border-radius: 10px;
+	padding: 12px 14px;
+}
+.acc-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+}
+.acc-id b {
+	font-size: 15px;
+}
+.acc-last4 {
+	color: var(--muted);
+	font-family: ui-monospace, monospace;
+	margin-left: 8px;
+	font-size: 13px;
+}
+.acc-tags {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+.acc-badge {
+	border: 1px solid var(--line-strong);
+	border-radius: 999px;
+	padding: 2px 10px;
+	font-size: 12px;
+}
+.acc-badge.acc-pilot {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+.acc-badge.acc-pilot_full,
+.acc-badge.danger {
+	border-color: var(--bad);
+	color: var(--bad-text);
+}
+.acc-badge.acc-run.on {
+	border-color: var(--ok);
+	color: var(--ok-text);
+}
+.acc-badge.acc-run.tmp {
+	border-color: var(--warn-line);
+	color: var(--warn);
+}
+.acc-badge.acc-run.off {
+	border-color: var(--bad);
+	color: var(--bad-text);
+}
+.acc-stop {
+	align-items: center;
+	margin: 8px 0 0;
+}
+.acc-stop .acc-muted {
+	margin: 0;
+}
+.acc-badge.acc-errors {
+	border-color: var(--warn);
+	color: var(--warn);
+	background: transparent;
+	height: auto;
+	cursor: pointer;
+	font-weight: 600;
+}
+.acc-log-warn {
+	border-color: var(--warn);
+}
+.acc-muted {
+	color: var(--muted);
+	font-size: 13px;
+	margin: 6px 0;
+}
+.acc-actions {
+	margin: 8px 0 0;
+}
+.acc-revoke {
+	color: var(--bad-text);
+}
+.acc-primary {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+.acc-add {
+	margin-bottom: 4px;
+}
+.acc-form {
+	border-top: 1px solid var(--line);
+	margin-top: 10px;
+	padding-top: 10px;
+}
+.acc-dlg > .acc-form {
+	background: var(--inset);
+	border: none;
+	border-radius: 10px;
+	padding: 12px 14px;
+	margin: 0 0 12px;
+}
+.acc-form h3 {
+	margin: 0 0 10px;
+	font-size: 15px;
+}
+.acc-name {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+.acc-name input {
+	flex: 1;
+	min-width: 0;
+}
+.acc-levels {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+	margin-bottom: 10px;
+}
+.acc-level {
+	text-align: left;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 10px;
+	height: auto;
+}
+.acc-level small {
+	color: var(--muted);
+	font-size: 12px;
+	line-height: 1.35;
+}
+.acc-level[aria-checked="true"] {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent) inset;
+}
+.acc-level.acc-pilot_full b {
+	color: var(--bad-text);
+}
+.acc-level.acc-pilot_full[aria-checked="true"] {
+	border-color: var(--bad);
+	box-shadow: 0 0 0 1px var(--bad) inset;
+}
+.acc-lan {
+	margin-bottom: 8px;
+}
+.acc-badge.acc-custom {
+	border-style: dashed;
+	border-color: var(--accent);
+	color: var(--accent);
+}
+
+/* ---------- Écran des droits (jeton externe, plugin) ---------- */
+.rgt {
+	margin-bottom: 10px;
+}
+.rgt-hint {
+	color: var(--muted);
+	font-size: 12px;
+	margin: 2px 0 4px;
+}
+.rgt-seg {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 2px;
+}
+.rgt-lv {
+	height: auto;
+}
+.rgt-lv[aria-checked="true"] {
+	border-color: var(--accent);
+	color: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent) inset;
+}
+.rgt-lv.rgt-pilot_full[aria-checked="true"] {
+	border-color: var(--bad);
+	color: var(--bad-text);
+	box-shadow: 0 0 0 1px var(--bad) inset;
+}
+.rgt-lv.rgt-custom {
+	border-style: dashed;
+}
+.rgt-grp {
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	margin-top: 8px;
+}
+.rgt-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 10px;
+	min-height: 44px;
+	cursor: pointer;
+	user-select: none;
+}
+.rgt-toggle {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 8px;
+}
+.rgt-count {
+	margin-left: auto;
+	color: var(--muted);
+	font-size: 12px;
+}
+.rgt-chev {
+	color: var(--muted);
+	width: 12px;
+}
+.rgt-body {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+	gap: 0 12px;
+	padding: 0 10px 8px 34px;
+}
+.rgt-body label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 14px;
+	padding: 8px 0;
+	min-height: 40px;
+	cursor: pointer;
+}
+.rgt-body label.rgt-off {
+	color: var(--muted);
+	cursor: not-allowed;
+}
+.rgt-asked {
+	font-size: 12px;
+	border: 1px solid var(--accent);
+	color: var(--accent);
+	border-radius: 999px;
+	padding: 0 6px;
+}
+.rgt-danger {
+	border-color: var(--bad-strong);
+}
+.rgt-danger .rgt-head b {
+	color: var(--bad-text);
+}
+.rgt-danger input[type="checkbox"] {
+	accent-color: var(--bad);
+}
+.rgt + .acc-warn,
+.rgt .acc-warn {
+	margin-top: 10px;
+}
+.acc-warn {
+	color: var(--bad-text);
+	border: 1px solid var(--bad);
+	border-radius: 8px;
+	padding: 8px 10px;
+	font-size: 13px;
+	margin: 0 0 10px;
+}
+.acc-once {
+	border: 1px solid var(--ok);
+	border-radius: 10px;
+	padding: 12px 14px;
+	margin-bottom: 12px;
+}
+.acc-once p {
+	margin: 6px 0 10px;
+	font-size: 13px;
+	color: var(--muted);
+}
+.acc-secret {
+	display: block;
+	background: var(--field);
+	border-radius: 6px;
+	padding: 8px 10px;
+	margin-bottom: 10px;
+	font-size: 13px;
+	word-break: break-all;
+	user-select: all;
+}
+.acc-log {
+	border-top: 1px solid var(--line);
+	margin-top: 10px;
+	padding-top: 8px;
+}
+.acc-livebadge {
+	color: var(--ok-text);
+	font-size: 12px;
+	margin: 0 0 6px;
+}
+.acc-refused {
+	color: var(--bad-text);
+	font-size: 13px;
+	margin: 0 0 6px;
+}
+.acc-entries {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	max-height: 220px;
+	overflow: auto;
+	font-size: 12px;
+}
+.acc-entries li {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 3px 0;
+	border-bottom: 1px solid var(--line);
+}
+.acc-entries li.bad .acc-status {
+	color: var(--bad-text);
+}
+.acc-at {
+	color: var(--muted);
+}
+.acc-entries code {
+	flex: 1;
+	word-break: break-all;
+}
+.acc-sensitive {
+	color: var(--bad-text);
+}
+@media (max-width: 599px) {
+	.acc-levels {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* ---------- Plugins ---------- */
+.plg-pill {
+	display: inline-flex;
+	align-items: center;
+	border-radius: 999px;
+	padding: 2px 10px;
+	font-size: 12px;
+	font-weight: 700;
+	white-space: nowrap;
+	background: transparent;
+	height: auto;
+	cursor: pointer;
+}
+.plg-pill[hidden] {
+	display: none;
+}
+.plg-pill.ok {
+	border: 1px solid var(--ok);
+	color: var(--ok-text);
+}
+.plg-pill.warn {
+	border: 1px solid var(--warn);
+	color: var(--warn);
+}
+.plg-pill.bad {
+	border: 1px solid var(--bad);
+	color: var(--bad-text);
+}
+.plg-top {
+	justify-content: space-between;
+	align-items: center;
+	background: var(--inset);
+	border-radius: 10px;
+	padding: 10px 14px;
+	margin-bottom: 12px;
+}
+.plg-top .lan-row {
+	margin: 0;
+}
+.plg-count {
+	font-size: 14px;
+}
+/* Plugin list sections; activation panel after the UI review. */
+.plg-sec {
+	margin: 16px 0 6px;
+	font-size: 12.5px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+.plg-sec-fold > summary {
+	cursor: pointer;
+	min-height: 36px;
+	display: flex;
+	align-items: center;
+}
+.plg-sec.bad {
+	color: var(--bad-text);
+}
+/* « Needs your attention »: always open, on top of the list. */
+.plg-att {
+	border: 1px solid var(--warn);
+	border-left: 4px solid var(--warn);
+	border-radius: 10px;
+	padding: 2px 10px 4px;
+	margin: 12px 0 4px;
+	background: rgba(239, 159, 39, 0.05);
+}
+.plg-sec.warn {
+	color: var(--warn);
+	margin: 8px 0;
+}
+.acc-badge.plg-asks {
+	border-style: dashed;
+}
+.plg-meta {
+	margin: 0;
+	color: var(--muted);
+	font-size: 13px;
+}
+.plg-desc {
+	margin: 4px 0 10px;
+	font-size: 14.5px;
+}
+.plg-can {
+	border: 1px solid var(--ok);
+	background: color-mix(in srgb, var(--ok) 8%, transparent);
+	border-radius: 10px;
+	padding: 10px 12px;
+	margin: 8px 0 12px;
+}
+.plg-can.risk {
+	border-color: var(--bad);
+	background: color-mix(in srgb, var(--bad) 8%, transparent);
+}
+.plg-can ul {
+	margin: 4px 0 0;
+	padding-left: 18px;
+}
+.plg-can li {
+	margin: 2px 0;
+}
+.plg-can li.danger {
+	color: var(--bad-text);
+	font-weight: 600;
+}
+.plg-chg {
+	border: 1px solid var(--accent);
+	border-radius: 10px;
+	padding: 10px 12px;
+	margin: 0 0 12px;
+}
+.plg-chg p {
+	margin: 6px 0 0;
+	font-size: 13.5px;
+}
+.plg-chg p.warn {
+	color: var(--warn);
+}
+.plg-full,
+.plg-final {
+	border: 1px solid var(--bad);
+	border-radius: 10px;
+	padding: 10px 12px;
+	margin: 12px 0;
+}
+.plg-full {
+	background: color-mix(in srgb, var(--bad) 8%, transparent);
+}
+.plg-full > p,
+.plg-final > p {
+	color: var(--bad-text);
+	margin: 0 0 8px;
+}
+.plg-full .plg-check,
+.plg-final .plg-check {
+	margin: 0;
+}
+.plg-hint {
+	color: var(--muted);
+	font-size: 12.5px;
+	margin: 6px 0 0;
+}
+.plg-tech {
+	border-top: 1px solid var(--line);
+	margin-top: 14px;
+	padding-top: 6px;
+}
+.plg-tech > summary {
+	cursor: pointer;
+	color: var(--muted);
+	font-size: 13px;
+	min-height: 36px;
+	display: flex;
+	align-items: center;
+}
+/* Folds of the list and panel: an arrow that turns, like the rights groups. */
+.plg-sec-fold > summary,
+.plg-tech > summary {
+	list-style: none;
+	gap: 6px;
+}
+.plg-sec-fold > summary::-webkit-details-marker,
+.plg-tech > summary::-webkit-details-marker {
+	display: none;
+}
+.plg-sec-fold > summary::before,
+.plg-tech > summary::before {
+	content: "▾";
+	display: inline-block;
+	transform: rotate(-90deg);
+	transition: transform 0.15s;
+}
+.plg-sec-fold[open] > summary::before,
+.plg-tech[open] > summary::before {
+	transform: none;
+}
+/* Enable button waiting for a box: clearly unavailable. */
+.plg-consent button:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+.rgt-unasked .rgt-head {
+	color: var(--muted);
+}
+.rgt-unasked-help {
+	padding: 0 10px 10px 34px;
+}
+.rgt-toggle:focus-visible,
+.rgt-lv:focus-visible,
+.plg-sec-fold > summary:focus-visible,
+.plg-tech > summary:focus-visible,
+.plg-consent input[type="checkbox"]:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+.plg-why {
+	font-size: 13px;
+	border-radius: 8px;
+	padding: 8px 10px;
+	margin: 6px 0 10px;
+}
+.plg-why.warn {
+	border: 1px solid var(--warn);
+	color: var(--warn);
+}
+/* Rights request of a running plugin (🔑) and rights new in a new version. */
+.acc-badge.plg-ask {
+	border-color: var(--warn);
+	color: var(--warn);
+	background: transparent;
+	height: auto;
+	cursor: pointer;
+	font-weight: 600;
+}
+.acc-badge.plg-new,
+.rgt-new {
+	border: 1px solid var(--accent);
+	color: var(--accent);
+	font-weight: 600;
+}
+.rgt-new {
+	font-size: 10.5px;
+	border-radius: 999px;
+	padding: 0 6px;
+}
+.plg-request {
+	background: var(--inset);
+	border: 1px solid var(--warn);
+	border-radius: 10px;
+	padding: 12px 14px;
+	margin: 0 0 12px;
+}
+.plg-request h3 {
+	margin: 0 0 4px;
+	font-size: 16px;
+}
+.plg-right {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	background: var(--panel);
+	border-radius: 8px;
+	padding: 8px 12px;
+	margin: 8px 0;
+}
+.plg-right code {
+	color: var(--muted);
+	font-size: 12px;
+}
+.plg-reason {
+	font-size: 13px;
+	color: var(--muted);
+	border-left: 3px solid var(--line-strong);
+	padding: 2px 10px;
+	margin: 8px 0;
+	overflow-wrap: anywhere;
+}
+.plg-reason q {
+	color: var(--text);
+}
+.plg-tabs {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 6px;
+}
+.plg-tabs button {
+	font-size: 12px;
+	padding: 3px 10px;
+	height: auto;
+}
+.plg-tabs .sel {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+.plg-out {
+	background: var(--field);
+	border-radius: 6px;
+	padding: 8px;
+	font: 12px/1.5 ui-monospace, monospace;
+	white-space: pre-wrap;
+	word-break: break-all;
+	max-height: 220px;
+	overflow: auto;
+	margin: 0;
+}
+.plg-out .err {
+	color: var(--bad-text);
+}
+.plg-out .app {
+	color: var(--muted);
+}
+.plg-consent {
+	background: var(--inset);
+	border-radius: 10px;
+	padding: 12px 14px;
+	margin: 0 0 12px;
+}
+.plg-consent h3 {
+	margin: 0 0 10px;
+	font-size: 16px;
+}
+.plg-consent h4 {
+	margin: 14px 0 8px;
+	font-size: 14px;
+}
+.plg-facts {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 6px 14px;
+	margin: 0 0 6px;
+	font-size: 13px;
+}
+.plg-facts dt {
+	color: var(--muted);
+}
+.plg-facts dd {
+	margin: 0;
+	font-family: ui-monospace, monospace;
+	word-break: break-all;
+}
+.plg-shield {
+	border: 1px solid var(--ok);
+	color: var(--ok-text);
+	border-radius: 8px;
+	padding: 8px 10px;
+	font-size: 13px;
+	margin: 12px 0 10px;
+}
+.plg-check {
+	margin: 0 0 8px;
+}
+.plg-check .rgt-asked {
+	align-self: center;
+}
+/* Allowed commands of a plugin page: framed button row, folded. */
+.plg-cmds-fold {
+	margin: 4px 0 10px;
+	border: 1px solid var(--raised-line);
+	background: var(--inset);
+	border-radius: 10px;
+}
+.plg-cmds-fold > summary {
+	list-style: none;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px;
+	cursor: pointer;
+	border-radius: 10px;
+}
+.plg-cmds-fold > summary::-webkit-details-marker {
+	display: none;
+}
+.plg-cmds-fold > summary:hover {
+	background: var(--raised);
+}
+.plg-cmds-fold > summary:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+.plg-cmds-ic {
+	font-size: 18px;
+}
+.plg-cmds-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.plg-cmds-title {
+	font-weight: 600;
+}
+.plg-cmds-sub {
+	color: var(--muted);
+	font-size: 12.5px;
+}
+.plg-cmds-count {
+	margin-left: auto;
+	border: 1px solid var(--line-strong);
+	border-radius: 999px;
+	padding: 1px 9px;
+	font-size: 12px;
+	white-space: nowrap;
+}
+.plg-cmds-chev {
+	color: var(--muted);
+	transition: transform 0.15s;
+}
+.plg-cmds-fold[open] .plg-cmds-chev {
+	transform: rotate(90deg);
+}
+.plg-cmds-body {
+	border-top: 1px solid var(--line);
+	padding: 4px 12px 2px;
+}
+.plg-cmds {
+	margin: 0 0 8px;
+	padding-left: 20px;
+	font-family: ui-monospace, Consolas, monospace;
+	font-size: 12px;
+}
+
+.plg-sub {
+	margin: 0 0 8px 24px;
 }
 
 /* ---------- Changement de vue automatique ---------- */
@@ -1754,9 +2574,6 @@ dialog .opt-back {
 	border-color: var(--bad);
 	touch-action: none;
 }
-.tile[data-hold="1"] {
-	touch-action: none;
-}
 /* ---------- Onglet 🐞 Debug (mode debug, Options → Avancé) ---------- */
 .tabs .tab-debug {
 	color: var(--warn);
@@ -1876,6 +2693,15 @@ dialog .opt-back {
 	padding: 8px 12px;
 	margin-bottom: 12px;
 	font-size: 13px;
+}
+.dbg-recwarn {
+	flex-basis: 100%;
+	margin: 0;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--warn) 18%, var(--panel));
+	border: 1px solid var(--warn-line);
+	font-size: 0.85rem;
 }
 .dbg-recbar[hidden] {
 	display: none;
@@ -3740,4 +4566,474 @@ dialog .opt-back {
 	:is(#myview, #instrument-view).instrument .qt-ring .qt-ring-num {
 		font-size: 21px;
 	}
+}
+
+/* ---------- Fenêtre Journaux ---------- */
+.log-dlg {
+	display: grid;
+	gap: 12px;
+}
+.log-failed {
+	margin: 0;
+	padding: 8px 10px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--bad) 15%, var(--panel));
+	border: 1px solid var(--bad);
+	color: var(--bad-text);
+}
+.log-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	gap: 10px;
+}
+.log-card {
+	display: grid;
+	gap: 2px;
+	padding: 10px 12px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+}
+.log-card b {
+	font-size: 1.3rem;
+	font-weight: 500;
+}
+.log-card small,
+.log-hint {
+	color: var(--muted);
+}
+.log-dir {
+	color: var(--muted);
+	font-size: 0.8rem;
+	overflow-wrap: anywhere;
+}
+.log-danger {
+	color: var(--bad-text);
+}
+.log-preview {
+	display: grid;
+	gap: 8px;
+	border-top: 1px solid var(--line);
+	padding-top: 10px;
+}
+.log-preview h3 {
+	margin: 0;
+	font-size: 1rem;
+}
+.log-lines {
+	display: grid;
+	gap: 4px;
+	max-height: 18rem;
+	overflow-y: auto;
+	font-size: 0.9rem;
+}
+.log-line {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+}
+.log-when {
+	color: var(--muted);
+	white-space: nowrap;
+}
+.log-tag {
+	flex: none;
+	padding: 0 6px;
+	border-radius: 6px;
+	font-size: 0.75rem;
+	border: 1px solid var(--line);
+}
+.log-sensitive {
+	border-color: var(--warn-line);
+	background: color-mix(in srgb, var(--warn) 18%, var(--panel));
+}
+.log-denied,
+.log-error {
+	border-color: var(--bad);
+	color: var(--bad-text);
+}
+
+/* ---------- « RPG sheet » look (look: rpg): framed panes with a gold border, small-caps gold titles, one-line
+   resource bars with their own color (health red, oxygen blue, hunger orange, thirst cyan), effect chips. ---------- */
+#myview.rpg {
+	--rpg-gold: #c9a54a;
+	--rpg-frame: #3a3222;
+	background: linear-gradient(180deg, #161c23, #10151b);
+	border: 1px solid var(--rpg-frame);
+	border-radius: 16px;
+	padding: 12px;
+}
+:root[data-theme="light"] #myview.rpg {
+	--rpg-gold: #8a6a1a;
+	--rpg-frame: #d8c79a;
+	background: linear-gradient(180deg, #fbf7ec, #f3ecd9);
+}
+#myview.rpg .vsec {
+	background: rgba(0, 0, 0, 0.22);
+	border: 1px solid var(--rpg-frame);
+	border-radius: 10px;
+}
+:root[data-theme="light"] #myview.rpg .vsec {
+	background: rgba(255, 255, 255, 0.55);
+}
+#myview.rpg .vtitle {
+	color: var(--rpg-gold);
+	font-size: 12px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+#myview.rpg :is(.gauge, .card, .shipcard) {
+	background: transparent;
+	border-color: transparent;
+}
+/* Bars and lines: name | bar | number on one line. */
+#myview.rpg .gauge:is(.g-bar, .g-line) {
+	flex-direction: row;
+	min-height: 32px;
+	gap: 10px;
+	padding: 2px 6px;
+}
+#myview.rpg :is(.g-bar, .g-line) .glabel {
+	order: -1;
+	flex: 0 0 auto;
+	width: 40%;
+	max-width: 150px;
+	text-align: left;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+#myview.rpg :is(.g-bar, .g-line) .gvalue {
+	flex: 0 0 auto;
+	min-width: 56px;
+	margin-left: auto;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+#myview.rpg .g-bar .gbar {
+	flex: 1;
+	height: 14px;
+	border-radius: 7px;
+	background: #0b0f13;
+	border: 1px solid #2a3038;
+	position: relative;
+}
+:root[data-theme="light"] #myview.rpg .g-bar .gbar {
+	background: #e6dcc3;
+	border-color: #cbbd97;
+}
+#myview.rpg .g-bar .gbar i {
+	border-radius: 7px;
+}
+/* Ten notches over the bar, like a role-playing game. */
+#myview.rpg .g-bar .gbar::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0, 0, 0, 0.45) calc(10% - 1px) 10%);
+	pointer-events: none;
+}
+#myview.rpg .vitem[data-ref="health"] .gbar i {
+	background: linear-gradient(90deg, #a32d2d, #e24b4a);
+}
+#myview.rpg .vitem[data-ref="oxygen"] .gbar i {
+	background: linear-gradient(90deg, #1f6f9e, #7fd1ff);
+}
+#myview.rpg .vitem[data-ref="hunger"] .gbar i {
+	background: linear-gradient(90deg, #8a5a12, #ef9f27);
+}
+#myview.rpg .vitem[data-ref="thirst"] .gbar i {
+	background: linear-gradient(90deg, #136a7a, #4cc3d9);
+}
+#myview.rpg .vitem[data-ref="balance"] .gvalue {
+	color: var(--rpg-gold);
+}
+#myview.rpg .whocard .who-name {
+	font-size: 20px;
+	font-weight: 700;
+}
+
+/* « Effects » card (any look). */
+.fxcard {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.fx-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.fx {
+	font-size: 13px;
+	border-radius: 6px;
+	padding: 2px 8px;
+	border: 1px solid;
+}
+.fx.good {
+	color: var(--ok);
+	border-color: var(--ok);
+}
+.fx.mid {
+	color: var(--warn);
+	border-color: var(--warn);
+}
+.fx.bad {
+	color: var(--bad);
+	border-color: var(--bad);
+}
+.fx-none {
+	color: var(--muted);
+	font-size: 13px;
+}
+.fx-wanted {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+}
+.fx-stars {
+	letter-spacing: 2px;
+	color: var(--muted);
+}
+.fx-stars.bad {
+	color: var(--bad);
+}
+.fx-stars i {
+	font-style: normal;
+	opacity: 0.35;
+	color: var(--muted);
+}
+.fx-cs {
+	color: var(--muted);
+	font-size: 12px;
+}
+
+/* « Stream Deck key » style of a view item: the plugin key drawing, square, ✔ / ⚠ over it. */
+.vkey {
+	position: relative;
+	display: block;
+	width: 100%;
+	max-width: 150px;
+	aspect-ratio: 1;
+	margin: 0 auto;
+	border: 0;
+	padding: 0;
+	border-radius: 14px;
+	overflow: hidden;
+	background: #111418;
+	cursor: pointer;
+	touch-action: manipulation;
+	transition: transform 0.08s;
+}
+.vkey:active {
+	transform: scale(0.96);
+}
+.vkey.vkey-value {
+	cursor: default;
+}
+.vkey img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.vkey .flash {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 48px;
+	font-weight: 700;
+	opacity: 0;
+	transition: opacity 0.3s;
+	pointer-events: none;
+}
+.vkey .flash.ok {
+	color: var(--ok);
+	background: rgba(17, 20, 24, 0.6);
+	opacity: 1;
+}
+.vkey .flash.alert {
+	color: var(--warn);
+	background: rgba(17, 20, 24, 0.6);
+	opacity: 1;
+}
+.vkey.hold-action {
+	touch-action: none;
+}
+
+/* Ship function button that only turns on or only turns off: badge at the top right. */
+.card.function .vonly {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	padding: 1px 6px;
+	border-radius: 6px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	background: var(--line);
+	color: var(--text);
+}
+.card.function .vonly-on {
+	background: color-mix(in srgb, var(--ok) 30%, transparent);
+}
+
+/* ---------- 🧩 tab: a plugin's own page (frame on the PC only) ---------- */
+.plugin-strip {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	color: var(--muted);
+	margin-bottom: 8px;
+}
+.plugin-strip code {
+	color: var(--text);
+}
+.plugin-sp {
+	flex: 1;
+}
+.plugin-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--muted);
+	display: inline-block;
+}
+.plugin-dot.ok {
+	background: var(--ok);
+}
+.plugin-dot.bad {
+	background: var(--bad);
+}
+.plugin-frame {
+	display: block;
+	width: 100%;
+	height: calc(100vh - 170px);
+	min-height: 360px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--panel);
+}
+.plugin-state {
+	min-height: 200px;
+	border: 1px dashed var(--line);
+	border-radius: 10px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	color: var(--muted);
+	text-align: center;
+	padding: 18px;
+}
+.plugin-state b {
+	color: var(--text);
+}
+.plugin-state.bad b {
+	color: var(--bad);
+}
+.plugin-big {
+	font-size: 30px;
+}
+
+/* Plugin tab: its page's own icon (favicon) instead of 🧩. */
+.plugin-ico {
+	width: 18px;
+	height: 18px;
+	object-fit: contain;
+	vertical-align: -3px;
+}
+
+/* Rights screen: « Query plugins » (one box per plugin with external commands). */
+.rgt-calls .rgt-head {
+	cursor: default;
+}
+.rgt-calls-rule {
+	padding: 0 10px 4px;
+	margin: 0;
+}
+.rgt-calls-body {
+	padding: 0 10px 6px 10px;
+}
+.rgt-call {
+	border-top: 1px solid var(--line);
+	padding: 4px 0;
+}
+.rgt-call:first-child {
+	border-top: 0;
+}
+.rgt-call label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 14px;
+	min-height: 40px;
+	cursor: pointer;
+}
+.rgt-call-more {
+	margin: -4px 0 4px 26px;
+	font-size: 12.5px;
+	color: var(--muted);
+}
+.rgt-call-more summary {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+.rgt-call-list {
+	margin: 0 0 4px;
+	padding-left: 18px;
+}
+.rgt-call-list li {
+	margin: 3px 0;
+	overflow-wrap: anywhere;
+}
+/* Descriptions written by a plugin: quoted and muted, never like the app's own text. */
+.plg-ext-desc {
+	color: var(--muted);
+	font-style: italic;
+	quotes: "« " " »" "“" "”";
+}
+.plg-ext-by {
+	list-style: none;
+	margin-left: -18px;
+	color: var(--muted);
+	font-size: 12.5px;
+}
+.rgt-calls > .rgt-hint {
+	padding: 0 10px 8px;
+}
+/* Enable window: commands other tools will be able to call. */
+.plg-ext {
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	padding: 10px 12px;
+	margin: 0 0 12px;
+}
+.plg-ext ul {
+	margin: 4px 0 6px;
+	padding-left: 18px;
+}
+.plg-ext li {
+	margin: 3px 0;
+	overflow-wrap: anywhere;
+}
+.plg-ext p {
+	margin: 6px 0 0;
+	font-size: 13.5px;
+}
+.plg-ext p.warn {
+	color: var(--warn);
+	font-weight: 600;
+}
+.plg-ext .plg-who-title {
+	display: block;
+	margin-top: 10px;
+}
+.plg-who-off {
+	color: var(--muted);
 }

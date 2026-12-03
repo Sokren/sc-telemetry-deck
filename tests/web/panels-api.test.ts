@@ -98,3 +98,27 @@ describe("données du build 13273298 (trame encodée avec le schéma, de bout en
 		expect(g.body).toEqual({ available: false, state: "unknown", label: "—", menuOpen: false, mode: null, perf: null });
 	});
 });
+
+describe("character condition (game events, health as fallback)", () => {
+	test("ACTOR_DOWNED received: condition downed in GET /api/v1/character, per the contract", async () => {
+		const downed = { events: { events: [{ type: "GAME_EVENT_TYPE_ACTOR_DOWNED" }] } };
+		const s = await startTestServer({ game: { frames: [titan, downed], holdOpen: true } });
+		servers.push(s);
+		let c = await s.call("GET", "/api/v1/character?lang=fr");
+		for (let i = 0; i < 40 && c.body.condition !== "downed"; i++) {
+			await new Promise((r) => setTimeout(r, 50));
+			c = await s.call("GET", "/api/v1/character?lang=fr");
+		}
+		validateResponse("/api/v1/character", "GET", 200, c.body);
+		expect([c.body.condition, c.body.conditionLabel]).toEqual(["downed", "À terre"]);
+	});
+
+	test("character in game, no event: alive; game closed: unknown", async () => {
+		const live = await start(true);
+		expect((await live.call("GET", "/api/v1/character?lang=en")).body).toMatchObject({ condition: "alive", conditionLabel: "Alive" });
+		const closed = await start(false);
+		const r = await closed.call("GET", "/api/v1/character?lang=en");
+		validateResponse("/api/v1/character", "GET", 200, r.body);
+		expect(r.body).toMatchObject({ condition: "unknown", conditionLabel: "—" });
+	});
+});

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Onglet 🐞 Debug (activé dans ⚙ Options → Avancé) : tout ce que le jeu envoie, brut, en lecture seule.
 // Sections avec leur âge, arbre complet fusionné avec le schéma (champs prévus mais pas envoyés en gris),
 // filtre, figer, copier, enregistrer le flux en JSON, derniers événements. Rien n'est jamais envoyé au jeu.
@@ -161,7 +162,9 @@ export function createDebug({ panel, t, request, onUnauthorized, lang = () => "e
 	const recText = el("span");
 	const recStop = el("button", "btn-small");
 	recStop.type = "button";
-	recbar.append(recText, recStop);
+	// Avertissement visible pendant tout l'enregistrement : le fichier contient des données personnelles du jeu.
+	const recWarn = el("p", "dbg-recwarn");
+	recbar.append(recText, recStop, recWarn);
 	const tools = el("div", "dbg-tools");
 	const search = el("input");
 	search.type = "search";
@@ -298,6 +301,7 @@ export function createDebug({ panel, t, request, onUnauthorized, lang = () => "e
 		copyBtn.textContent = `📋 ${t("dbgCopy")}`;
 		recBtn.textContent = `⏺ ${t("dbgRecord")}`;
 		recStop.textContent = `⏹ ${t("dbgStopDownload")}`;
+		recWarn.textContent = t("dbgRecWarn");
 		actErrText.textContent = t("dbgErrorsOnly");
 		actCopy.textContent = `📋 ${t("dbgCopyShort")}`;
 		actClear.textContent = t("dbgClear");

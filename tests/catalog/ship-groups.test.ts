@@ -1,5 +1,5 @@
-import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs";
 import { describe, expect, test } from "vitest";
 import { ACTOR_GROUPS, SHIP_GROUPS, buildDropdown, type DataSourceItem } from "../../src/catalog/dropdown.js";
 import en from "../../src/catalog/labels.en.json" with { type: "json" };

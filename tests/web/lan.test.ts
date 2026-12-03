@@ -64,7 +64,7 @@ describe("LanManager", () => {
 		const { m, listened } = manager();
 		await m.start();
 		expect(listened).toEqual([["127.0.0.1"]]);
-		expect(await m.state()).toEqual({ enabled: false, all: false });
+		expect(await m.state()).toEqual({ enabled: false, all: false, dangerous: "confirm" });
 	});
 
 	test("activé : PC + carte de la route par défaut ; lien sans IP ailleurs que dans url ; choix de carte enregistré", async () => {
@@ -77,7 +77,9 @@ describe("LanManager", () => {
 		expect(s).toEqual({
 			enabled: true,
 			all: false,
-			url: `http://10.0.0.5:8743/?t=${settings.token}`,
+			dangerous: "confirm",
+			// No token in the address any more: devices join by a one-time invitation.
+			url: "http://10.0.0.5:8743/",
 			network: "Wi-Fi",
 			networks: [
 				{ id: "Ethernet", name: "Ethernet" },
@@ -112,7 +114,7 @@ describe("LanManager", () => {
 		const { m, listened } = manager({ cards: [] });
 		await m.set({ enabled: true });
 		expect(listened.at(-1)).toEqual(["127.0.0.1"]);
-		expect(await m.state()).toEqual({ enabled: true, all: false });
+		expect(await m.state()).toEqual({ enabled: true, all: false, dangerous: "confirm" });
 	});
 
 	test("échec d'écoute : retour au PC seul, réglage désactivé, erreur gardée jusqu'à la prochaine réussite", async () => {
@@ -120,7 +122,7 @@ describe("LanManager", () => {
 		expect(await m.set({ enabled: true })).toBe("listen_failed");
 		expect(settings.lan).toBe(false);
 		expect(listened.at(-1)).toEqual(["127.0.0.1"]);
-		expect(await m.state()).toEqual({ enabled: false, all: false, error: "listen_failed" });
+		expect(await m.state()).toEqual({ enabled: false, all: false, dangerous: "confirm", error: "listen_failed" });
 	});
 
 	test("démarrage avec le réseau activé mais port pris : PC seul et erreur", async () => {
@@ -196,7 +198,7 @@ describe("LanManager", () => {
 	test("lien avec le port réellement ouvert", async () => {
 		const settings: WebSettings = { port: 8743, lan: true, token: "x".repeat(32) };
 		const m = new LanManager({ settings, save: () => {}, listen: async () => true, port: () => 9001, cards: () => [{ id: "a", name: "a", address: "10.0.0.5" }], route: async () => undefined });
-		expect((await m.state()).url).toBe(`http://10.0.0.5:9001/?t=${settings.token}`);
+		expect((await m.state()).url).toBe("http://10.0.0.5:9001/");
 	});
 
 	test("vérification en arrière-plan : réseau arrivé après le démarrage, écoute relancée sans ouvrir la fenêtre", async () => {
@@ -217,13 +219,15 @@ describe("LanManager", () => {
 		}
 	});
 
-	test("nouveau jeton : différent, assez long, enregistré", () => {
-		const { m, settings, saves } = manager();
-		const old = settings.token;
-		const token = m.rotateToken();
-		expect(token).not.toBe(old);
-		expect(token.length).toBeGreaterThanOrEqual(32);
-		expect(settings.token).toBe(token);
-		expect(saves()).toBe(1);
+	test("dangerous actions from a device: « press » / « never » saved, « confirm » (the default) leaves no field", async () => {
+		const { m, settings } = manager();
+		await m.set({ dangerous: "never" });
+		expect(settings.lanDangerous).toBe("never");
+		expect((await m.state()).dangerous).toBe("never");
+		await m.set({ dangerous: "press" });
+		expect(settings.lanDangerous).toBe("press");
+		await m.set({ dangerous: "confirm" });
+		expect("lanDangerous" in settings).toBe(false);
+		expect((await m.state()).dangerous).toBe("confirm");
 	});
 });

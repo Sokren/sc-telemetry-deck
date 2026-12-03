@@ -1,6 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
 import dgram from "node:dgram";
 import os from "node:os";
-import { newToken, type WebSettings } from "./config.js";
+import type { DangerPolicy } from "./access.js";
+import type { WebSettings } from "./config.js";
 
 /**
  * Accès depuis le réseau local (tablette, téléphone) : choix de la carte réseau, adresses d'écoute, lien.
@@ -74,7 +76,9 @@ export function defaultRouteAddress(): Promise<string | undefined> {
 export type LanState = {
 	enabled: boolean;
 	all: boolean;
-	/** Lien complet (avec le jeton) pour la carte choisie ; absent si désactivé ou aucun réseau. */
+	/** Dangerous actions from a paired device. */
+	dangerous: DangerPolicy;
+	/** Address of the app for the chosen card (no token: devices join by invitation); absent if off or no network. */
 	url?: string;
 	/** Carte choisie. */
 	network?: string;
@@ -83,7 +87,7 @@ export type LanState = {
 	error?: "listen_failed";
 };
 
-export type LanChange = { enabled?: boolean; all?: boolean; network?: string };
+export type LanChange = { enabled?: boolean; all?: boolean; network?: string; dangerous?: DangerPolicy };
 
 export type LanDeps = {
 	settings: WebSettings;
@@ -138,9 +142,9 @@ export class LanManager {
 	async state(): Promise<LanState> {
 		const s = this.deps.settings;
 		const { card, cards } = await this.#sync();
-		const state: LanState = { enabled: s.lan, all: s.lanAll === true };
+		const state: LanState = { enabled: s.lan, all: s.lanAll === true, dangerous: s.lanDangerous ?? "confirm" };
 		if (s.lan && card) {
-			state.url = `http://${card.address}:${this.deps.port?.() ?? s.port}/?t=${s.token}`;
+			state.url = `http://${card.address}:${this.deps.port?.() ?? s.port}/`;
 			state.network = card.id;
 			if (cards.length > 1) state.networks = cards.map(({ id, name }) => ({ id, name }));
 		}
@@ -153,17 +157,12 @@ export class LanManager {
 		if (change.enabled !== undefined) s.lan = change.enabled;
 		if (change.all !== undefined) s.lanAll = change.all;
 		if (change.network !== undefined) s.lanNetwork = change.network;
+		if (change.dangerous === "confirm") delete s.lanDangerous;
+		else if (change.dangerous !== undefined) s.lanDangerous = change.dangerous;
 		// Accès coupé : « toutes les interfaces » aussi (à reconfirmer à la prochaine activation).
 		if (!s.lan) s.lanAll = false;
 		this.deps.save();
 		return (await this.#sync()).ok ? "ok" : "listen_failed";
-	}
-
-	/** Nouveau jeton (tous les appareils devront rescanner le lien). */
-	rotateToken(): string {
-		this.deps.settings.token = newToken();
-		this.deps.save();
-		return this.deps.settings.token;
 	}
 
 	/** Carte choisie et écoute à jour, une mise à jour à la fois. */

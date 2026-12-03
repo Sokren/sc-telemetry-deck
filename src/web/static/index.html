@@ -18,6 +18,8 @@
 			<span id="status" class="status"><span class="dot"></span><span id="status-text"></span></span>
 			<span id="game-state" class="game-state" hidden></span>
 			<a id="update-badge" class="update-badge" target="_blank" rel="noopener" hidden></a>
+			<button id="access-pill" class="plg-pill" type="button" hidden></button>
+			<button id="plugins-pill" class="plg-pill" type="button" hidden></button>
 			<button id="setup-open" class="setup-open" type="button" hidden></button>
 			<nav>
 				<button id="view-lock" class="lock" type="button" hidden></button>
@@ -26,22 +28,19 @@
 			</nav>
 		</header>
 		<div class="tabs" role="tablist">
-			<button type="button" role="tab" data-tab="grid" id="tab-grid"></button>
 			<button type="button" role="tab" data-tab="character" id="tab-character"></button>
 			<button type="button" role="tab" data-tab="ship" id="tab-ship"></button>
 			<button type="button" role="tab" data-tab="instrument" id="tab-instrument"></button>
 			<button type="button" role="tab" data-tab="debug" id="tab-debug" class="tab-debug" hidden></button>
 			<span id="view-tabs" class="view-tabs"></span>
+			<span id="plugin-tabs" class="view-tabs"></span>
 			<button type="button" id="view-add" class="tab-add" hidden>＋</button>
 			<select id="tab-select" class="tab-select"></select>
 		</div>
 		<main>
 			<p id="message" hidden></p>
 			<p id="notice" class="notice" hidden></p>
-
-			<section id="panel-grid" role="tabpanel">
-				<div id="grid" class="grid"></div>
-			</section>
+			<p id="slow" class="notice" role="status" hidden></p>
 
 			<section id="panel-character" role="tabpanel" hidden>
 				<p id="char-head" class="subhead"></p>
@@ -81,9 +80,17 @@
 			<section id="panel-myview" role="tabpanel" hidden>
 				<div id="myview"></div>
 			</section>
+
+			<section id="panel-plugin" role="tabpanel" hidden>
+				<div id="plugin-strip" class="plugin-strip"></div>
+				<div id="plugin-body" class="plugin-body"></div>
+			</section>
 		</main>
 		<dialog id="auto" class="lan" aria-labelledby="auto-title"></dialog>
 		<dialog id="lan" class="lan" aria-label="Tablette / téléphone"></dialog>
+		<dialog id="access" class="lan" aria-label="Accès externes"></dialog>
+		<dialog id="plugins" class="lan" aria-label="Plugins"></dialog>
+		<dialog id="logs" class="lan" aria-label="Journaux"></dialog>
 		<dialog id="about" aria-labelledby="about-title">
 			<h2 id="about-title"></h2>
 			<dl id="about-facts"></dl>
@@ -123,6 +130,18 @@
 			<section class="opt-section opt-lan">
 				<h3 id="opt-h-lan"></h3>
 				<div class="opt-row"><button id="lan-open" class="lan-open" type="button" data-leave="lan" hidden></button></div>
+			</section>
+			<section class="opt-section" id="opt-plugins" hidden>
+				<h3 id="opt-h-plugins"></h3>
+				<div class="opt-row"><button id="plugins-open" type="button" data-leave="plugins" hidden></button></div>
+			</section>
+			<section class="opt-section" id="opt-access" hidden>
+				<h3 id="opt-h-access"></h3>
+				<div class="opt-row"><button id="access-open" type="button" data-leave="access" hidden></button></div>
+			</section>
+			<section class="opt-section" id="opt-logs" hidden>
+				<h3 id="opt-h-logs"></h3>
+				<div class="opt-row"><button id="logs-open" type="button" data-leave="logs" hidden></button></div>
 			</section>
 			<section class="opt-section">
 				<h3 id="opt-h-advanced"></h3>

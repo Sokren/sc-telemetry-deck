@@ -10,7 +10,7 @@ Start
 1. Before extracting: right-click the zip > Properties > tick "Unblock" > OK.
 2. Extract the whole folder (right-click > Extract All). Do not run it from inside the zip.
 3. Double-click "SC Telemetry Web.cmd". The page opens in your browser;
-   otherwise, open the address shown in the black window ("page :" line).
+   otherwise, or after closing it, press Enter in the black window: it reopens the page.
 4. Close the black window to stop the app.
 
 If Windows Smart App Control still blocks it
@@ -34,7 +34,7 @@ Lancement
 1. Avant d'extraire : clic droit sur le zip > Propriétés > cocher « Débloquer » > OK.
 2. Extrayez tout le dossier (clic droit > Extraire tout). Ne lancez pas depuis l'intérieur du zip.
 3. Double-cliquez sur « SC Telemetry Web.cmd ». La page s'ouvre dans votre navigateur ;
-   sinon, ouvrez l'adresse affichée dans la fenêtre noire (ligne « page : »).
+   sinon, ou après l'avoir fermée, appuyez sur Entrée dans la fenêtre noire : elle rouvre la page.
 4. Fermez la fenêtre noire pour arrêter l'appli.
 
 Si Windows Smart App Control bloque encore
@@ -47,3 +47,7 @@ Si Windows Smart App Control bloque encore
   Fermez-la d'abord.
 
 Après un patch du jeu : remplacez sc_extrait.desc / actions.json dans app\data\.
+
+Logs / Journaux : %APPDATA%\SC Telemetry Deck\logs (Options > Logs / Journaux).
+License / Licence : MPL 2.0 (LICENSE.txt). Third-party software / logiciels tiers : THIRD_PARTY_NOTICES.txt.
+Source : https://github.com/Sokren/sc-telemetry-deck

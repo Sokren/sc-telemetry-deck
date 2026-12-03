@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 /**
  * Actions sensibles : autodestruction, éjection, coupure totale, ouverture ou déverrouillage des portes et des sas.
  * Les touches Stream Deck et l'appli web les envoient en un appui (décision du
@@ -14,6 +15,21 @@ export const DANGEROUS_ACTIONS: ReadonlySet<string> = new Set([
 	"v_unlock_all_doors",
 	"v_unlock_all_ports",
 	// Bascules de verrouillage : peuvent déverrouiller.
+	"v_toggle_all_doorlocks",
+	"v_toggle_all_portlocks",
+]);
+
+/**
+ * Actions protégées pour les jetons externes (outils, plugins) : éjection, autodestruction et déverrouillage du
+ * vaisseau (les bascules de verrous peuvent déverrouiller). Réservées au jeton principal et au niveau
+ * « Pilotage complet » ; le reste (sortie d'urgence, coupure de puissance, ouverture des portes) est normal
+ * (décision du 24/11/2026). Distincte de `DANGEROUS_ACTIONS`.
+ */
+export const PROTECTED_ACTIONS: ReadonlySet<string> = new Set([
+	"v_eject",
+	"v_self_destruct",
+	"v_unlock_all_doors",
+	"v_unlock_all_ports",
 	"v_toggle_all_doorlocks",
 	"v_toggle_all_portlocks",
 ]);

@@ -1,4 +1,5 @@
 {
+	"condition": { "alive": "Alive", "downed": "Downed", "dead": "Dead", "unknown": "—" },
 	"locomotion": { "on_foot": "On foot", "eva": "EVA", "seated": "Seated", "unknown": "—" },
 	"crewRole": { "pilot": "Pilot", "gunner": "Gunner", "crew": "Crew", "none": "—" },
 	"masterMode": { "nav": "NAV", "scm": "SCM", "stealth": "Stealth" },

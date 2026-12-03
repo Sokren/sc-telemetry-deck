@@ -1,5 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
 import { percentText } from "../display/format.js";
 import type { Lang } from "../catalog/labels.js";
+import type { Condition } from "../display/condition.js";
 import type { CountermeasureTracker } from "../display/countermeasures.js";
 import { shipModel, validAltitude, type ShipModel } from "../display/flight.js";
 import { seatLabel } from "../display/seat.js";
@@ -39,10 +41,13 @@ export type Character = {
 	/** Siège lisible (« Copilote ») ; à défaut le rôle ; `null` sans siège. */
 	seatLabel: string | null;
 	vitals: Vital[];
+	/** Alive, downed or dead (game events, health as a fallback); `unknown` without a character. */
+	condition: Condition;
+	conditionLabel: string;
 } & Whereabouts;
 
 /** Onglet Personnage : position, rôle, siège et les 13 constantes. `actor` absente → indisponible. */
-export function characterOf(actor: Obj | undefined, lang: Lang): Character {
+export function characterOf(actor: Obj | undefined, lang: Lang, condition: Condition = "unknown"): Character {
 	const t = TABLES[lang];
 	const state = obj(actor?.state) ?? {};
 	const locomotion = actor ? (LOCOMOTION[String(state.locomotion)] ?? "unknown") : "unknown";
@@ -56,6 +61,8 @@ export function characterOf(actor: Obj | undefined, lang: Lang): Character {
 		seat: typeof state.seat_name === "string" && state.seat_name ? state.seat_name : null,
 		seatLabel: seatLabel(typeof state.seat_name === "string" ? state.seat_name : null, crewRole, lang),
 		vitals: DISPLAY_VALUES.map((id) => vitalOf(id, actor, lang)),
+		condition: actor ? condition : "unknown",
+		conditionLabel: t.condition[actor ? condition : "unknown"],
 		// Pseudo, mode, lieu, CrimeStat, mission suivie (build 13273298).
 		...readWhereabouts(actor, lang),
 	};

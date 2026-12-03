@@ -1,5 +1,5 @@
-import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs";
 import type {
 	DidReceiveSettingsEvent,
 	KeyDownEvent,

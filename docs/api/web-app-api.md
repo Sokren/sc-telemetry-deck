@@ -10,7 +10,7 @@ The full contract is the OpenAPI file that the app serves.
 | Property | Value |
 |---|---|
 | Base URL | `http://127.0.0.1:8743` |
-| Contract | OpenAPI 3, version **1.12.0** (unreleased batch for 0.4.0) |
+| Contract | OpenAPI 3, version **1.15.0** (unreleased batch for 0.4.0) |
 | Contract file | `GET /api/v1/openapi.json` (no token needed) |
 | Interactive docs | Swagger UI at `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -23,22 +23,72 @@ The full contract is the OpenAPI file that the app serves.
 
 ## Authentication
 
-Every endpoint except `/api/v1/openapi.json` needs the access token.
+Every endpoint except `/api/v1/openapi.json` needs a token.
 
-- Send it in a header: `Authorization: Bearer <TOKEN>`.
-- The app stores it in `%APPDATA%\SC Telemetry Deck\settings.json`.
-- Browsers cannot add headers to `EventSource` or to a page link: pass the token as `?t=<TOKEN>` instead.
-- **New token** in ⚙ Options → Tablet / phone replaces the token. Every other device must then scan the QR code again.
+| Token | Where it works | Rights |
+|---|---|---|
+| Admin token | This PC only | Everything |
+| Device token (`sct_dev_…`) | Everywhere: one per paired tablet or phone | The page's rights, without the administration routes |
+| External token (`sct_ext_…`) | This PC, or the network if its option is set | Its level, or rights chosen one by one (see below) |
+| Plugin token (`sct_plg_…`) | This PC only | What the player granted the plugin: a level or rights chosen one by one, plus the allowed views |
 
-A request without a valid token gets `401`.
+- Send the token in a header: `Authorization: Bearer <TOKEN>`.
+- The app stores the admin token in `%APPDATA%\SC Telemetry Deck\settings.json`, and only the hash of each device token.
+- Browsers cannot add headers to `EventSource` or to a page link: pass the admin or device token as `?t=<TOKEN>` instead.
+- External tokens work only in the `Authorization` header, and only on the routes their rights allow. They are created from the PC with `POST /api/v1/access/tokens`.
+- The app gives a plugin token when it starts the plugin, in the `SC_TELEMETRY_TOKEN` environment variable (with `SC_TELEMETRY_URL`, and `SC_TELEMETRY_PAGE_PORT` for a plugin with a page). It is new at each start, kept in memory only, and works like an external token: in the `Authorization` header, on this PC, within its rights (`GET /api/v1/access/me`).
+- Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` and `POST /api/v1/plugins/self/rights-request`, for the plugin's own token, and `GET /api/v1/plugins/calls` and `POST /api/v1/plugins/{id}/call/{command}`, for calling a plugin), `PUT /api/v1/update`, `POST /api/v1/update/check`. Not `POST /api/v1/lan/pair` (no token: the invitation code) nor `PUT /api/v1/lan/devices/self` (the device's own token).
+- A device gets its token by pairing: ⚙ Options → Tablet / phone → **Add a device** shows a QR code (one-time link `?pair=<code>`, 2 minutes); the device's page calls `POST /api/v1/lan/pair` with the code and gets its token once. **Remove** (`DELETE /api/v1/lan/devices/{id}`) ends that token at once.
+- Dangerous actions from a device follow the rule chosen in the same window: one press, a confirmation (default: `428 confirm_required` until the request is sent again with `"confirm": true`), or never (`403 dangerous_action`).
+
+A request without a valid token gets `401`. The admin token used off the PC, or a device token on an administration route, gets `403` `{"error": "forbidden", "reason": "pc_only"}`.
+
+### Levels of external tokens
+
+| Level | Allows |
+|---|---|
+| `read` (Read) | Game state, events |
+| `pilot` (Pilot) | Read, plus actions, ship functions and Morse, without the protected actions |
+| `pilot_full` (Full pilot) | Pilot, plus eject, self-destruct and unlocking the ship |
+
+A token can also have rights chosen one by one (`rights`), never above its level.
+An action category added by a game patch stays closed for such a token, unless its `actions.unknown` right is set.
+
+### Your rights
+
+`GET /api/v1/access/me` answers every running token, whatever its level.
+A stopped token, or one used off the PC without its `lan` option, is still refused.
+
+- Rights are checked on every call: read them at start, and again after a 403.
+- Test the rights in `can`, not the level name. Ignore keys you do not know.
+- `rev` changes when the rights change. The events stream sends it first, in an `access` event.
+
+### More rights for a plugin
+
+A plugin that needs a right it does not have can get it two ways. The player always accepts it in the app, on the PC.
+
+1. **New version**: add the right to `rights` in `plugin.json`. Its files change, so the app stops it and asks the player again; the enable window marks the rights that are **new** since the last consent, never ticked by default.
+2. **While it runs**: `POST /api/v1/plugins/self/rights-request` `{"rights": ["actions.spaceship_power"], "reason": "…"}` with its own token. Only rights its `plugin.json` lists and the player did not grant. Never `actions.protected` (`403 protected`: eject, self destruct and unlock are granted only in the enable window), never a right its `plugin.json` does not list (`403 not_in_manifest`).
+   - `202` `{"request": "pending"}`: the player sees it in « Needs your attention » (Plugins window, and « ⚠ N to check » in the top bar) and answers on the PC. Nothing appears on tablets or phones.
+   - The answer comes on the plugin's events stream: `rights.answer` `{"granted": […], "refused": […]}`. When rights are granted, the stream then closes and reopens with a new `rev`: read `GET /api/v1/access/me` again. This stream needs the `read.events` right: list it in `plugin.json` (and have it ticked), otherwise the plugin does not hear the answer and must read `GET /api/v1/access/me` from time to time to see its new rights.
+   - One request at a time (`409 already_pending`); it ends when the process exits.
+   - A refused right waits 30 minutes (`429 refused_recently`, `retryAfter` in seconds), or until the plugin's next version if the player chose « never » (`429 refused_until_update`). Restarting the plugin does not reset this.
+   - The `reason` (one line, 140 characters) is shown to the player as written by the plugin, not checked.
+
+### Versions and updates of a plugin
+
+- `version` in `plugin.json`: `x.y.z`, changed at **every** release. When its files change, the Plugins window shows « 1.0.0 → 1.1.0 » (`acceptedVersion` in `GET /api/v1/plugins`) and asks the player to review it.
+- `updates` (optional, since contract 1.17.0): `{ "github": "owner/repository" }`, a **public** GitHub repository. Once a day, and only while « Check for updates » is on in ⚙ Options, the app reads its releases (stable `x.y.z` tags only; drafts and pre-releases ignored). A newer version of an accepted plugin shows in « Needs your attention » with the link to its release page (`update` in `GET /api/v1/plugins`). The app never downloads or installs anything: the player unzips the new version into the plugins folder, then reviews it.
+- « Ignore this version » (`POST /api/v1/plugins/{id}/skip-update` `{"version": "1.1.0"}`, PC only): no more alert for that number; the next release alerts again.
+- Publish a release with a tag `vX.Y.Z` (not marked pre-release), the zip of the plugin folder and notes. A private repository cannot be read by the app.
 
 ## Network access
 
 By default, the app listens on this PC only (`127.0.0.1`).
 
 - ⚙ Options → Tablet / phone → **Allow access from the local network** adds one network card of the PC.
-- The connection is not encrypted, and the tablet link contains the token. Use it on a home network only.
-- The `/api/v1/lan` endpoints answer only to the PC itself. Other devices get `403`.
+- The connection is not encrypted. Use it on a home network only.
+- The administration routes answer only to the admin token on the PC itself. Other callers get `403`.
 
 ## Errors
 
@@ -52,11 +102,22 @@ Errors return a JSON body:
 |---|---|
 | `400` | Invalid body or parameter |
 | `401` | Token missing or wrong |
-| `403` | Allowed from the PC only (`/api/v1/lan`) |
+| `403` | Refused: see [Refusal codes](#refusal-codes) |
 | `404` | Unknown name or ID |
 | `409` | Not possible now (for example the ship lacks the function, or 10 views already exist) |
 | `422` | Nothing to send (empty Morse message) |
 | `502` | The game refused the action or cannot be reached |
+
+### Refusal codes
+
+These codes are stable: new ones may be added, none is renamed or removed.
+
+| Status | `error` | Meaning |
+|---|---|---|
+| `401` | `unauthorized` | Token missing or wrong |
+| `403` | `forbidden` | Not allowed, with a `reason`: `level`, `lan`, `stopped`, `view`, `pc_only`, `dangerous_action` |
+| `403` | `bad_host` | `Host` header with a domain name: only localhost or an IP address is accepted |
+| `403` | `lan_disabled` | Call from the local network while that access is off |
 
 ## Endpoints
 
@@ -72,7 +133,7 @@ Errors return a JSON body:
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/character` | Position, crew role, mode, location, armistice zone, CrimeStat, tracked mission |
+| `GET` | `/api/v1/character` | Position, crew role, condition (alive, downed, dead), mode, location, armistice zone, CrimeStat, tracked mission |
 | `GET` | `/api/v1/vitals` | All vitals with text, unit, level (`ok`, `warn`, `bad`) and percent |
 | `GET` | `/api/v1/vitals/{id}` | One vital (`health`, `oxygen`, `hunger`, `thirst`, `body_temperature`…) |
 
@@ -106,12 +167,11 @@ Errors return a JSON body:
 | `POST` | `/api/v1/morse` | Send a message in Morse with the flashlight or the ship lights (`202`, `409` if a message is already playing) |
 | `DELETE` | `/api/v1/morse` | Stop the message |
 
-### Grid and views
+### Views
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/layout` | Button grid of the page |
-| `POST` | `/api/v1/layout/tiles/{index}/press` | Press a tile |
+| `GET` | `/api/v1/keys/image` | “Stream Deck key” image of a view item (page only) |
 | `GET` | `/api/v1/views` | List the views (10 at most) |
 | `POST` | `/api/v1/views` | Create a view, blank or from a template (`{"template": "instrument_panel", "name": "…"}`) |
 | `GET` | `/api/v1/views/templates` | View templates (`xeneon_pilot`, `instrument_panel`), `?lang=fr` or `en` |
@@ -126,8 +186,14 @@ Errors return a JSON body:
 |---|---|---|
 | `GET` | `/api/v1/lan` | Network access settings |
 | `PUT` | `/api/v1/lan` | Turn network access on or off |
-| `POST` | `/api/v1/lan/token` | New access token |
-| `GET` | `/api/v1/lan/qr` | QR code of the tablet link, `?view=` picks the view it opens (`instrument` for the Instrument panel tab) |
+| `POST` | `/api/v1/lan/invite` | Invite a device (one-time QR code, 2 minutes) |
+| `DELETE` | `/api/v1/lan/invite` | Cancel the invitation |
+| `GET` | `/api/v1/lan/qr` | QR code of the invitation, `?view=` picks the view it opens (`instrument` for the Instrument panel tab) |
+| `PUT` | `/api/v1/lan/devices/{id}/name` | Rename a device |
+| `DELETE` | `/api/v1/lan/devices/{id}` | Remove a device |
+| `DELETE` | `/api/v1/lan/devices` | Remove every device |
+| `POST` | `/api/v1/lan/pair` | Pair with the invitation code (no token; the device's page) |
+| `PUT` | `/api/v1/lan/devices/self` | Rename this device (its own token) |
 
 ### Debug and updates
 
@@ -222,8 +288,6 @@ data: {"views":[…]}
 |---|---|---|
 | `status` | On connection, then when it changes | Same object as `GET /api/v1/status` |
 | `state` | When a value changes, 4 per second at most | `vitals`, `ship`, `character`, `shipStatus`, `morse` |
-| `tile` | When a tile image changes | `{index, image, hold?}` |
-| `feedback` | After a tile press | `{index, feedback, detail?}` |
 | `views` | On connection, then when a view is created, saved or deleted | Same object as `GET /api/v1/views` |
 
 The server sends a `: ping` comment every 15 seconds.
@@ -234,6 +298,64 @@ In a browser:
 const events = new EventSource("http://127.0.0.1:8743/api/v1/events?t=<TOKEN>");
 events.addEventListener("state", (e) => console.log(JSON.parse(e.data).vitals));
 ```
+
+## Plugin pages
+
+A plugin with its own web page shows it in a 🧩 tab, inside a fully isolated frame (sandbox without `allow-same-origin`, opaque origin) served by the app at `/plugin-pages/{id}/{ticket}/`.
+
+- **Its port**: write `"page": {}` in `plugin.json` and the app picks a free port at each launch, given in the `SC_TELEMETRY_PAGE_PORT` environment variable (since contract 1.16.0): two plugins never fight over a port. A fixed port (`"page": { "port": 8811 }`) still works and is given in the same variable; the Plugins window warns when two plugins declare the same one. Bind `127.0.0.1` on that port, then announce it with `POST /api/v1/plugins/self/page` `{"port": <port>}` and the plugin's token.
+
+- Buttons send commands with `POST _sct/cmd` (`{ "command", "args" }`); the app checks them against `commands` in `plugin.json`. Its preflight (`OPTIONS`) is always granted to the frame, so a refusal stays readable: `403 ticket_invalid` (ticket ended, for instance after a restart of the app) or `503 page_unavailable` (plugin stopped, page withdrawn).
+- On `403 ticket_invalid`, the page can ask the app for a new ticket: `window.parent.postMessage({ type: "sct.renew" }, "*")`. The app accepts it only from one of its plugin frames, at most once every 10 seconds per plugin, and reloads the frame with a new ticket, like the ↻ Reload button.
+- The app sends the frame its **language and theme** with `postMessage`, on each load of the frame and whenever the player changes the theme, the accent or the language:
+
+```json
+{ "type": "sct.host", "lang": "fr", "theme": { "scheme": "dark", "colors": { "bg": "#0a0d11", "accent": "#e2b84a" } } }
+```
+
+| Field | Value |
+|---|---|
+| `lang` | `fr` or `en`: the app's language on this device |
+| `theme.scheme` | `light` for a light theme, otherwise `dark` |
+| `theme.colors` | Lowercase `#rrggbb` colors among `bg`, `panel`, `card`, `line`, `text`, `muted`, `accent` (the chosen accent), `ok`, `warn`, `bad`; a color that cannot be given this way is left out |
+
+The message holds no token and no state. Its target origin is `"*"`, the only one an opaque frame accepts. On the page side, accept it only when `event.source === window.parent`, `event.origin === location.origin` and `type === "sct.host"`, and keep only colors matching `^#[0-9a-f]{6}$`; ignore any other message.
+
+Recommendation to authors: show the page in the app's language when the plugin offers it, otherwise in English, otherwise in its only language. Follow the app's colors unless the player chose another theme in the plugin's own settings.
+
+## Calling a plugin from another tool
+
+Since contract 1.17.0, another tool (an external token, another plugin, the app) can ask a plugin something, through one door chosen by the app. A plugin never creates a route.
+
+**Plugin side.** Mark the commands other tools may call with `"external": true` in `plugin.json`, with an optional `description` (one line, 120 characters, shown as written):
+
+```json
+"commands": {
+  "mining.estimate": { "args": { "rock": "string", "mass": "number" }, "external": true, "description": "Estimates a rock's value" },
+  "page.refresh": { "args": {} }
+}
+```
+
+- A command without `external` stays for its page only. A plugin without a page may declare `commands` if all of them are `external`.
+- The call arrives on the plugin's own events stream (it needs `read.events`): `plugin.call` `{ "id", "command", "args", "from": { "kind": "external" | "plugin" | "app", "name": "VoiceAttack" } }`. `from` is written by the app, never by the caller. Answer with `POST /api/v1/plugins/self/reply` `{ "id", "result" }` or `{ "id", "error" }`, as for a page command. The answer is 64 KB at most.
+- The enable window shows these commands. Nothing opens until the player ticks « Query <name> » for a token or another plugin; callers then act with the plugin's rights.
+
+**Caller side.** `POST /api/v1/plugins/{id}/call/{command}` with the arguments as the body (a JSON object, 4 KB at most), from the PC only. A paired device never calls (`403 pc_only`).
+
+- A token needs the `plugins.<id>` right (`can["plugins.wingrock"]` in `GET /api/v1/access/me`). No level gives it: the player ticks it one by one. The tick is enough, whatever the levels: the plugin answers with its own rights, so tick only plugins you trust with what they may do.
+- `GET /api/v1/plugins/calls` lists the plugins this caller may query, with their `external` commands (name, arguments, description) and whether they run.
+
+| Code | Body | When |
+|---|---|---|
+| 200 | `{ "result": … }` | the plugin answered (64 KB at most, otherwise 502 `reply_too_big`) |
+| 422 | `{ "error": "command_failed", "reason": "…" }` | the plugin answered with an error |
+| 400 | `bad_arguments` | arguments missing, extra or of the wrong type; `self_call`: a plugin calling itself |
+| 404 | `unknown_command` | unknown plugin, unknown command, command **not `external`**, or **no `plugins.<id>` right** (same answer: a token cannot learn which plugins are installed nor their page commands; on the PC, the history notes `access_denied` with reason `right`) |
+| 429 | `too_many_pending` | already 20 calls waiting for this plugin |
+| 503 | `plugin_not_running` / `plugin_not_listening` | stopped, or its events stream is not open |
+| 504 | `plugin_timeout` | no answer in 10 s |
+
+Logs never hold the arguments nor the answer: the caller's log shows the route and its status, the called plugin's log « Called by VoiceAttack: mining.estimate (200) ».
 
 ## Sensitive actions
 

@@ -78,3 +78,13 @@ describe("onglet Debug : raison d'un refus", () => {
 		expect(failureText("STATUS_9", undefined, t)).toEqual(["failOther", "STATUS_9", "failOtherShort"]);
 	});
 });
+
+describe("onglet Debug : enregistrement", () => {
+	test("avertissement FR / EN avant le téléchargement : le fichier contient les données de jeu", async () => {
+		const { I18N } = await import("../../src/web/static/i18n.js");
+		expect(I18N.fr.dbgRecWarn).toMatch(/pseudo.*lieu.*solde/);
+		expect(I18N.fr.dbgRecWarn).toMatch(/confiance/);
+		expect(I18N.en.dbgRecWarn).toMatch(/name.*location.*balance/);
+		expect(I18N.en.dbgRecWarn).toMatch(/trust/);
+	});
+});

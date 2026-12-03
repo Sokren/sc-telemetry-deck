@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Point d'entrée de l'appli web autonome : `node dist-web/server.mjs`, ou `sc-telemetry-web.exe`.
 // Indépendant du plugin Stream Deck.
 import os from "node:os";
@@ -20,13 +21,32 @@ const files = prepareFiles({
 	getAsset: (key) => sea.getAsset(key),
 });
 
+// Plugins : dossier `plugins` à côté de l'exe ; appli portable ou développement : à côté du dossier de l'appli.
+const pluginsDir = process.env.SCTD_PLUGINS_DIR || path.join(isSea ? path.dirname(process.execPath) : path.dirname(path.dirname(fileURLToPath(import.meta.url))), "plugins");
+
 startServer({
 	settingsDir: defaultSettingsDir(),
 	...files,
+	pluginsDir,
+	isSea,
 	openBrowser: !noOpen,
 	log: (msg) => console.log(msg),
+	reopenHint: !!process.stdin.isTTY,
 }).then(
-	() => console.log("Ctrl+C pour arrêter / Ctrl+C to stop"),
+	(server) => {
+		console.log("Ctrl+C pour arrêter / Ctrl+C to stop");
+		// Entrée dans la console : rouvre la page (jeton compris), sans jamais l'afficher.
+		if (process.stdin.isTTY) {
+			process.stdin.setEncoding("utf-8");
+			// Console en mode ligne : « data » n'arrive qu'à la touche Entrée.
+			process.stdin.on("data", () => server.openPage());
+		}
+		// Ctrl+C, Ctrl+Pause ou fenêtre fermée : arrêt propre (plugins compris) ; filet dans server-core sur « exit ».
+		for (const signal of ["SIGINT", "SIGBREAK", "SIGHUP"] as const)
+			process.once(signal, () => {
+				void server.close().finally(() => process.exit(0));
+			});
+	},
 	(err: NodeJS.ErrnoException) => {
 		if (err.code === "EADDRINUSE") {
 			console.error("Le port est déjà utilisé : l'appli tourne peut-être déjà. / Port already in use: the app may already be running.");

@@ -2,8 +2,8 @@
 	"openapi": "3.1.0",
 	"info": {
 		"title": "SC Telemetry Deck API",
-		"version": "1.12.0",
-		"description": "Local API to read Star Citizen's state and trigger game actions through SC Telemetry Deck. Requires the token shown by the app (Authorization: Bearer …). Sensitive actions (self destruct, eject, opening doors…) are sent like any other: check before calling them. — FR : API locale pour lire l'état de Star Citizen et déclencher des actions du jeu via SC Telemetry Deck. Demande le jeton affiché par l'appli (Authorization: Bearer …). Les actions sensibles (autodestruction, éjection, ouverture des portes…) sont envoyées comme les autres : vérifiez avant de les appeler.",
+		"version": "1.17.0",
+		"description": "Local API of SC Telemetry Deck: read Star Citizen's state and trigger game actions. Send a token with every request: `Authorization: Bearer <token>`.\n\nTokens, levels, rights and refusal codes: [web app API guide](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.md).\n\nAPI locale de SC Telemetry Deck : lire l'état de Star Citizen et déclencher des actions du jeu. Envoyer un jeton avec chaque requête : `Authorization: Bearer <jeton>`.\n\nJetons, niveaux, droits et codes de refus : [guide de l'API de l'appli](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.fr.md).",
 		"license": {
 			"name": "Unofficial community project — projet communautaire non officiel"
 		}
@@ -20,6 +20,231 @@
 		}
 	],
 	"paths": {
+		"/api/v1/logs": {
+			"get": {
+				"operationId": "getLogs",
+				"tags": [
+					"Logs"
+				],
+				"summary": "Logs on disk — journaux sur disque",
+				"description": "Where the logs are and how big they are: the history of actions (audit.jsonl: tokens, local network, plugins, dangerous actions, refusals) and the diagnostic (app.jsonl: errors, game data). They never contain a token, the player name, location, balance or plugin output. — FR : où sont les journaux et leur taille : l'historique des gestes (audit.jsonl : jetons, réseau local, plugins, actions dangereuses, refus) et le diagnostic (app.jsonl : erreurs, données du jeu). Ils ne contiennent jamais de jeton, ni pseudo, lieu, solde ou sortie des plugins. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Logs — journaux",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"dir",
+										"files",
+										"totalBytes",
+										"maxBytes",
+										"failed"
+									],
+									"properties": {
+										"dir": {
+											"type": "string"
+										},
+										"files": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"name",
+													"bytes"
+												],
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"bytes": {
+														"type": "integer"
+													}
+												}
+											}
+										},
+										"totalBytes": {
+											"type": "integer"
+										},
+										"maxBytes": {
+											"type": "integer",
+											"description": "About 11 MB: history 1 MB × 5, diagnostic 2 MB × 3 — environ 11 Mo"
+										},
+										"failed": {
+											"type": "boolean",
+											"description": "Writing failed (disk full?): the app runs without logs — écriture impossible : l'appli continue sans journal"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "clearLogs",
+				"tags": [
+					"Logs"
+				],
+				"summary": "Clear the logs — vider les journaux",
+				"description": "Deletes both logs; the history then starts with a logs_cleared line. — FR : efface les deux journaux ; l'historique recommence par une ligne logs_cleared. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"204": {
+						"description": "Cleared — vidés"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/logs/open-folder": {
+			"post": {
+				"operationId": "openLogsFolder",
+				"tags": [
+					"Logs"
+				],
+				"summary": "Open the logs folder — ouvrir le dossier des journaux",
+				"description": "Opens it in Windows Explorer. — FR : l'ouvre dans l'explorateur Windows. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"204": {
+						"description": "Opened — ouvert"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/logs/preview": {
+			"get": {
+				"operationId": "previewLogs",
+				"tags": [
+					"Logs"
+				],
+				"summary": "Latest log lines — dernières lignes des journaux",
+				"description": "The latest lines of both logs, newest first, without any IP address (what the support export contains). — FR : les dernières lignes des deux journaux, les plus récentes d'abord, sans adresse IP (ce que contient l'export pour le support). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"parameters": [
+					{
+						"name": "limit",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 500,
+							"default": 200
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Lines — lignes",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"entries"
+									],
+									"properties": {
+										"entries": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/LogLine"
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/logs/export": {
+			"get": {
+				"operationId": "exportLogs",
+				"tags": [
+					"Logs"
+				],
+				"summary": "Export for support — exporter pour le support",
+				"description": "A zip with both logs (cleaned again, without IP addresses) and info.json (app, API and schema versions, local network on or off, number of tokens, enabled plugins). Writes a logs_exported line. — FR : un zip avec les deux journaux (nettoyés de nouveau, sans adresse IP) et info.json (versions de l'appli, de l'API et du schéma, réseau local activé ou non, nombre de jetons, plugins activés). Écrit une ligne logs_exported. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Zip",
+						"content": {
+							"application/zip": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/v1/status": {
 			"get": {
 				"operationId": "getStatus",
@@ -41,6 +266,16 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -103,6 +338,16 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -140,12 +385,48 @@
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
 					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"428": {
+						"description": "Confirmation needed on the device — confirmation demandée sur l’appareil (confirm_required)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConfirmRequired"
+								}
+							}
+						}
+					},
 					"502": {
 						"description": "Game refused or unreachable — refus du jeu ou jeu injoignable",
 						"content": {
 							"application/json": {
 								"schema": {
 									"$ref": "#/components/schemas/TriggerFailure"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"confirm": {
+										"type": "boolean",
+										"description": "The player confirmed this dangerous action on the device — FR : le joueur a confirmé cette action dangereuse sur l’appareil"
+									}
 								}
 							}
 						}
@@ -191,6 +472,16 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -239,6 +530,16 @@
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
 					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
 					"404": {
 						"description": "Unknown id — identifiant inconnu",
 						"content": {
@@ -259,7 +560,7 @@
 					"Telemetry"
 				],
 				"summary": "Raw telemetry section — section brute du flux",
-				"description": "Last raw section of the game's telemetry stream (actor, vehicle, weapons…) as decoded with the game schema, if received in the last 3 s. For advanced uses; the structure follows the game and may change with patches. — FR : dernière section brute du flux de télémétrie (actor, vehicle, weapons…) telle que décodée avec le schéma du jeu, si reçue dans les 3 dernières secondes. Pour usages avancés ; la structure suit le jeu et peut changer à chaque patch.",
+				"description": "Last raw section of the game's telemetry stream (actor, vehicle, weapons…) as decoded with the game schema, if received in the last 3 s. For advanced uses; the structure follows the game and may change with patches. — FR : dernière section brute du flux de télémétrie (actor, vehicle, weapons…) telle que décodée avec le schéma du jeu, si reçue dans les 3 dernières secondes. Pour usages avancés ; la structure suit le jeu et peut changer à chaque patch. An external token also needs the matching read right: actor → read.character; vehicle, weapons, turret, force_feedback → read.ship; game → read.game (403 forbidden, reason level otherwise). — FR : un jeton externe a aussi besoin du droit de lecture correspondant : actor → read.character ; vehicle, weapons, turret, force_feedback → read.ship ; game → read.game (sinon 403 forbidden, raison level).",
 				"parameters": [
 					{
 						"name": "section",
@@ -284,6 +585,16 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
 					},
 					"404": {
 						"description": "No recent data — pas de données récentes",
@@ -336,6 +647,16 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -383,6 +704,16 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
 					},
 					"404": {
 						"description": "Unknown id — identifiant inconnu",
@@ -441,6 +772,10 @@
 											"off"
 										],
 										"default": "toggle"
+									},
+									"confirm": {
+										"type": "boolean",
+										"description": "The player confirmed this dangerous action on the device — FR : le joueur a confirmé cette action dangereuse sur l’appareil"
 									}
 								}
 							}
@@ -471,6 +806,16 @@
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
 					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
 					"404": {
 						"description": "Unknown id — identifiant inconnu",
 						"content": {
@@ -487,6 +832,16 @@
 							"application/json": {
 								"schema": {
 									"$ref": "#/components/schemas/PressRefused"
+								}
+							}
+						}
+					},
+					"428": {
+						"description": "Confirmation needed on the device — confirmation demandée sur l’appareil (confirm_required)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConfirmRequired"
 								}
 							}
 						}
@@ -536,6 +891,16 @@
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
 					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
 					"409": {
 						"description": "Already playing — émission déjà en cours",
 						"content": {
@@ -572,6 +937,16 @@
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
 					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
 					"404": {
 						"description": "Nothing playing — aucune émission",
 						"content": {
@@ -585,15 +960,64 @@
 				}
 			}
 		},
-		"/api/v1/layout": {
+		"/api/v1/keys/image": {
 			"get": {
-				"operationId": "getLayout",
+				"operationId": "getKeyImage",
 				"tags": [
-					"Layout"
+					"View"
 				],
-				"summary": "Button grid of the page — grille de boutons de la page",
-				"description": "Tiles of the web page with their current image. Each tile has a type and its settings. — FR : tuiles de la page web avec leur image actuelle. Chaque tuile a un type et ses réglages.",
+				"summary": "Key image of a view item — image de touche d’une case de vue",
+				"description": "“Key” style of a view item: the same drawing as the Stream Deck plugin key, with the current state (ship function, vital or action). Web page only (external tokens: 403). — FR : style « Touche » d’une case de vue : le même dessin que la touche du plugin Stream Deck, avec l’état actuel (fonction vaisseau, constante ou action). Page web seulement (jetons externes : 403).",
 				"parameters": [
+					{
+						"name": "kind",
+						"in": "query",
+						"required": true,
+						"schema": {
+							"enum": [
+								"ship_function",
+								"vital",
+								"action",
+								"morse"
+							]
+						},
+						"description": "Item kind — FR : type de case"
+					},
+					{
+						"name": "ref",
+						"in": "query",
+						"required": true,
+						"schema": {
+							"type": "string"
+						},
+						"description": "Ship function id, vital id, game action name or Morse message text — FR : fonction vaisseau, constante, nom d’action du jeu ou texte du message morse"
+					},
+					{
+						"name": "keyLook",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"enum": [
+								"text",
+								"led",
+								"fill"
+							]
+						},
+						"description": "ship_function only: text (default), led or fill, like the plugin key — FR : ship_function seulement : texte (défaut), voyant ou remplissage, comme la touche du plugin"
+					},
+					{
+						"name": "mode",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"enum": [
+								"toggle",
+								"on",
+								"off"
+							]
+						},
+						"description": "ship_function only: what the button sends (default toggle) — FR : ship_function seulement : ce que le bouton envoie (bascule par défaut)"
+					},
 					{
 						"name": "lang",
 						"in": "query",
@@ -609,63 +1033,46 @@
 				],
 				"responses": {
 					"200": {
-						"description": "Grid — grille",
+						"description": "Image — image",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Layout"
+									"type": "object",
+									"additionalProperties": false,
+									"required": [
+										"image"
+									],
+									"properties": {
+										"image": {
+											"type": "string",
+											"description": "SVG data URL, 144×144 — FR : URL de données SVG, 144×144"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Nothing to draw (unknown kind, function, vital or action name) — rien à dessiner (type, fonction, constante ou nom d’action inconnus)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"additionalProperties": false,
+									"required": [
+										"error"
+									],
+									"properties": {
+										"error": {
+											"const": "invalid_key"
+										}
+									}
 								}
 							}
 						}
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
-					}
-				}
-			}
-		},
-		"/api/v1/layout/tiles/{index}/press": {
-			"post": {
-				"operationId": "pressTile",
-				"tags": [
-					"Layout"
-				],
-				"summary": "Press a tile — appuyer sur une tuile",
-				"description": "Presses the tile: toggles a ship function from its state, sends an action, or starts / stops Morse. An eject tile must be held 1.5 s on the page (hold: true in the tile event). — FR : appuie sur la tuile : bascule une fonction vaisseau selon son état, envoie une action, ou lance / arrête le morse. Une tuile d'éjection se maintient 1,5 s sur la page (hold: true dans l'événement de la tuile).",
-				"parameters": [
-					{
-						"name": "index",
-						"in": "path",
-						"required": true,
-						"schema": {
-							"type": "integer",
-							"minimum": 0
-						}
-					}
-				],
-				"responses": {
-					"200": {
-						"description": "Feedback — retour",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/TileFeedback"
-								}
-							}
-						}
-					},
-					"401": {
-						"$ref": "#/components/responses/Unauthorized"
-					},
-					"404": {
-						"description": "No tile at this index — pas de tuile à cet index",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
 					}
 				}
 			}
@@ -705,6 +1112,16 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external or plugin token — refusé à ce jeton externe ou de plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
 					}
 				}
 			},
@@ -769,6 +1186,16 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external or plugin token — refusé à ce jeton externe ou de plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
 					},
 					"409": {
 						"description": "Already 10 views — déjà 10 vues",
@@ -1077,6 +1504,16 @@
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
 					},
+					"403": {
+						"description": "Forbidden for this external or plugin token — refusé à ce jeton externe ou de plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
 					"404": {
 						"description": "Unknown view — vue inconnue",
 						"content": {
@@ -1127,6 +1564,16 @@
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
 					},
+					"403": {
+						"description": "Forbidden for this external or plugin token — refusé à ce jeton externe ou de plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
 					"404": {
 						"description": "Unknown view — vue inconnue",
 						"content": {
@@ -1157,7 +1604,7 @@
 					"LAN"
 				],
 				"summary": "Tablet / phone access — accès tablette / téléphone",
-				"description": "Local network access: whether it is on, the full link for a tablet or phone (with the token; the page masks it until asked), the network card used (by name, never by address) and the number of connected devices (never their addresses). If the chosen card’s address changed, the app listens again on the new one. — FR : accès par le réseau local : activé ou non, le lien complet pour une tablette ou un téléphone (avec le jeton ; la page le masque tant qu’on ne demande pas à le voir), la carte réseau utilisée (par son nom, jamais par son adresse) et le nombre d’appareils connectés (jamais leurs adresses). Si l’adresse de la carte a changé, l’appli écoute de nouveau sur la nouvelle. Only from the PC running the app (127.0.0.1 / ::1): any other device gets 403 pc_only. — FR : seulement depuis le PC où tourne l’appli (127.0.0.1 / ::1) : tout autre appareil reçoit 403 pc_only.",
+				"description": "Local network access: whether it is on, the app's address (without any token), the network card used (by name, never by address), the number of connected devices (never their addresses), the paired devices, the waiting invitation and the rule for dangerous actions from a device. If the chosen card’s address changed, the app listens again on the new one. — FR : accès par le réseau local : activé ou non, l’adresse de l’appli (sans aucun jeton), la carte réseau utilisée (par son nom, jamais par son adresse), le nombre d’appareils connectés (jamais leurs adresses), les appareils appairés, l’invitation en attente et la règle des actions dangereuses depuis un appareil. Si l’adresse de la carte a changé, l’appli écoute de nouveau sur la nouvelle. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "Access state — état de l’accès",
@@ -1173,11 +1620,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself — pas appelé depuis le PC lui-même (pc_only)",
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"$ref": "#/components/schemas/Forbidden"
 								}
 							}
 						}
@@ -1190,7 +1637,7 @@
 					"LAN"
 				],
 				"summary": "Turn tablet / phone access on or off — activer ou couper l’accès tablette / téléphone",
-				"description": "enabled: listen on the local network too (127.0.0.1 + the chosen card). all: advanced option, listen on ALL interfaces (0.0.0.0) — also VPNs, virtual machines and any network the PC joins, public Wi-Fi included. network: card to use when there are several. Saved in settings.json. 500 listen_failed if the port cannot be opened: access is turned off again. — FR : enabled : écouter aussi sur le réseau local (127.0.0.1 + la carte choisie). all : option avancée, écouter sur TOUTES les interfaces (0.0.0.0) — aussi les VPN, les machines virtuelles et tout réseau auquel le PC se connecte, Wi-Fi public compris. network : carte à utiliser quand il y en a plusieurs. Enregistré dans settings.json. 500 listen_failed si le port ne peut pas être ouvert : l’accès est de nouveau coupé. Only from the PC running the app (127.0.0.1 / ::1): any other device gets 403 pc_only. — FR : seulement depuis le PC où tourne l’appli (127.0.0.1 / ::1) : tout autre appareil reçoit 403 pc_only.",
+				"description": "enabled: listen on the local network too (127.0.0.1 + the chosen card). all: advanced option, listen on ALL interfaces (0.0.0.0) — also VPNs, virtual machines and any network the PC joins, public Wi-Fi included. network: card to use when there are several. Saved in settings.json. 500 listen_failed if the port cannot be opened: access is turned off again. — FR : enabled : écouter aussi sur le réseau local (127.0.0.1 + la carte choisie). all : option avancée, écouter sur TOUTES les interfaces (0.0.0.0) — aussi les VPN, les machines virtuelles et tout réseau auquel le PC se connecte, Wi-Fi public compris. network : carte à utiliser quand il y en a plusieurs. Enregistré dans settings.json. 500 listen_failed si le port ne peut pas être ouvert : l’accès est de nouveau coupé. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -1226,11 +1673,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself — pas appelé depuis le PC lui-même (pc_only)",
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"$ref": "#/components/schemas/Forbidden"
 								}
 							}
 						}
@@ -1248,59 +1695,14 @@
 				}
 			}
 		},
-		"/api/v1/lan/token": {
-			"post": {
-				"operationId": "newToken",
-				"tags": [
-					"LAN"
-				],
-				"summary": "New access token — nouveau jeton d’accès",
-				"description": "Replaces the access token (saved in settings.json) and closes every open event stream: every device must scan the new link; the PC page keeps working with the returned token. — FR : remplace le jeton d’accès (enregistré dans settings.json) et ferme tous les flux d’événements ouverts : chaque appareil doit scanner le nouveau lien ; la page du PC continue avec le jeton renvoyé. Only from the PC running the app (127.0.0.1 / ::1): any other device gets 403 pc_only. — FR : seulement depuis le PC où tourne l’appli (127.0.0.1 / ::1) : tout autre appareil reçoit 403 pc_only.",
-				"responses": {
-					"200": {
-						"description": "New token — nouveau jeton",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"required": [
-										"token"
-									],
-									"additionalProperties": false,
-									"properties": {
-										"token": {
-											"type": "string",
-											"minLength": 32
-										}
-									}
-								}
-							}
-						}
-					},
-					"401": {
-						"$ref": "#/components/responses/Unauthorized"
-					},
-					"403": {
-						"description": "Not called from the PC itself — pas appelé depuis le PC lui-même (pc_only)",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
-					}
-				}
-			}
-		},
 		"/api/v1/lan/qr": {
 			"get": {
 				"operationId": "getLanQr",
 				"tags": [
 					"LAN"
 				],
-				"summary": "QR code of the tablet link — QR code du lien tablette",
-				"description": "SVG QR code (error correction M) of the local network link, opening the given view (?view=<id>; an invalid id is ignored). 409 lan_disabled if access is off, 404 no_network if no local network card was found. — FR : QR code SVG (correction d’erreur M) du lien réseau local, qui ouvre la vue indiquée (?view=<id> ; un identifiant invalide est ignoré). 409 lan_disabled si l’accès est coupé, 404 no_network si aucune carte réseau locale n’a été trouvée. Only from the PC running the app (127.0.0.1 / ::1): any other device gets 403 pc_only. — FR : seulement depuis le PC où tourne l’appli (127.0.0.1 / ::1) : tout autre appareil reçoit 403 pc_only.",
+				"summary": "QR code of the invitation — QR code de l’invitation",
+				"description": "SVG QR code (error correction M) of the waiting invitation's one-time link, opening the given view (?view=<id>; an invalid id is ignored). 409 lan_disabled if access is off, 409 no_invite if no invitation waits, 404 no_network if no local network card was found. — FR : QR code SVG (correction d’erreur M) du lien à usage unique de l’invitation en attente, qui ouvre la vue indiquée (?view=<id> ; un identifiant invalide est ignoré). 409 lan_disabled si l’accès est coupé, 409 no_invite si aucune invitation n’attend, 404 no_network si aucune carte réseau locale n’a été trouvée. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"parameters": [
 					{
 						"name": "view",
@@ -1327,11 +1729,11 @@
 						"$ref": "#/components/responses/Unauthorized"
 					},
 					"403": {
-						"description": "Not called from the PC itself — pas appelé depuis le PC lui-même (pc_only)",
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/Error"
+									"$ref": "#/components/schemas/Forbidden"
 								}
 							}
 						}
@@ -1347,7 +1749,7 @@
 						}
 					},
 					"409": {
-						"description": "Access is off — accès coupé (lan_disabled)",
+						"description": "Access is off, or no invitation waits — accès coupé (lan_disabled), ou aucune invitation en attente (no_invite)",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -1366,7 +1768,7 @@
 					"Realtime"
 				],
 				"summary": "Real-time events (SSE) — événements temps réel (SSE)",
-				"description": "Server-Sent Events stream. Events: status (same object as /status, when it changes), tile {index, image, hold?} (only tiles whose image changed), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (at most 4 per second, only when changed), feedback {index, feedback, detail?} after a tile press, views (same object as GET /views) on connection and whenever a view is created, saved or deleted. morse.progress: null, or the letter being sent {letter, code ('.' and '-'), sign (index of the lit sign, -1 between signs), round, rounds, wordGap (pause before the next word)}. tile.hold: true when the tile must be held 1.5 s before its press is sent (eject). A ': ping' comment every 15 s. Browsers' EventSource cannot send headers: pass the token as ?t=. — FR : flux Server-Sent Events. Événements : status (même objet que /status, quand il change), tile {index, image, hold?} (seulement les tuiles dont l'image change), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (au plus 4 par seconde, seulement si changé), feedback {index, feedback, detail?} après un appui de tuile, views (même objet que GET /views) à la connexion et à chaque création, enregistrement ou suppression d’une vue. morse.progress : null, ou la lettre en cours {letter, code (« . » et « - »), sign (indice du signe allumé, -1 entre deux signes), round, rounds, wordGap (pause avant le mot suivant)}. tile.hold : vrai quand la tuile doit être maintenue 1,5 s avant l’envoi de l’appui (éjection). Un commentaire « : ping » toutes les 15 s. EventSource ne peut pas envoyer d'en-tête : passer le jeton en ?t=.",
+				"description": "Server-Sent Events stream. Events: status (same object as /status, when it changes), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (at most 4 per second, only when changed), views (same object as GET /views) on connection and whenever a view is created, saved or deleted. morse.progress: null, or the letter being sent {letter, code ('.' and '-'), sign (index of the lit sign, -1 between signs), round, rounds, wordGap (pause before the next word)}. A ': ping' comment every 15 s. Browsers' EventSource cannot send headers: pass the token as ?t=. — FR : flux Server-Sent Events. Événements : status (même objet que /status, quand il change), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (au plus 4 par seconde, seulement si changé), views (même objet que GET /views) à la connexion et à chaque création, enregistrement ou suppression d’une vue. morse.progress : null, ou la lettre en cours {letter, code (« . » et « - »), sign (indice du signe allumé, -1 entre deux signes), round, rounds, wordGap (pause avant le mot suivant)}. Un commentaire « : ping » toutes les 15 s. EventSource ne peut pas envoyer d'en-tête : passer le jeton en ?t=. External and plugin tokens first receive an access event { rev } (see GET /api/v1/access/me), and the stream only carries what their read.* rights allow (state parts absent, not null). — FR : les jetons externes et de plugin reçoivent d'abord un événement access { rev } (voir GET /api/v1/access/me), et le flux ne transporte que ce que leurs droits read.* permettent (parties de state absentes, pas null). Plugin stream: page.command {id, command, args} (its page) and plugin.call {id, command, args, from {kind: app | plugin | external, name}} (another tool), both answered with POST /api/v1/plugins/self/reply. — FR : flux d’un plugin : page.command {id, command, args} (sa page) et plugin.call {id, command, args, from {kind: app | plugin | external, name}} (un autre outil), tous deux avec réponse par POST /api/v1/plugins/self/reply.",
 				"parameters": [
 					{
 						"name": "lang",
@@ -1403,6 +1805,16 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -1442,6 +1854,16 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -1481,6 +1903,16 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -1673,7 +2105,7 @@
 					"General"
 				],
 				"summary": "Turn the automatic check on / off — activer / désactiver la vérification automatique",
-				"description": "Saved in the app settings (all devices). — FR : enregistré dans les réglages de l'appli (tous les appareils).",
+				"description": "Saved in the app settings (all devices). — FR : enregistré dans les réglages de l'appli (tous les appareils). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"requestBody": {
 					"required": true,
 					"content": {
@@ -1726,7 +2158,7 @@
 					"General"
 				],
 				"summary": "Check now — vérifier maintenant",
-				"description": "Reads the latest GitHub release now (even when the automatic check is off). Never fails: no Internet → status error. — FR : lit maintenant la dernière version sur GitHub (même si la vérification automatique est désactivée). Ne lève jamais d'erreur : sans Internet → status error.",
+				"description": "Reads the latest GitHub release now (even when the automatic check is off). Never fails: no Internet → status error. — FR : lit maintenant la dernière version sur GitHub (même si la vérification automatique est désactivée). Ne lève jamais d'erreur : sans Internet → status error. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
 						"description": "State — état",
@@ -1740,6 +2172,2142 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					}
+				}
+			}
+		},
+		"/api/v1/access/me": {
+			"get": {
+				"operationId": "getAccessMe",
+				"tags": [
+					"Access"
+				],
+				"summary": "This token: kind, level and rights — ce jeton : type, niveau et droits",
+				"description": "Who the caller is and what it may do. Open to every token in use, whatever its level (main, mobile, external, plugin); a stopped token, or a token used off the PC without the local network box, still gets 403 (stopped, lan). Read on every call: rights changed while a plugin runs show at once. Never returns the token, its hash or its id. — FR : qui est l'appelant et ce qu'il peut faire. Ouverte à tout jeton en marche, quel que soit son niveau (principal, mobile, externe, plugin) ; un jeton stoppé, ou utilisé hors du PC sans la case réseau local, reçoit quand même 403 (stopped, lan). Lue à chaque appel : des droits changés pendant qu'un plugin tourne se voient tout de suite. Ne renvoie jamais le jeton, son empreinte ni son id.",
+				"responses": {
+					"200": {
+						"description": "Caller — appelant",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AccessMe"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/access/tokens": {
+			"get": {
+				"operationId": "listAccessTokens",
+				"tags": [
+					"Access"
+				],
+				"summary": "External tokens — jetons externes",
+				"description": "Lists the external tokens (never the token itself). — FR : liste les jetons externes (jamais le jeton lui-même). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Tokens — jetons",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"tokens"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"tokens": {
+											"type": "array",
+											"maxItems": 20,
+											"items": {
+												"$ref": "#/components/schemas/AccessToken"
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"operationId": "createAccessToken",
+				"tags": [
+					"Access"
+				],
+				"summary": "Create an external token — créer un jeton externe",
+				"description": "Creates a named token (1–32 characters) at level read, pilot or pilot_full, lan true or false; at most 20. The token (secret) is returned only here: copy it now. 400 invalid_token, 409 too_many. — FR : crée un jeton nommé (1 à 32 caractères) au niveau read, pilot ou pilot_full, lan vrai ou faux ; 20 au plus. Le jeton (secret) n’est renvoyé qu’ici : copie-le tout de suite. 400 invalid_token, 409 too_many. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"allOf": [
+									{
+										"$ref": "#/components/schemas/AccessTokenInput"
+									},
+									{
+										"required": [
+											"name",
+											"level",
+											"lan"
+										]
+									}
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"201": {
+						"description": "Created — créé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"token",
+										"secret"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"token": {
+											"$ref": "#/components/schemas/AccessToken"
+										},
+										"secret": {
+											"type": "string",
+											"pattern": "^sct_ext_[A-Za-z0-9_-]{43}$"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "invalid_token",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "too_many (20) · name_taken (nom déjà pris par un autre jeton, majuscules ignorées)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/access/tokens/{id}": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"put": {
+				"operationId": "updateAccessToken",
+				"tags": [
+					"Access"
+				],
+				"summary": "Change an external token — modifier un jeton externe",
+				"description": "Changes name, level or lan (fields omitted are kept). — FR : modifie le nom, le niveau ou lan (champs absents gardés). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/AccessTokenInput"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Changed — modifié",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AccessToken"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "invalid_token",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "name_taken (nom déjà pris par un autre jeton, majuscules ignorées)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "revokeAccessToken",
+				"tags": [
+					"Access"
+				],
+				"summary": "Revoke an external token — révoquer un jeton externe",
+				"description": "The token stops working at once. — FR : le jeton ne marche plus, tout de suite. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"204": {
+						"description": "Revoked — révoqué"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/access/tokens/{id}/renew": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "renewAccessToken",
+				"tags": [
+					"Access"
+				],
+				"summary": "Renew an external token — renouveler un jeton externe",
+				"description": "Gives the token a new secret, returned only here; the old one stops working at once and its open event streams are closed. Name, level and lan are kept. — FR : donne un nouveau secret au jeton, renvoyé seulement ici ; l’ancien ne marche plus tout de suite et ses flux d’événements ouverts sont fermés. Nom, niveau et lan sont gardés. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Renewed — renouvelé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"token",
+										"secret"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"token": {
+											"$ref": "#/components/schemas/AccessToken"
+										},
+										"secret": {
+											"type": "string",
+											"pattern": "^sct_ext_[A-Za-z0-9_-]{43}$"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/access/tokens/{id}/stop": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "stopAccessToken",
+				"tags": [
+					"Access"
+				],
+				"summary": "Stop an external token — stopper un jeton externe",
+				"description": "The token is refused (403 forbidden, reason stopped) and its open event streams are closed, for minutes (1–1440) or, without minutes, until started again. Kept when the app restarts. 400 invalid_minutes. — FR : le jeton est refusé (403 forbidden, raison stopped) et ses flux d’événements ouverts sont fermés, pendant minutes (1 à 1440) ou, sans minutes, jusqu’à reprise. Gardé au redémarrage de l’appli. 400 invalid_minutes. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"additionalProperties": false,
+								"properties": {
+									"minutes": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 1440
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Stopped — stoppé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AccessToken"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "invalid_minutes",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/access/tokens/{id}/start": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "startAccessToken",
+				"tags": [
+					"Access"
+				],
+				"summary": "Start an external token again — remettre en marche un jeton externe",
+				"description": "Ends a stop: the token works again at once. — FR : lève le stop : le jeton remarche tout de suite. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Running — en marche",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AccessToken"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/access/tokens/{id}/log": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"get": {
+				"operationId": "accessTokenLog",
+				"tags": [
+					"Access"
+				],
+				"summary": "External token log — journal d’un jeton externe",
+				"description": "Last 100 calls of this token (kept in memory, lost when the app restarts), refusals counted, dangerous actions flagged (sensitive). — FR : les 100 derniers appels de ce jeton (en mémoire, perdus au redémarrage), refus comptés, actions dangereuses marquées (sensitive). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Log — journal",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AccessLog"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins": {
+			"get": {
+				"operationId": "listPlugins",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Plugins — plugins",
+				"description": "Plugins found in the plugins folder next to the app (read again with scan). A plugin is a separate program the app starts without a shell, with its own short-lived token (sct_plg_…, header only, PC only) at the level the player gave it; a new or changed plugin never starts on its own. — FR : plugins trouvés dans le dossier plugins à côté de l’appli (relu avec scan). Un plugin est un programme séparé que l’appli lance sans shell, avec son propre jeton éphémère (sct_plg_…, en-tête seulement, PC seulement) au niveau que le joueur lui a donné ; un plugin nouveau ou modifié ne se lance jamais seul. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Plugins",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginList"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/pages": {
+			"get": {
+				"operationId": "listPluginPages",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Plugin pages shown in app tabs — pages de plugins affichées dans des onglets",
+				"description": "Plugins whose page the player accepted to show in an app tab, whatever their state (the tab tells when the plugin is stopped). Web page only, from the PC or a phone (the phone shows « PC only »); external tokens and plugins get 403. — FR : plugins dont le joueur a accepté d’afficher la page dans un onglet de l’appli, quel que soit leur état (l’onglet dit quand le plugin est arrêté). Page web seulement, depuis le PC ou un téléphone (le téléphone affiche « PC seulement ») ; jetons externes et plugins : 403.",
+				"responses": {
+					"200": {
+						"description": "Pages — pages",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"pages"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"pages": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"id",
+													"name",
+													"state",
+													"port",
+													"relay",
+													"answering"
+												],
+												"additionalProperties": false,
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"state": {
+														"enum": [
+															"new",
+															"running",
+															"stopped",
+															"disabled",
+															"failed",
+															"changed",
+															"invalid"
+														]
+													},
+													"port": {
+														"type": "integer",
+														"minimum": 1024,
+														"maximum": 65535
+													},
+													"relay": {
+														"type": "boolean",
+														"description": "Also relayed to tablets and phones through the app — FR : aussi relayée aux tablettes et téléphones par l’appli"
+													},
+													"answering": {
+														"type": "boolean",
+														"description": "Running and something accepts connections on its port (checked by the app) — FR : en marche et quelque chose accepte les connexions sur son port (vérifié par l’appli)"
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/page-ticket": {
+			"post": {
+				"operationId": "pluginPageTicket",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Ticket for a relayed plugin page — billet pour une page de plugin relayée",
+				"description": "Ticket (one hour, never extended; the app page asks a new one before) to load the plugin page relayed by the app at /plugin-pages/{id}/{ticket}/ (on the PC too: same path, same errors), bound to the token that asked for it: removing that device, or a revocation, ends it. Only GET reaches the plugin (files); the page's commands go to POST …/_sct/cmd, checked by the app (plugin.json commands); a POST elsewhere → 405. Only when the running plugin announced its page and the player accepted it (from another device: the relay, pageLan, too); otherwise 404. Web page only (PC and phone); external tokens and plugins get 403. — FR : billet (une heure, jamais prolongé ; la page de l’appli en demande un nouveau avant) pour charger la page du plugin relayée par l’appli sur /plugin-pages/{id}/{ticket}/ (sur le PC aussi : même chemin, mêmes erreurs), lié au jeton qui l’a demandé : retirer cet appareil, ou une révocation, y met fin. Seul GET atteint le plugin (fichiers) ; les commandes de la page vont à POST …/_sct/cmd, vérifiées par l’appli (commands de plugin.json) ; un POST ailleurs → 405. Seulement si le plugin en marche a annoncé sa page et que le joueur l’a acceptée (depuis un autre appareil : le relais, pageLan, aussi) ; sinon 404. Page web seulement (PC et téléphone) ; jetons externes et plugins : 403.",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Ticket — billet",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"ticket",
+										"expiresAt"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"ticket": {
+											"type": "string",
+											"pattern": "^[0-9a-f]{32}$"
+										},
+										"expiresAt": {
+											"type": "string",
+											"format": "date-time"
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"404": {
+						"description": "No relay for this plugin (unknown, not accepted or not running) — pas de relais pour ce plugin (inconnu, pas accepté ou arrêté)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/self/reply": {
+			"post": {
+				"operationId": "replyPageCommand",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Answer a page command — répondre à une commande de la page",
+				"description": "Called by the plugin's own process, with its plugin token, for a command of its page received as page.command { id, command, args } on its event stream (GET /api/v1/events). { id, result } (any JSON) comes back to the page as 200 { result }; { id, error } (text, 200 characters at most) as 422 { error: \"command_failed\", reason }. Without a reply in 10 s, the page gets 504. Once per id, only for the plugin the command went to. — FR : appelée par le processus du plugin, avec son jeton de plugin, pour une commande de sa page reçue en page.command { id, command, args } sur son flux d’événements (GET /api/v1/events). { id, result } (tout JSON) revient à la page en 200 { result } ; { id, error } (texte, 200 caractères au plus) en 422 { error: \"command_failed\", reason }. Sans réponse en 10 s, la page reçoit 504. Une fois par id, seulement pour le plugin à qui la commande est allée.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"id"
+								],
+								"properties": {
+									"id": {
+										"type": "string",
+										"pattern": "^[0-9a-f]{32}$"
+									},
+									"result": {},
+									"error": {
+										"type": "string",
+										"maxLength": 200
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Sent to the page — envoyée à la page",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"ok"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"ok": {
+											"const": true
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Not { id, result } or { id, error } — pas { id, result } ni { id, error }",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"bad_reply"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Not a plugin token — pas un jeton de plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "No command waiting with this id for this plugin (already answered, too late) — aucune commande en attente avec cet id pour ce plugin (déjà répondue, trop tard)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"unknown_id"
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/calls": {
+			"get": {
+				"operationId": "listCallablePlugins",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Plugins this caller may query — plugins que l'appelant peut interroger",
+				"description": "Accepted and enabled plugins with external commands that this caller may call (right ticked, not itself), with those commands only. The main token sees them all; a paired device is refused. — FR : plugins acceptés et activés ayant des commandes external que l'appelant peut appeler (droit coché, pas lui-même), avec ces commandes seulement. Le jeton principal les voit tous ; un appareil appairé est refusé.",
+				"responses": {
+					"200": {
+						"description": "Callable plugins — plugins interrogeables",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"plugins"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"plugins": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"id",
+													"name",
+													"running",
+													"level",
+													"commands"
+												],
+												"additionalProperties": false,
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"running": {
+														"type": "boolean"
+													},
+													"level": {
+														"enum": [
+															"read",
+															"pilot",
+															"pilot_full"
+														]
+													},
+													"commands": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"required": [
+																"name",
+																"args"
+															],
+															"additionalProperties": false,
+															"properties": {
+																"name": {
+																	"type": "string"
+																},
+																"args": {
+																	"type": "object",
+																	"additionalProperties": {
+																		"enum": [
+																			"string",
+																			"number",
+																			"integer",
+																			"boolean",
+																			"string?",
+																			"number?",
+																			"integer?",
+																			"boolean?"
+																		]
+																	}
+																},
+																"description": {
+																	"type": "string",
+																	"maxLength": 120
+																}
+															}
+														}
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Paired device (pc_only), or lan / stopped — appareil appairé (pc_only), ou lan / stopped",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/call/{command}": {
+			"post": {
+				"operationId": "callPlugin",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Query a plugin — interroger un plugin",
+				"description": "Calls a command its plugin.json marks external, on the PC only (main token, external token or another plugin's token; never a paired device). The body is the command's arguments as a JSON object (4 KiB at most), checked against the declared types. A token needs the plugins.<id> right (always ticked one by one, whatever the levels: the plugin answers with its own rights), checked at each call; without it, the plugin answers the same 404 as an unknown plugin (only the PC's history says why: access_denied, reason right). The plugin gets plugin.call { id, command, args, from } on its event stream, from written by the app ({ kind: app | plugin | external, name }), and answers with POST /api/v1/plugins/self/reply. Unknown plugin, unknown command and page-only command give the same 404. — FR : appelle une commande que son plugin.json marque external, depuis le PC seulement (jeton principal, jeton externe ou jeton d'un autre plugin ; jamais un appareil appairé). Le corps est l'objet des arguments (4 Ko au plus), vérifié selon les types déclarés. Un jeton doit avoir le droit plugins.<id> (toujours coché un par un, quels que soient les niveaux : le plugin répond avec ses propres droits), vérifié à chaque appel ; sans lui, le plugin répond le même 404 qu'un plugin inconnu (seul l'historique du PC dit pourquoi : access_denied, raison right). Le plugin reçoit plugin.call { id, command, args, from } sur son flux d'événements, from écrit par l'appli ({ kind: app | plugin | external, name }), et répond par POST /api/v1/plugins/self/reply. Plugin inconnu, commande inconnue et commande de page seulement donnent le même 404.",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "command",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"description": "The command's arguments — FR : les arguments de la commande"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "The plugin's answer, wrapped by the app — la réponse du plugin, emballée par l'appli",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"result"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"result": {}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Arguments not as declared (or not an object), or a plugin calling itself — arguments non conformes (ou pas un objet), ou plugin qui s'appelle lui-même",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"bad_arguments",
+												"self_call",
+												"bad_request"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "pc_only: paired device; lan, stopped as for every route — pc_only : appareil appairé ; lan, stopped comme partout",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "No such plugin, no such external command, or plugins.<id> not ticked for this token (the same answer: nothing is revealed) — pas de tel plugin, pas de telle commande external, ou plugins.<id> non coché pour ce jeton (la même réponse : rien n'est révélé)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"unknown_command"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "The plugin refused (its reason, 200 characters at most) — le plugin a refusé (sa raison, 200 caractères au plus)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error",
+										"reason"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"const": "command_failed"
+										},
+										"reason": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "20 calls already waiting for this plugin — 20 appels attendent déjà ce plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"too_many_pending"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "The plugin's answer is over 64 KiB — la réponse du plugin dépasse 64 Ko",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"reply_too_big"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "Plugin not running, not reading its event stream, or stopped while the call waited — plugin arrêté, ne lisant pas son flux, ou arrêté pendant l'appel",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"plugin_not_running",
+												"plugin_not_listening",
+												"plugin_stopped"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"504": {
+						"description": "No answer in 10 s — pas de réponse en 10 s",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"plugin_timeout"
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/self/rights-request": {
+			"post": {
+				"operationId": "requestPluginRights",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Ask the player for more rights — demander des droits en plus",
+				"description": "Called by the plugin's own process, with its plugin token. Only rights its plugin.json lists (rights) that are not granted yet — the player unticked them, or a new version added them and the player left them unticked — never the protected actions (actions.protected: eject, self destruct, unlock, only in the enable window) and never above the level its manifest asks for. Nothing is granted here: the player answers on the PC (🔑 in the top bar). The answer comes on the plugin's own event stream (rights.answer {granted, refused}); when rights are granted, its streams then close and reopen with the new rights (new rev): read GET /api/v1/access/me again. That stream needs the read.events right; without it, read GET /api/v1/access/me from time to time. One request at a time; it ends when the process exits. A refused right may not be asked again for 30 minutes (retryAfter, in seconds), or until its next version if the player chose « never ». — FR : appelée par le processus du plugin, avec son jeton de plugin. Seulement des droits listés dans son plugin.json (rights) et pas encore accordés (le joueur les a décochés, ou une nouvelle version les a ajoutés et le joueur ne les a pas cochés), jamais les actions protégées (actions.protected : éjection, autodestruction, déverrouillage, seulement dans la fenêtre d’activation) ni au-dessus du niveau demandé par son manifeste. Rien n’est accordé ici : le joueur répond sur le PC (🔑 dans la barre du haut). La réponse arrive sur le flux d’événements du plugin (rights.answer {granted, refused}) ; si des droits sont accordés, ses flux se ferment puis se rouvrent avec les nouveaux droits (nouveau rev) : relire GET /api/v1/access/me. Ce flux demande le droit read.events ; sans lui, relire GET /api/v1/access/me de temps en temps. Une demande à la fois ; elle s’arrête avec le processus. Un droit refusé ne peut pas être redemandé avant 30 minutes (retryAfter, en secondes), ou avant sa prochaine version si le joueur a choisi « ne plus demander ».",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"rights"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"rights": {
+										"type": "array",
+										"minItems": 1,
+										"maxItems": 10,
+										"items": {
+											"type": "string",
+											"maxLength": 80
+										},
+										"description": "Keys of can, listed in its plugin.json — FR : clés de can, listées dans son plugin.json"
+									},
+									"reason": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 140,
+										"description": "Shown to the player as written by the plugin (not checked), one line — FR : montrée au joueur comme écrite par le plugin (non vérifiée), une ligne"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Already granted: nothing to ask — déjà accordés : rien à demander",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"request"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"request": {
+											"const": "granted"
+										}
+									}
+								}
+							}
+						}
+					},
+					"202": {
+						"description": "Waiting for the player's answer on the PC — en attente de la réponse du joueur sur le PC",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"request"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"request": {
+											"const": "pending"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Malformed request — demande mal formée",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"bad_request"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Not a plugin token (forbidden), a right its plugin.json does not list or above its level (not_in_manifest), or a protected action (protected) — pas un jeton de plugin (forbidden), un droit absent de son plugin.json ou au-dessus de son niveau (not_in_manifest), ou une action protégée (protected)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/Forbidden"
+										},
+										{
+											"type": "object",
+											"required": [
+												"error"
+											],
+											"additionalProperties": false,
+											"properties": {
+												"error": {
+													"enum": [
+														"not_in_manifest",
+														"protected"
+													]
+												}
+											}
+										}
+									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "A request already waits, or the plugin is not running — une demande attend déjà, ou le plugin ne tourne pas",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"already_pending",
+												"not_running"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "Refused by the player less than 30 minutes ago (retryAfter: seconds), or « never » until its next version — refusé par le joueur il y a moins de 30 minutes (retryAfter : secondes), ou « ne plus demander » jusqu’à sa prochaine version",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"refused_recently",
+												"refused_until_update"
+											]
+										},
+										"retryAfter": {
+											"type": "integer",
+											"minimum": 0
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/self/page": {
+			"post": {
+				"operationId": "announcePluginPage",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Announce the plugin page — annoncer la page du plugin",
+				"description": "Called by the plugin's own process, with its plugin token, once its page port is bound: until then the page has no tab and no relay (a program that took the port first gets nothing). Only the port of this launch, given in SC_TELEMETRY_PAGE_PORT (the one its plugin.json declares in page.port, or the one the app picked for page: {}), only while it runs; cleared when the process exits, so a restarted process announces again. — FR : appelée par le processus du plugin, avec son jeton de plugin, une fois le port de sa page lié : avant ça, la page n’a ni onglet ni relais (un programme qui aurait pris le port avant n’obtient rien). Seulement le port de ce lancement, donné dans SC_TELEMETRY_PAGE_PORT (celui que plugin.json déclare dans page.port, ou celui que l’appli a choisi pour page: {}), seulement pendant qu’il tourne ; effacée à la sortie du processus, un processus relancé l’annonce à nouveau.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"port"
+								],
+								"properties": {
+									"port": {
+										"type": "integer",
+										"minimum": 1024,
+										"maximum": 65535
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Announced — annoncée",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"ok"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"ok": {
+											"const": true
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Not the port its manifest declares, or no page in its manifest — pas le port déclaré par son manifeste, ou pas de page dans son manifeste",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"wrong_port",
+												"no_page"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Not a plugin token — pas un jeton de plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "Nothing listens on the port yet (announce after bind), or the plugin is not running — rien n’écoute encore sur le port (annoncer après bind), ou le plugin ne tourne pas",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"error": {
+											"enum": [
+												"not_listening",
+												"not_running",
+												"unknown"
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/scan": {
+			"post": {
+				"operationId": "scanPlugins",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Read the plugins folder again — relire le dossier des plugins",
+				"description": "Nothing is started; a running plugin whose files changed is stopped. — FR : rien n’est lancé ; un plugin en marche dont un fichier a changé est arrêté. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Plugins",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginList"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/open-folder": {
+			"post": {
+				"operationId": "openPluginsFolder",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Open the plugins folder — ouvrir le dossier des plugins",
+				"description": "Opens it in Windows Explorer (created if missing). — FR : l’ouvre dans l’explorateur Windows (créé s’il n’existe pas). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"204": {
+						"description": "Opened — ouvert"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/skip-update": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "skipPluginUpdate",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Ignore a plugin's new version — ignorer la nouvelle version d’un plugin",
+				"description": "PC only, app token. No more alert for the release shown in update (version must be that one); the next release alerts again (since 1.17.0). — FR : PC seulement, jeton de l’appli. Plus d’alerte pour la version montrée dans update (version doit être celle-là) ; la suivante alerte de nouveau (depuis 1.17.0).",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"version"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"version": {
+										"type": "string"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Ignored: the plugin — ignorée : le plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginInfo"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "invalid_version: not the release shown now (or none) — pas la version montrée (ou aucune)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/rights-answer": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "answerPluginRights",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Answer a plugin's rights request — répondre à une demande de droits",
+				"description": "PC only, app token. grant: true adds the requested rights (the level rises to what they need, never above what its manifest asks for) and applies them at once; grant: false refuses (not asked again for 30 minutes; never: true until its files change). The plugin hears it on its stream (rights.answer). « Later » is simply not answering. — FR : PC seulement, jeton de l’appli. grant: true ajoute les droits demandés (le niveau monte à ce qu’ils demandent, jamais au-dessus de celui du manifeste) et les applique tout de suite ; grant: false refuse (pas redemandé avant 30 minutes ; never: true jusqu’à ce que ses fichiers changent). Le plugin l’apprend sur son flux (rights.answer). « Plus tard » : ne pas répondre.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"grant"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"grant": {
+										"type": "boolean"
+									},
+									"never": {
+										"type": "boolean"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Answered: the plugin — répondu : le plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginInfo"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "invalid_answer",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "no_request: nothing waits (answered, or the process ended) — rien n’attend (déjà répondu, ou le processus s’est arrêté)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/enable": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "enablePlugin",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Enable and start a plugin — activer et lancer un plugin",
+				"description": "Body: hash (the fingerprint the player saw), level and views granted — never above what the plugin asks. 409 hash_mismatch if a file changed meanwhile; 400 invalid_plugin_grant. — FR : corps : hash (l’empreinte vue par le joueur), level et views accordés — jamais au-dessus de ce que le plugin demande. 409 hash_mismatch si un fichier a changé entre-temps ; 400 invalid_plugin_grant. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"hash",
+									"level",
+									"views"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"hash": {
+										"type": "string",
+										"pattern": "^[0-9a-f]{64}$"
+									},
+									"level": {
+										"enum": [
+											"read",
+											"pilot",
+											"pilot_full"
+										]
+									},
+									"views": {
+										"$ref": "#/components/schemas/ViewGrant"
+									},
+									"rights": {
+										"anyOf": [
+											{
+												"$ref": "#/components/schemas/Rights"
+											},
+											{
+												"type": "null"
+											}
+										],
+										"description": "Rights chosen one by one, among those the manifest requests (`rights`), never above the level. Absent: the saved ones stay (first enable: the requested ones under the level); null: back to the level's rights. — FR : droits choisis un par un, parmi ceux que demande le manifeste, jamais au-dessus du niveau. Absent : ceux enregistrés restent (première activation : ceux demandés sous le niveau) ; null : retour aux droits du niveau."
+									},
+									"calls": {
+										"type": "array",
+										"maxItems": 50,
+										"uniqueItems": true,
+										"items": {
+											"type": "string",
+											"pattern": "^[A-Za-z0-9_-]{1,64}$"
+										},
+										"description": "Plugins this plugin may query (another plugin's external commands). Absent when enabling: the ones already ticked stay. — FR : plugins que ce plugin peut interroger (commandes external d'un autre plugin). Absent à l'activation : ceux déjà cochés restent."
+									},
+									"page": {
+										"type": "boolean",
+										"description": "Plugin with a page (manifest page): true = show its page in an app tab (PC only), false = do not; absent: the previous choice stays. true for a plugin without a page → 400 — FR : plugin avec une page (page du manifeste) : true = afficher sa page dans un onglet de l’appli (PC seulement), false = non ; absent : le choix précédent reste. true pour un plugin sans page → 400"
+									},
+									"pageLan": {
+										"type": "boolean",
+										"description": "Also relay its page to tablets and phones through the app (needs page); false = no; absent: the previous choice stays. true without the page consent → 400 — FR : relayer aussi sa page aux tablettes et téléphones par l’appli (demande page) ; false = non ; absent : le choix précédent reste. true sans l’accord de la page → 400"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Plugin — plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginInfo"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "invalid_plugin_grant",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "hash_mismatch, invalid",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/start": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "startPlugin",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Start a plugin — lancer un plugin",
+				"description": "Starts an enabled plugin (after a stop or a failure). — FR : lance un plugin activé (après un arrêt ou un échec). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Plugin — plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginInfo"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "not_enabled, changed, invalid — FR : pas activé, modifié, invalide",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/stop": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "stopPlugin",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Stop a plugin — arrêter un plugin",
+				"description": "Kills the program and its children and revokes its token; it stays enabled (started again with the app). — FR : tue le programme et ses enfants et révoque son jeton ; il reste activé (relancé avec l’appli). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Plugin — plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginInfo"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/restart": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "restartPlugin",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Restart a plugin — relancer un plugin",
+				"description": "Stop then start (new token). — FR : arrêt puis lancement (nouveau jeton). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Plugin — plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginInfo"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "not_enabled, changed, invalid — FR : pas activé, modifié, invalide",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/disable": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"post": {
+				"operationId": "disablePlugin",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Disable a plugin — désactiver un plugin",
+				"description": "Stops it and it is no longer started. — FR : l’arrête et il n’est plus lancé. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Plugin — plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginInfo"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/plugins/{id}/log": {
+			"parameters": [
+				{
+					"name": "id",
+					"in": "path",
+					"required": true,
+					"schema": {
+						"type": "string"
+					}
+				}
+			],
+			"get": {
+				"operationId": "pluginLog",
+				"tags": [
+					"Plugins"
+				],
+				"summary": "Plugin log — journal d’un plugin",
+				"description": "Its last API calls (refusals with their reason) and the last 200 lines it wrote; in memory, lost when the app restarts. — FR : ses derniers appels à l’API (refus avec leur raison) et les 200 dernières lignes qu’il a écrites ; en mémoire, perdus au redémarrage de l’appli. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Log — journal",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PluginLog"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "not_found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -1779,6 +4347,454 @@
 					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external token — refusé à ce jeton externe",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/lan/invite": {
+			"post": {
+				"operationId": "inviteDevice",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Invite a device (one-time QR code) — inviter un appareil (QR code à usage unique)",
+				"description": "Creates an invitation for one tablet or phone, valid 2 minutes and once (it replaces a waiting one); showing it on the PC is the player's consent. Its link (invite.url, ?pair=<code>) is in the answer and in the QR code. The device then calls POST /api/v1/lan/pair. 409 lan_disabled if access is off, 404 no_network without a local network card. — FR : crée une invitation pour une tablette ou un téléphone, valable 2 minutes et une seule fois (elle remplace celle en attente) ; l’afficher sur le PC vaut accord du joueur. Son lien (invite.url, ?pair=<code>) est dans la réponse et dans le QR code. L’appareil appelle ensuite POST /api/v1/lan/pair. 409 lan_disabled si l’accès est coupé, 404 no_network sans carte réseau locale. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "New state, with the invitation — nouvel état, avec l’invitation",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LanState"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "No local network — aucun réseau local (no_network)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "Access is off — accès coupé (lan_disabled)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "cancelInvite",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Cancel the invitation — annuler l’invitation",
+				"description": "The waiting invitation no longer works. — FR : l’invitation en attente ne marche plus. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "New state — nouvel état",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LanState"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/lan/devices": {
+			"delete": {
+				"operationId": "removeAllDevices",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Remove every paired device — retirer tous les appareils",
+				"description": "Every device token stops working at once and their event streams close; each will need a new invitation. — FR : tous les jetons d’appareils cessent aussitôt de marcher et leurs flux d’événements se ferment ; chacun aura besoin d’une nouvelle invitation. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "New state — nouvel état",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LanState"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/lan/devices/{id}": {
+			"delete": {
+				"operationId": "removeDevice",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Remove a paired device — retirer un appareil",
+				"description": "Its token stops working at once and its event streams close; the PC and the other devices are not affected. — FR : son jeton cesse aussitôt de marcher et ses flux d’événements se ferment ; le PC et les autres appareils ne changent pas. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "New state — nouvel état",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LanState"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Unknown device — appareil inconnu (not_found)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/lan/pair": {
+			"post": {
+				"operationId": "pairDevice",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Pair this device with an invitation — appairer cet appareil avec une invitation",
+				"description": "Called by the page of the tablet or phone that opened the invitation link, without any token: the code of the link (?pair=) and a name (1 to 32 characters, trimmed; « Appareil » if empty). Returns the device's own token, shown only now (sct_dev_…; only its SHA-256 is saved). The invitation then no longer works. 410 invite_invalid: unknown, expired, used or cancelled; 409 too_many_devices: 20 devices already. — FR : appelée par la page de la tablette ou du téléphone qui a ouvert le lien d’invitation, sans aucun jeton : le code du lien (?pair=) et un nom (1 à 32 caractères, sans espaces autour ; « Appareil » si vide). Renvoie le jeton propre à l’appareil, montré seulement ici (sct_dev_… ; seule son empreinte SHA-256 est enregistrée). L’invitation ne marche plus ensuite. 410 invite_invalid : inconnue, expirée, déjà utilisée ou annulée ; 409 too_many_devices : déjà 20 appareils.",
+				"security": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"code"
+								],
+								"properties": {
+									"code": {
+										"type": "string"
+									},
+									"name": {
+										"type": "string"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Paired — appairé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"token",
+										"device"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"token": {
+											"type": "string",
+											"pattern": "^sct_dev_"
+										},
+										"device": {
+											"type": "object",
+											"required": [
+												"id",
+												"name"
+											],
+											"additionalProperties": false,
+											"properties": {
+												"id": {
+													"type": "string"
+												},
+												"name": {
+													"type": "string"
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Malformed body — corps invalide (bad_request)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "Too many devices — trop d’appareils (too_many_devices)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"410": {
+						"description": "Invitation unknown, expired, used or cancelled — invitation inconnue, expirée, utilisée ou annulée (invite_invalid)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/lan/devices/self": {
+			"put": {
+				"operationId": "renameThisDevice",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Rename this device — renommer cet appareil",
+				"description": "With a paired device's own token: its name in the PC list (1 to 32 characters). 404 not_a_device with any other token. — FR : avec le jeton propre d’un appareil appairé : son nom dans la liste du PC (1 à 32 caractères). 404 not_a_device avec tout autre jeton.",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"name"
+								],
+								"properties": {
+									"name": {
+										"type": "string"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Renamed — renommé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"id",
+										"name"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"id": {
+											"type": "string"
+										},
+										"name": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Empty or invalid name — nom vide ou invalide (invalid_name)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"404": {
+						"description": "Not a paired device's token — pas le jeton d’un appareil appairé (not_a_device)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/lan/devices/{id}/name": {
+			"put": {
+				"operationId": "renameDevice",
+				"tags": [
+					"LAN"
+				],
+				"summary": "Rename a paired device — renommer un appareil",
+				"description": "Its name in the list (1 to 32 characters, trimmed). — FR : son nom dans la liste (1 à 32 caractères, sans espaces autour). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"name"
+								],
+								"properties": {
+									"name": {
+										"type": "string"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "New state — nouvel état",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LanState"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Empty or invalid name — nom vide ou invalide (invalid_name)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Unknown device — appareil inconnu (not_found)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -1789,7 +4805,7 @@
 			"bearerAuth": {
 				"type": "http",
 				"scheme": "bearer",
-				"description": "Token shown by the app (settings.json). — FR : jeton affiché par l'appli (settings.json)."
+				"description": "Admin token (settings.json, every right, from the PC only), paired device token sct_dev_… (one per tablet or phone, given at pairing: the page's rights without the administration routes), an external token sct_ext_… (its level only, header only) or a plugin token sct_plg_… (what the player granted the plugin, header only, PC only). — FR : jeton admin (settings.json, tous les droits, depuis le PC seulement), jeton d’un appareil appairé sct_dev_… (un par tablette ou téléphone, donné à l’appairage : droits de la page sans les routes d’administration), jeton externe sct_ext_… (son niveau seulement, en-tête seulement) ou jeton de plugin sct_plg_… (ce que le joueur a accordé au plugin, en-tête seulement, PC seulement)."
 			}
 		},
 		"responses": {
@@ -1805,6 +4821,54 @@
 			}
 		},
 		"schemas": {
+			"LogLine": {
+				"type": "object",
+				"required": [
+					"ts",
+					"source",
+					"event"
+				],
+				"properties": {
+					"ts": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"level": {
+						"enum": [
+							"error",
+							"warn",
+							"info"
+						]
+					},
+					"source": {
+						"type": "string",
+						"description": "app, game, api:admin, api:mobile, api:ext:<token id>, plugin:<id>"
+					},
+					"event": {
+						"type": "string"
+					},
+					"seq": {
+						"type": "integer",
+						"description": "History only: a gap in the sequence means a line is missing — historique seulement : un trou dans la suite = une ligne disparue"
+					},
+					"reason": {
+						"type": "string"
+					},
+					"msg": {
+						"type": "string"
+					},
+					"data": {
+						"type": "object",
+						"additionalProperties": {
+							"type": [
+								"string",
+								"number",
+								"boolean"
+							]
+						}
+					}
+				}
+			},
 			"Error": {
 				"type": "object",
 				"required": [
@@ -1832,6 +4896,10 @@
 					},
 					"version": {
 						"type": "string"
+					},
+					"label": {
+						"type": "string",
+						"description": "Name of this copy of the app (SCTD_LABEL environment variable), for instance TEST; absent when not set (since 1.16.0) — FR : nom de cette copie de l’appli (variable d’environnement SCTD_LABEL), par exemple TEST ; absent s’il n’est pas défini (depuis 1.16.0)"
 					},
 					"telemetry": {
 						"enum": [
@@ -2235,63 +5303,6 @@
 					}
 				}
 			},
-			"Tile": {
-				"type": "object",
-				"required": [
-					"type",
-					"settings"
-				],
-				"properties": {
-					"type": {
-						"enum": [
-							"actor-action",
-							"actor-display",
-							"ship-toggle",
-							"ship-action",
-							"morse"
-						]
-					},
-					"settings": {
-						"type": "object",
-						"description": "actor-action: {action}; actor-display: {value}; ship-toggle: {function, mode, style}; ship-action: {action, mode}; morse: {text, unitMs, repeat}"
-					},
-					"image": {
-						"type": "string",
-						"description": "SVG data URI — FR : image SVG (data URI)"
-					}
-				}
-			},
-			"Layout": {
-				"type": "object",
-				"required": [
-					"tiles"
-				],
-				"properties": {
-					"tiles": {
-						"type": "array",
-						"items": {
-							"$ref": "#/components/schemas/Tile"
-						}
-					}
-				}
-			},
-			"TileFeedback": {
-				"type": "object",
-				"required": [
-					"feedback"
-				],
-				"properties": {
-					"feedback": {
-						"enum": [
-							"ok",
-							"alert"
-						]
-					},
-					"detail": {
-						"type": "string"
-					}
-				}
-			},
 			"Character": {
 				"type": "object",
 				"required": [
@@ -2303,6 +5314,8 @@
 					"seat",
 					"seatLabel",
 					"vitals",
+					"condition",
+					"conditionLabel",
 					"playerName",
 					"mode",
 					"modeLabel",
@@ -2324,6 +5337,13 @@
 							"seated",
 							"unknown"
 						]
+					},
+					"condition": {
+						"enum": ["alive", "downed", "dead", "unknown"],
+						"description": "Alive, downed or dead, from the game events (downed, dead, respawn) with health as a fallback; unknown without a character — FR : vivant, à terre ou mort, d'après les événements du jeu (à terre, mort, réapparition) avec la santé en secours ; unknown sans personnage"
+					},
+					"conditionLabel": {
+						"type": "string"
 					},
 					"locomotionLabel": {
 						"type": "string"
@@ -2664,12 +5684,13 @@
 							"who_card",
 							"mission_card",
 							"perf_card",
-							"game_info"
+							"game_info",
+							"effects_card"
 						]
 					},
 					"ref": {
 						"type": "string",
-						"description": "vital: a vital id; instrument: shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost; ship_card: the “My ship” card (no ref); ship_info: name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration; character_info: position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress; game_info: state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard; quantum_card, who_card, mission_card, perf_card: cards (no ref); ship_function: a ship function id; action: a game action name; none for annunciators, morse and morse_free — FR : vital : une constante ; instrument : shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost ; ship_card : l’encart « Mon vaisseau » (sans ref) ; ship_info : name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration ; character_info : position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress ; game_info : state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard ; quantum_card, who_card, mission_card, perf_card : encarts (sans ref) ; ship_function : une fonction vaisseau ; action : nom d’action du jeu ; rien pour annunciators, morse et morse_free"
+						"description": "vital: a vital id; instrument: shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost; ship_card: the “My ship” card (no ref); ship_info: name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration; character_info: position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress; game_info: state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard; quantum_card, who_card, mission_card, perf_card, effects_card: cards (no ref; effects_card = effects on the character and wanted level, computed from existing values); ship_function: a ship function id; action: a game action name; none for annunciators, morse and morse_free — FR : vital : une constante ; instrument : shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost ; ship_card : l’encart « Mon vaisseau » (sans ref) ; ship_info : name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration ; character_info : position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress ; game_info : state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard ; quantum_card, who_card, mission_card, perf_card, effects_card : encarts (sans ref ; effects_card = effets sur le perso et niveau de recherche, calculés à partir des valeurs existantes) ; ship_function : une fonction vaisseau ; action : nom d’action du jeu ; rien pour annunciators, morse et morse_free"
 					},
 					"size": {
 						"enum": [
@@ -2681,7 +5702,7 @@
 							3,
 							4
 						],
-						"description": "Width counted in 1× items: one slot = 0.25. A full-width section has 16 slots (4), a half or third section 8 (2); wider items take the whole row. annunciators and cards (ship_card, quantum_card, who_card, mission_card, perf_card): at least 1. — FR : largeur comptée en cases 1× : un emplacement = 0.25. Une section pleine largeur fait 16 emplacements (4), une demi-section ou un tiers 8 (2) ; une case plus large prend toute la ligne. annunciators et encarts (ship_card, quantum_card, who_card, mission_card, perf_card) : 1 minimum."
+						"description": "Width counted in 1× items: one slot = 0.25. A full-width section has 16 slots (4), a half or third section 8 (2); wider items take the whole row. annunciators and cards (ship_card, quantum_card, who_card, mission_card, perf_card, effects_card): at least 1. — FR : largeur comptée en cases 1× : un emplacement = 0.25. Une section pleine largeur fait 16 emplacements (4), une demi-section ou un tiers 8 (2) ; une case plus large prend toute la ligne. annunciators et encarts (ship_card, quantum_card, who_card, mission_card, perf_card, effects_card) : 1 minimum."
 					},
 					"col": {
 						"type": "integer",
@@ -2731,7 +5752,7 @@
 					"display": {
 						"type": "object",
 						"additionalProperties": false,
-						"description": "Display settings: style — gauges for vital and instrument (plus tape on heading), number or line for character_info, ship_info and game_info (none on boost), switch for ship_function, slide or hold (confirm before sending) for action; unknown or unsuitable values are dropped, absent = card — FR : réglages d’affichage : style — jauges pour vital et instrument (plus tape, règle, sur le cap), number ou line pour character_info, ship_info et game_info (aucun sur boost), switch (interrupteur) pour ship_function, slide ou hold (glisser / maintenir pour confirmer) pour action ; valeur inconnue ou inadaptée retirée, absent = carte",
+						"description": "Display settings: style — gauges for vital and instrument (plus tape on heading), number or line for character_info, ship_info and game_info (none on boost), switch for ship_function, slide or hold (confirm before sending) for action, key (drawn like the Stream Deck key) for vital, ship_function, action and morse; unknown or unsuitable values are dropped, absent = card — FR : réglages d’affichage : style — jauges pour vital et instrument (plus tape, règle, sur le cap), number ou line pour character_info, ship_info et game_info (aucun sur boost), switch (interrupteur) pour ship_function, slide ou hold (glisser / maintenir pour confirmer) pour action, key (dessinée comme la touche Stream Deck) pour vital, ship_function, action et morse ; valeur inconnue ou inadaptée retirée, absent = carte",
 						"properties": {
 							"style": {
 								"enum": [
@@ -2746,7 +5767,8 @@
 									"tape",
 									"switch",
 									"slide",
-									"hold"
+									"hold",
+									"key"
 								]
 							},
 							"length": {
@@ -2756,6 +5778,20 @@
 									"m"
 								],
 								"description": "balance only: full = every digit, k = thousands, m = millions (truncated); absent = compact — FR : solde seulement : full = tous les chiffres, k = milliers, m = millions (tronqués) ; absent = compact"
+							},
+							"keyLook": {
+								"enum": [
+									"led",
+									"fill"
+								],
+								"description": "ship_function with style key only: led or fill, like the plugin key; absent = text — FR : ship_function en style key seulement : voyant ou remplissage, comme la touche du plugin ; absent = texte"
+							},
+							"mode": {
+								"enum": [
+									"on",
+									"off"
+								],
+								"description": "ship_function only: the button only turns on, or only turns off; absent = toggle — FR : ship_function seulement : le bouton ne fait qu’allumer, ou qu’éteindre ; absent = bascule"
 							}
 						}
 					}
@@ -2820,9 +5856,10 @@
 						"enum": [
 							"hud",
 							"cockpit",
-							"instrument"
+							"instrument",
+							"rpg"
 						],
-						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; absent = standard ; autres valeurs ignorées"
+						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; absent = standard ; autres valeurs ignorées"
 					}
 				}
 			},
@@ -2855,9 +5892,15 @@
 						"enum": [
 							"hud",
 							"cockpit",
-							"instrument"
+							"instrument",
+							"rpg"
 						],
-						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; absent = standard ; autres valeurs ignorées"
+						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; absent = standard ; autres valeurs ignorées"
+					},
+					"plugin": {
+						"type": "string",
+						"pattern": "^[A-Za-z0-9_-]{1,64}$",
+						"description": "Folder of the plugin that created this view (it may change or delete it); absent = the player's view — FR : dossier du plugin qui a créé cette vue (il peut la modifier ou la supprimer) ; absent = vue du joueur"
 					}
 				}
 			},
@@ -2887,7 +5930,7 @@
 				"properties": {
 					"template": {
 						"type": "string",
-						"description": "Template id: xeneon_pilot (Xeneon Edge pilot station) or instrument_panel (the built-in Instrument panel view, look instrument) — FR : identifiant du modèle : xeneon_pilot (poste Xeneon Edge) ou instrument_panel (vue intégrée Instrument de bord, habillage instrument)"
+						"description": "Template id: xeneon_pilot (Xeneon Edge pilot station), instrument_panel (the built-in Instrument panel view, look instrument), character_sheet (RPG sheet, look rpg) or quick_commands (the former Grid tab's buttons) — FR : identifiant du modèle : xeneon_pilot (poste Xeneon Edge), instrument_panel (vue intégrée Instrument de bord, habillage instrument), character_sheet (fiche RPG, habillage rpg) ou quick_commands (les boutons de l’ancien onglet Grille)"
 					},
 					"name": {
 						"type": "string",
@@ -2959,7 +6002,9 @@
 				"required": [
 					"enabled",
 					"all",
-					"devices"
+					"dangerous",
+					"devices",
+					"paired"
 				],
 				"additionalProperties": false,
 				"properties": {
@@ -2972,7 +6017,7 @@
 					},
 					"url": {
 						"type": "string",
-						"description": "Full link with the token — FR : lien complet avec le jeton"
+						"description": "Address of the app on the chosen card, without any token (devices join by invitation) — FR : adresse de l’appli sur la carte choisie, sans aucun jeton (les appareils arrivent par invitation)"
 					},
 					"network": {
 						"type": "string",
@@ -3019,6 +6064,88 @@
 								"minimum": 0
 							}
 						}
+					},
+					"dangerous": {
+						"$ref": "#/components/schemas/DangerPolicy"
+					},
+					"paired": {
+						"type": "array",
+						"description": "Paired devices, newest first; never their token nor its hash — FR : appareils appairés, du plus récent au plus ancien ; jamais leur jeton ni son empreinte",
+						"items": {
+							"type": "object",
+							"required": [
+								"id",
+								"name",
+								"added",
+								"isNew",
+								"connected"
+							],
+							"additionalProperties": false,
+							"properties": {
+								"id": {
+									"type": "string"
+								},
+								"name": {
+									"type": "string",
+									"maxLength": 32,
+									"description": "Given on the device; empty for the old shared link — FR : donné sur l’appareil ; vide pour l’ancien lien commun"
+								},
+								"legacy": {
+									"const": true,
+									"description": "The old shared mobile link, kept once at the update — FR : l’ancien lien mobile commun, gardé une fois à la mise à jour"
+								},
+								"added": {
+									"type": "string",
+									"format": "date-time"
+								},
+								"lastSeen": {
+									"type": "string",
+									"format": "date-time",
+									"description": "Saved at most every 10 minutes — FR : enregistré au plus toutes les 10 minutes"
+								},
+								"isNew": {
+									"type": "boolean",
+									"description": "Added less than a day ago — FR : ajouté il y a moins d’un jour"
+								},
+								"connected": {
+									"type": "boolean",
+									"description": "A page of this device is open — FR : une page de cet appareil est ouverte"
+								}
+							}
+						}
+					},
+					"invite": {
+						"description": "Invitation: waiting (expiresAt, and url = the one-time link of the QR code), or just used (usedBy: the device that took it) — FR : invitation : en attente (expiresAt, et url = le lien à usage unique du QR code), ou tout juste utilisée (usedBy : l’appareil qui l’a prise)",
+						"oneOf": [
+							{
+								"type": "object",
+								"required": [
+									"expiresAt"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"expiresAt": {
+										"type": "string",
+										"format": "date-time"
+									},
+									"url": {
+										"type": "string"
+									}
+								}
+							},
+							{
+								"type": "object",
+								"required": [
+									"usedBy"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"usedBy": {
+										"type": "string"
+									}
+								}
+							}
+						]
 					}
 				}
 			},
@@ -3036,6 +6163,9 @@
 						"type": "string",
 						"minLength": 1,
 						"maxLength": 256
+					},
+					"dangerous": {
+						"$ref": "#/components/schemas/DangerPolicy"
 					}
 				}
 			},
@@ -3396,9 +6526,10 @@
 									"enum": [
 										"hud",
 										"cockpit",
-										"instrument"
+										"instrument",
+										"rpg"
 									],
-									"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; absent = standard ; autres valeurs ignorées"
+									"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; absent = standard ; autres valeurs ignorées"
 								}
 							}
 						},
@@ -3510,6 +6641,722 @@
 										"too_many_sections",
 										"invalid_section"
 									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"Forbidden": {
+				"type": "object",
+				"required": [
+					"error",
+					"reason"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"error": {
+						"const": "forbidden"
+					},
+					"reason": {
+						"enum": [
+							"level",
+							"lan",
+							"stopped",
+							"view",
+							"dangerous_action",
+							"pc_only"
+						],
+						"description": "level: route not open to this token's level; lan: token not allowed off the PC; stopped: token stopped from the PC (for a while or until restarted); view: plugin token without this right on views (read, edit this view, create); dangerous_action: protected action (eject, self destruct, unlock) needs pilot_full; pc_only: admin token used off the PC, or a paired device on an administration route — FR : level : route fermée à ce niveau ; lan : jeton interdit hors du PC ; stopped : jeton stoppé depuis le PC (pour un temps ou jusqu’à reprise) ; view : jeton de plugin sans ce droit sur les vues (lire, modifier cette vue, créer) ; dangerous_action : action protégée (éjection, autodestruction, déverrouillage), il faut pilot_full ; pc_only : jeton admin utilisé hors du PC, ou appareil appairé sur une route d’administration"
+					}
+				}
+			},
+			"AccessMe": {
+				"type": "object",
+				"required": [
+					"kind",
+					"name",
+					"plugin",
+					"level",
+					"custom",
+					"rev",
+					"can"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"rev": {
+						"type": "string",
+						"pattern": "^[0-9a-f]{12}$",
+						"description": "Short fingerprint of the rights: it changes as soon as they change. The event stream sends it first (event access); compare it instead of reading can again. — FR : empreinte courte des droits : elle change dès qu'ils changent. Le flux d'événements l'envoie en premier (événement access) ; comparez-la au lieu de relire can."
+					},
+					"kind": {
+						"enum": [
+							"main",
+							"mobile",
+							"external",
+							"plugin"
+						],
+						"description": "main: the app's own token (PC); mobile: phone / tablet token; external: token created in the app; plugin: token of a plugin started by the app — FR : main : jeton de l'appli (PC) ; mobile : jeton téléphone / tablette ; external : jeton créé dans l'appli ; plugin : jeton d'un plugin lancé par l'appli"
+					},
+					"name": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "Token name, null for main and mobile — FR : nom du jeton, null pour main et mobile"
+					},
+					"plugin": {
+						"type": [
+							"string",
+							"null"
+						],
+						"description": "Plugin folder, null if not a plugin — FR : dossier du plugin, null sinon"
+					},
+					"level": {
+						"enum": [
+							"read",
+							"pilot",
+							"pilot_full",
+							null
+						],
+						"description": "Level of an external or plugin token, null for main and mobile — FR : niveau d'un jeton externe ou de plugin, null pour main et mobile"
+					},
+					"custom": {
+						"type": "boolean",
+						"description": "Rights chosen one by one instead of the level's (see rights of the token) — FR : droits choisis un par un au lieu de ceux du niveau (voir rights du jeton)"
+					},
+					"can": {
+						"type": "object",
+						"additionalProperties": {
+							"anyOf": [
+								{
+									"type": "boolean"
+								},
+								{
+									"const": "all"
+								},
+								{
+									"type": "array",
+									"items": {
+										"type": "string"
+									}
+								}
+							]
+						},
+						"description": "Rights, flat keys domain.object (read.status, read.game, actions.<category>, actions.dangerous, actions.protected, morse.send, views.edit, net.lan, admin…). Test the rights you need here, never the level name. Unknown keys must be ignored; keys are only ever added. Every known key is present, false included. can says what the app would allow; the game may still refuse. — FR : droits, clés plates domaine.objet (read.status, read.game, actions.<catégorie>, actions.dangerous, actions.protected, morse.send, views.edit, net.lan, admin…). Testez ici les droits dont vous avez besoin, jamais le nom du niveau. Ignorez les clés inconnues ; des clés peuvent s'ajouter, jamais disparaître. Toutes les clés connues sont présentes, false compris. can dit ce que l'appli autoriserait ; le jeu peut quand même refuser."
+					}
+				}
+			},
+			"Rights": {
+				"type": "object",
+				"additionalProperties": {
+					"type": "boolean"
+				},
+				"description": "Rights chosen one by one (keys of can: read.status… read.events, actions.<category>, actions.unknown, actions.dangerous, actions.protected, morse.send). Never above the token level; a category of the game not listed follows actions.unknown (closed by default). — FR : droits choisis un par un (clés de can : read.status… read.events, actions.<catégorie>, actions.unknown, actions.dangerous, actions.protected, morse.send). Jamais au-dessus du niveau du jeton ; une catégorie du jeu absente suit actions.unknown (fermée par défaut)."
+			},
+			"AccessToken": {
+				"type": "object",
+				"required": [
+					"id",
+					"name",
+					"level",
+					"lan",
+					"last4",
+					"created"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"rights": {
+						"$ref": "#/components/schemas/Rights"
+					},
+					"calls": {
+						"type": "array",
+						"maxItems": 50,
+						"uniqueItems": true,
+						"items": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9_-]{1,64}$"
+						},
+						"description": "Plugins this token may query (POST /api/v1/plugins/{id}/call/{command}): plugins.<id> in can. Never given by a level, always ticked one by one. — FR : plugins que ce jeton peut interroger (POST /api/v1/plugins/{id}/call/{command}) : plugins.<id> dans can. Jamais donné par un niveau, toujours coché un par un."
+					},
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 32
+					},
+					"level": {
+						"enum": [
+							"read",
+							"pilot",
+							"pilot_full"
+						]
+					},
+					"lan": {
+						"type": "boolean",
+						"description": "Usable from other devices of the local network — FR : utilisable depuis les autres appareils du réseau local"
+					},
+					"last4": {
+						"type": "string",
+						"description": "Last 4 characters, to recognize it — FR : 4 derniers caractères, pour le reconnaître"
+					},
+					"created": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"stopped": {
+						"type": "object",
+						"required": [
+							"until"
+						],
+						"additionalProperties": false,
+						"description": "Present when the token is stopped: until null = until started again, otherwise the end of a temporary stop (once passed, the token works again). — FR : présent quand le jeton est stoppé : until null = jusqu’à reprise, sinon la fin d’un stop temporaire (une fois passée, le jeton remarche).",
+						"properties": {
+							"until": {
+								"type": [
+									"string",
+									"null"
+								],
+								"format": "date-time"
+							}
+						}
+					}
+				}
+			},
+			"AccessTokenInput": {
+				"type": "object",
+				"additionalProperties": false,
+				"properties": {
+					"rights": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/Rights"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Absent: unchanged; null: back to the level's rights; a right above the level is refused (400 invalid_token). — FR : absent : inchangés ; null : retour aux droits du niveau ; un droit au-dessus du niveau est refusé (400 invalid_token)."
+					},
+					"calls": {
+						"type": "array",
+						"maxItems": 50,
+						"uniqueItems": true,
+						"items": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9_-]{1,64}$"
+						},
+						"description": "Plugins this token may query. Absent: unchanged; []: none. — FR : plugins que ce jeton peut interroger. Absent : inchangés ; [] : aucun."
+					},
+					"name": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 32
+					},
+					"level": {
+						"enum": [
+							"read",
+							"pilot",
+							"pilot_full"
+						]
+					},
+					"lan": {
+						"type": "boolean"
+					}
+				}
+			},
+			"AccessLog": {
+				"type": "object",
+				"required": [
+					"entries",
+					"refused",
+					"lastUsed"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"entries": {
+						"type": "array",
+						"maxItems": 100,
+						"items": {
+							"type": "object",
+							"required": [
+								"at",
+								"method",
+								"path",
+								"status"
+							],
+							"additionalProperties": false,
+							"properties": {
+								"at": {
+									"type": "string",
+									"format": "date-time"
+								},
+								"method": {
+									"type": "string"
+								},
+								"path": {
+									"type": "string"
+								},
+								"status": {
+									"type": "integer"
+								},
+								"sensitive": {
+									"const": true,
+									"description": "A dangerous action was sent (eject, self destruct, unlock, emergency exit, power off, open doors) — FR : une action dangereuse a été envoyée (éjection, autodestruction, déverrouillage, sortie d'urgence, coupure, ouverture des portes)"
+								}
+							}
+						}
+					},
+					"refused": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"lastUsed": {
+						"type": [
+							"string",
+							"null"
+						]
+					}
+				}
+			},
+			"ViewGrant": {
+				"type": "object",
+				"required": [
+					"read",
+					"edit",
+					"create"
+				],
+				"additionalProperties": false,
+				"description": "Rights of a plugin on views — FR : droits d’un plugin sur les vues",
+				"properties": {
+					"read": {
+						"type": "boolean",
+						"description": "See every view — FR : voir toutes les vues"
+					},
+					"edit": {
+						"oneOf": [
+							{
+								"const": false
+							},
+							{
+								"const": "all"
+							},
+							{
+								"type": "array",
+								"maxItems": 10,
+								"items": {
+									"type": "string",
+									"pattern": "^[A-Za-z0-9_-]{1,32}$"
+								}
+							}
+						],
+						"description": "Change or delete views: none, all, or these ids — FR : modifier ou supprimer des vues : aucune, toutes, ou ces ids"
+					},
+					"create": {
+						"type": "boolean",
+						"description": "Create its own views (marked with the plugin, the only ones it manages without edit) — FR : créer ses propres vues (marquées du plugin, les seules qu’il gère sans edit)"
+					}
+				}
+			},
+			"PluginGrant": {
+				"type": "object",
+				"required": [
+					"level",
+					"views"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"rights": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/Rights"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Rights granted one by one, among those the manifest asks for (rights), never above level. Absent when enabling: the ones already granted stay; null: the level's rights. — FR : droits accordés un par un, parmi ceux que demande le manifeste (rights), jamais au-dessus de level. Absent à l'activation : ceux déjà accordés restent ; null : droits du niveau."
+					},
+					"calls": {
+						"type": "array",
+						"maxItems": 50,
+						"uniqueItems": true,
+						"items": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9_-]{1,64}$"
+						},
+						"description": "Plugins this plugin may query (another plugin's external commands). Absent when enabling: the ones already ticked stay. — FR : plugins que ce plugin peut interroger (commandes external d'un autre plugin). Absent à l'activation : ceux déjà cochés restent."
+					},
+					"level": {
+						"enum": [
+							"read",
+							"pilot",
+							"pilot_full"
+						]
+					},
+					"views": {
+						"$ref": "#/components/schemas/ViewGrant"
+					}
+				}
+			},
+			"PluginInfo": {
+				"type": "object",
+				"required": [
+					"id",
+					"state"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "Folder name: the folder holding its plugin.json (since 1.16.0, also one level down when unzipped into its own folder) — FR : nom du dossier qui contient son plugin.json (depuis 1.16.0, aussi un niveau plus bas quand il est dézippé dans son propre dossier)"
+					},
+					"folder": {
+						"type": "string",
+						"description": "Its folder relative to the plugins folder (e.g. MyPlugin-1.0.0/MyPlugin); for a duplicate (reason duplicate), its folders separated by « · » (since 1.16.0) — FR : son dossier par rapport au dossier plugins ; pour un doublon (reason duplicate), ses dossiers séparés par « · » (depuis 1.16.0)"
+					},
+						"acceptedVersion": {
+							"type": "string",
+							"description": "Version (from its manifest) the player last accepted: a new version shows « before → now » (since 1.17.0) — FR : version (de son manifeste) acceptée en dernier par le joueur : une nouvelle version montre « avant → maintenant » (depuis 1.17.0)"
+						},
+						"update": {
+							"type": "object",
+							"required": [
+								"version",
+								"url",
+								"publishedAt"
+							],
+							"additionalProperties": false,
+							"properties": {
+								"version": {
+									"type": "string"
+								},
+								"url": {
+									"type": "string",
+									"description": "Its GitHub release page — FR : sa page de release GitHub"
+								},
+								"publishedAt": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"skipped": {
+									"const": true,
+									"description": "The player chose « Ignore this version » — FR : le joueur a choisi « Ignorer cette version »"
+								}
+							},
+							"description": "A newer stable release of an accepted plugin whose manifest declares updates.github, read on GitHub once a day while the app's update check is on; nothing is downloaded (since 1.17.0) — FR : une version principale plus récente d’un plugin accepté dont le manifeste déclare updates.github, lue sur GitHub une fois par jour si la vérification des mises à jour de l’appli est activée ; rien n’est téléchargé (depuis 1.17.0)"
+						},
+					"askedBefore": {
+						"type": "object",
+						"required": [
+							"access",
+							"rights"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"access": {
+								"enum": [
+									"read",
+									"pilot",
+									"pilot_full"
+								]
+							},
+							"rights": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							},
+							"external": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "Its commands open to other tools at that consent (absent for an older consent) — FR : ses commandes ouvertes aux autres outils à cet accord (absent pour un accord plus ancien)"
+							}
+						},
+						"description": "What its manifest asked for when the player last accepted it: a new version shows the rights that are new — FR : ce que son manifeste demandait au dernier accord du joueur : une nouvelle version montre les droits nouveaux"
+					},
+					"request": {
+						"type": "object",
+						"required": [
+							"rights",
+							"at"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"rights": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								}
+							},
+							"reason": {
+								"type": "string"
+							},
+							"at": {
+								"type": "string",
+								"format": "date-time"
+							}
+						},
+						"description": "Its pending request for more rights (only rights still not granted) — FR : sa demande de droits en attente (seulement les droits pas encore accordés)"
+					},
+					"state": {
+						"enum": [
+							"new",
+							"running",
+							"stopped",
+							"disabled",
+							"failed",
+							"changed",
+							"invalid"
+						],
+						"description": "new: found, never started on its own; changed: a file changed since it was enabled (not started, enable again); failed: 3 errors in 1 minute — FR : new : trouvé, jamais lancé seul ; changed : un fichier a changé depuis l’activation (pas lancé, réactiver) ; failed : 3 erreurs en 1 minute (« En échec »)"
+					},
+					"reason": {
+						"type": "string",
+						"description": "Why it is invalid (manifest, command, files) — FR : pourquoi il est invalide (manifeste, commande, fichiers)"
+					},
+					"manifest": {
+						"type": "object",
+						"required": [
+							"name",
+							"version",
+							"access"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"rights": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "Rights the plugin asks for one by one (keys of can) — FR : droits demandés un par un (clés de can)"
+							},
+							"name": {
+								"type": "string"
+							},
+							"version": {
+								"type": "string"
+							},
+							"author": {
+								"type": "string"
+							},
+							"description": {
+								"type": "string"
+							},
+							"access": {
+								"enum": [
+									"read",
+									"pilot",
+									"pilot_full"
+								]
+							},
+							"views": {
+								"type": "array",
+								"items": {
+									"enum": [
+										"read",
+										"edit",
+										"create"
+									]
+								}
+							},
+							"contract": {
+								"type": "string"
+							},
+							"page": {
+								"type": "object",
+								"additionalProperties": false,
+								"properties": {
+									"port": {
+										"type": "integer",
+										"minimum": 1024,
+										"maximum": 65535
+									}
+								},
+								"description": "Its own web page on this PC (http://127.0.0.1:<port>/), shown in an app tab if the player accepts. Without port (page: {}), the app picks a free port at each launch and gives it in SC_TELEMETRY_PAGE_PORT (since 1.16.0) — FR : sa propre page web sur ce PC (http://127.0.0.1:<port>/), affichée dans un onglet de l’appli si le joueur l’accepte. Sans port (page: {}), l’appli choisit un port libre à chaque lancement et le donne dans SC_TELEMETRY_PAGE_PORT (depuis 1.16.0)"
+							},
+								"updates": {
+									"type": "object",
+									"required": [
+										"github"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"github": {
+											"type": "string",
+											"pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$"
+										}
+									},
+									"description": "Where its new versions are published: a public GitHub repository owner/name (since 1.17.0) — FR : où ses nouvelles versions sont publiées : un dépôt GitHub public propriétaire/nom (depuis 1.17.0)"
+								},
+							"commands": {
+								"type": "object",
+								"maxProperties": 50,
+								"propertyNames": {
+									"pattern": "^[a-z][a-z0-9_.-]{0,39}$"
+								},
+								"additionalProperties": {
+									"type": "object",
+									"additionalProperties": false,
+									"required": [
+										"args"
+									],
+									"properties": {
+										"args": {
+											"type": "object",
+											"maxProperties": 10,
+											"propertyNames": {
+												"pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}$"
+											},
+											"additionalProperties": {
+												"enum": [
+													"string",
+													"number",
+													"integer",
+													"boolean",
+													"string?",
+													"number?",
+													"integer?",
+													"boolean?"
+												]
+											}
+										},
+										"external": {
+											"const": true,
+											"description": "Other tools may call it (POST /api/v1/plugins/{id}/call/{command}), with the player's consent — FR : d'autres outils peuvent l'appeler, avec l'accord du joueur"
+										},
+										"description": {
+											"type": "string",
+											"minLength": 1,
+											"maxLength": 120,
+											"description": "One line shown to the player and to calling tools — FR : une ligne montrée au joueur et aux outils qui appellent"
+										}
+									}
+								},
+								"description": "Commands its page may send (POST _sct/cmd under the relay, sct.send): the app refuses any other, and any argument missing, extra or of another type, before the plugin sees it; the plugin gets them as page.command on its own event stream and answers with POST /api/v1/plugins/self/reply. Simple types; a trailing « ? » = optional. Needs page, unless every command is external (callable by other tools only). — FR : commandes que sa page peut envoyer (POST _sct/cmd sous le relais, sct.send) : l’appli refuse toute autre, et tout argument manquant, en trop ou d’un autre type, avant que le plugin ne la voie ; le plugin les reçoit en page.command sur son propre flux d’événements et répond par POST /api/v1/plugins/self/reply. Types simples ; « ? » à la fin = facultatif. Demande page, sauf si toutes les commandes sont external (appelables seulement par d’autres outils)."
+							}
+						}
+					},
+					"command": {
+						"type": "string",
+						"description": "Exact command, run without a shell — FR : commande exacte, lancée sans shell"
+					},
+					"protection": {
+						"enum": [
+							"node",
+							"none"
+						],
+						"description": "node: may only read its own folder; none: no file protection — FR : node : ne lit que son dossier ; none : aucune protection des fichiers"
+					},
+					"hash": {
+						"type": "string",
+						"pattern": "^[0-9a-f]{64}$",
+						"description": "SHA-256 of its files, to send back when enabling — FR : empreinte SHA-256 de ses fichiers, à renvoyer pour l’activer"
+					},
+					"files": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"grant": {
+						"$ref": "#/components/schemas/PluginGrant"
+					},
+					"pageShown": {
+						"type": "boolean",
+						"description": "Plugin with a page: true when the player accepted to show it in an app tab, for the port the manifest announces now — FR : plugin avec une page : true si le joueur a accepté de l’afficher dans un onglet de l’appli, pour le port annoncé maintenant par le manifeste"
+					},
+					"pageRelay": {
+						"type": "boolean",
+						"description": "Plugin with a page: true when the player also accepted to relay it to tablets and phones (through the app), for the port the manifest announces now — FR : plugin avec une page : true si le joueur a aussi accepté de la relayer aux tablettes et téléphones (par l’appli), pour le port annoncé maintenant"
+					},
+					"pageAnnounced": {
+						"type": "boolean",
+						"description": "Plugin with a page: true once its running process announced it (POST /api/v1/plugins/self/page, after binding its port); without it, no tab and no relay — FR : plugin avec une page : true une fois que son processus l’a annoncée (POST /api/v1/plugins/self/page, après s’être lié à son port) ; sans ça, ni onglet ni relais"
+					},
+					"pagePortTakenBy": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "Plugin with a fixed page port: the other plugins (folder names) declaring the same port; only one of them can open it. Absent when none (since 1.16.0) — FR : plugin à port de page fixe : les autres plugins (noms de dossier) qui déclarent le même port ; un seul peut l’ouvrir. Absent s’il n’y en a pas (depuis 1.16.0)"
+					},
+					"pid": {
+						"type": "integer"
+					},
+					"crashes": {
+						"type": "integer",
+						"minimum": 1,
+						"description": "Errors in the last minute — FR : erreurs dans la dernière minute"
+					},
+					"startedAt": {
+						"type": "string",
+						"format": "date-time"
+					}
+				}
+			},
+			"PluginList": {
+				"type": "object",
+				"required": [
+					"dir",
+					"plugins"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"dir": {
+						"type": "string",
+						"description": "Plugins folder, next to the app — FR : dossier des plugins, à côté de l’appli"
+					},
+					"plugins": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PluginInfo"
+						}
+					}
+				}
+			},
+			"PluginLog": {
+				"type": "object",
+				"required": [
+					"calls",
+					"output"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"calls": {
+						"$ref": "#/components/schemas/AccessLog"
+					},
+					"output": {
+						"type": "array",
+						"maxItems": 200,
+						"items": {
+							"type": "object",
+							"required": [
+								"at",
+								"stream",
+								"text"
+							],
+							"additionalProperties": false,
+							"properties": {
+								"at": {
+									"type": "string",
+									"format": "date-time"
+								},
+								"stream": {
+									"enum": [
+										"out",
+										"err",
+										"app"
+									],
+									"description": "out / err: what the program wrote; app: started, stopped, errors — FR : out / err : ce que le programme a écrit ; app : lancé, arrêté, erreurs"
+								},
+								"text": {
+									"type": "string",
+									"maxLength": 501
 								}
 							}
 						}
@@ -3779,7 +7626,38 @@
 						"type": "string"
 					}
 				}
+			},
+			"DangerPolicy": {
+				"enum": [
+					"press",
+					"confirm",
+					"never"
+				],
+				"description": "Dangerous actions from a paired device: press = one press like on the PC; confirm (default) = the device asks the player first (the action answers 428 confirm_required until sent again with confirm: true); never = refused (403 dangerous_action), only the PC and the Stream Deck send them. — FR : actions dangereuses depuis un appareil appairé : press = un appui comme sur le PC ; confirm (par défaut) = l’appareil demande d’abord au joueur (l’action répond 428 confirm_required tant qu’elle n’est pas renvoyée avec confirm: true) ; never = refusées (403 dangerous_action), seuls le PC et le Stream Deck les envoient."
+			},
+			"ConfirmRequired": {
+				"type": "object",
+				"required": [
+					"error",
+					"action"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"error": {
+						"const": "confirm_required"
+					},
+					"action": {
+						"type": "string"
+					}
+				},
+				"description": "A paired device set to « confirmation » sent a dangerous action: ask the player, then send the same request again with confirm: true. — FR : un appareil appairé réglé sur « confirmation » a envoyé une action dangereuse : demander au joueur, puis renvoyer la même requête avec confirm: true."
 			}
 		}
-	}
+	},
+	"tags": [
+		{
+			"name": "Plugins",
+			"description": "Programs started by the app — programmes lancés par l’appli"
+		}
+	]
 }

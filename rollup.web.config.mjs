@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Construction de l'appli web autonome → dist-web/. Séparée de rollup.config.mjs (plugin Stream Deck).
 import commonjs from "@rollup/plugin-commonjs";
 import json from "@rollup/plugin-json";
@@ -6,6 +7,7 @@ import typescript from "@rollup/plugin-typescript";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { thirdPartyNotices } from "./scripts/third-party-notices.mjs";
 
 const out = "dist-web";
 const require = createRequire(import.meta.url);
@@ -16,7 +18,7 @@ const copies = [
 	["src/web/openapi.json", `${out}/openapi.json`],
 	["schema/sc_extrait.desc", `${out}/data/sc_extrait.desc`],
 	["schema/actions.json", `${out}/data/actions.json`],
-	...["index.html", "app.js", "view.js", "lan.js", "autoswitch.js", "shipcard.js", "situation.js", "share.js", "setup.js", "hold.js", "debug.js", "gauges.js", "numbers.js", "themes.js", "theme-boot.js", "i18n.js", "style.css", "favicon.svg", "logo.svg", "apple-touch-icon.png"].map((f) => [`src/web/static/${f}`, `${out}/static/${f}`]),
+	...["index.html", "app.js", "view.js", "lan.js", "access.js", "plugins.js", "rights-ui.js", "logs.js", "autoswitch.js", "shipcard.js", "situation.js", "effects.js", "share.js", "setup.js", "hold.js", "connection-guard.js", "tab-parts.js", "grid-migration.js", "plugin-tabs.js", "debug.js", "gauges.js", "numbers.js", "themes.js", "theme-boot.js", "i18n.js", "style.css", "favicon.svg", "logo.svg", "apple-touch-icon.png"].map((f) => [`src/web/static/${f}`, `${out}/static/${f}`]),
 	...["swagger-ui.css", "swagger-ui-bundle.js", "favicon-32x32.png"].map((f) => [path.join(swaggerDir, f), `${out}/swagger/${f}`]),
 ];
 
@@ -39,6 +41,14 @@ export default {
 		json(),
 		nodeResolve({ browser: false, exportConditions: ["node"], preferBuiltins: true }),
 		commonjs(),
+		// dist-web/THIRD_PARTY_NOTICES.txt : paquets embarqués, Swagger UI (copié) et Node.js (exe, zip portable).
+		thirdPartyNotices({
+			packages: ["swagger-ui-dist"],
+			extras: [
+				{ title: "swagger-ui-bundle.js — components bundled by Swagger UI / composants inclus par Swagger UI", file: "node_modules/swagger-ui-dist/swagger-ui-bundle.js.LICENSE.txt" },
+				{ title: "Node.js v24 — runtime of sc-telemetry-web.exe and of the portable zip / moteur de l'exe et du zip portable", file: "scripts/licenses/node.txt" },
+			],
+		}),
 		{
 			name: "emit-module-package-file",
 			generateBundle() {

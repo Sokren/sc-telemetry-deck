@@ -1,9 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
 // Page de SC Telemetry Deck : grille de tuiles, onglets Personnage et Vaisseau, état en direct
 // (Server-Sent Events), appuis. Utilise uniquement l'API publique v1 (la même que n'importe quel autre logiciel).
 import { I18N } from "./i18n.js";
 import { createAutoSwitch, MODES, parseAutoSettings, POSITIONS, situationOf } from "./autoswitch.js";
 import { missionSection, perfSection, quantumCard, whoLine } from "./situation.js";
 import { createLan } from "./lan.js";
+import { createAccess } from "./access.js";
+import { createPlugins } from "./plugins.js";
+import { createLogs } from "./logs.js";
 import { holdToPress, HOLD_ACTIONS } from "./hold.js";
 import { createSetup } from "./setup.js";
 import { createDebug, failureText } from "./debug.js";
@@ -11,6 +15,10 @@ import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.
 import { shipCard } from "./shipcard.js";
 import { createView } from "./view.js";
 import { num, setNumberFormat } from "./numbers.js";
+import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
+import { partsFor } from "./tab-parts.js";
+import { quickCommandsFor } from "./grid-migration.js";
+import { hostMessage, iconHref, iconOk, iconStale, isLocalPage, pageContent, pluginTabId, pluginTabs, renewTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
 
 const TOKEN_KEY = "sctd-token";
 const LANG_KEY = "sctd-lang";
@@ -35,23 +43,64 @@ function storageSet(k, v) {
 
 // Jeton : `?t=` (adresse donnée par l'appli), gardé puis retiré de l'adresse.
 // Vue : `?view=<id>` ouvre cette vue, puis l'appareil garde son propre choix (paramètre retiré aussi).
+// Invitation : `?pair=<code>` (QR code « Ajouter un appareil » du PC) : cet appareil s'appaire une fois et reçoit son
+// propre jeton ; le code ne sert plus ensuite.
 const params = new URLSearchParams(location.search);
 let token = params.get("t") || storageGet(TOKEN_KEY);
 if (params.get("t")) storageSet(TOKEN_KEY, params.get("t"));
 const viewParam = params.get("view");
-if (params.has("t") || params.has("view")) {
+const pairCode = params.get("pair");
+if (params.has("t") || params.has("view") || params.has("pair")) {
 	params.delete("t");
 	params.delete("view");
+	params.delete("pair");
 	history.replaceState(null, "", location.pathname + (params.toString() ? `?${params}` : ""));
+}
+
+/** Name proposed for this device in the PC list (renamed afterwards from the welcome line). */
+function deviceGuess() {
+	const ua = navigator.userAgent;
+	if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "iPad";
+	if (/iPhone/.test(ua)) return "iPhone";
+	if (/Android/.test(ua)) return /Mobile/.test(ua) ? "Android" : "Tablette Android";
+	if (/Windows/.test(ua)) return "PC Windows";
+	return "";
+}
+
+/** Pairing result: the device (name) when it just paired, `"invalid"` when the code no longer works. */
+let pairing = null;
+if (pairCode) {
+	try {
+		const r = await fetch("/api/v1/lan/pair", {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ code: pairCode, name: deviceGuess() }),
+		});
+		if (r.ok) {
+			const b = await r.json();
+			token = b.token;
+			storageSet(TOKEN_KEY, token);
+			pairing = b.device;
+		} else pairing = "invalid";
+	} catch {
+		pairing = "invalid";
+	}
 }
 
 let lang = storageGet(LANG_KEY) || (navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en");
 if (!(lang in I18N)) lang = "en";
 setNumberFormat(lang, storageGet(NUMBERS_KEY));
-const t = (key) => I18N[lang][key];
+// Page ouverte ailleurs que sur le PC (tablette, téléphone) : les messages de jeton parlent du QR code et du lien
+// copié, jamais de la fenêtre noire ni de settings.json — partout dans la page (vues, import…), via `t`.
+const ON_PC = ["127.0.0.1", "localhost", "[::1]", "::1"].includes(location.hostname);
+const DEVICE_KEYS = ON_PC ? {} : { badToken: "mobileLinkInvalid", needToken: "needTokenMobile" };
+// {origin} : adresse réelle de la page (bon port), pour les messages de jeton.
+const t = (key) => {
+	const text = I18N[lang][DEVICE_KEYS[key] ?? key];
+	return typeof text === "string" ? text.replaceAll("{origin}", location.origin) : text;
+};
 
 const $ = (id) => document.getElementById(id);
-const grid = $("grid");
 let source;
 let lastState;
 
@@ -60,17 +109,68 @@ function setStatus(kind, text) {
 	$("status-text").textContent = text;
 }
 
+// Jeton refusé : texte du PC ou de la tablette selon l'appareil (voir DEVICE_KEYS).
+const refusedText = () => t("badToken");
+/**
+ * Token refused (unknown, or the admin token off the PC): says what to do. On a tablet or phone, ⚙ Options is hidden
+ * too: nothing in it works without a token, the device must scan an invitation QR code again.
+ */
+function showRefused(text = refusedText()) {
+	showMessage(text);
+	if (!ON_PC) $("options-open").hidden = true;
+}
+
+/** Just paired: its name in the PC list, with « Rename » (once, until closed). */
+function showPaired(device) {
+	const box = $("message");
+	const text = document.createElement("span");
+	const draw = () => (text.textContent = `${t("pairDone").replace("{0}", device.name)} `);
+	draw();
+	const rename = document.createElement("button");
+	rename.type = "button";
+	rename.textContent = t("pairRename");
+	rename.addEventListener("click", async () => {
+		const name = prompt(t("pairRenameAsk"), device.name)?.trim();
+		if (!name) return;
+		const r = await fetch("/api/v1/lan/devices/self", {
+			method: "PUT",
+			headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+			body: JSON.stringify({ name }),
+		}).catch(() => null);
+		if (r?.ok) device = await r.json();
+		draw();
+	});
+	const ok = document.createElement("button");
+	ok.type = "button";
+	ok.textContent = "OK";
+	ok.addEventListener("click", () => showMessage(""));
+	box.replaceChildren(text, rename, " ", ok);
+	box.classList.add("ok");
+	box.hidden = false;
+}
+
 function showMessage(text) {
+	$("message").classList.remove("ok");
 	$("message").textContent = text;
 	$("message").hidden = !text;
 }
+
+// Too many tabs of the page in this browser (6 connections at most per site): a request that hangs says so.
+watchSlowRequests({
+	win: window,
+	slowMs: 6000,
+	onSlow: () => {
+		$("slow").textContent = t("slowRequests");
+		$("slow").hidden = false;
+	},
+	onRecovered: () => ($("slow").hidden = true),
+});
 
 function applyTexts() {
 	document.documentElement.lang = lang;
 	$("title").textContent = t("title");
 	renderLangOption();
 	$("api").textContent = t("api");
-	$("tab-grid").textContent = t("tabGrid");
 	$("tab-character").textContent = t("tabCharacter");
 	$("tab-ship").textContent = t("tabShip");
 	$("tab-instrument").textContent = t("tabInstrument");
@@ -100,6 +200,9 @@ function applyTexts() {
 	instrumentView?.applyTexts();
 	loadInstrument();
 	lanPanel?.applyTexts();
+	accessPanel?.applyTexts();
+	pluginsPanel?.applyTexts();
+	logsPanel?.applyTexts();
 	renderAutoButton();
 	if ($("auto").open) renderAuto();
 }
@@ -261,6 +364,12 @@ $("update-check").addEventListener("click", async () => {
 	renderUpdate();
 });
 $("opt-update-auto").addEventListener("change", (e) => loadUpdate("PUT", "/api/v1/update", { auto: e.target.checked }));
+// Vérifier maintenant et la vérification automatique sont des réglages de l'appli : sur le PC seulement (jeton admin).
+// Une tablette garde l'état et le badge.
+if (!ON_PC) {
+	$("update-check").hidden = true;
+	$("opt-update-auto").closest("label").hidden = true;
+}
 // L'appli vérifie elle-même (démarrage puis chaque jour) : la page relit l'état de temps en temps.
 loadUpdate();
 setInterval(() => loadUpdate(), 30 * 60 * 1000);
@@ -277,7 +386,7 @@ const debugTab = createDebug({
 	top: debugPerf,
 	t: (k) => t(k),
 	request: (method, url) => fetch(url, { method, headers: { authorization: `Bearer ${token}` } }),
-	onUnauthorized: () => showMessage(t("badToken")),
+	onUnauthorized: () => showRefused(),
 	lang: () => lang,
 });
 $("tab-debug").hidden = !debugOn;
@@ -285,7 +394,7 @@ $("opt-debug").addEventListener("change", (e) => {
 	debugOn = e.target.checked;
 	storageSet(DEBUG_KEY, debugOn ? "1" : "0");
 	$("tab-debug").hidden = !debugOn;
-	if (!debugOn && currentTab === "debug") showTab("grid");
+	if (!debugOn && currentTab === "debug") showTab(HOME);
 	else renderTabs();
 });
 
@@ -294,6 +403,7 @@ function setTheme(next) {
 	applyTheme(theme);
 	saveTheme(theme);
 	renderOptions();
+	sendHostAll();
 }
 
 // Plein écran (tablette / téléphone Android) : bouton caché si le navigateur ne le permet pas (iPhone).
@@ -401,19 +511,31 @@ function addBackButton(dialog) {
 	const back = document.createElement("button");
 	back.type = "button";
 	back.className = "opt-back";
-	back.textContent = t("backToOptions");
+	back.textContent = dialog.backLabel?.() ?? t("backToOptions");
 	back.addEventListener("click", () => {
+		// A window showing a sub-screen (a plugin's rights) goes back to its own list first.
+		if (dialog.goBack?.()) return;
 		dialog.dataset.backToOptions = "1";
 		dialog.close();
 	});
 	foot.prepend(back);
 }
 
-for (const id of ["about", "lan", "auto", "setup"]) {
+// Toute fenêtre d'⚙ Options (bouton « data-leave ») a son bouton « Retour aux Options », même ouverte d'ailleurs
+// (pastille « 🧩 N plugins » du haut, onglet 🧩) : la liste vient de la page, une nouvelle fenêtre l'a donc sans rien
+// ajouter ici.
+for (const id of new Set([...document.querySelectorAll("#options [data-leave]")].map((b) => b.dataset.leave))) {
 	const dialog = $(id);
 	// Ouverture (parfois après un chargement, ex. QR code) et contenu refait (langue) : remettre le bouton.
 	new MutationObserver(() => {
-		if (dialog.open && dialog.dataset.fromOptions) addBackButton(dialog);
+		if (!dialog.open) return;
+		addBackButton(dialog);
+		// Its label follows the screen shown (« ← Plugins » inside a plugin, else « ← Options »).
+		const back = dialog.querySelector(".opt-back");
+		const label = dialog.backLabel?.() ?? t("backToOptions");
+		if (back && back.textContent !== label) back.textContent = label;
+		const title = dialog.backTitle?.() ?? "";
+		if (back && back.title !== title) back.title = title;
 	}).observe(dialog, { attributes: true, attributeFilter: ["open"], childList: true, subtree: true });
 	dialog.addEventListener("close", () => {
 		const back = dialog.dataset.backToOptions;
@@ -432,13 +554,20 @@ $("about-open").addEventListener("click", () => {
 
 // ---------- Onglets ----------
 // Onglets fixes, puis un onglet par vue (« view:<id> ») ; « ＋ » crée une vue. Téléphone : liste déroulante.
-const TABS = ["grid", "character", "ship", "instrument", "debug"];
-const TAB_TEXT = { grid: "tabGrid", character: "tabCharacter", ship: "tabShip", instrument: "tabInstrument", debug: "tabDebug" };
+const TABS = ["character", "ship", "instrument", "debug"];
+const TAB_TEXT = { character: "tabCharacter", ship: "tabShip", instrument: "tabInstrument", debug: "tabDebug" };
 const MAX_VIEWS = 10;
 const ADD = "__add";
 /** Vues connues (nom et id), dans l'ordre des onglets ; `null` tant que l'appli ne les a pas envoyées. */
 let viewTabs = null;
-let currentTab = "grid";
+/**
+ * Tab opened when the asked one does not exist (former Grid tab, Debug turned off…): the first view, checked against the
+ * views once they are known (Character when there is none).
+ */
+const HOME = "view:main";
+let currentTab = HOME;
+/** Former Grid tab open on this device (read before the first tab choice overwrites it): « Quick commands » replaces it. */
+let formerGrid = !viewParam && storageGet(TAB_KEY) === "grid";
 
 const viewId = (tab) => (tab.startsWith("view:") ? tab.slice(5) : null);
 
@@ -470,8 +599,13 @@ function renderTabs() {
 	const shown = viewId(currentTab);
 	if (shown) $("panel-myview").setAttribute("aria-labelledby", `tab-view-${shown}`);
 	$("view-add").hidden = !viewTabs || viewTabs.length >= MAX_VIEWS;
+	renderPluginTabs();
 	const select = $("tab-select");
-	const options = [...TABS.filter((tab) => tab !== "debug" || debugOn).map((tab) => [tab, t(TAB_TEXT[tab])]), ...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")])];
+	const options = [
+		...TABS.filter((tab) => tab !== "debug" || debugOn).map((tab) => [tab, t(TAB_TEXT[tab])]),
+		...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")]),
+		...pluginTabs(pluginPages ?? []).map((p) => [p.tab, p.label]),
+	];
 	if (viewTabs && viewTabs.length < MAX_VIEWS) options.push([ADD, `＋ ${t("addView")}`]);
 	select.replaceChildren(
 		...options.map(([value, text]) => {
@@ -486,23 +620,33 @@ function renderTabs() {
 
 function showTab(name) {
 	const id = viewId(name);
-	if ((!TABS.includes(name) && id === null) || (name === "debug" && !debugOn)) name = "grid";
+	const plugin = pluginTabId(name);
+	if ((!TABS.includes(name) && id === null && plugin === null) || (name === "debug" && !debugOn)) name = viewTabs?.[0] ? `view:${viewTabs[0].id}` : HOME;
+	// Plugin page no longer shown (consent removed, plugin gone): first view, once the list is known.
+	if (plugin !== null && pluginPages && !pluginPages.some((p) => p.id === plugin)) name = viewTabs?.[0] ? `view:${viewTabs[0].id}` : HOME;
 	// Vue inconnue (supprimée, lien périmé) : première vue, dès que la liste est connue.
-	if (id !== null && viewTabs && !viewTabs.some((v) => v.id === id)) name = viewTabs[0] ? `view:${viewTabs[0].id}` : "grid";
+	if (id !== null && viewTabs && !viewTabs.some((v) => v.id === id)) name = viewTabs[0] ? `view:${viewTabs[0].id}` : "character";
 	currentTab = name;
 	for (const tab of TABS) {
 		$(`panel-${tab}`).hidden = tab !== name;
 		$(`tab-${tab}`).setAttribute("aria-selected", String(tab === name));
 	}
 	$("panel-myview").hidden = viewId(name) === null;
+	$("panel-plugin").hidden = pluginTabId(name) === null;
 	storageSet(TAB_KEY, name);
 	renderTabs();
 	myView?.show(viewId(name));
 	myView?.setVisible(viewId(name) !== null);
 	debugTab.setVisible(name === "debug");
+	renderPluginPage();
+	// Hidden tabs are not redrawn on live updates: draw the opened one at once.
+	if (lastState) renderState(lastState);
 }
 /** Onglet choisi à la main : le changement de vue automatique le respecte jusqu'au prochain changement de position. */
+/** Tabs chosen by hand so far (an automatic opening never overrides a newer choice). */
+let userMoves = 0;
 function userShowTab(name) {
+	userMoves++;
 	autoSwitch?.userNavigated();
 	showTab(name);
 }
@@ -518,45 +662,255 @@ function addView() {
 $("view-add").addEventListener("click", addView);
 $("tab-select").addEventListener("change", (e) => (e.target.value === ADD ? addView() : userShowTab(e.target.value)));
 
-// ---------- Grille ----------
-function tileButton(index) {
-	let el = grid.children[index];
-	while (!el) {
-		const b = document.createElement("button");
-		b.className = "tile";
-		b.type = "button";
-		b.innerHTML = '<img alt=""><span class="flash"></span>';
-		const i = grid.children.length;
-		b.addEventListener("click", () => press(i));
-		// Tuile d'éjection : il faut rester appuyé (anneau rouge), le clic seul ne fait rien.
-		holdToPress(b, () => press(i), () => b.dataset.hold === "1");
-		grid.append(b);
-		el = grid.children[index];
+/** Former Grid tab: open « Quick commands » (created from its template the first time), unless the player moved on. */
+async function openQuickCommands(views) {
+	const moves = userMoves;
+	const id = await quickCommandsFor({
+		savedTab: "grid",
+		views,
+		create: async (body) => {
+			const r = await fetch(`/api/v1/views?lang=${lang}`, {
+				method: "POST",
+				headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+				body: JSON.stringify(body),
+			});
+			if (!r.ok) throw new Error(String(r.status));
+			return r.json();
+		},
+	});
+	if (!id || userMoves !== moves) return;
+	// Just created: opened when the views list (« views » event) brings it, not before (it would count as deleted).
+	if (viewTabs?.some((v) => v.id === id)) showTab(`view:${id}`);
+	else pendingQuick = { id, moves };
+}
+/** « Quick commands » created, waiting for the views list to open it. */
+let pendingQuick = null;
+
+// ---------- 🧩 Plugin pages: a plugin's own web page in a tab (accepted by the player), through the app's relay ----------
+const LOCAL_PAGE = isLocalPage(location.hostname);
+/** Accepted plugin pages (`GET /api/v1/plugins/pages`); `null` until read. */
+let pluginPages = null;
+/** A plugin page was accepted when this page loaded (its frame rule then allows the app's own address). */
+let relayAllowed = false;
+/** One frame per plugin, kept while switching tabs (its page is not reloaded each time). */
+const pluginFrames = new Map();
+
+/**
+ * The app's language and theme to a plugin page frame (`sct.host`). Its origin is opaque (sandbox), hence `"*"`: the
+ * message only holds colors and a language.
+ */
+function sendHost(frame) {
+	frame.contentWindow?.postMessage(hostMessage(lang, getComputedStyle(document.documentElement)), "*");
+}
+/** To every plugin page frame on screen (theme or language changed). */
+const sendHostAll = () => pluginFrames.forEach((f) => f.isConnected && sendHost(f));
+
+/** New frame and ticket for this plugin page (↻ Reload, or asked by the page itself). */
+function renewPluginPage(id) {
+	pluginFrames.delete(id);
+	pluginTickets.delete(id);
+	loadPluginPages();
+}
+/** Last renewal asked by each plugin page (`sct.renew`, at most once every 10 s). */
+const pluginRenewals = new Map();
+// A page whose ticket ended (403 ticket_invalid, e.g. the app restarted) asks for a new one: only from one of our
+// plugin frames, the same as its ↻ Reload button.
+window.addEventListener("message", (e) => {
+	const id = renewTarget(pluginFrames, pluginRenewals, e, Date.now());
+	if (id) renewPluginPage(id);
+});
+/** Ticket of each relayed page, `{ ticket, expiresAt }` (one hour, renewed before its end). */
+const pluginTickets = new Map();
+async function relayTicket(id) {
+	if (pluginTickets.has(id)) return pluginTickets.get(id).ticket;
+	try {
+		const r = await fetch(`/api/v1/plugins/${encodeURIComponent(id)}/page-ticket`, { method: "POST", headers: { authorization: `Bearer ${token}` } });
+		if (!r.ok) return null;
+		const t = await r.json();
+		pluginTickets.set(id, t);
+		return t.ticket;
+	} catch {
+		return null;
 	}
-	return el;
 }
 
+/**
+ * Icon of each plugin page, `{ port, url }` (object URL of its favicon, through the relay; url null when it has
+ * none), looked up while its page runs and can be shown here, again after it stops or changes port. The name next
+ * to it stays the one the app writes.
+ */
+const pluginIcons = new Map();
+async function loadPluginIcon(page) {
+	const held = pluginIcons.get(page.id);
+	if (iconStale(held, page)) {
+		if (held.url) URL.revokeObjectURL(held.url);
+		pluginIcons.delete(page.id);
+	}
+	if (pluginIcons.has(page.id) || pageContent(page, { local: LOCAL_PAGE, relayAllowed }).kind !== "relay") return;
+	const entry = { port: page.port, url: null };
+	pluginIcons.set(page.id, entry);
+	const ticket = await relayTicket(page.id);
+	if (!ticket) return pluginIcons.delete(page.id);
+	const base = `/plugin-pages/${encodeURIComponent(page.id)}/${ticket}/`;
+	try {
+		const html = await fetch(base, { credentials: "omit" }).then((r) => (r.ok ? r.text() : ""));
+		const r = await fetch(iconHref(html, base), { credentials: "omit" });
+		const blob = r.ok ? await r.blob() : null;
+		if (!blob || !iconOk(blob.type, blob.size) || pluginIcons.get(page.id) !== entry) return;
+		entry.url = URL.createObjectURL(blob);
+		renderTabs();
+	} catch {
+		/* no icon: 🧩 stays */
+	}
+}
+
+async function loadPluginPages() {
+	if (!token) return;
+	try {
+		const r = await fetch("/api/v1/plugins/pages", { headers: { authorization: `Bearer ${token}` } });
+		if (!r.ok) return;
+		const list = (await r.json()).pages;
+		const first = pluginPages === null;
+		pluginPages = list;
+		if (first) relayAllowed = list.length > 0;
+		for (const page of list) loadPluginIcon(page);
+		if (pluginTabId(currentTab) !== null) return showTab(currentTab);
+		renderTabs();
+	} catch {
+		/* app stopped: next round */
+	}
+}
+function renderPluginTabs() {
+	const box = $("plugin-tabs");
+	const tabs = pluginTabs(pluginPages ?? []);
+	if ([...box.children].map((b) => b.dataset.tab).join("\n") !== tabs.map((p) => p.tab).join("\n")) {
+		box.replaceChildren(
+			...tabs.map((p) => {
+				const b = document.createElement("button");
+				b.type = "button";
+				b.dataset.tab = p.tab;
+				b.setAttribute("role", "tab");
+				b.setAttribute("aria-controls", "panel-plugin");
+				b.addEventListener("click", () => userShowTab(p.tab));
+				return b;
+			}),
+		);
+	}
+	tabs.forEach((p, i) => {
+		const b = box.children[i];
+		const icon = pluginIcons.get(pluginTabId(p.tab))?.url;
+		if (icon) {
+			// Its page's own icon instead of 🧩; the name is still written by the app.
+			if (b.querySelector("img")?.src !== icon || b.lastChild?.textContent !== ` ${p.name}`) {
+				const img = document.createElement("img");
+				img.className = "plugin-ico";
+				img.src = icon;
+				img.alt = "";
+				b.replaceChildren(img, document.createTextNode(` ${p.name}`));
+			}
+		} else b.textContent = p.label;
+		b.setAttribute("aria-selected", String(currentTab === p.tab));
+	});
+}
+
+/** Content of the shown 🧩 tab: strip (state, address, reload) and the frame, or a sentence saying why not. */
+function renderPluginPage() {
+	const id = pluginTabId(currentTab);
+	const strip = $("plugin-strip");
+	const body = $("plugin-body");
+	const page = id === null ? undefined : pluginPages?.find((p) => p.id === id);
+	if (!page) {
+		strip.replaceChildren();
+		body.replaceChildren();
+		return;
+	}
+	const c = pageContent(page, { local: LOCAL_PAGE, relayAllowed });
+	const dot = document.createElement("span");
+	dot.className = `plugin-dot ${page.state === "running" ? "ok" : page.state === "failed" ? "bad" : ""}`;
+	const parts = [dot, document.createTextNode(` ${t(`pluginTabState_${page.state}`) || page.state}`)];
+	if (LOCAL_PAGE) {
+		const addr = document.createElement("code");
+		addr.textContent = `http://127.0.0.1:${page.port}`;
+		parts.push(document.createTextNode(" · "), addr);
+	} else if (c.kind === "relay") parts.push(document.createTextNode(` · ${t("pluginTabViaApp")}`));
+	const spacer = document.createElement("span");
+	spacer.className = "plugin-sp";
+	parts.push(spacer);
+	if (c.kind === "relay") {
+		const reload = document.createElement("button");
+		reload.type = "button";
+		reload.textContent = `↻ ${t("pluginTabReload")}`;
+		// A new ticket (the old one may have ended while the tablet slept).
+		reload.addEventListener("click", () => renewPluginPage(page.id));
+		parts.push(reload);
+	}
+	strip.replaceChildren(...parts);
+
+	const message = (icon, title, text, action) => {
+		const box = document.createElement("div");
+		box.className = `plugin-state${page.state === "failed" ? " bad" : ""}`;
+		const big = document.createElement("span");
+		big.className = "plugin-big";
+		big.textContent = icon;
+		const b = document.createElement("b");
+		b.textContent = title.replaceAll("{name}", page.name);
+		const p = document.createElement("span");
+		p.textContent = text;
+		box.append(big, b, p);
+		if (action) {
+			const btn = document.createElement("button");
+			btn.type = "button";
+			btn.textContent = action.label;
+			btn.addEventListener("click", action.run);
+			box.append(btn);
+		}
+		body.replaceChildren(box);
+	};
+	const openPlugins = { label: t("pluginTabOpenPlugins"), run: () => $("plugins-open").click() };
+	if (c.kind === "pc_only") return message("🖥", t("pluginTabPcOnly"), t("pluginTabPcOnlyText"));
+	if (c.kind === "relay") {
+		if (page.answering === false) return message("⏳", t("pluginTabNoAnswer"), t("pluginTabNoAnswerText"));
+		// Less than 5 minutes left on its ticket: a new frame with a new ticket (checked every 5 s with the pages list).
+		const held = pluginTickets.get(page.id);
+		if (held && ticketNeedsRenewal(held.expiresAt, Date.now())) {
+			pluginTickets.delete(page.id);
+			pluginFrames.delete(page.id);
+		}
+		const shown = pluginFrames.get(page.id);
+		if (shown) {
+			if (body.firstChild !== shown || body.childElementCount !== 1) body.replaceChildren(shown);
+			return;
+		}
+		relayTicket(page.id).then((ticket) => {
+			if (!ticket || pluginTabId(currentTab) !== page.id) return;
+			const frame = document.createElement("iframe");
+			frame.className = "plugin-frame";
+			// Served from the app's own address: fully isolated (no allow-same-origin), so it cannot reach the app's storage.
+			frame.setAttribute("sandbox", "allow-scripts allow-forms");
+			frame.setAttribute("referrerpolicy", "no-referrer");
+			frame.title = page.name;
+			// Each load (moved in the page, new ticket): the page gets the app's language and theme again.
+			frame.addEventListener("load", () => sendHost(frame));
+			frame.src = `/plugin-pages/${encodeURIComponent(page.id)}/${ticket}/`;
+			pluginFrames.set(page.id, frame);
+			body.replaceChildren(frame);
+		});
+		return;
+	}
+	if (c.kind === "reload") return message("↻", t("pluginTabReloadApp"), t("pluginTabReloadAppText"), { label: t("pluginTabReloadAppButton"), run: () => location.reload() });
+	if (c.kind === "state") {
+		const icon = { failed: "⚠", changed: "🔒" }[c.state] ?? "⏸";
+		const key = c.state === "failed" || c.state === "changed" ? c.state : "stopped";
+		return message(icon, t(`pluginTabTitle_${key}`), t(`pluginTabText_${key}`), openPlugins);
+	}
+}
+
+// ---------- Retour ✔ / ⚠ sur un bouton ----------
 function flashOn(el, kind) {
 	const f = el.querySelector(".flash");
 	f.textContent = kind === "ok" ? "✔" : "⚠";
 	f.className = `flash ${kind}`;
 	setTimeout(() => (f.className = "flash"), 600);
-}
-
-// Appuis faits depuis cette page : leur retour diffusé à tous (événement « feedback ») est ignoré ici,
-// la réponse de l'appui suffit (sinon ✔ / ⚠ clignoterait deux fois).
-const ownPresses = new Map();
-
-async function press(index) {
-	ownPresses.set(index, Date.now());
-	try {
-		const r = await fetch(`/api/v1/layout/tiles/${index}/press`, { method: "POST", headers: { authorization: `Bearer ${token}`, "x-sctd-origin": "grid" } });
-		if (r.status === 401) return showMessage(t("badToken"));
-		const body = await r.json();
-		flashOn(tileButton(index), body.feedback === "ok" ? "ok" : "alert");
-	} catch {
-		flashOn(tileButton(index), "alert");
-	}
 }
 
 // ---------- Cartes (constantes, instruments) ----------
@@ -582,7 +936,7 @@ function card(item) {
  * Données du build 13273298 : état du jeu (barre du haut), qui / où / mode et mission (Personnage), saut quantique
  * (Vaisseau), performances (Debug). Chaque encart est caché tant que le jeu n'envoie pas ses données.
  */
-function renderSituation(s) {
+function renderSituation(s, parts) {
 	const g = s.game;
 	const pill = $("game-state");
 	pill.hidden = !g?.available;
@@ -592,16 +946,38 @@ function renderSituation(s) {
 		pill.title = t("gameStateTitle");
 	}
 	// Mode, armistice, CrimeStat : pastilles au bout de la ligne « Assis · Pilote » ; lieu et pseudo en dessous.
-	const who = whoLine(s, t);
-	$("char-head").append(...who.pills);
-	$("char-where").hidden = !who.where;
-	$("char-where").textContent = who.where;
-	fillSection($("char-mission"), missionSection(s, t));
+	if (parts.has("character")) {
+		const who = whoLine(s, t);
+		$("char-head").append(...who.pills);
+		$("char-where").hidden = !who.where;
+		$("char-where").textContent = who.where;
+		fillSection($("char-mission"), missionSection(s, t));
+	}
 	// Saut quantique : encart à côté de « Mon vaisseau », même style.
-	const q = s.shipStatus.quantum;
-	$("ship-qt").hidden = !q;
-	if (q) $("ship-qt").replaceChildren(quantumCard(s, t));
-	fillSection(debugPerf, perfSection(s, t));
+	if (parts.has("ship")) {
+		const q = s.shipStatus.quantum;
+		$("ship-qt").hidden = !q;
+		if (q) $("ship-qt").replaceChildren(quantumCard(s, t));
+	}
+	if (parts.has("debug")) fillSection(debugPerf, perfSection(s, t));
+}
+
+/** Draws the live state, only for the shown tab (the header always); a tab is drawn again when it is opened. */
+function renderState(s) {
+	const parts = partsFor(currentTab);
+	if (parts.has("character")) renderCharacter(s.character);
+	if (parts.has("ship")) {
+		renderPilotRecap(s.character);
+		renderShip(s.shipStatus, s.ship);
+		// Encart « Mon vaisseau » en tête de l'onglet Vaisseau (remplace la ligne de résumé).
+		const inShip = s.shipStatus.available && !!s.shipStatus.model;
+		$("ship-card").hidden = !inShip;
+		$("ship-head").hidden = inShip;
+		if (inShip) $("ship-card").replaceChildren(shipCard(s, 2, t));
+	}
+	renderSituation(s, parts);
+	if (parts.has("view")) myView?.setState(s);
+	if (parts.has("instrument")) instrumentView.setState(s);
 }
 
 /** Rubrique (titre + cartes) cachée quand elle n'a rien à montrer. */
@@ -685,14 +1061,38 @@ function showFailure(el, body) {
 	el.title = `⚠ ${head}\n${detail} — ${new Date().toLocaleTimeString()}`;
 }
 
-/** Déclenche une action du jeu (émote ou autre) depuis une carte, avec retour ✔ / ⚠ ; `origin` : pour le journal. */
-async function triggerEmote(name, el, origin = "character") {
+/**
+ * Dangerous action from a paired device set to « confirmation » (428): the player confirms here, then the same request
+ * goes again with `confirm: true`. A button held down 1.5 s (`held`, eject) is already the confirmation: sent again
+ * without asking. Answer of the request finally sent (or of the first one, refused or not asked).
+ */
+async function withConfirm(send, el, held = false) {
+	const r = await send(false);
+	if (r.status !== 428) return r;
+	if (held) return send(true);
+	const label = (el?.textContent ?? "").trim();
+	if (!confirm(t("dangerConfirm").replace("{0}", label))) return null;
+	return send(true);
+}
+
+/**
+ * Déclenche une action du jeu (émote ou autre) depuis une carte, avec retour ✔ / ⚠ ; `origin` : pour le journal ;
+ * `held` : bouton resté appuyé (vaut confirmation).
+ */
+async function triggerEmote(name, el, origin = "character", held = false) {
 	try {
-		const r = await fetch(`/api/v1/actions/${encodeURIComponent(name)}/trigger`, {
-			method: "POST",
-			headers: { authorization: `Bearer ${token}`, "x-sctd-origin": origin },
-		});
-		if (r.status === 401) return showMessage(t("badToken"));
+		const r = await withConfirm(
+			(confirmed) =>
+				fetch(`/api/v1/actions/${encodeURIComponent(name)}/trigger`, {
+					method: "POST",
+					headers: { authorization: `Bearer ${token}`, "x-sctd-origin": origin, ...(confirmed ? { "content-type": "application/json" } : {}) },
+					...(confirmed ? { body: JSON.stringify({ confirm: true }) } : {}),
+				}),
+			el,
+			held,
+		);
+		if (!r) return; // cancelled by the player: nothing sent
+		if (await tokenRefused(r)) return showRefused();
 		const ok = r.status === 200;
 		flashOn(el, ok ? "ok" : "alert");
 		showFailure(el, ok ? null : await r.json().catch(() => ({ reason: String(r.status) })));
@@ -712,7 +1112,7 @@ async function sendMorse(body, el) {
 			headers: { authorization: `Bearer ${token}`, ...(playing ? {} : { "content-type": "application/json" }) },
 			...(playing ? {} : { body: JSON.stringify(body) }),
 		});
-		if (r.status === 401) return showMessage(t("badToken"));
+		if (await tokenRefused(r)) return showRefused();
 		// Arrêt : message déjà terminé (404) = rien à arrêter, pas une erreur.
 		flashOn(el, r.ok || (playing && r.status === 404) ? "ok" : "alert");
 	} catch {
@@ -721,14 +1121,19 @@ async function sendMorse(body, el) {
 }
 
 // ---------- Vaisseau ----------
-async function pressFunction(id, el, origin = "ship") {
+async function pressFunction(id, el, origin = "ship", mode = "toggle") {
 	try {
-		const r = await fetch(`/api/v1/ship/functions/${id}/press?lang=${lang}`, {
-			method: "POST",
-			headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-sctd-origin": origin },
-			body: JSON.stringify({ mode: "toggle" }),
-		});
-		if (r.status === 401) return showMessage(t("badToken"));
+		const r = await withConfirm(
+			(confirmed) =>
+				fetch(`/api/v1/ship/functions/${id}/press?lang=${lang}`, {
+					method: "POST",
+					headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-sctd-origin": origin },
+					body: JSON.stringify({ mode, ...(confirmed ? { confirm: true } : {}) }),
+				}),
+			el,
+		);
+		if (!r) return; // cancelled by the player: nothing sent
+		if (await tokenRefused(r)) return showRefused();
 		const ok = r.status === 200;
 		flashOn(el, ok ? "ok" : "alert");
 		showFailure(el, ok ? null : await r.json().catch(() => ({ reason: String(r.status) })));
@@ -836,7 +1241,9 @@ function connect() {
 		lastStatus = s;
 		if ($("about").open) renderAbout();
 		// Version de l'appli (survol : version du jeu dont vient le schéma embarqué).
-		$("version").textContent = s.version ? `v${s.version}` : "";
+		$("version").textContent = s.version ? `v${s.version}${s.label ? ` · ${s.label}` : ""}` : "";
+		// Named copy of the app (SCTD_LABEL, a test copy…): its name in the tab too.
+		document.title = s.label ? `SC Telemetry Deck — ${s.label}` : "SC Telemetry Deck";
 		$("version").title = s.schema ? `${t("gameSchema")} ${s.schema}` : "";
 		setStatus(s.telemetry === "live" ? "live" : "", s.telemetry === "live" ? t("live") : t("noData"));
 		// Pas de données : bouton vers le tuto d'activation.
@@ -846,39 +1253,14 @@ function connect() {
 		$("notice").textContent = t("actionsUnsupported");
 		$("notice").hidden = s.actions !== "unsupported";
 	});
-	source.addEventListener("tile", (e) => {
-		const { index, image, hold } = JSON.parse(e.data);
-		tileButton(index).dataset.hold = hold ? "1" : "";
-		const img = tileButton(index).querySelector("img");
-		if (img.src !== image) img.src = image;
-	});
 	source.addEventListener("state", (e) => {
 		lastState = JSON.parse(e.data);
-		renderCharacter(lastState.character);
-		renderPilotRecap(lastState.character);
-		renderShip(lastState.shipStatus, lastState.ship);
-		// Encart « Mon vaisseau » en tête de l'onglet Vaisseau (remplace la ligne de résumé).
-		const inShip = lastState.shipStatus.available && !!lastState.shipStatus.model;
-		$("ship-card").hidden = !inShip;
-		$("ship-head").hidden = inShip;
-		if (inShip) $("ship-card").replaceChildren(shipCard(lastState, 2, t));
-		renderSituation(lastState);
-		myView?.setState(lastState);
-		instrumentView.setState(lastState);
+		renderState(lastState);
 		if (instrumentLang !== lang) loadInstrument();
 		// Onglet Debug : on y reste, la vue automatique ne s'applique pas. Mode du perso prioritaire s'il a sa vue.
 		if (currentTab !== "debug") autoSwitch?.update(situationOf(lastState.character.locomotion, lastState.character.mode, autoSettings));
 	});
 	source.addEventListener("views", (e) => myView?.setViews(JSON.parse(e.data).views));
-	source.addEventListener("feedback", (e) => {
-		const { index, feedback } = JSON.parse(e.data);
-		const mine = ownPresses.get(index);
-		if (mine !== undefined && Date.now() - mine < 3000) {
-			ownPresses.delete(index);
-			return;
-		}
-		flashOn(tileButton(index), feedback === "ok" ? "ok" : "alert");
-	});
 	// Flux remplacé entre-temps (nouveau jeton, langue) : ses erreurs ne concernent plus la page.
 	const mine = source;
 	source.onerror = async () => {
@@ -887,7 +1269,8 @@ function connect() {
 		const used = token;
 		try {
 			const r = await fetch("/api/v1/status", { headers: { authorization: `Bearer ${used}` } });
-			if (r.status === 401 && mine === source && used === token) {
+			const refused = await tokenRefused(r);
+			if (refused && mine === source && used === token) {
 				// Nouveau jeton créé dans un autre onglet du PC : repris ici au lieu de « jeton refusé ».
 				const stored = storageGet(TOKEN_KEY);
 				if (stored && stored !== used) {
@@ -895,7 +1278,7 @@ function connect() {
 					return connect();
 				}
 				source.close();
-				showMessage(t("badToken"));
+				showRefused();
 			}
 		} catch {
 			/* l'appli est fermée : EventSource se reconnecte seul */
@@ -929,9 +1312,9 @@ function setLang(next) {
 	storageSet(LANG_KEY, lang);
 	setNumberFormat(lang, storageGet(NUMBERS_KEY));
 	applyTexts();
-	grid.replaceChildren();
 	$("ship-functions").replaceChildren();
 	connect();
+	sendHostAll();
 }
 
 // ---------- Format des nombres (par appareil, indépendant de la langue) ----------
@@ -968,11 +1351,12 @@ const viewCtx = {
 	token: () => token,
 	lang: () => lang,
 	card,
-	pressFunction: (id, el) => pressFunction(id, el, "view"),
-	triggerAction: (name, el) => triggerEmote(name, el, "view"),
+	pressFunction: (id, el, mode) => pressFunction(id, el, "view", mode),
+	triggerAction: (name, el, held) => triggerEmote(name, el, "view", held),
 	holdToPress,
 	holdActions: HOLD_ACTIONS,
 	morse: sendMorse,
+	showRefused: () => showRefused(),
 	showMessage,
 	storage: { get: storageGet, set: storageSet },
 };
@@ -985,14 +1369,27 @@ const myView = createView({
 	onViewsChanged(list) {
 		const first = !viewTabs;
 		viewTabs = list.map((v) => ({ id: v.id, name: v.name }));
+		if (pendingQuick && list.some((v) => v.id === pendingQuick.id)) {
+			const { id, moves } = pendingQuick;
+			pendingQuick = null;
+			renderTabs();
+			// After the view module has taken the new list (this runs in the middle of it).
+			if (userMoves === moves) setTimeout(() => userMoves === moves && showTab(`view:${id}`));
+		}
+		if (first && formerGrid) {
+			formerGrid = false;
+			openQuickCommands(list);
+		}
 		// Première liste : l'onglet demandé (lien ou dernier choix) peut maintenant être vérifié.
 		if (first && viewId(currentTab) !== null) return showTab(currentTab);
 		renderTabs();
 	},
 	openView: (id) => userShowTab(`view:${id}`),
+	// Vue créée par un plugin : son état (fenêtre Plugins, PC seulement).
+	pluginState: (id) => pluginsPanel?.state(id),
 	onMissing() {
 		if (viewTabs?.[0]) showTab(`view:${viewTabs[0].id}`);
-		else showTab("grid");
+		else showTab("character");
 	},
 });
 
@@ -1136,25 +1533,62 @@ $("auto-open").addEventListener("click", () => {
 const lanPanel = createLan({
 	t,
 	token: () => token,
-	setToken(next) {
-		// Nouveau jeton : gardé, puis reconnexion (les flux ouverts avec l'ancien sont fermés par l'appli).
-		token = next;
-		storageSet(TOKEN_KEY, next);
-		showMessage("");
-		connect();
-	},
 	views: () => viewTabs ?? [],
 	currentView: () => (currentTab === "instrument" ? "instrument" : viewId(currentTab)),
+	lang: () => lang,
 });
 
+// ---------- Accès externes : jetons des autres logiciels (PC seulement) ----------
+const accessPanel = createAccess({ t, token: () => token, lang: () => lang });
+
+// ---------- Plugins : programmes lancés par l'appli, indicateur de la barre du haut (PC seulement) ----------
+const pluginsPanel = createPlugins({
+	t,
+	token: () => token,
+	lang: () => lang,
+	onChange: () => {
+		myView.pluginsChanged();
+		loadPluginPages();
+	},
+});
+// 🧩 tabs: plugin pages (consent, state) read at start, then every 5 s.
+loadPluginPages();
+setInterval(loadPluginPages, 5000);
+
+// ---------- Journaux : historique et diagnostic sur disque, export pour le support (PC seulement) ----------
+const logsPanel = createLogs({ t, token: () => token, lang: () => lang });
+
 applyTexts();
-// Onglet de départ : lien `?view=`, sinon dernier choix de l'appareil (ancien « myview » → première vue).
+// Onglet de départ : lien `?view=`, sinon dernier choix de l'appareil (ancien « myview » → première vue ; ancienne
+// Grille → « Commandes rapides » dès que les vues sont connues ; rien → première vue).
 const savedTab = storageGet(TAB_KEY);
-showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : savedTab === "myview" ? "view:main" : savedTab || "grid");
+showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : savedTab === "myview" ? "view:main" : savedTab || HOME);
 if (!token) {
 	setStatus("off", "");
-	showMessage(t("needToken"));
+	showRefused(t(pairing === "invalid" ? "pairInvalid" : "needToken"));
 } else {
+	if (pairing === "invalid") showMessage(t("pairInvalid"));
+	else if (pairing) showPaired(pairing);
 	connect();
+	// Hidden tab for 1 s: its live stream is closed (frees one of the browser's 6 connections), reopened on return.
+	// Short on purpose: a new tab cannot even load its page while 6 streams are open, so nothing could tell the player.
+	let streamPaused = false;
+	pauseWhenHidden({
+		doc: document,
+		delayMs: 1000,
+		onPause: () => {
+			if (!source || source.readyState === EventSource.CLOSED) return;
+			source.close();
+			streamPaused = true;
+		},
+		onResume: () => {
+			if (!streamPaused) return;
+			streamPaused = false;
+			connect();
+		},
+	});
 	lanPanel.check();
+	accessPanel.check();
+	pluginsPanel.check();
+	logsPanel.check();
 }

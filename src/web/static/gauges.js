@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Jauges de « Ma vue » : anneau, arc, barres, segments et chiffre. Dessin construit une fois, puis mis à jour sur
 // place à chaque frame (longueur de l'arc, taille de la barre, segments allumés, texte). Couleurs par classes
 // `level-*` et variables du thème (style.css) : aucune couleur ici.
@@ -17,12 +18,16 @@ const SVG = "http://www.w3.org/2000/svg";
  * @param {string} [ref] référence de la case (cap → règle ; voyant boost → carte seulement)
  */
 export function stylesFor(kind, isGauge, ref) {
+	// Saved Morse message: card or Stream Deck key (free Morse has no fixed text to draw).
+	if (kind === "morse") return ["card", "key"];
 	if (!STYLED_KINDS.includes(kind)) return ["card"];
 	// Mêmes règles que l'appli (stylesAllowed dans src/web/view.ts).
-	if (kind === "ship_function") return ["card", "switch"];
-	if (kind === "action") return ["card", "slide", "hold"];
+	// « key » : drawn like the Stream Deck key (vitals, ship functions, actions).
+	if (kind === "ship_function") return ["card", "switch", "key"];
+	if (kind === "action") return ["card", "slide", "hold", "key"];
 	if (kind === "ship_info" && ref === "boost") return ["card"];
 	const base = isGauge === false ? ["card", "number", "line"] : [...STYLES];
+	if (kind === "vital") return [...base, "key"];
 	return kind === "instrument" && ref === "heading" ? [...base, "tape"] : base;
 }
 

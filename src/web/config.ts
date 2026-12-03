@@ -1,7 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { parseAccess, type AccessToken } from "./access.js";
+import { legacyDevice, parseDevices, type Device } from "./devices.js";
+import { parseSavedPlugins, type SavedPlugin } from "./plugins/manager.js";
 
 /**
  * Réglages de l'appli web, enregistrés dans `settings.json`.
@@ -9,7 +13,26 @@ import path from "node:path";
  * `lanNetwork` : carte réseau choisie quand il y en a plusieurs.
  */
 /** `updateCheck: false` : vérification automatique des nouvelles versions désactivée (absent = activée). */
-export type WebSettings = { port: number; lan: boolean; lanAll?: boolean; lanNetwork?: string; token: string; updateCheck?: boolean };
+/** `access` : jetons externes (empreintes seulement, `src/web/access.ts`), absent quand il n'y en a aucun. */
+export type WebSettings = {
+	port: number;
+	lan: boolean;
+	lanAll?: boolean;
+	lanNetwork?: string;
+	/** Jeton admin : tous les droits, accepté seulement depuis le PC. */
+	token: string;
+	/**
+	 * Paired tablets and phones (`src/web/devices.ts`): one token each (its hash only), page rights without the
+	 * administration routes; absent when there is none.
+	 */
+	devices?: Device[];
+	/** Dangerous actions from a device: one press like on the PC, never, or (absent) a confirmation on the device. */
+	lanDangerous?: "press" | "never";
+	updateCheck?: boolean;
+	access?: AccessToken[];
+	/** Plugins activés ou désactivés par le joueur (dossier → empreinte approuvée et droits accordés). */
+	plugins?: Record<string, SavedPlugin>;
+};
 
 export const DEFAULT_PORT = 8743;
 const MIN_TOKEN = 32;
@@ -45,14 +68,27 @@ export function loadSettings(dir: string): WebSettings {
 		}
 	}
 	const port = Number.isInteger(raw.port) && (raw.port as number) >= 1 && (raw.port as number) <= 65535 ? (raw.port as number) : DEFAULT_PORT;
+	const token = typeof raw.token === "string" && raw.token.length >= MIN_TOKEN ? raw.token : newToken();
 	const settings: WebSettings = {
 		port,
 		lan: raw.lan === true,
 		...(typeof raw.lanAll === "boolean" ? { lanAll: raw.lanAll } : {}),
 		...(typeof raw.lanNetwork === "string" && raw.lanNetwork ? { lanNetwork: raw.lanNetwork } : {}),
-		token: typeof raw.token === "string" && raw.token.length >= MIN_TOKEN ? raw.token : newToken(),
+		token,
 		...(raw.updateCheck === false ? { updateCheck: false } : {}),
+		...(raw.lanDangerous === "press" || raw.lanDangerous === "never" ? { lanDangerous: raw.lanDangerous } : {}),
 	};
+	const devices = parseDevices(raw.devices);
+	// Before paired devices: the old shared mobile link, when the network access was on, becomes one device
+	// (« old link ») that the player can remove; otherwise it simply ends.
+	const old = raw.mobileToken;
+	if (raw.devices === undefined && raw.lan === true && typeof old === "string" && old.length >= MIN_TOKEN && old !== token)
+		devices.push(legacyDevice(old, new Date().toISOString()));
+	if (devices.length) settings.devices = devices;
+	const access = parseAccess(raw.access);
+	if (access.length) settings.access = access;
+	const plugins = parseSavedPlugins(raw.plugins);
+	if (Object.keys(plugins).length) settings.plugins = plugins;
 	saveSettings(dir, settings);
 	return settings;
 }

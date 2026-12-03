@@ -99,3 +99,18 @@ describe("contrat OpenAPI", () => {
 		expect([400, 404, 405]).toContain(res.status);
 	});
 });
+
+describe("contract: refusal shapes of PC-only routes", () => {
+	const refs = (op: Op) => JSON.stringify(OPENAPI.paths[op.path][op.method.toLowerCase()].responses?.["403"] ?? null);
+	test("every documented 403 names the forbidden refusal (with its reason), never the bare Error", () => {
+		const loose = documented().filter((o) => refs(o) !== "null" && (!refs(o).includes("#/components/schemas/Forbidden") || refs(o).includes("#/components/schemas/Error\"")));
+		expect(loose.map(key)).toEqual([]);
+	});
+
+	test("a PC-only route called off the PC: one 403 shape, forbidden / pc_only (the old bare { error: \"pc_only\" } is gone)", () => {
+		validateResponse("/api/v1/lan", "GET", 403, { error: "forbidden", reason: "pc_only" });
+		expect(() => validateResponse("/api/v1/lan", "GET", 403, { error: "pc_only" })).toThrow();
+		validateResponse("/api/v1/access/tokens", "POST", 403, { error: "forbidden", reason: "level" });
+		expect(() => validateResponse("/api/v1/lan", "GET", 403, { error: "nope" })).toThrow();
+	});
+});

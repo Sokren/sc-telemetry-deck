@@ -72,7 +72,7 @@ describe("/api/v1/views", () => {
 		const list = await s.call("GET", "/api/v1/views/templates?lang=en");
 		expect(list.status).toBe(200);
 		validateResponse("/api/v1/views/templates", "GET", 200, list.body);
-		expect(list.body.templates.map((t: any) => t.id)).toEqual(["xeneon_pilot", "instrument_panel"]);
+		expect(list.body.templates.map((t: any) => t.id)).toEqual(["xeneon_pilot", "instrument_panel", "character_sheet", "quick_commands"]);
 		expect(list.body.templates[0]).toMatchObject({ id: "xeneon_pilot", name: "Xeneon Edge – pilot", size: { width: 2560, height: 720 } });
 		const made = await s.call("POST", "/api/v1/views?lang=fr", { body: { template: "xeneon_pilot" } });
 		expect(made.status).toBe(201);

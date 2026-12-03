@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error module JS de la page, sans types
-import { confirmModeFor, widthStep, setTall, SLIDE_DONE, slideProgress, uniqueName, sectionSlots, sizeSlots, slotAt, fitCol, sizeStep } from "../../src/web/static/view.js";
+import { confirmModeFor, keyImagePath, orderedDisplay, widthStep, setTall, SLIDE_DONE, slideProgress, uniqueName, sectionSlots, sizeSlots, slotAt, fitCol, sizeStep } from "../../src/web/static/view.js";
 
 describe("Ma vue : largeur des sections", () => {
 	test("plus large / plus étroite : tiers ↔ demie ↔ pleine", () => {
@@ -100,5 +100,22 @@ describe("taille : plus grand / plus petit", () => {
 	test("case trop large pour sa section : plus petit la ramène dans la section", () => {
 		expect(sizeStep(v(3), third, -1)).toBe(2);
 		expect(sizeStep(v(3), third, 1)).toBeUndefined();
+	});
+});
+
+describe("« Key » style and on / off buttons", () => {
+	test("display settings in the app's order; key look only with the key style", () => {
+		expect(orderedDisplay({ mode: "on", keyLook: "led", style: "key" })).toEqual({ style: "key", keyLook: "led", mode: "on" });
+		expect(Object.keys(orderedDisplay({ mode: "on", keyLook: "led", style: "key" }))).toEqual(["style", "keyLook", "mode"]);
+		expect(orderedDisplay({ style: "switch", keyLook: "led", mode: "off" })).toEqual({ style: "switch", mode: "off" });
+		expect(orderedDisplay({})).toBeUndefined();
+	});
+
+	test("key image address: kind, ref, key look and mode, language", () => {
+		expect(keyImagePath({ kind: "ship_function", ref: "gear", display: { style: "key", keyLook: "fill", mode: "on" } }, "fr")).toBe(
+			"/api/v1/keys/image?kind=ship_function&ref=gear&keyLook=fill&mode=on&lang=fr",
+		);
+		expect(keyImagePath({ kind: "vital", ref: "oxygen", display: { style: "key" } }, "en")).toBe("/api/v1/keys/image?kind=vital&ref=oxygen&lang=en");
+		expect(keyImagePath({ kind: "morse", settings: { text: "SOS" }, display: { style: "key" } }, "fr")).toBe("/api/v1/keys/image?kind=morse&ref=SOS&lang=fr");
 	});
 });

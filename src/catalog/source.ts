@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import fs from "node:fs";
 import type { GameAction, GameApi } from "../game/types.js";
 
@@ -42,6 +43,11 @@ export class ActionSource {
 		} catch {
 			return { actions: this.snapshot(), live: false };
 		}
+	}
+
+	/** Instantané `actions.json` (sans interroger le jeu). */
+	getSnapshot(): GameAction[] {
+		return this.snapshot();
 	}
 
 	invalidate(): void {
