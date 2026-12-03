@@ -9,6 +9,7 @@ import type { AuditEvent, LogData } from "../journal.js";
 import type { CallBy, CallTarget } from "../plugin-calls.js";
 import { compareVersions, type LatestRelease } from "../update-check.js";
 import { externalCommands, fingerprint, readPlugin, validPluginId, type ExecFinder, type PageCommandSpec, type PluginManifest, type PluginRead } from "./manifest.js";
+import { nodeMajor, nodePluginArgs } from "./node-args.js";
 
 type PageCommands = Record<string, PageCommandSpec>;
 
@@ -804,7 +805,7 @@ export class PluginManager {
 		const c = e.read.command;
 		const argv =
 			c.kind === "node"
-				? ["--permission", `--allow-fs-read=${root}`, `--allow-fs-write=${dataDir}`, c.script, ...c.args]
+				? nodePluginArgs(nodeMajor(c.file), root, dataDir, c.script, c.args)
 				: c.kind === "python"
 					? [c.script, ...c.args]
 					: c.args;
