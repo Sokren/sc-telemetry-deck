@@ -123,9 +123,9 @@ describe("droits personnalisés (étape 2)", () => {
 
 describe("capabilitiesOf: query a plugin (plugins.<id>)", () => {
 	test("true for each granted plugin only, never from a level", () => {
-		const can = capabilitiesOf(ext("pilot_full", { calls: ["wingrock"] }), CATS);
-		expect(can["plugins.wingrock"]).toBe(true);
-		expect(can["plugins.wingpulse"]).toBeUndefined();
+		const can = capabilitiesOf(ext("pilot_full", { calls: ["rockcalc"] }), CATS);
+		expect(can["plugins.rockcalc"]).toBe(true);
+		expect(can["plugins.squad"]).toBeUndefined();
 		expect(Object.keys(capabilitiesOf(ext("pilot_full"), CATS)).some((k) => k.startsWith("plugins."))).toBe(false);
 	});
 });

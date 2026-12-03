@@ -125,33 +125,33 @@ describe("CommandHub: calls from other tools (plugin.call)", () => {
 	});
 
 	test("a call from another tool goes out as plugin.call with the app-written from", async () => {
-		const done = hub.send("wingrock", "mining.estimate", { mass: 3 }, { kind: "external", name: "VoiceAttack" });
+		const done = hub.send("rockcalc", "mining.estimate", { mass: 3 }, { kind: "external", name: "VoiceAttack" });
 		expect(sent[0][1]).toBe("plugin.call");
 		expect(sent[0][2]).toMatchObject({ command: "mining.estimate", args: { mass: 3 }, from: { kind: "external", name: "VoiceAttack" } });
-		hub.reply("wingrock", { id: sent[0][2].id, result: { value: 12 } });
+		hub.reply("rockcalc", { id: sent[0][2].id, result: { value: 12 } });
 		expect(await done).toEqual({ status: 200, json: { result: { value: 12 } } });
 	});
 
 	test("a page command still goes out as page.command, without from", () => {
-		void hub.send("wingrock", "ping", {});
+		void hub.send("rockcalc", "ping", {});
 		expect(sent[0][1]).toBe("page.command");
 		expect(Object.keys(sent[0][2]).sort()).toEqual(["args", "command", "id"]);
 	});
 
 	test("a reply over 64 KiB ends the call with 502 reply_too_big; exactly 64 KiB passes", async () => {
 		expect(MAX_REPLY_BYTES).toBe(64 * 1024);
-		const ok = hub.send("wingrock", "ping", {}, { kind: "app", name: "SC Telemetry Deck" });
-		const big = hub.send("wingrock", "ping", {}, { kind: "app", name: "SC Telemetry Deck" });
+		const ok = hub.send("rockcalc", "ping", {}, { kind: "app", name: "SC Telemetry Deck" });
+		const big = hub.send("rockcalc", "ping", {}, { kind: "app", name: "SC Telemetry Deck" });
 		// JSON.stringify of a string adds its two quotes.
-		expect(hub.reply("wingrock", { id: sent[0][2].id, result: "x".repeat(MAX_REPLY_BYTES - 2) })).toBe("ok");
-		expect(hub.reply("wingrock", { id: sent[1][2].id, result: "x".repeat(MAX_REPLY_BYTES - 1) })).toBe("ok");
+		expect(hub.reply("rockcalc", { id: sent[0][2].id, result: "x".repeat(MAX_REPLY_BYTES - 2) })).toBe("ok");
+		expect(hub.reply("rockcalc", { id: sent[1][2].id, result: "x".repeat(MAX_REPLY_BYTES - 1) })).toBe("ok");
 		expect((await ok).status).toBe(200);
 		expect(await big).toEqual({ status: 502, json: { error: "reply_too_big" } });
 	});
 
 	test("the plugin stops while a call waits: 503 plugin_stopped at once", async () => {
-		const done = hub.send("wingrock", "mining.estimate", {}, { kind: "plugin", name: "Other" });
-		hub.drop("wingrock");
+		const done = hub.send("rockcalc", "mining.estimate", {}, { kind: "plugin", name: "Other" });
+		hub.drop("rockcalc");
 		expect(await done).toEqual({ status: 503, json: { error: "plugin_stopped" } });
 	});
 });

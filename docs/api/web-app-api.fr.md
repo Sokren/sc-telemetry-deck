@@ -342,7 +342,7 @@ Depuis le contrat 1.17.0, un autre outil (un jeton externe, un autre plugin, l'a
 
 **Côté appelant.** `POST /api/v1/plugins/{id}/call/{command}` avec les arguments comme corps (un objet JSON, 4 Ko au plus), depuis le PC seulement. Un appareil appairé n'appelle jamais (`403 pc_only`).
 
-- Un jeton doit avoir le droit `plugins.<id>` (`can["plugins.wingrock"]` dans `GET /api/v1/access/me`). Aucun niveau ne le donne : le joueur le coche un par un. La case suffit, quels que soient les niveaux : le plugin répond avec ses propres droits, donc ne coche que des plugins à qui tu confies ce qu'ils peuvent faire.
+- Un jeton doit avoir le droit `plugins.<id>` (`can["plugins.rockcalc"]` dans `GET /api/v1/access/me`). Aucun niveau ne le donne : le joueur le coche un par un. La case suffit, quels que soient les niveaux : le plugin répond avec ses propres droits, donc ne coche que des plugins à qui tu confies ce qu'ils peuvent faire.
 - `GET /api/v1/plugins/calls` liste les plugins que cet appelant peut interroger, avec leurs commandes `external` (nom, arguments, description) et s'ils sont en marche.
 
 | Code | Corps | Quand |

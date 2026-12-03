@@ -167,20 +167,20 @@ describe("enable window: who may query this plugin", () => {
 		// @ts-expect-error module JS de la page, sans types
 		const { whoCanQuery } = await import("../../src/web/static/plugins.js");
 		const plugins = [
-			{ id: "wingrock", manifest: { name: "WingRock" }, grant: { level: "pilot" } },
-			{ id: "pulse", manifest: { name: "WingPulse" }, grant: { level: "pilot", calls: ["wingrock"] } },
+			{ id: "rockcalc", manifest: { name: "Rock Calc" }, grant: { level: "pilot" } },
+			{ id: "squad", manifest: { name: "Squad Status" }, grant: { level: "pilot", calls: ["rockcalc"] } },
 			{ id: "other", manifest: { name: "Other" }, grant: { level: "read", calls: ["x"] } },
 			{ id: "fresh", manifest: { name: "Fresh" } },
 		];
 		const tokens = [
-			{ id: "t1", name: "VoiceAttack", level: "read", calls: ["wingrock"] },
-			{ id: "t2", name: "Overlay", level: "pilot_full", calls: ["wingrock"], stopped: { until: null } },
+			{ id: "t1", name: "VoiceAttack", level: "read", calls: ["rockcalc"] },
+			{ id: "t2", name: "Overlay", level: "pilot_full", calls: ["rockcalc"], stopped: { until: null } },
 			{ id: "t3", name: "Nothing", level: "pilot" },
 		];
-		expect(whoCanQuery("wingrock", plugins, tokens)).toEqual([
+		expect(whoCanQuery("rockcalc", plugins, tokens)).toEqual([
 			{ kind: "token", name: "Overlay", stopped: true },
 			{ kind: "token", name: "VoiceAttack", stopped: false },
-			{ kind: "plugin", name: "WingPulse", stopped: false },
+			{ kind: "plugin", name: "Squad Status", stopped: false },
 		]);
 		expect(whoCanQuery("other", plugins, tokens)).toEqual([]);
 	});
@@ -191,7 +191,7 @@ describe("enable window: « what it will be able to do » names the plugins it m
 		// @ts-expect-error module JS de la page, sans types
 		const { canDo } = await import("../../src/web/static/plugins.js");
 		const m = { access: "read" };
-		expect(canDo(m, {}, "read", { calls: ["WingRock"] })).toContainEqual({ kind: "query", names: ["WingRock"] });
+		expect(canDo(m, {}, "read", { calls: ["Rock Calc"] })).toContainEqual({ kind: "query", names: ["Rock Calc"] });
 		expect(canDo(m, {}, "read", { calls: [] }).some((l: { kind: string }) => l.kind === "query")).toBe(false);
 	});
 });
