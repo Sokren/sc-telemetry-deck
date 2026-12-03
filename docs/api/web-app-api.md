@@ -342,7 +342,7 @@ Since contract 1.17.0, another tool (an external token, another plugin, the app)
 
 **Caller side.** `POST /api/v1/plugins/{id}/call/{command}` with the arguments as the body (a JSON object, 4 KB at most), from the PC only. A paired device never calls (`403 pc_only`).
 
-- A token needs the `plugins.<id>` right (`can["plugins.wingrock"]` in `GET /api/v1/access/me`). No level gives it: the player ticks it one by one. The tick is enough, whatever the levels: the plugin answers with its own rights, so tick only plugins you trust with what they may do.
+- A token needs the `plugins.<id>` right (`can["plugins.rockcalc"]` in `GET /api/v1/access/me`). No level gives it: the player ticks it one by one. The tick is enough, whatever the levels: the plugin answers with its own rights, so tick only plugins you trust with what they may do.
 - `GET /api/v1/plugins/calls` lists the plugins this caller may query, with their `external` commands (name, arguments, description) and whether they run.
 
 | Code | Body | When |
