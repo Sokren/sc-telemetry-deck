@@ -15,7 +15,7 @@ describe("numéro de version", () => {
 		expect(manifest.Version).toBe(`${base}.0`);
 	});
 
-	test("forme X.Y.Z, avec une préversion facultative (-beta.N, -rc.N)", () => {
-		expect(VERSION).toMatch(/^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$/);
+	test("forme X.Y.Z, avec une préversion facultative (-beta.N, -rc.N) ou -dev entre deux versions", () => {
+		expect(VERSION).toMatch(/^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+|-dev)?$/);
 	});
 });
