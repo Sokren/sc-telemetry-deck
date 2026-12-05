@@ -168,7 +168,7 @@ Après un patch du jeu, tu peux poser un `sc_extrait.desc` et un `actions.json` 
 | Action | Rôle |
 |---|---|
 | **Actor Action** | Déclenche une action du personnage (mobiGlas, torche, carte stellaire, visière) ou une émote (34). La liste vient du jeu s'il tourne, sinon de l'instantané `schema/actions.json`. ✔ si le jeu accepte, ⚠ sinon (raison dans le journal du plugin). |
-| **Morse Code** | Fait clignoter la **torche** ou les **phares du vaisseau** en morse : texte, durée d'un point (100 à 2000 ms) et répétitions réglables. Pendant l'envoi, la touche affiche la lettre en cours et son code. Un appui arrête l'envoi et éteint la lumière. La torche doit être éteinte au départ, car le jeu n'expose pas son état. |
+| **Morse Code** | Fait clignoter la **torche** ou les **phares du vaisseau** en morse : texte, durée d'un point (100 à 2000 ms) et répétitions réglables. Pendant l'envoi, la touche affiche la lettre en cours et son code. Un appui arrête l'envoi et éteint la lumière. La torche doit être éteinte au départ, car le jeu n'expose pas son état. Phares : assis dans un vaisseau, allumés et éteints, éteints à la fin. A–Z, 0–9 et espaces ; accents retirés, autres caractères ignorés. |
 | **Actor Display** | Affiche une constante du personnage : santé, oxygène, faim, soif, températures, rythme cardiaque, gravité, pression, rayonnement, intoxication, air respirable, solde. Depuis la 5.0 PTU (build 13273298) : mode, lieu, CrimeStat, zone d'armistice, mission suivie, FPS et ping. |
 | **Ship Display** | Affiche une donnée du vaisseau : contre-mesures, armes prêtes, groupe d'armes, cardans, modèle, boucliers, coque, vitesse, vitesse verticale, altitude radar, G subis, réserve de boost, hydrogène. Depuis la 5.0 PTU (build 13273298) : saut quantique, distance restante et calibrage. |
 | **Ship Action** | Commandes du vaisseau et du siège (prêt au vol, ATC, ping, héler, quantum, modes…). Les fonctions avec état (train, phares, VTOL, découplage, G-safe, vision nocturne, alimentation, portes, verrous…) **affichent leur état réel** sur la touche. |
@@ -179,17 +179,25 @@ Sur **Actor Display** et **Ship Display** :
 - Une molette de Stream Deck + affiche la valeur sur l'écran tactile ; **tourne la molette pour changer de donnée**.
 - « — » veut dire : jeu fermé, perso pas encore apparu, pas assis, ou donnée que ce vaisseau n'envoie pas.
 - Le jeu n'envoie pas le stock maximal des contre-mesures et de l'hydrogène : 100 % = le plus grand stock vu pour ce modèle de vaisseau pendant qu'un afficheur est visible.
+- Les G subis n'ont pas de limite connue, donc pas de couleur.
+- Affichage seulement : le jeu ne permet ni de lancer des contre-mesures, ni de changer de groupe d'armes, ni de verrouiller les cardans depuis une touche.
+- Les FPS et le ping demandent peut-être `server.game.telemetry.debug.displayinfo` dans le jeu.
 
 Sur **Ship Action** :
 
 - **Mode** : bascule selon l'état lu, allumer seulement, ou éteindre seulement. « Allumer » sur une fonction déjà allumée n'envoie rien.
 - **Image** : A texte, B voyant, C fond coloré, ou icône fixe sans état.
 - **Alerte rouge** : contour rouge et ⚠ quand les portes ou les verrous sont ouverts.
+- Mode, image et alerte sont ignorés pour les commandes simples.
 - Les actions sensibles (autodestruction, sortie d'urgence, portes, coupure de l'alimentation…) partent en un appui. L'**éjection** demande de rester appuyé 1,5 s : un anneau rouge se remplit, relâcher avant annule.
 - La croisière est en lecture seule : utilise Alt+C en jeu.
 - Les touches *Ship Toggle* d'avant la 0.3.14 continuent de marcher.
 
 Les libellés suivent la langue du logiciel Stream Deck (français, sinon anglais). Sur les touches qui dessinent leur image, le **titre** saisi dans le Stream Deck remplace le nom affiché ; un titre vide garde le nom par défaut.
+
+**Connexion au jeu** (en bas des réglages de chaque touche, commune à toutes les touches) : la passphrase du jeu pour LIVE, pour PTU et, avec la case **Autre canal**, pour un autre canal ; puis le canal à utiliser. **Automatique** essaie celle qui a marché la dernière fois, puis les autres. Copie-la depuis le jeu : **Options › Game Telemetry Passphrase**. Vide = rien n'est envoyé (LIVE 4.10). La ligne d'état : vert connecté, orange jeu injoignable, rouge passphrase refusée. Dès que le jeu a accepté une connexion, chaque touche ne garde que la ligne d'état et **Modifier** ; un refus déplie de nouveau tout le bloc.
+
+Touche **Connexion au jeu** : montre l'état (canal en vert, **—** jeu injoignable, **✕** passphrase refusée, **…** en attente du jeu). Appui : se reconnecter tout de suite. Ses réglages montrent toujours le bloc complet.
 
 Journal du plugin : `com.sokren.sc-telemetry.sdPlugin\logs\`.
 
@@ -223,13 +231,15 @@ Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et s
 
 ### Options
 
-**⚙ Options** règle, pour chaque appareil :
+**⚙ Options** a cinq onglets :
 
-- le thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Clair) et la couleur d'accent ;
-- la langue et le format des nombres (`1 234,5` ou `1,234.5`) ;
-- la vue automatique.
+- **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Clair) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), résumé du perso en haut de l'onglet Vaisseau, contour rouge en état dangereux, vue automatique.
+- **Jeu** (PC seulement) : la passphrase du jeu. Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu la refuse.
+- **Connexions** : Tablette / téléphone, Accès externes et Plugins (PC seulement).
+- **Système** : mises à jour, Journaux (PC seulement), Avancé (mode debug, cet appareil).
+- **Aide** : premiers pas, À propos, API.
 
-Sur le PC seulement, elle ouvre aussi Tablette / téléphone, Accès externes, Plugins, Journaux et les mises à jour.
+Les Options s'ouvrent sur le dernier onglet utilisé.
 
 **Mises à jour** : l'appli vérifie sur GitHub au démarrage, puis chaque jour, s'il existe une version principale plus récente (préversions ignorées). Elle n'envoie aucune donnée et ne télécharge rien : un badge **⬆ x.y.z disponible** mène à la page de la version. Tu peux désactiver la vérification.
 
@@ -246,7 +256,7 @@ Toutes ces données existent aussi en cases de vue (menu **Ajouter**, onglet **J
 
 ### Onglet Debug
 
-L'onglet Debug affiche tout ce que le jeu envoie. Sers-t'en pour vérifier ce que ton vaisseau expose vraiment, ou pour joindre des données à un rapport de bug. Active-le dans **⚙ Options > Avancé (cet appareil) > Mode debug**.
+L'onglet Debug affiche tout ce que le jeu envoie. Sers-t'en pour vérifier ce que ton vaisseau expose vraiment, ou pour joindre des données à un rapport de bug. Active-le dans **⚙ Options > Système > Avancé > Mode debug**.
 
 - Chaque section se met à jour en direct et affiche son âge (vert à jour, orange périmée, gris jamais reçue).
 - L'arbre complet montre en gris les champs du schéma que le jeu n'envoie pas.
@@ -264,7 +274,7 @@ L'appli tient deux journaux sur disque, dans `%APPDATA%\SC Telemetry Deck\logs\`
 
 Ils ne contiennent jamais de jeton, ni pseudo, lieu, solde, mission ou sortie des plugins. Une adresse IP n'y figure que tronquée (`192.168.1.0/24`). Ils occupent 11 Mo au plus.
 
-**⚙ Options > Journaux** montre leur taille et ouvre le dossier. **Exporter pour le support…** fabrique un zip après un aperçu lisible, sans adresse IP : envoie ce zip plutôt que le dossier.
+**⚙ Options > Système > Journaux** montre leur taille et ouvre le dossier. **Exporter pour le support…** fabrique un zip après un aperçu lisible, sans adresse IP : envoie ce zip plutôt que le dossier.
 
 ## Tablette et téléphone
 
@@ -277,7 +287,7 @@ Pas de Stream Deck ? Utilise ton téléphone ou une vieille tablette comme panne
 
 ### Connecter un appareil
 
-1. Sur le PC, ouvre **⚙ Options > Tablette / téléphone** et active **Autoriser l'accès depuis le réseau local**.
+1. Sur le PC, ouvre **⚙ Options > Connexions > Tablette / téléphone** et active **Autoriser l'accès depuis le réseau local**.
 1. Clique **Ajouter un appareil**, puis **👁 Afficher** pour voir le QR code.
 1. Scanne le QR code avec l'appareil photo de la tablette ou du téléphone, sur le même Wi-Fi que le PC. La page s'ouvre dans son navigateur.
 
@@ -326,7 +336,7 @@ Tous les points d'accès, avec des exemples : [référence de l'API de l'appli w
 
 ### Accès externes
 
-**⚙ Options > Accès externes** (sur le PC) crée des **jetons nommés** pour tes autres logiciels. Chaque jeton a un niveau :
+**⚙ Options > Connexions > Accès externes** (sur le PC) crée des **jetons nommés** pour tes autres logiciels. Chaque jeton a un niveau :
 
 | Niveau | Ce qu'il permet |
 |---|---|
@@ -354,12 +364,12 @@ Installation et commandes : [guide VoiceAttack](examples/voiceattack/README.fr.m
 
 ### Plugins
 
-**⚙ Options > Plugins** (sur le PC) gère des **programmes** que l'appli lance à côté d'elle : Node, Python ou `.exe`.
+**⚙ Options > Connexions > Plugins** (sur le PC) gère des **programmes** que l'appli lance à côté d'elle : Node, Python ou `.exe`.
 
 **Installer un plugin**
 
 1. Pose-le dans le dossier `plugins` à côté de l'appli : un dossier par plugin, avec son `plugin.json`. Un zip dézippé dans son propre dossier marche aussi, par exemple `plugins\MonPlugin-1.0.0\MonPlugin`.
-1. Ouvre **⚙ Options > Plugins**. Le plugin est dans **À activer**.
+1. Ouvre **⚙ Options > Connexions > Plugins**. Le plugin est dans **À activer**.
 1. Lis le panneau d'activation : la commande exacte (lancée sans shell), les fichiers et leur empreinte, ce que le plugin pourra faire et les droits qu'il demande.
 1. Coche la case de confiance et active-le.
 

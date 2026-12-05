@@ -168,7 +168,7 @@ After a game patch, you can put an updated `sc_extrait.desc` and `actions.json` 
 | Action | Role |
 |---|---|
 | **Actor Action** | Triggers a character action (mobiGlas, flashlight, star map, visor) or an emote (34). The list comes from the game if it runs, else from the `schema/actions.json` snapshot. ✔ if the game accepts, ⚠ otherwise (reason in the plugin log). |
-| **Morse Code** | Flashes the **flashlight** or the **ship's lights** in Morse code: text, dot length (100 to 2000 ms) and repeats are adjustable. While sending, the key shows the current letter and its code. A press stops sending and turns the light off. The flashlight must be off at the start, because the game does not expose its state. |
+| **Morse Code** | Flashes the **flashlight** or the **ship's lights** in Morse code: text, dot length (100 to 2000 ms) and repeats are adjustable. While sending, the key shows the current letter and its code. A press stops sending and turns the light off. The flashlight must be off at the start, because the game does not expose its state. Ship lights: seated in a ship, switched on and off, off at the end. A–Z, 0–9 and spaces; accents are removed, other characters ignored. |
 | **Actor Display** | Shows a character value: health, oxygen, hunger, thirst, temperatures, heart rate, gravity, pressure, radiation, intoxication, breathable air, balance. Since 5.0 PTU (build 13273298): mode, location, CrimeStat, armistice zone, tracked mission, FPS and ping. |
 | **Ship Display** | Shows a ship value: countermeasures, weapons ready, weapon group, gimbals, model, shields, hull, speed, vertical speed, radar altitude, G-force, boost reserve, hydrogen. Since 5.0 PTU (build 13273298): quantum travel, distance left and calibration. |
 | **Ship Action** | Ship and seat commands (flight ready, ATC, ping, hail, quantum, modes…). Functions with a state (landing gear, lights, VTOL, decoupled, G-safe, night vision, power, doors, locks…) **show their real state** on the key. |
@@ -179,17 +179,25 @@ On **Actor Display** and **Ship Display**:
 - A Stream Deck + dial shows the value on the touch strip; **rotate the dial to change the value**.
 - "—" means: game closed, character not spawned yet, not seated, or a value this ship does not send.
 - The game does not send the maximum stock of countermeasures and hydrogen: 100 % = the largest stock seen for this ship model while a display is visible.
+- G-force has no known limit, so no color.
+- Display only: the game does not allow firing countermeasures, changing the weapon group or locking gimbals from a key.
+- FPS and ping may need `server.game.telemetry.debug.displayinfo` in the game.
 
 On **Ship Action**:
 
 - **Mode**: toggle from the state read, turn on only, or turn off only. "Turn on" on a function already on sends nothing.
 - **Image**: A text, B indicator, C colored fill, or a fixed icon without state.
 - **Red warning**: red outline and ⚠ when doors or locks are open.
+- Mode, image and warning are ignored for single commands.
 - Sensitive actions (self-destruct, emergency exit, doors, power off…) go out on one press. **Eject** needs a 1.5 s hold: a red ring fills, releasing early cancels.
 - Cruise is read-only: use Alt+C in game.
 - *Ship Toggle* keys from before 0.3.14 keep working.
 
 Labels follow the Stream Deck software language (French, else English). On keys that draw their own image, the **title** typed in Stream Deck replaces the displayed name; an empty title keeps the default name.
+
+**Game connection** (bottom of every key's settings, shared by all keys): the game passphrase for LIVE, for PTU and, with the **Other channel** box, for another channel; then the channel to use. **Automatic** tries the one that worked last time, then the others. Copy it from the game: **Options › Game Telemetry Passphrase**. Empty = nothing is sent (LIVE 4.10). The state line: green connected, orange game unreachable, red passphrase refused. Once the game has accepted a connection, only the state line and **Change** stay on each key; a refusal unfolds the full block again.
+
+**Game Connection** key: shows the state (channel in green, **—** game unreachable, **✕** passphrase refused, **…** waiting for the game). Press: reconnect at once. Its settings always show the full block.
 
 Plugin log: `com.sokren.sc-telemetry.sdPlugin\logs\`.
 
@@ -223,13 +231,15 @@ Views are saved in `view.json`, next to `settings.json`, and survive an app rest
 
 ### Options
 
-**⚙ Options** sets, for each device:
+**⚙ Options** has five tabs:
 
-- the color theme (Default, Green cockpit, Amber, Night blue, Light) and the accent color;
-- the language and the number format (`1 234,5` or `1,234.5`);
-- the automatic view.
+- **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Light) and accent color, language, number format (`1 234,5` or `1,234.5`), character summary at the top of the Ship tab, red outline in a dangerous state, automatic view.
+- **Game** (PC only): the game passphrase. A red **!** on **⚙ Options** and on this tab means the game refuses it.
+- **Connections**: Tablet / phone, External access and Plugins (PC only).
+- **System**: updates, Logs (PC only), Advanced (Debug mode, this device).
+- **Help**: getting started, About, API.
 
-On the PC only, it also opens Tablet / phone, External access, Plugins, Logs and updates.
+Options opens on the last tab used.
 
 **Updates**: the app checks GitHub at startup, then every day, for a newer main version (pre-releases ignored). It sends no data and downloads nothing: a **⬆ x.y.z available** badge leads to the version's page. You can turn the check off.
 
@@ -246,7 +256,7 @@ All this data also exists as view items (**Add** menu, **Game** tab).
 
 ### Debug tab
 
-The Debug tab shows everything the game sends. Use it to check what your ship really exposes, or to attach data to a bug report. Turn it on in **⚙ Options > Advanced (this device) > Debug mode**.
+The Debug tab shows everything the game sends. Use it to check what your ship really exposes, or to attach data to a bug report. Turn it on in **⚙ Options > System > Advanced > Debug mode**.
 
 - Each section updates live and shows its age (green up to date, orange stale, grey never received).
 - The full tree shows in grey the schema fields the game does not send.
@@ -264,7 +274,7 @@ The app keeps two logs on disk, in `%APPDATA%\SC Telemetry Deck\logs\`:
 
 They never contain a token, nor player name, location, balance, mission or plugin output. An IP address only appears truncated (`192.168.1.0/24`). They take 11 MB at most.
 
-**⚙ Options > Logs** shows their size and opens the folder. **Export for support…** makes a zip after a readable preview, without IP addresses: send this zip rather than the folder.
+**⚙ Options > System > Logs** shows their size and opens the folder. **Export for support…** makes a zip after a readable preview, without IP addresses: send this zip rather than the folder.
 
 ## Tablet and phone
 
@@ -277,7 +287,7 @@ No Stream Deck? Use your phone or an old tablet as a touch panel for the game. Y
 
 ### Connect a device
 
-1. On the PC, open **⚙ Options > Tablet / phone** and turn on **Allow access from the local network**.
+1. On the PC, open **⚙ Options > Connections > Tablet / phone** and turn on **Allow access from the local network**.
 1. Click **Add a device**, then **👁 Show** to see the QR code.
 1. Scan the QR code with the camera of the tablet or phone, on the same Wi-Fi as the PC. The page opens in its browser.
 
@@ -326,7 +336,7 @@ Every endpoint, with examples: [web app API reference](docs/api/web-app-api.md).
 
 ### External access
 
-**⚙ Options > External access** (on the PC) creates **named tokens** for your other software. Each token has a level:
+**⚙ Options > Connections > External access** (on the PC) creates **named tokens** for your other software. Each token has a level:
 
 | Level | What it allows |
 |---|---|
@@ -354,12 +364,12 @@ Installation and commands: [VoiceAttack guide](examples/voiceattack/README.md).
 
 ### Plugins
 
-**⚙ Options > Plugins** (on the PC) manages **programs** that the app starts next to itself: Node, Python or `.exe`.
+**⚙ Options > Connections > Plugins** (on the PC) manages **programs** that the app starts next to itself: Node, Python or `.exe`.
 
 **Install a plugin**
 
 1. Put it in the `plugins` folder next to the app: one folder per plugin, with its `plugin.json`. A zip extracted into its own folder also works, for example `plugins\MyPlugin-1.0.0\MyPlugin`.
-1. Open **⚙ Options > Plugins**. The plugin is in **To enable**.
+1. Open **⚙ Options > Connections > Plugins**. The plugin is in **To enable**.
 1. Read the enable panel: the exact command (started without a shell), the files and their fingerprint, what the plugin will be able to do and the rights it asks for.
 1. Tick the trust box and enable it.
 

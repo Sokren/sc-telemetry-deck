@@ -8,6 +8,8 @@ import { createLan } from "./lan.js";
 import { createAccess } from "./access.js";
 import { createPlugins } from "./plugins.js";
 import { createLogs } from "./logs.js";
+import { createPassphrase } from "./passphrase.js";
+import { OPT_TABS, OPT_TAB_KEY, needsAttention, startTab, tabOfSection, visibleTabs } from "./options-tabs.js";
 import { holdToPress, HOLD_ACTIONS } from "./hold.js";
 import { createSetup } from "./setup.js";
 import { createDebug, failureText } from "./debug.js";
@@ -203,6 +205,7 @@ function applyTexts() {
 	accessPanel?.applyTexts();
 	pluginsPanel?.applyTexts();
 	logsPanel?.applyTexts();
+	passPanel?.applyTexts();
 	renderAutoButton();
 	if ($("auto").open) renderAuto();
 }
@@ -437,6 +440,7 @@ for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEve
 function renderOptions() {
 	renderFullscreen();
 	$("options-open").textContent = t("optionsButton");
+	if (gameAttention) $("options-open").append(attentionBadge());
 	$("options-title").textContent = t("optionsTitle");
 	$("opt-h-look").textContent = t("optLook");
 	$("opt-h-lang").textContent = t("optLang");
@@ -445,6 +449,7 @@ function renderOptions() {
 	$("opt-h-danger").textContent = t("optDanger");
 	$("opt-danger-label").textContent = t("optDangerLabel");
 	$("opt-danger").checked = dangerAlert;
+	$("opt-h-recap").textContent = t("optRecap");
 	$("opt-recap-label").textContent = t("optRecapLabel");
 	renderUpdate();
 	$("opt-recap").checked = pilotRecap;
@@ -477,14 +482,154 @@ function renderOptions() {
 	$("opt-accent").value = theme.accent || themeAccent(theme.id);
 	$("opt-accent-reset").textContent = t("optAccentReset");
 	$("opt-accent-reset").hidden = !theme.accent;
+	renderOptionTabs();
+}
+
+// ---------- ⚙ Options in tabs (static/options-tabs.js) ----------
+// The sections stay as they are (other modules find them by id); they are moved once into one panel per tab.
+let optionsTab = "display";
+/** The game refuses the passphrase: « ! » on the ⚙ Options button and on the Game tab. */
+let gameAttention = false;
+const optPanels = new Map();
+for (const tab of OPT_TABS) {
+	const panel = document.createElement("div");
+	panel.id = `opt-panel-${tab.id}`;
+	panel.className = "opt-panel";
+	panel.setAttribute("role", "tabpanel");
+	panel.setAttribute("aria-labelledby", `opt-tab-${tab.id}`);
+	panel.hidden = true;
+	if (tab.device) {
+		const row = document.createElement("p");
+		row.className = "opt-device-row";
+		const tag = document.createElement("span");
+		tag.className = "opt-device";
+		row.append(tag);
+		panel.append(row);
+	}
+	for (const id of tab.sections) {
+		const section = $(id);
+		if (section) panel.append(section);
+	}
+	$("opt-panels").append(panel);
+	optPanels.set(tab.id, panel);
+}
+/** Shown = present, not `hidden`, not hidden by CSS (the LAN section is hidden by `:has`). */
+const sectionShown = (id) => {
+	const s = $(id);
+	return !!s && !s.hidden && getComputedStyle(s).display !== "none";
+};
+
+function attentionBadge() {
+	const b = document.createElement("span");
+	b.className = "opt-badge";
+	b.textContent = "!";
+	b.title = t("optNeedsAttention");
+	b.setAttribute("aria-label", t("optNeedsAttention"));
+	return b;
+}
+
+/** Tab buttons, built once (rebuilding them would lose the keyboard focus); renderOptionTabs only updates them. */
+const optTabButtons = new Map();
+for (const tab of OPT_TABS) {
+	const b = document.createElement("button");
+	b.type = "button";
+	b.className = "opt-tab";
+	b.id = `opt-tab-${tab.id}`;
+	b.dataset.tab = tab.id;
+	b.setAttribute("role", "tab");
+	b.setAttribute("aria-controls", `opt-panel-${tab.id}`);
+	const icon = document.createElement("span");
+	icon.className = "opt-tab-icon";
+	icon.setAttribute("aria-hidden", "true");
+	icon.textContent = tab.icon;
+	const name = document.createElement("span");
+	name.className = "opt-tab-name";
+	b.append(icon, name);
+	b.addEventListener("click", () => selectOptionTab(tab.id));
+	$("opt-tablist").append(b);
+	optTabButtons.set(tab.id, b);
+}
+/** Tabs shown at the last render: the observer below only redraws when this changes. */
+let shownTabs = "";
+
+function renderOptionTabs() {
+	const visible = visibleTabs(sectionShown);
+	shownTabs = visible.join();
+	if (!visible.includes(optionsTab)) optionsTab = visible[0] ?? "display";
+	for (const tab of OPT_TABS) {
+		const b = optTabButtons.get(tab.id);
+		const on = tab.id === optionsTab;
+		b.setAttribute("aria-selected", String(on));
+		b.tabIndex = on ? 0 : -1;
+		b.hidden = !visible.includes(tab.id);
+		b.title = t(tab.key);
+		b.querySelector(".opt-tab-name").textContent = t(tab.key);
+		const badge = b.querySelector(".opt-badge");
+		const want = tab.id === "game" && gameAttention;
+		if (want && !badge) b.append(attentionBadge());
+		else if (!want && badge) badge.remove();
+		else if (badge) badge.title = t("optNeedsAttention");
+	}
+	for (const [id, panel] of optPanels) {
+		if (panel.hidden !== (id !== optionsTab)) panel.hidden = id !== optionsTab;
+		const tag = panel.querySelector(".opt-device-row .opt-device");
+		if (tag) tag.textContent = t("optThisDevice");
+	}
+	$("opt-advanced-device").textContent = t("optThisDevice");
+}
+
+function selectOptionTab(id, focus = false) {
+	optionsTab = id;
+	storageSet(OPT_TAB_KEY, id);
+	renderOptionTabs();
+	if (focus) $(`opt-tab-${id}`)?.focus();
+}
+
+$("opt-tablist").addEventListener("keydown", (e) => {
+	const shown = [...$("opt-tablist").querySelectorAll(".opt-tab:not([hidden])")].map((b) => b.dataset.tab);
+	const i = shown.indexOf(optionsTab);
+	if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+	const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+	let next;
+	if (step) next = shown[(i + step + shown.length) % shown.length];
+	else if (e.key === "Home") next = shown[0];
+	else if (e.key === "End") next = shown[shown.length - 1];
+	if (!next) return;
+	e.preventDefault();
+	selectOptionTab(next, true);
+});
+
+// A section hidden or shown later (plugins, access, logs answer after a delay): update the tabs.
+new MutationObserver((records) => {
+	if (!$("options").open) return;
+	if (!records.some((r) => !r.target.classList?.contains("opt-panel"))) return;
+	// Many `hidden` writes keep the same value (the passphrase block redraws every 2 s): redraw only on a real change.
+	const visible = visibleTabs(sectionShown);
+	if (visible.join() !== shownTabs || !visible.includes(optionsTab)) renderOptionTabs();
+}).observe($("opt-panels"), { attributes: true, attributeFilter: ["hidden"], subtree: true });
+
+/** Opens ⚙ Options on `tab`, else on the Game tab when it needs attention, else on the last tab used. */
+function showOptions(tab) {
+	const visible = visibleTabs(sectionShown);
+	optionsTab = tab && visible.includes(tab) ? tab : startTab(storageGet(OPT_TAB_KEY), visible, gameAttention);
+	renderOptions();
+	$("options").showModal();
+}
+
+/** Passphrase state read by static/passphrase.js (every 5 s, 2 s while Options is open). */
+function setGameAttention(status) {
+	const next = needsAttention(status);
+	if (next === gameAttention) return;
+	gameAttention = next;
+	const open = $("options-open");
+	open.querySelector(".opt-badge")?.remove();
+	if (gameAttention) open.append(attentionBadge());
+	renderOptionTabs();
 }
 $("opt-accent").addEventListener("input", (e) => setTheme({ id: theme.id, accent: e.target.value }));
 $("opt-accent-reset").addEventListener("click", () => setTheme({ id: theme.id, accent: "" }));
 $("opt-setup").addEventListener("click", () => setup.open());
-$("options-open").addEventListener("click", () => {
-	renderOptions();
-	$("options").showModal();
-});
+$("options-open").addEventListener("click", () => showOptions());
 // Boutons qui ouvrent une autre fenêtre (À propos, QR code, vue auto, tuto) : fermer d'abord les options (avant
 // leur propre action). Cette fenêtre reçoit, à côté de « Fermer », un bouton « ← Options » qui y ramène ;
 // « Fermer » et Échap ferment toujours tout.
@@ -493,6 +638,8 @@ $("options").addEventListener(
 	(e) => {
 		const leave = e.target.closest?.("[data-leave]");
 		if (!leave) return;
+		const tab = tabOfSection(leave.closest(".opt-section")?.id);
+		if (tab) $(leave.dataset.leave).dataset.optTab = tab;
 		markFromOptions($(leave.dataset.leave));
 		$("options").close();
 	},
@@ -539,12 +686,14 @@ for (const id of new Set([...document.querySelectorAll("#options [data-leave]")]
 	}).observe(dialog, { attributes: true, attributeFilter: ["open"], childList: true, subtree: true });
 	dialog.addEventListener("close", () => {
 		const back = dialog.dataset.backToOptions;
+		const tab = dialog.dataset.fromOptions ? dialog.dataset.optTab : undefined;
 		delete dialog.dataset.fromOptions;
 		delete dialog.dataset.backToOptions;
+		delete dialog.dataset.optTab;
 		dialog.querySelector(".opt-back")?.remove();
 		if (!back) return;
-		renderOptions();
-		$("options").showModal();
+		// Back to the tab the window was opened from; opened elsewhere (🧩 pill): the usual opening tab.
+		showOptions(tab);
 	});
 }
 $("about-open").addEventListener("click", () => {
@@ -1559,6 +1708,9 @@ setInterval(loadPluginPages, 5000);
 // ---------- Journaux : historique et diagnostic sur disque, export pour le support (PC seulement) ----------
 const logsPanel = createLogs({ t, token: () => token, lang: () => lang });
 
+// ---------- Phrase de passe du jeu (⚙ Options, PC seulement) ----------
+const passPanel = createPassphrase({ t, token: () => token, onStatus: setGameAttention });
+
 applyTexts();
 // Onglet de départ : lien `?view=`, sinon dernier choix de l'appareil (ancien « myview » → première vue ; ancienne
 // Grille → « Commandes rapides » dès que les vues sont connues ; rien → première vue).
@@ -1592,4 +1744,5 @@ if (!token) {
 	accessPanel.check();
 	pluginsPanel.check();
 	logsPanel.check();
+	passPanel.check();
 }

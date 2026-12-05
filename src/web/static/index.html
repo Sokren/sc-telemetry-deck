@@ -101,7 +101,12 @@
 		<dialog id="setup" class="setup" aria-labelledby="setup-title"></dialog>
 		<dialog id="options" class="options" aria-labelledby="options-title">
 			<h2 id="options-title"></h2>
-			<section class="opt-section">
+			<!-- Tabs built by app.js from static/options-tabs.js; the sections below are moved into their panel at start. -->
+			<div class="opt-tabs">
+				<div id="opt-tablist" class="opt-tablist" role="tablist"></div>
+				<div id="opt-panels" class="opt-panels"></div>
+			</div>
+			<section class="opt-section" id="opt-s-look">
 				<h3 id="opt-h-look"></h3>
 				<div id="opt-themes" class="opt-themes" role="radiogroup"></div>
 				<div class="opt-row">
@@ -110,24 +115,30 @@
 					<button id="opt-accent-reset" type="button"></button>
 				</div>
 			</section>
-			<section class="opt-section">
+			<section class="opt-section" id="opt-s-danger">
 				<h3 id="opt-h-danger"></h3>
 				<label class="opt-check"><input type="checkbox" id="opt-danger" /> <span id="opt-danger-label"></span></label>
+			</section>
+			<section class="opt-section" id="opt-s-recap">
+				<h3 id="opt-h-recap"></h3>
 				<label class="opt-check"><input type="checkbox" id="opt-recap" /> <span id="opt-recap-label"></span></label>
 			</section>
-			<section class="opt-section">
+			<section class="opt-section" id="opt-s-lang">
 				<h3 id="opt-h-lang"></h3>
 				<div class="opt-row" id="lang" role="radiogroup"></div>
 			</section>
-			<section class="opt-section">
+			<section class="opt-section" id="opt-pass" hidden>
+				<h3 id="opt-h-pass"></h3>
+			</section>
+			<section class="opt-section" id="opt-s-numbers">
 				<h3 id="opt-h-numbers"></h3>
 				<div class="opt-row" id="opt-numbers" role="radiogroup"></div>
 			</section>
-			<section class="opt-section">
+			<section class="opt-section" id="opt-s-auto">
 				<h3 id="opt-h-auto"></h3>
 				<div class="opt-row"><button id="auto-open" class="auto-open" type="button" data-leave="auto"></button></div>
 			</section>
-			<section class="opt-section opt-lan">
+			<section class="opt-section opt-lan" id="opt-s-lan">
 				<h3 id="opt-h-lan"></h3>
 				<div class="opt-row"><button id="lan-open" class="lan-open" type="button" data-leave="lan" hidden></button></div>
 			</section>
@@ -143,11 +154,11 @@
 				<h3 id="opt-h-logs"></h3>
 				<div class="opt-row"><button id="logs-open" type="button" data-leave="logs" hidden></button></div>
 			</section>
-			<section class="opt-section">
-				<h3 id="opt-h-advanced"></h3>
+			<section class="opt-section" id="opt-s-advanced">
+				<h3><span id="opt-h-advanced"></span> <span class="opt-device" id="opt-advanced-device"></span></h3>
 				<label class="opt-check"><input type="checkbox" id="opt-debug" /> <span id="opt-debug-label"></span></label>
 			</section>
-			<section class="opt-section">
+			<section class="opt-section" id="opt-s-update">
 				<h3 id="opt-h-update"></h3>
 				<div class="opt-row opt-update">
 					<span id="update-state" class="update-state"></span>
@@ -156,7 +167,7 @@
 				</div>
 				<label class="opt-check"><input type="checkbox" id="opt-update-auto" /> <span id="opt-update-auto-label"></span></label>
 			</section>
-			<section class="opt-section">
+			<section class="opt-section" id="opt-s-help">
 				<h3 id="opt-h-help"></h3>
 				<div class="opt-row">
 					<button id="opt-setup" type="button" data-leave="setup"></button>

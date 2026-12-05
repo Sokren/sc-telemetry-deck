@@ -6,6 +6,8 @@
 	"static/access.js",
 	"static/plugins.js",
 	"static/logs.js",
+	"static/passphrase.js",
+	"static/options-tabs.js",
 	"static/rights-ui.js",
 	"static/autoswitch.js",
 	"static/shipcard.js",

@@ -2429,13 +2429,139 @@ nav button.fullscreen[hidden] {
 
 /* ---------- Options ---------- */
 .options-open {
+	position: relative;
 	border-color: var(--accent) !important;
 	color: var(--accent) !important;
 }
 dialog.options {
 	box-sizing: border-box;
-	width: min(640px, calc(100vw - 32px));
+	width: min(760px, calc(100vw - 32px));
 	max-width: none;
+}
+/* Tabs: list on the left, one panel shown (static/options-tabs.js). */
+.opt-tabs {
+	display: flex;
+	gap: 0;
+	min-height: 0;
+}
+.opt-tablist {
+	flex: 0 0 160px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding-right: 8px;
+	border-right: 1px solid var(--line);
+}
+.opt-tab {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	text-align: left;
+	padding: 8px 10px;
+	border: none !important;
+	border-radius: 6px;
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+	font: inherit;
+}
+.opt-tab[hidden] {
+	display: none;
+}
+.opt-tab:hover {
+	background: var(--hover);
+	color: var(--text);
+}
+.opt-tab[aria-selected="true"] {
+	background: var(--raised);
+	color: var(--text);
+	box-shadow: inset 3px 0 0 var(--accent);
+}
+.opt-tab-icon {
+	width: 20px;
+	text-align: center;
+}
+.opt-panels {
+	flex: 1;
+	min-width: 0;
+	padding-left: 16px;
+	height: min(560px, 70vh);
+	overflow: auto;
+}
+.opt-panel > .opt-section:first-of-type {
+	border-top: none;
+	padding-top: 0;
+}
+.opt-device-row {
+	margin: 0 0 8px;
+}
+.opt-device {
+	display: inline-block;
+	font-size: 11px;
+	font-weight: 400;
+	color: var(--muted);
+	border: 1px solid var(--line-strong);
+	border-radius: 10px;
+	padding: 0 7px;
+}
+.opt-device:empty {
+	display: none;
+}
+/* « ! »: the game refuses the passphrase (Game tab and ⚙ Options button). */
+.opt-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	border-radius: 9px;
+	background: var(--bad);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1;
+}
+.opt-tab .opt-badge {
+	margin-left: auto;
+}
+.options-open .opt-badge {
+	position: absolute;
+	top: -8px;
+	right: -8px;
+}
+@media (max-width: 599px) {
+	.opt-tabs {
+		flex-direction: column;
+	}
+	.opt-tablist {
+		flex: none;
+		flex-direction: row;
+		overflow-x: auto;
+		padding: 0 0 6px;
+		border-right: none;
+		border-bottom: 1px solid var(--line);
+	}
+	.opt-tab {
+		white-space: nowrap;
+		padding: 6px 9px;
+	}
+	.opt-tab .opt-tab-name {
+		display: none;
+	}
+	.opt-tab[aria-selected="true"] .opt-tab-name {
+		display: inline;
+	}
+	.opt-tab[aria-selected="true"] {
+		box-shadow: inset 0 -3px 0 var(--accent);
+	}
+	.opt-tab .opt-badge {
+		margin-left: 2px;
+	}
+	.opt-panels {
+		padding: 10px 0 0;
+		height: min(560px, 65vh);
+	}
 }
 .opt-section {
 	border-top: 1px solid var(--line);
@@ -5036,4 +5162,97 @@ dialog .opt-back {
 }
 .plg-who-off {
 	color: var(--muted);
+}
+
+/* ⚙ Options → game passphrase */
+.pass-row {
+	display: grid;
+	grid-template-columns: 52px 1fr auto auto auto;
+	gap: 8px;
+	align-items: center;
+	margin: 6px 0;
+}
+.pass-row[hidden],
+.pass-error[hidden],
+.pass-row button[hidden] {
+	display: none;
+}
+.pass-row b {
+	font-size: 12px;
+	letter-spacing: 0.05em;
+}
+.pass-row input,
+.pass-mode select {
+	font: inherit;
+	padding: 6px 8px;
+	border-radius: 8px;
+	border: 1px solid var(--line);
+	background: var(--field);
+	color: var(--text);
+	min-width: 0;
+}
+.pass-row button {
+	padding: 5px 10px;
+}
+.pass-secret {
+	-webkit-text-security: disc;
+}
+.pass-secret.shown {
+	-webkit-text-security: none;
+}
+.pass-save-row {
+	display: flex;
+	justify-content: flex-end;
+	margin: 4px 0 0;
+}
+.pass-save {
+	padding: 6px 16px;
+	border-color: var(--accent);
+	color: var(--accent);
+}
+.pass-save:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.pass-mode {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 10px 0 4px;
+}
+.pass-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+}
+.pass-state i {
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: var(--muted);
+}
+.pass-state.ok i {
+	background: var(--ok-text);
+}
+.pass-state.warn i {
+	background: var(--warn);
+}
+.pass-state.bad i {
+	background: var(--bad);
+}
+.pass-error {
+	border-left: 3px solid var(--bad);
+	background: color-mix(in srgb, var(--bad) 10%, transparent);
+	padding: 6px 10px;
+	margin: 8px 0 0;
+	font-size: 13px;
+	line-height: 1.45;
+}
+.pass-help {
+	font-size: 12px;
+	color: var(--muted);
+	margin: 8px 0 0;
+	line-height: 1.45;
 }
