@@ -28,6 +28,8 @@ export type FakeHandlers = {
 	passphrase?: string;
 	/** Records the `authorization` header of every request (undefined when absent). */
 	seenAuth?: (string | undefined)[];
+	/** Answer TriggerGameAction only after this delay (slow game). */
+	triggerDelayMs?: number;
 	/** Fixed port (manual checks); random by default. */
 	port?: number;
 	/** Send the last frame again every `repeatMs` while the stream is open (manual checks). */
@@ -83,7 +85,9 @@ export async function startFakeGame(h: FakeHandlers): Promise<{ port: number; st
 		implementation.ListTriggerableActions = (call: grpc.ServerUnaryCall<object, object>, cb: grpc.sendUnaryData<object>) =>
 			authorized(call.metadata) ? cb(null, { actions: h.actions ?? [] }) : cb(denied);
 		implementation.TriggerGameAction = (call: grpc.ServerUnaryCall<TriggerRequest, object>, cb: grpc.sendUnaryData<object>) =>
-			authorized(call.metadata) ? cb(null, h.trigger?.(call.request) ?? { status: 1 }) : cb(denied);
+			authorized(call.metadata)
+				? setTimeout(() => cb(null, h.trigger?.(call.request) ?? { status: 1 }), h.triggerDelayMs ?? 0)
+				: cb(denied);
 	}
 	server.addService(definition as grpc.ServiceDefinition, implementation);
 	const port = await new Promise<number>((resolve, reject) =>

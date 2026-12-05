@@ -116,6 +116,43 @@ describe("GameAuth", () => {
 		expect(auth.header()).toBe("Bearer P1");
 	});
 
+	it("stale refusal does not move the order", () => {
+		const auth = new GameAuth({ live: "L1", ptu: "P1", mode: "auto" });
+		const old = auth.ticket();
+		auth.refused();
+		auth.succeeded();
+		expect(auth.refused(old)).toBe(true);
+		expect(auth.status()).toEqual({ state: "ok", channel: "ptu" });
+		expect(auth.header()).toBe("Bearer P1");
+	});
+
+	it("stale success is ignored", () => {
+		const auth = new GameAuth({ live: "L1", ptu: "P1", mode: "auto" });
+		const old = auth.ticket();
+		auth.refused();
+		auth.succeeded(old);
+		expect(auth.status().state).toBe("unknown");
+		expect(auth.header()).toBe("Bearer P1");
+	});
+
+	it("reply from before a change is ignored", () => {
+		const auth = new GameAuth({ live: "L1", mode: "auto" });
+		const old = auth.ticket();
+		auth.set({ ptu: "P1", mode: "auto" });
+		auth.succeeded();
+		auth.unreachable(old);
+		expect(auth.refused(old)).toBe(true);
+		expect(auth.status()).toEqual({ state: "ok", channel: "ptu" });
+	});
+
+	it("headerOf follows the ticket", () => {
+		const auth = new GameAuth({ live: "L1", ptu: "P1", mode: "auto" });
+		const t = auth.ticket();
+		auth.refused();
+		expect(auth.headerOf(t)).toBe("Bearer L1");
+		expect(auth.headerOf(auth.ticket())).toBe("Bearer P1");
+	});
+
 	it("last good survives a restart", () => {
 		expect(new GameAuth({ live: "L1", ptu: "P1", mode: "auto", lastGood: "ptu" }).header()).toBe("Bearer P1");
 	});

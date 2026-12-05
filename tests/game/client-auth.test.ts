@@ -90,6 +90,16 @@ describe("GameClient with a passphrase", () => {
 		expect(auth.status().state).toBe("refused");
 	});
 
+	test("a slow action does not mark the game unreachable", async () => {
+		const { client, auth } = await clientFor({ passphrase: "P1", frames: [FRAME], holdOpen: true, triggerDelayMs: 600 }, { ptu: "P1", mode: "auto" });
+		const sub = client.openStream(() => {}, () => {});
+		await new Promise((r) => setTimeout(r, 200));
+		expect(auth.status()).toEqual({ state: "ok", channel: "ptu" });
+		expect(await client.trigger("x", 150)).toMatchObject({ ok: false, reason: "DEADLINE_EXCEEDED" });
+		expect(auth.status()).toEqual({ state: "ok", channel: "ptu" });
+		sub.cancel();
+	});
+
 	test("no auth, no header", async () => {
 		const seen: (string | undefined)[] = [];
 		const game = await startFakeGame({ seenAuth: seen, actions: [] });

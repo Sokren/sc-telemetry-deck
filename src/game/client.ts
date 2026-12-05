@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import * as grpc from "@grpc/grpc-js";
 import type protobuf from "protobufjs";
-import type { GameAuth } from "./auth.js";
+import type { AuthTicket, GameAuth } from "./auth.js";
 import { SERVICE, type GameSchema } from "./schema.js";
 import type { GameAction, GameApi, StreamSubscription, TelemetryFrame, TriggerResult } from "./types.js";
 
@@ -63,18 +63,19 @@ export class GameClient implements GameApi {
 		const attempt = () => {
 			let done = false;
 			let gotFrame = false;
+			const ticket = this.#auth?.ticket();
 			call = this.#client.makeServerStreamRequest(
 				`/${SERVICE}/TelemetryStream`,
 				(o: object) => Buffer.from(req.encode(req.fromObject(o)).finish()),
 				(b: Buffer) => res.toObject(res.decode(b), { enums: String, longs: String }) as TelemetryFrame,
 				{},
-				this.#metadata(),
+				this.#metadata(ticket),
 			);
 			call.on("data", (frame: TelemetryFrame) => {
 				if (finished || done) return;
 				if (!gotFrame) {
 					gotFrame = true;
-					this.#auth?.succeeded();
+					this.#auth?.succeeded(ticket);
 				}
 				onFrame(frame);
 			});
@@ -83,8 +84,8 @@ export class GameClient implements GameApi {
 				done = true;
 				const code = codeOf(err);
 				if (code !== undefined && REFUSED.has(code)) {
-					if (this.#auth?.refused()) return attempt();
-				} else if (code !== undefined && UNREACHABLE.has(code)) this.#auth?.unreachable();
+					if (this.#auth?.refused(ticket)) return attempt();
+				} else if (code !== undefined && UNREACHABLE.has(code)) this.#auth?.unreachable(ticket);
 				finish(err);
 			};
 			call.on("error", (err: Error) => end(err));
@@ -103,10 +104,10 @@ export class GameClient implements GameApi {
 		this.#client.close();
 	}
 
-	/** Header of the current candidate; nothing when there is no passphrase. */
-	#metadata(): grpc.Metadata {
+	/** Header of the ticket's candidate; nothing when there is no passphrase. */
+	#metadata(ticket: AuthTicket | undefined): grpc.Metadata {
 		const md = new grpc.Metadata();
-		const header = this.#auth?.header();
+		const header = ticket ? this.#auth?.headerOf(ticket) : undefined;
 		if (header) md.set("authorization", header);
 		return md;
 	}
@@ -115,21 +116,24 @@ export class GameClient implements GameApi {
 	async #call(rpc: string, request: object, timeoutMs: number): Promise<Record<string, unknown>> {
 		const deadline = Date.now() + timeoutMs;
 		for (;;) {
+			const ticket = this.#auth?.ticket();
 			try {
-				const res = await this.#callOnce(rpc, request, deadline);
-				this.#auth?.succeeded();
+				const res = await this.#callOnce(rpc, request, deadline, ticket);
+				this.#auth?.succeeded(ticket);
 				return res;
 			} catch (err) {
 				const code = codeOf(err);
 				if (code !== undefined && REFUSED.has(code)) {
-					if (this.#auth?.refused()) continue;
-				} else if (code !== undefined && UNREACHABLE.has(code)) this.#auth?.unreachable();
+					if (this.#auth?.refused(ticket)) continue;
+				}
+				// Only « no game here »: a slow answer (deadline) says nothing about the connection.
+				else if (code === grpc.status.UNAVAILABLE) this.#auth?.unreachable(ticket);
 				throw err;
 			}
 		}
 	}
 
-	#callOnce(rpc: string, request: object, deadline: number): Promise<Record<string, unknown>> {
+	#callOnce(rpc: string, request: object, deadline: number, ticket: AuthTicket | undefined): Promise<Record<string, unknown>> {
 		const req: protobuf.Type = this.#schema.type(`${rpc}Request`);
 		const res: protobuf.Type = this.#schema.type(`${rpc}Response`);
 		return new Promise((resolve, reject) => {
@@ -138,7 +142,7 @@ export class GameClient implements GameApi {
 				(o: object) => Buffer.from(req.encode(req.fromObject(o)).finish()),
 				(b: Buffer) => res.toObject(res.decode(b), { enums: String, defaults: true }),
 				request,
-				this.#metadata(),
+				this.#metadata(ticket),
 				{ deadline },
 				(err, value) => (err ? reject(err) : resolve(value as Record<string, unknown>)),
 			);

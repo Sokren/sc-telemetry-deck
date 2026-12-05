@@ -20,6 +20,11 @@ export type AuthState = "unknown" | "ok" | "refused" | "unreachable";
 export type AuthStatus = { state: AuthState; channel?: Channel | "none" };
 
 type Candidate = Channel | "none";
+/**
+ * What a request was sent with: a reply is credited to it, not to whatever is current when the reply arrives
+ * (a change or another reply may have moved the order in between).
+ */
+export type AuthTicket = { readonly gen: number; readonly cand: Candidate };
 
 const CHANNELS: readonly Channel[] = ["live", "ptu", "other"];
 const MODES: readonly ChannelMode[] = ["auto", ...CHANNELS];
@@ -79,6 +84,7 @@ export class GameAuth {
 	#lastGood: Channel | undefined;
 	#candidates: Candidate[] = ["none"];
 	#index = 0;
+	#gen = 0;
 	#status: AuthStatus = { state: "unknown" };
 	readonly #onChange: ((s: AuthStatus) => void) | undefined;
 
@@ -95,6 +101,7 @@ export class GameAuth {
 		if (config.lastGood) this.#lastGood = config.lastGood;
 		this.#candidates = this.#order();
 		this.#index = 0;
+		this.#gen++;
 		this.#update({ state: "unknown" });
 	}
 
@@ -111,19 +118,38 @@ export class GameAuth {
 
 	/** `Bearer …` for the current candidate, `undefined` when nothing is sent. */
 	header(): string | undefined {
-		const c = this.#current();
-		const value = c === "none" ? undefined : this.#value(c);
+		return this.headerOf(this.ticket());
+	}
+
+	/** The current candidate, to send with a request and give back with its reply. */
+	ticket(): AuthTicket {
+		return { gen: this.#gen, cand: this.#current() };
+	}
+
+	/** `Bearer …` for the ticket's candidate, `undefined` when nothing is sent. */
+	headerOf(t: AuthTicket): string | undefined {
+		const value = t.cand === "none" ? undefined : this.#value(t.cand);
 		return value ? `Bearer ${value}` : undefined;
 	}
 
-	succeeded(): void {
+	#stale(t: AuthTicket | undefined): boolean {
+		return !!t && (t.gen !== this.#gen || t.cand !== this.#current());
+	}
+
+	/** Accepted. A reply to an older candidate is ignored. */
+	succeeded(t?: AuthTicket): void {
+		if (this.#stale(t)) return;
 		const c = this.#current();
 		if (c !== "none") this.#lastGood = c;
 		this.#update({ state: "ok", channel: c });
 	}
 
-	/** Next candidate; `true` if there is one to try, else state `refused` and back to the first. */
-	refused(): boolean {
+	/**
+	 * Next candidate; `true` if there is one to try, else state `refused` and back to the first. A refusal of an
+	 * older candidate changes nothing and returns `true`: try again with the current one.
+	 */
+	refused(t?: AuthTicket): boolean {
+		if (this.#stale(t)) return true;
 		const c = this.#current();
 		if (this.#index + 1 < this.#candidates.length) {
 			this.#index++;
@@ -134,7 +160,8 @@ export class GameAuth {
 		return false;
 	}
 
-	unreachable(): void {
+	unreachable(t?: AuthTicket): void {
+		if (t && t.gen !== this.#gen) return;
 		this.#restart();
 		this.#update({ state: "unreachable" });
 	}
@@ -157,6 +184,7 @@ export class GameAuth {
 	#restart(): void {
 		this.#candidates = this.#order();
 		this.#index = 0;
+		this.#gen++;
 	}
 
 	#current(): Candidate {
