@@ -16,7 +16,8 @@ function setup(start: Partial<WebSettings> = {}) {
 	const save = () => void saves++;
 	const auth = gameAuthFromSettings(settings, save);
 	const journal = new MemoryJournal();
-	const routes = gameAuthRoutes({ auth, settings, save, isLocal: () => true, journal });
+	let reconnects = 0;
+	const routes = gameAuthRoutes({ auth, settings, save, isLocal: () => true, journal, reconnect: () => void reconnects++ });
 	const call = async (method: string, body?: unknown) => {
 		const route = routes.find((r) => r.method === method) as Route;
 		const reply = await route.handle({
@@ -32,7 +33,7 @@ function setup(start: Partial<WebSettings> = {}) {
 		if ("stream" in reply) throw new Error("stream");
 		return reply as { status: number; json: any };
 	};
-	return { settings, auth, journal, call, saves: () => saves };
+	return { settings, auth, journal, call, saves: () => saves, reconnects: () => reconnects };
 }
 
 describe("game passphrase routes", () => {
@@ -77,6 +78,14 @@ describe("game passphrase routes", () => {
 		expect(settings.gamePassphrase).toMatchObject({ ptu: "P1", other: "O1", otherOn: true, mode: "other" });
 		expect(auth.config()).toEqual({ live: false, ptu: true, other: true, otherOn: true, mode: "other" });
 		expect(auth.header()).toBe("Bearer O1");
+	});
+
+	test("a change reconnects to the game at once", async () => {
+		const { call, reconnects } = setup();
+		await call("PUT", { ptu: "P1" });
+		expect(reconnects()).toBe(1);
+		await call("PUT", { live: "-x" });
+		expect(reconnects()).toBe(1);
 	});
 
 	test("absent fields stay unchanged", async () => {

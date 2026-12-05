@@ -77,6 +77,18 @@ export class TelemetryHub {
 		return s.value;
 	}
 
+	/** Closes the stream and opens it again at once (new game passphrase); nothing without a subscriber. */
+	reconnect(): void {
+		if (this.#listeners.size === 0) return;
+		clearTimeout(this.#retryTimer);
+		this.#retryTimer = undefined;
+		const old = this.#stream;
+		this.#stream = undefined;
+		old?.cancel();
+		this.#attempt = 0;
+		this.#open();
+	}
+
 	#start(): void {
 		this.#attempt = 0;
 		this.#open();

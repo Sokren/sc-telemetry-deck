@@ -362,7 +362,7 @@ export function createApp(deps: AppDeps): App {
 				journal,
 			}),
 		),
-		...adminOnly(gameAuthRoutes({ auth: gameAuth, settings: deps.settings, save, isLocal, journal })),
+		...adminOnly(gameAuthRoutes({ auth: gameAuth, settings: deps.settings, save, isLocal, journal, reconnect: () => deps.hub.reconnect() })),
 		...deviceRoutes({ devices, journal }),
 		...keyRoutes({ hub: deps.hub, morse }),
 		{ method: "GET", path: "/api/v1/openapi.json", public: true, handle: async () => ({ status: 200, json: openapi }) },

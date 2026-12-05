@@ -19,6 +19,8 @@ export type GameAuthRoutesDeps = {
 	isLocal: (req: IncomingMessage) => boolean;
 	/** History: passphrases changed (which ones are set, never a value). */
 	journal?: JournalLike;
+	/** Reopens the game stream at once with the new passphrase (otherwise only at its next reconnection). */
+	reconnect?: () => void;
 };
 
 /**
@@ -82,6 +84,7 @@ export function gameAuthRoutes(deps: GameAuthRoutesDeps): Route[] {
 				else delete deps.settings.gamePassphrase;
 				deps.save();
 				deps.auth.set(cfg);
+				deps.reconnect?.();
 				journal.audit("game_passphrase_changed", "app", {
 					data: { live: !!cfg.live, ptu: !!cfg.ptu, other: !!cfg.other, otherOn: cfg.otherOn === true, mode: cfg.mode },
 				});

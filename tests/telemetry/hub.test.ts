@@ -141,6 +141,30 @@ describe("TelemetryHub — reconnexion", () => {
 	});
 });
 
+describe("TelemetryHub — reconnect (new game passphrase)", () => {
+	test("open stream: cancelled and opened again at once", () => {
+		hub.subscribe(() => {});
+		const first = game.last;
+		hub.reconnect();
+		expect(first?.cancelled).toBe(true);
+		expect(game.opened).toHaveLength(2);
+	});
+
+	test("waiting to retry: opened at once, no second open when the old timer was due", () => {
+		hub.subscribe(() => {});
+		game.last?.onEnd(new Error("refused"));
+		hub.reconnect();
+		expect(game.opened).toHaveLength(2);
+		vi.advanceTimersByTime(10_000);
+		expect(game.opened).toHaveLength(2);
+	});
+
+	test("no subscriber: nothing opened", () => {
+		hub.reconnect();
+		expect(game.opened).toHaveLength(0);
+	});
+});
+
 describe("TelemetryHub — mode debug", () => {
 	test("onFrame reçoit chaque frame brute avec son heure ; sections() garde aussi les périmées", () => {
 		const seen: TelemetryFrame[] = [];
