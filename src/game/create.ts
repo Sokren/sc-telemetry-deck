@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import type { GameAuth } from "./auth.js";
 import { GameClient } from "./client.js";
 import { loadSchema } from "./schema.js";
 import type { GameAction, GameApi, StreamSubscription, TelemetryFrame, TriggerResult } from "./types.js";
@@ -21,9 +22,9 @@ class SchemaUnavailable implements GameApi {
 }
 
 /** Client du jeu depuis le schéma `descPath` ; un schéma absent ou abîmé ne fait pas planter le plugin. */
-export function createGameApi(descPath: string, log: (msg: string) => void, address?: string): GameApi {
+export function createGameApi(descPath: string, log: (msg: string) => void, address?: string, auth?: GameAuth): GameApi {
 	try {
-		return new GameClient(loadSchema(descPath), address);
+		return new GameClient(loadSchema(descPath), address, auth);
 	} catch (err) {
 		const detail = `${descPath} : ${(err as Error).message}`;
 		log(`Impossible de charger le schéma ${detail}`);

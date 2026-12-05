@@ -1,18 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
 import * as grpc from "@grpc/grpc-js";
 import type protobuf from "protobufjs";
+import type { GameAuth } from "./auth.js";
 import { SERVICE, type GameSchema } from "./schema.js";
 import type { GameAction, GameApi, StreamSubscription, TelemetryFrame, TriggerResult } from "./types.js";
 
 const STATUS_OK = "TRIGGER_GAME_ACTION_STATUS_OK";
+const REFUSED = new Set<number>([grpc.status.UNAUTHENTICATED, grpc.status.PERMISSION_DENIED]);
+const UNREACHABLE = new Set<number>([grpc.status.UNAVAILABLE, grpc.status.DEADLINE_EXCEEDED]);
 
-/** Client unique de l'API locale du jeu (gRPC en clair, sans authentification). */
+const codeOf = (err: unknown): number | undefined => (err as grpc.ServiceError | undefined)?.code;
+
+/** Client unique de l'API locale du jeu (gRPC en clair ; phrase de passe facultative, `authorization: Bearer …`). */
 export class GameClient implements GameApi {
 	readonly #client: grpc.Client;
 	readonly #schema: GameSchema;
+	readonly #auth: GameAuth | undefined;
 
-	constructor(schema: GameSchema, address = "127.0.0.1:2942") {
+	constructor(schema: GameSchema, address = "127.0.0.1:2942", auth?: GameAuth) {
 		this.#schema = schema;
+		this.#auth = auth;
 		// Le jeu tourne en local : on plafonne la reconnexion interne de gRPC à 5 s (120 s par défaut),
 		// pour que les touches se remettent à jour vite après un redémarrage du jeu.
 		this.#client = new grpc.Client(address, grpc.credentials.createInsecure(), {
@@ -45,9 +52,13 @@ export class GameClient implements GameApi {
 		const req = this.#schema.type("TelemetryStreamRequest");
 		const res = this.#schema.type("TelemetryStreamResponse");
 		let finished = false;
+		let gotFrame = false;
 		const finish = (err?: Error) => {
 			if (finished) return;
 			finished = true;
+			const code = codeOf(err);
+			if (code !== undefined && REFUSED.has(code)) this.#auth?.refused();
+			else if (code !== undefined && UNREACHABLE.has(code)) this.#auth?.unreachable();
 			onEnd(err);
 		};
 		const call = this.#client.makeServerStreamRequest(
@@ -55,9 +66,15 @@ export class GameClient implements GameApi {
 			(o: object) => Buffer.from(req.encode(req.fromObject(o)).finish()),
 			(b: Buffer) => res.toObject(res.decode(b), { enums: String, longs: String }) as TelemetryFrame,
 			{},
+			this.#metadata(),
 		);
 		call.on("data", (frame: TelemetryFrame) => {
-			if (!finished) onFrame(frame);
+			if (finished) return;
+			if (!gotFrame) {
+				gotFrame = true;
+				this.#auth?.succeeded();
+			}
+			onFrame(frame);
 		});
 		call.on("error", (err: Error) => finish(err));
 		call.on("end", () => finish());
@@ -73,7 +90,33 @@ export class GameClient implements GameApi {
 		this.#client.close();
 	}
 
-	#call(rpc: string, request: object, timeoutMs: number): Promise<Record<string, unknown>> {
+	/** Header of the current candidate; nothing when there is no passphrase. */
+	#metadata(): grpc.Metadata {
+		const md = new grpc.Metadata();
+		const header = this.#auth?.header();
+		if (header) md.set("authorization", header);
+		return md;
+	}
+
+	/** Unary call; on refusal, tries the next passphrase until one passes or none is left. */
+	async #call(rpc: string, request: object, timeoutMs: number): Promise<Record<string, unknown>> {
+		const deadline = Date.now() + timeoutMs;
+		for (;;) {
+			try {
+				const res = await this.#callOnce(rpc, request, deadline);
+				this.#auth?.succeeded();
+				return res;
+			} catch (err) {
+				const code = codeOf(err);
+				if (code !== undefined && REFUSED.has(code)) {
+					if (this.#auth?.refused()) continue;
+				} else if (code !== undefined && UNREACHABLE.has(code)) this.#auth?.unreachable();
+				throw err;
+			}
+		}
+	}
+
+	#callOnce(rpc: string, request: object, deadline: number): Promise<Record<string, unknown>> {
 		const req: protobuf.Type = this.#schema.type(`${rpc}Request`);
 		const res: protobuf.Type = this.#schema.type(`${rpc}Response`);
 		return new Promise((resolve, reject) => {
@@ -82,7 +125,8 @@ export class GameClient implements GameApi {
 				(o: object) => Buffer.from(req.encode(req.fromObject(o)).finish()),
 				(b: Buffer) => res.toObject(res.decode(b), { enums: String, defaults: true }),
 				request,
-				{ deadline: Date.now() + timeoutMs },
+				this.#metadata(),
+				{ deadline },
 				(err, value) => (err ? reject(err) : resolve(value as Record<string, unknown>)),
 			);
 		});
