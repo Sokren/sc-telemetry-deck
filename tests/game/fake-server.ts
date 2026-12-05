@@ -28,6 +28,10 @@ export type FakeHandlers = {
 	passphrase?: string;
 	/** Records the `authorization` header of every request (undefined when absent). */
 	seenAuth?: (string | undefined)[];
+	/** Fixed port (manual checks); random by default. */
+	port?: number;
+	/** Send the last frame again every `repeatMs` while the stream is open (manual checks). */
+	repeatMs?: number;
 };
 
 function method(name: string, req: string, res: string, responseStream = false) {
@@ -63,6 +67,12 @@ export async function startFakeGame(h: FakeHandlers): Promise<{ port: number; st
 				return;
 			}
 			for (const f of h.frames ?? []) call.write(f);
+			const last = h.frames?.at(-1);
+			if (h.repeatMs && last) {
+				const timer = setInterval(() => call.write(last), h.repeatMs);
+				call.on("cancelled", () => clearInterval(timer));
+				call.on("close", () => clearInterval(timer));
+			}
 			if (h.streamError) call.emit("error", { code: grpc.status.INTERNAL, details: "erreur simulée" });
 			else if (!h.holdOpen) call.end();
 		},
@@ -77,7 +87,7 @@ export async function startFakeGame(h: FakeHandlers): Promise<{ port: number; st
 	}
 	server.addService(definition as grpc.ServiceDefinition, implementation);
 	const port = await new Promise<number>((resolve, reject) =>
-		server.bindAsync("127.0.0.1:0", grpc.ServerCredentials.createInsecure(), (err, p) => (err ? reject(err) : resolve(p))),
+		server.bindAsync(`127.0.0.1:${h.port ?? 0}`, grpc.ServerCredentials.createInsecure(), (err, p) => (err ? reject(err) : resolve(p))),
 	);
 	return {
 		port,
