@@ -7,14 +7,59 @@
 	</head>
 	<body>
 		<!-- Liste fournie par le plugin (événement « getValues »), libellés dans la langue du logiciel Stream Deck. -->
-		<sdpi-item label="Donnée / Value">
+		<sdpi-item label="Value / Donnée">
 			<sdpi-select setting="value" datasource="getValues" hot-reload default="countermeasures"></sdpi-select>
 		</sdpi-item>
 		<sdpi-item>
 			<p>
-				Stream Deck + : tourner la molette change la donnée affichée. « — » : jeu fermé, perso pas assis, ou donnée que ce vaisseau n'envoie pas (contre-mesure, arme, boost, hydrogène…). G : pas de limite connue, donc pas de couleur. Contre-mesures : 100 % = le plus grand stock vu pour ce modèle de vaisseau pendant qu'un afficheur est visible (le jeu ne donne pas le maximum). Affichage seulement : le jeu ne permet ni de lancer des contre-mesures, ni de changer de groupe d'armes, ni de verrouiller les cardans depuis une touche. Saut quantique (temps restant et destination, distance, calibrage) : envoyé par le jeu depuis la 5.0 PTU (build 13273298), « — » avant.<br />
-				Stream Deck +: rotate the dial to change the value. "—": game closed, character not seated, or a value this ship does not send (countermeasure, weapon, boost, hydrogen…). G-force: no known limit, so no color. Countermeasures: 100% = the largest stock seen for this ship model while a display is visible (the game does not send the maximum). Display only: the game does not allow firing countermeasures, changing the weapon group or locking gimbals from a key. Quantum travel (time left and destination, distance, calibration): sent by the game since 5.0 PTU (build 13273298), "—" before.
+				"—" = game closed, not seated, or not sent by this ship. Dial (Stream Deck +): changes the value.<br />
+				« — » = jeu fermé, pas assis, ou donnée non envoyée par ce vaisseau. Molette (Stream Deck +) : change la donnée.
 			</p>
 		</sdpi-item>
+		<hr />
+		<!-- Game passphrase (5.0 PTU): common to every key, in the global settings (Stream Deck fills these fields from them; the plugin itself only sends the state). Folded on normal keys once the game has accepted; ui/connection.js unfolds it. -->
+		<div id="game-auth" data-mode="fold">
+			<sdpi-item label="Game connection / Connexion au jeu">
+				<p id="game-auth-state">● Waiting for the game / En attente du jeu</p>
+			</sdpi-item>
+			<sdpi-item id="game-auth-error-row" label="" hidden>
+				<p id="game-auth-error" style="border-left:3px solid #ff6b6b;padding-left:6px;white-space:pre-line"></p>
+			</sdpi-item>
+			<sdpi-item id="game-auth-change-row" label="" hidden>
+				<p><span id="game-auth-change" role="button" tabindex="0" style="color:#6cb4ff;text-decoration:underline;cursor:pointer">Change / Modifier</span></p>
+			</sdpi-item>
+			<div id="game-auth-fields" hidden>
+				<sdpi-item label="LIVE">
+					<sdpi-password setting="passLive" global placeholder="Empty / Vide"></sdpi-password>
+				</sdpi-item>
+				<sdpi-item label="PTU">
+					<sdpi-password setting="passPtu" global placeholder="Empty / Vide"></sdpi-password>
+				</sdpi-item>
+				<sdpi-item label="">
+					<sdpi-checkbox id="game-auth-other-on" setting="passOtherOn" global label="Other channel / Autre canal"></sdpi-checkbox>
+				</sdpi-item>
+				<sdpi-item id="game-auth-other" label="Other / Autre" hidden>
+					<sdpi-password setting="passOther" global placeholder="Empty / Vide"></sdpi-password>
+				</sdpi-item>
+				<sdpi-item label="Channel / Canal">
+					<sdpi-select setting="passMode" global default="auto">
+						<option value="auto">Automatic / Automatique</option>
+						<option value="live">LIVE</option>
+						<option value="ptu">PTU</option>
+						<option value="other">Other / Autre</option>
+					</sdpi-select>
+				</sdpi-item>
+				<sdpi-item>
+					<p>
+						Copy it from the game: Options › Game Telemetry Passphrase. Empty = nothing is sent.<br />
+						Copie-la depuis le jeu : Options › Game Telemetry Passphrase. Vide = rien n'est envoyé.
+					</p>
+				</sdpi-item>
+				<sdpi-item id="game-auth-hide-row" label="" hidden>
+					<p><span id="game-auth-hide" role="button" tabindex="0" style="color:#6cb4ff;text-decoration:underline;cursor:pointer">Hide / Masquer</span></p>
+				</sdpi-item>
+			</div>
+		</div>
+		<script src="connection.js"></script>
 	</body>
 </html>

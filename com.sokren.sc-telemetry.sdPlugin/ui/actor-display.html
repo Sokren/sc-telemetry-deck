@@ -7,14 +7,59 @@
 	</head>
 	<body>
 		<!-- Liste fournie par le plugin (événement « getValues »), libellés dans la langue du logiciel Stream Deck. -->
-		<sdpi-item label="Donnée / Value">
+		<sdpi-item label="Value / Donnée">
 			<sdpi-select setting="value" datasource="getValues" hot-reload default="oxygen"></sdpi-select>
 		</sdpi-item>
 		<sdpi-item>
 			<p>
-				Stream Deck + : tourner la molette change la donnée affichée. « — » : jeu fermé ou perso pas encore apparu. Mode, lieu, CrimeStat, armistice, mission, FPS et ping : envoyés par le jeu depuis la 5.0 PTU (build 13273298), « — » avant ; FPS et ping peut-être seulement avec <code>server.game.telemetry.debug.displayinfo</code>.<br />
-				Stream Deck +: rotate the dial to change the value. "—": game closed or character not spawned yet. Mode, location, CrimeStat, armistice, mission, FPS and ping: sent by the game since 5.0 PTU (build 13273298), "—" before; FPS and ping maybe only with <code>server.game.telemetry.debug.displayinfo</code>.
+				"—" = game closed or character not spawned yet. Dial (Stream Deck +): changes the value.<br />
+				« — » = jeu fermé ou perso pas encore apparu. Molette (Stream Deck +) : change la donnée.
 			</p>
 		</sdpi-item>
+		<hr />
+		<!-- Game passphrase (5.0 PTU): common to every key, in the global settings (Stream Deck fills these fields from them; the plugin itself only sends the state). Folded on normal keys once the game has accepted; ui/connection.js unfolds it. -->
+		<div id="game-auth" data-mode="fold">
+			<sdpi-item label="Game connection / Connexion au jeu">
+				<p id="game-auth-state">● Waiting for the game / En attente du jeu</p>
+			</sdpi-item>
+			<sdpi-item id="game-auth-error-row" label="" hidden>
+				<p id="game-auth-error" style="border-left:3px solid #ff6b6b;padding-left:6px;white-space:pre-line"></p>
+			</sdpi-item>
+			<sdpi-item id="game-auth-change-row" label="" hidden>
+				<p><span id="game-auth-change" role="button" tabindex="0" style="color:#6cb4ff;text-decoration:underline;cursor:pointer">Change / Modifier</span></p>
+			</sdpi-item>
+			<div id="game-auth-fields" hidden>
+				<sdpi-item label="LIVE">
+					<sdpi-password setting="passLive" global placeholder="Empty / Vide"></sdpi-password>
+				</sdpi-item>
+				<sdpi-item label="PTU">
+					<sdpi-password setting="passPtu" global placeholder="Empty / Vide"></sdpi-password>
+				</sdpi-item>
+				<sdpi-item label="">
+					<sdpi-checkbox id="game-auth-other-on" setting="passOtherOn" global label="Other channel / Autre canal"></sdpi-checkbox>
+				</sdpi-item>
+				<sdpi-item id="game-auth-other" label="Other / Autre" hidden>
+					<sdpi-password setting="passOther" global placeholder="Empty / Vide"></sdpi-password>
+				</sdpi-item>
+				<sdpi-item label="Channel / Canal">
+					<sdpi-select setting="passMode" global default="auto">
+						<option value="auto">Automatic / Automatique</option>
+						<option value="live">LIVE</option>
+						<option value="ptu">PTU</option>
+						<option value="other">Other / Autre</option>
+					</sdpi-select>
+				</sdpi-item>
+				<sdpi-item>
+					<p>
+						Copy it from the game: Options › Game Telemetry Passphrase. Empty = nothing is sent.<br />
+						Copie-la depuis le jeu : Options › Game Telemetry Passphrase. Vide = rien n'est envoyé.
+					</p>
+				</sdpi-item>
+				<sdpi-item id="game-auth-hide-row" label="" hidden>
+					<p><span id="game-auth-hide" role="button" tabindex="0" style="color:#6cb4ff;text-decoration:underline;cursor:pointer">Hide / Masquer</span></p>
+				</sdpi-item>
+			</div>
+		</div>
+		<script src="connection.js"></script>
 	</body>
 </html>

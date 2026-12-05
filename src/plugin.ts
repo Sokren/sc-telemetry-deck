@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 import { fileURLToPath } from "node:url";
 import streamDeck from "@elgato/streamdeck";
-import type { JsonValue } from "@elgato/utils";
+import type { JsonObject, JsonValue } from "@elgato/utils";
 import { ActorAction } from "./actions/actor-action.js";
 import { ActorDisplayAction } from "./actions/actor-display-action.js";
+import { GameConnectionAction } from "./actions/game-connection-action.js";
 import { TRIGGER_TIMEOUT_MS } from "./actions/category-action.js";
 import { MorseCodeAction } from "./actions/morse-code-action.js";
 import { ShipAction } from "./actions/ship-action.js";
@@ -11,6 +12,8 @@ import { ShipDisplayAction } from "./actions/ship-display-action.js";
 import { ShipToggleRegistered } from "./actions/ship-toggle-registered.js";
 import { toLang } from "./catalog/labels.js";
 import { ActionSource, readSnapshot } from "./catalog/source.js";
+import { GameAuth, parseAuthConfig, type AuthConfig } from "./game/auth.js";
+import { panelMessage, sameAuth } from "./game/auth-status.js";
 import { createGameApi } from "./game/create.js";
 import { MorsePlayer } from "./morse/player.js";
 import { TelemetryHub } from "./telemetry/hub.js";
@@ -20,7 +23,26 @@ const dataFile = (name: string) => fileURLToPath(new URL(`../data/${name}`, impo
 
 streamDeck.logger.setLevel("info");
 
-const game = createGameApi(dataFile("sc_extrait.desc"), (msg) => streamDeck.logger.error(msg));
+// Game passphrase (5.0 PTU), shared by every key: plugin global settings, typed in the « Game connection »
+// block of each key's settings. The last accepted channel (its name only) is saved there too, and `passEverOk`
+// once the game has accepted a connection: from then on the block is folded, except after a refusal.
+let globals: JsonObject = {};
+const authListeners = new Set<() => void>();
+const sendAuthStatus = () =>
+	streamDeck.ui.sendToPropertyInspector({ event: "gameAuthStatus", ...panelMessage(gameAuth.status(), globals.passEverOk === true) });
+const gameAuth: GameAuth = new GameAuth(undefined, (s) => {
+	const last = gameAuth.lastGood();
+	const everOk = globals.passEverOk === true || s.state === "ok";
+	if ((last && globals.passLastChannel !== last) || everOk !== (globals.passEverOk === true)) {
+		globals = { ...globals, ...(last ? { passLastChannel: last } : {}), ...(everOk ? { passEverOk: true } : {}) };
+		void streamDeck.settings.setGlobalSettings(globals);
+	}
+	void sendAuthStatus();
+	for (const l of [...authListeners]) l();
+});
+let authConfig: AuthConfig | undefined;
+
+const game = createGameApi(dataFile("sc_extrait.desc"), (msg) => streamDeck.logger.error(msg), undefined, gameAuth);
 const source = new ActionSource(game, () => readSnapshot(dataFile("actions.json")));
 
 streamDeck.actions.registerAction(
@@ -81,4 +103,34 @@ const shipDeps = {
 streamDeck.actions.registerAction(new ShipToggleRegistered(shipDeps));
 streamDeck.actions.registerAction(new ShipAction(shipDeps));
 
-streamDeck.connect();
+streamDeck.actions.registerAction(
+	new GameConnectionAction({
+		status: () => gameAuth.status(),
+		onStatus: (l) => (authListeners.add(l), () => void authListeners.delete(l)),
+		reconnect: () => hub.reconnect(),
+		hub,
+		lang: () => toLang(streamDeck.info.application.language ?? "en"),
+	}),
+);
+
+/** New global settings: reconnect only when a passphrase, the switch or the channel changed. */
+function applyGlobals(g: JsonObject): void {
+	globals = g;
+	const cfg = parseAuthConfig(g);
+	if (authConfig && sameAuth(cfg, authConfig)) return;
+	authConfig = cfg;
+	gameAuth.set(cfg);
+	hub.reconnect();
+}
+streamDeck.settings.onDidReceiveGlobalSettings((ev) => applyGlobals(ev.settings));
+streamDeck.ui.onDidAppear(() => void sendAuthStatus());
+streamDeck.ui.onSendToPlugin((ev) => {
+	const p = ev.payload as { event?: unknown } | null;
+	if (p && typeof p === "object" && p.event === "gameAuthStatus") void sendAuthStatus();
+});
+
+streamDeck
+	.connect()
+	.then(() => streamDeck.settings.getGlobalSettings())
+	.then(applyGlobals)
+	.catch((err: unknown) => streamDeck.logger.error(`Global settings: ${String(err)}`));

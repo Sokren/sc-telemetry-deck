@@ -34,5 +34,9 @@
 	"com.sokren.sc-telemetry.ship-action": {
 		"Name": "Ship Action",
 		"Tooltip": "Commande du vaisseau ou du siège (prêt au vol, ATC, quantum…) ; train, phares, VTOL, puissance… affichent leur état réel."
+	},
+	"com.sokren.sc-telemetry.game-connection": {
+		"Name": "Connexion au jeu",
+		"Tooltip": "Affiche la connexion au jeu (LIVE, PTU, passphrase refusée…) et contient la passphrase du jeu. Appui : se reconnecter."
 	}
 }

@@ -12,33 +12,72 @@
 		</sdpi-item>
 		<sdpi-item label="Mode">
 			<sdpi-select setting="mode" default="toggle">
-				<option value="toggle">Bascule / Toggle</option>
-				<option value="on">Allumer / On</option>
-				<option value="off">Éteindre / Off</option>
+				<option value="toggle">Toggle / Bascule</option>
+				<option value="on">On / Allumer</option>
+				<option value="off">Off / Éteindre</option>
 			</sdpi-select>
 		</sdpi-item>
 		<sdpi-item label="Image">
 			<sdpi-select setting="style" default="text">
-				<option value="text">A — Texte / Text</option>
-				<option value="led">B — Voyant / LED</option>
-				<option value="fill">C — Fond coloré / Filled</option>
-				<option value="plain">Sans état (icône fixe) / No state (fixed icon)</option>
+				<option value="text">A — Text / Texte</option>
+				<option value="led">B — LED / Voyant</option>
+				<option value="fill">C — Filled / Fond coloré</option>
+				<option value="plain">No state (fixed icon) / Sans état (icône fixe)</option>
 			</sdpi-select>
 		</sdpi-item>
-		<sdpi-item label="Alerte / Warning">
-			<sdpi-checkbox setting="dangerAlert" default="true" label="Rouge si dangereux / Red when dangerous"></sdpi-checkbox>
+		<sdpi-item label="Warning / Alerte">
+			<sdpi-checkbox setting="dangerAlert" default="true" label="Red when dangerous / Rouge si dangereux"></sdpi-checkbox>
 		</sdpi-item>
 		<sdpi-item>
 			<p>
-				Fonctions avec état (train, phares, VTOL, puissance, portes…) : la touche montre l'état réel du vaisseau,
-				« — » hors du vaisseau. Un appui mène à l'état voulu (« Allumer » sur une fonction déjà allumée n'envoie rien).
-				Le titre du Stream Deck remplace le nom affiché ; vide = nom par défaut.
-				Mode, image et alerte sont ignorés pour les commandes simples.<br />
-				Functions with a state (landing gear, lights, VTOL, power, doors…): the key shows the ship's real state,
-				"—" outside a ship. A press leads to the wanted state ("On" on a function already on sends nothing).
-				The Stream Deck title replaces the displayed name; empty = default name.
-				Mode, image and warning are ignored for single commands.
+				The key shows the ship's real state ("—" outside a ship). Empty title = default name.<br />
+				La touche montre l'état réel du vaisseau (« — » hors du vaisseau). Titre vide = nom par défaut.
 			</p>
 		</sdpi-item>
+		<hr />
+		<!-- Game passphrase (5.0 PTU): common to every key, in the global settings (Stream Deck fills these fields from them; the plugin itself only sends the state). Folded on normal keys once the game has accepted; ui/connection.js unfolds it. -->
+		<div id="game-auth" data-mode="fold">
+			<sdpi-item label="Game connection / Connexion au jeu">
+				<p id="game-auth-state">● Waiting for the game / En attente du jeu</p>
+			</sdpi-item>
+			<sdpi-item id="game-auth-error-row" label="" hidden>
+				<p id="game-auth-error" style="border-left:3px solid #ff6b6b;padding-left:6px;white-space:pre-line"></p>
+			</sdpi-item>
+			<sdpi-item id="game-auth-change-row" label="" hidden>
+				<p><span id="game-auth-change" role="button" tabindex="0" style="color:#6cb4ff;text-decoration:underline;cursor:pointer">Change / Modifier</span></p>
+			</sdpi-item>
+			<div id="game-auth-fields" hidden>
+				<sdpi-item label="LIVE">
+					<sdpi-password setting="passLive" global placeholder="Empty / Vide"></sdpi-password>
+				</sdpi-item>
+				<sdpi-item label="PTU">
+					<sdpi-password setting="passPtu" global placeholder="Empty / Vide"></sdpi-password>
+				</sdpi-item>
+				<sdpi-item label="">
+					<sdpi-checkbox id="game-auth-other-on" setting="passOtherOn" global label="Other channel / Autre canal"></sdpi-checkbox>
+				</sdpi-item>
+				<sdpi-item id="game-auth-other" label="Other / Autre" hidden>
+					<sdpi-password setting="passOther" global placeholder="Empty / Vide"></sdpi-password>
+				</sdpi-item>
+				<sdpi-item label="Channel / Canal">
+					<sdpi-select setting="passMode" global default="auto">
+						<option value="auto">Automatic / Automatique</option>
+						<option value="live">LIVE</option>
+						<option value="ptu">PTU</option>
+						<option value="other">Other / Autre</option>
+					</sdpi-select>
+				</sdpi-item>
+				<sdpi-item>
+					<p>
+						Copy it from the game: Options › Game Telemetry Passphrase. Empty = nothing is sent.<br />
+						Copie-la depuis le jeu : Options › Game Telemetry Passphrase. Vide = rien n'est envoyé.
+					</p>
+				</sdpi-item>
+				<sdpi-item id="game-auth-hide-row" label="" hidden>
+					<p><span id="game-auth-hide" role="button" tabindex="0" style="color:#6cb4ff;text-decoration:underline;cursor:pointer">Hide / Masquer</span></p>
+				</sdpi-item>
+			</div>
+		</div>
+		<script src="connection.js"></script>
 	</body>
 </html>

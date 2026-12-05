@@ -114,6 +114,22 @@
 					"TitleAlignment": "bottom"
 				}
 			]
+		},
+		{
+			"Name": "Game Connection",
+			"UUID": "com.sokren.sc-telemetry.game-connection",
+			"Icon": "imgs/actions/game-connection/icon",
+			"Tooltip": "Shows the game connection (LIVE, PTU, passphrase refused…) and holds the game passphrase. Press: reconnect.",
+			"PropertyInspectorPath": "ui/game-connection.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/game-connection/key",
+					"ShowTitle": false
+				}
+			]
 		}
 	],
 	"Category": "Star Citizen",

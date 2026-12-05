@@ -34,5 +34,9 @@
 	"com.sokren.sc-telemetry.ship-action": {
 		"Name": "Ship Action",
 		"Tooltip": "Ship or seat command (flight ready, ATC, quantum…); landing gear, lights, VTOL, power… show their live state."
+	},
+	"com.sokren.sc-telemetry.game-connection": {
+		"Name": "Game Connection",
+		"Tooltip": "Shows the game connection (LIVE, PTU, passphrase refused…) and holds the game passphrase. Press: reconnect."
 	}
 }
