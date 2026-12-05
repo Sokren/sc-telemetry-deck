@@ -106,4 +106,16 @@ describe("réglages : jetons externes", () => {
 		fs.writeFileSync(path.join(dir2, "settings.json"), JSON.stringify({ port: 8743, lan: false, token: "t".repeat(32), access: "zzz" }));
 		expect(loadSettings(dir2)).not.toHaveProperty("access");
 	});
+
+	test("game passphrase: kept when valid, dropped when invalid or empty", () => {
+		const dir = tmp();
+		fs.writeFileSync(
+			path.join(dir, "settings.json"),
+			JSON.stringify({ port: 8743, lan: false, token: "t".repeat(32), gamePassphrase: { live: "-bad", ptu: "P1", mode: "ptu", lastChannel: "ptu", otherOn: true } }),
+		);
+		expect(loadSettings(dir).gamePassphrase).toEqual({ ptu: "P1", otherOn: true, mode: "ptu", lastChannel: "ptu" });
+		const dir2 = tmp();
+		fs.writeFileSync(path.join(dir2, "settings.json"), JSON.stringify({ port: 8743, lan: false, token: "t".repeat(32), gamePassphrase: { mode: "auto" } }));
+		expect(loadSettings(dir2)).not.toHaveProperty("gamePassphrase");
+	});
 });

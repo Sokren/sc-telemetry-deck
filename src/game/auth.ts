@@ -129,13 +129,13 @@ export class GameAuth {
 			this.#index++;
 			return true;
 		}
-		this.#index = 0;
+		this.#restart();
 		this.#update({ state: "refused", channel: c });
 		return false;
 	}
 
 	unreachable(): void {
-		this.#index = 0;
+		this.#restart();
 		this.#update({ state: "unreachable" });
 	}
 
@@ -151,6 +151,12 @@ export class GameAuth {
 	#value(c: Channel): string | undefined {
 		if (c === "other" && !this.#cfg.otherOn) return undefined;
 		return this.#cfg[c];
+	}
+
+	/** Back to the first candidate, with the last accepted channel in front. */
+	#restart(): void {
+		this.#candidates = this.#order();
+		this.#index = 0;
 	}
 
 	#current(): Candidate {

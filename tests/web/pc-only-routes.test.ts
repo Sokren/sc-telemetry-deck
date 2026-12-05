@@ -2,6 +2,7 @@ import type { IncomingMessage } from "node:http";
 import { describe, expect, test } from "vitest";
 import type { Route } from "../../src/web/http.js";
 import { accessRoutes } from "../../src/web/routes/access.js";
+import { gameAuthRoutes } from "../../src/web/routes/game-auth.js";
 import { lanRoutes } from "../../src/web/routes/lan.js";
 import { logsRoutes } from "../../src/web/routes/logs.js";
 import { pluginRoutes } from "../../src/web/routes/plugins.js";
@@ -14,6 +15,7 @@ const anyDeps = (extra: Record<string, unknown>): any => new Proxy(extra, { get:
 
 const factories: [string, () => Route[]][] = [
 	["access", () => accessRoutes(anyDeps({ isLocal: offPc }))],
+	["game-auth", () => gameAuthRoutes(anyDeps({ isLocal: offPc }))],
 	["lan", () => lanRoutes(anyDeps({ isLocal: offPc }))],
 	["logs", () => logsRoutes(anyDeps({ isLocal: offPc }))],
 	["plugins", () => pluginRoutes(anyDeps({ isLocal: offPc }))],

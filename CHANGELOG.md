@@ -9,6 +9,11 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 > **Beta** — the game's telemetry API is new, undocumented by CIG and may change with any patch.
 > 4.10.3 (LIVE) = display only, 5.0 (PTU) = display + actions.
 
+## [Unreleased]
+
+### Added
+- **Game passphrase** (5.0 PTU, game option « Game Telemetry Passphrase »): the web app sends it to the game as `authorization: Bearer <passphrase>`, one per channel (LIVE, PTU, and an « other » channel for Evocati or Tech Preview, off by default). **Automatic** channel: the last accepted passphrase first, then the others, then none; it remembers the last accepted channel (its name only) across restarts. An empty field sends nothing, as before (LIVE 4.10). The passphrase is never shown again, logged or sent to a tablet. API contract **1.18.0**: `GET` / `PUT /api/v1/game/passphrase` (admin token, PC only), `game_passphrase_changed` in the history.
+
 ## [0.4.0] — 2026-12-03
 
 ### Added

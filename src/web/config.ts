@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { parseAuthConfig, type AuthConfig, type Channel, type ChannelMode } from "../game/auth.js";
 import { parseAccess, type AccessToken } from "./access.js";
 import { legacyDevice, parseDevices, type Device } from "./devices.js";
 import { parseSavedPlugins, type SavedPlugin } from "./plugins/manager.js";
@@ -32,7 +33,33 @@ export type WebSettings = {
 	access?: AccessToken[];
 	/** Plugins activés ou désactivés par le joueur (dossier → empreinte approuvée et droits accordés). */
 	plugins?: Record<string, SavedPlugin>;
+	/**
+	 * Game API passphrase, one per channel (game option « Game Telemetry Passphrase »). Stored as is: it must be sent
+	 * back to the game. `lastChannel`: channel of the last accepted passphrase, tried first at the next start.
+	 */
+	gamePassphrase?: SavedPassphrase;
 };
+
+export type SavedPassphrase = {
+	live?: string;
+	ptu?: string;
+	other?: string;
+	otherOn?: boolean;
+	mode?: ChannelMode;
+	lastChannel?: Channel;
+};
+
+/** What goes into `settings.json`; `undefined` when there is nothing worth keeping. */
+export function savedPassphrase(cfg: AuthConfig): SavedPassphrase | undefined {
+	const out: SavedPassphrase = {};
+	if (cfg.live) out.live = cfg.live;
+	if (cfg.ptu) out.ptu = cfg.ptu;
+	if (cfg.other) out.other = cfg.other;
+	if (cfg.otherOn) out.otherOn = true;
+	if (cfg.mode !== "auto") out.mode = cfg.mode;
+	if (cfg.lastGood) out.lastChannel = cfg.lastGood;
+	return Object.keys(out).length ? out : undefined;
+}
 
 export const DEFAULT_PORT = 8743;
 const MIN_TOKEN = 32;
@@ -89,6 +116,8 @@ export function loadSettings(dir: string): WebSettings {
 	if (access.length) settings.access = access;
 	const plugins = parseSavedPlugins(raw.plugins);
 	if (Object.keys(plugins).length) settings.plugins = plugins;
+	const pass = savedPassphrase(parseAuthConfig(raw.gamePassphrase));
+	if (pass) settings.gamePassphrase = pass;
 	saveSettings(dir, settings);
 	return settings;
 }

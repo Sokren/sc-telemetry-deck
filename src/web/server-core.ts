@@ -8,6 +8,7 @@ import http from "node:http";
 import path from "node:path";
 import { ActionSource, readSnapshot } from "../catalog/source.js";
 import { createGameApi } from "../game/create.js";
+import { gameAuthFromSettings } from "./routes/game-auth.js";
 import { TelemetryHub } from "../telemetry/hub.js";
 import { createApp } from "./app.js";
 import { Journal } from "./journal.js";
@@ -157,7 +158,14 @@ class Listener {
 export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	const settings = loadSettings(o.settingsDir);
 	// SCTD_GAME_ADDRESS (tests) : un faux jeu sur une autre adresse que 127.0.0.1:2942, sans toucher au plugin.
-	const game = createGameApi(path.join(o.dataDir, "sc_extrait.desc"), o.log, o.gameAddress ?? (process.env.SCTD_GAME_ADDRESS || undefined));
+	// Game passphrase (PTU 5.0+): sent with every call, the last accepted channel saved in settings.json.
+	const gameAuth = gameAuthFromSettings(settings, () => saveSettings(o.settingsDir, settings));
+	const game = createGameApi(
+		path.join(o.dataDir, "sc_extrait.desc"),
+		o.log,
+		o.gameAddress ?? (process.env.SCTD_GAME_ADDRESS || undefined),
+		gameAuth,
+	);
 	const hub = new TelemetryHub(game);
 	const snapshotFile = path.join(o.dataDir, "actions.json");
 	let schemaVersion = "?";
@@ -173,7 +181,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	// Journaux sur disque, à côté des réglages ; un échec d'écriture est signalé une fois et n'arrête pas l'appli.
 	const journal = new Journal({
 		dir: path.join(o.settingsDir, "logs"),
-		secrets: () => [settings.token],
+		secrets: () => [settings.token, ...gameAuth.secrets()],
 		onFailure: (e) => o.log(`Journaux : écriture impossible / Logs: cannot write (${(e as NodeJS.ErrnoException).code ?? "?"})`),
 	});
 	journal.audit("app_start", "app", { data: { version: VERSION, contract: String(openapi.info?.version ?? "?"), schema: schemaVersion } });
@@ -204,6 +212,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		// The page's files (frames: only the accepted plugin pages); the app answers `/plugin-pages/…` (relay) before.
 		fallback: files,
 		journal,
+		gameAuth,
 	});
 	// Accès réseau coupé : rien d'autre que le PC, même si une écoute réseau n'est pas encore fermée.
 	const guarded: http.RequestListener = (req, res) => {

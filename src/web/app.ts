@@ -46,6 +46,8 @@ import { NULL_JOURNAL, type JournalLike } from "./journal.js";
 import { describeCaller } from "./rights.js";
 import { KnownActions } from "./known-actions.js";
 import { logsRoutes } from "./routes/logs.js";
+import { gameAuthFromSettings, gameAuthRoutes } from "./routes/game-auth.js";
+import type { GameAuth } from "../game/auth.js";
 
 /**
  * Surveille l'arrivée des données du jeu : une ligne de diagnostic à chaque changement d'état (jamais à chaque
@@ -108,6 +110,8 @@ export type AppDeps = {
 	fallback?: (req: IncomingMessage, res: ServerResponse) => boolean;
 	/** Journaux sur disque (historique + diagnostic) ; absent → rien n'est écrit. */
 	journal?: JournalLike;
+	/** Game passphrase used by `game` (default: one read from the settings, not linked to `game`). */
+	gameAuth?: GameAuth;
 	/** Ouvre le dossier des journaux (par défaut : explorateur Windows). */
 	logsOpenFolder?: (dir: string) => void;
 };
@@ -239,6 +243,7 @@ export function createApp(deps: AppDeps): App {
 	// Jetons externes (empreintes dans settings.json) ; « sur le PC » = même règle que les routes du réseau local.
 	const access = new AccessStore(deps.settings, save);
 	const isLocal = deps.isLocal ?? ((req: IncomingMessage) => isLoopback(req.socket.remoteAddress));
+	const gameAuth = deps.gameAuth ?? gameAuthFromSettings(deps.settings, save);
 	const events = new EventHub({ hub: deps.hub, morse, status, countermeasures, condition, views: (lang) => ({ views: views.list(lang) }) });
 	const contract = String((openapi as { info?: { version?: unknown } }).info?.version ?? "0.0.0");
 	// Plugin page commands: checked here, handed to the plugin's own event stream, answered by `self/reply`.
@@ -332,7 +337,7 @@ export function createApp(deps: AppDeps): App {
 				journal,
 				isLocal,
 				openFolder: deps.logsOpenFolder ?? explorer,
-				secrets: () => [deps.settings.token],
+				secrets: () => [deps.settings.token, ...gameAuth.secrets()],
 				// Contexte pour le support : versions et réglages, jamais un jeton ni un nom choisi par le joueur.
 				info: () => ({
 					version: deps.version,
@@ -357,6 +362,7 @@ export function createApp(deps: AppDeps): App {
 				journal,
 			}),
 		),
+		...adminOnly(gameAuthRoutes({ auth: gameAuth, settings: deps.settings, save, isLocal, journal })),
 		...deviceRoutes({ devices, journal }),
 		...keyRoutes({ hub: deps.hub, morse }),
 		{ method: "GET", path: "/api/v1/openapi.json", public: true, handle: async () => ({ status: 200, json: openapi }) },

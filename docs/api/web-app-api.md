@@ -127,6 +127,7 @@ These codes are stable: new ones may be added, none is renamed or removed.
 |---|---|---|
 | `GET` | `/api/v1/status` | App version, telemetry (`live` or `no_data`), character (`spawned` or `unknown`), schema version |
 | `GET` | `/api/v1/game` | Game state (`front_end`, `loading`, `in_game`), menu open, performance (FPS, GPU, video memory, ping, shard) |
+| `GET` / `PUT` | `/api/v1/game/passphrase` | Game passphrase (5.0 PTU, game option « Game Telemetry Passphrase »): which ones are set for LIVE, PTU and the other channel (never their value), channel mode (`auto`, `live`, `ptu`, `other`) and connection state. Admin token, PC only. Since contract 1.18.0 |
 | `GET` | `/api/v1/openapi.json` | This contract (public) |
 
 ### Character

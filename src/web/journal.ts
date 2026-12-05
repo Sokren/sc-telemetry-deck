@@ -33,6 +33,7 @@ export const AUDIT_EVENTS = [
 	"access_denied",
 	"logs_cleared",
 	"logs_exported",
+	"game_passphrase_changed",
 ] as const;
 export type AuditEvent = (typeof AUDIT_EVENTS)[number];
 export type DiagLevel = "error" | "warn" | "info";

@@ -100,6 +100,22 @@ describe("GameAuth", () => {
 		expect(auth.status()).toEqual({ state: "ok", channel: "ptu" });
 	});
 
+	it("after unreachable, last good goes first", () => {
+		const auth = new GameAuth({ live: "L1", ptu: "P1", mode: "auto" });
+		auth.refused();
+		auth.succeeded();
+		auth.unreachable();
+		expect(auth.header()).toBe("Bearer P1");
+	});
+
+	it("after a full refusal, last good goes first", () => {
+		const auth = new GameAuth({ live: "L1", ptu: "P1", mode: "auto", lastGood: "ptu" });
+		auth.refused();
+		auth.refused();
+		expect(auth.refused()).toBe(false);
+		expect(auth.header()).toBe("Bearer P1");
+	});
+
 	it("last good survives a restart", () => {
 		expect(new GameAuth({ live: "L1", ptu: "P1", mode: "auto", lastGood: "ptu" }).header()).toBe("Bearer P1");
 	});
