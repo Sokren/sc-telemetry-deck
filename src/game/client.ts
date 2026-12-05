@@ -11,7 +11,7 @@ const UNREACHABLE = new Set<number>([grpc.status.UNAVAILABLE, grpc.status.DEADLI
 
 const codeOf = (err: unknown): number | undefined => (err as grpc.ServiceError | undefined)?.code;
 
-/** Client unique de l'API locale du jeu (gRPC en clair ; phrase de passe facultative, `authorization: Bearer …`). */
+/** Client unique de l'API locale du jeu (gRPC en clair ; passphrase facultative, `authorization: Bearer …`). */
 export class GameClient implements GameApi {
 	readonly #client: grpc.Client;
 	readonly #schema: GameSchema;

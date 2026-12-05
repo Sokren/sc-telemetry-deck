@@ -4318,11 +4318,11 @@
 				"tags": [
 					"General"
 				],
-				"summary": "Game passphrase — phrase de passe du jeu",
-				"description": "Which game API passphrases are set (LIVE, PTU, other channel), the channel mode and the connection state. Never returns a passphrase. The game asks for it since 5.0 PTU (game option « Game Telemetry Passphrase »); the app sends it as `authorization: Bearer <passphrase>`. — FR : quelles phrases de passe de l’API du jeu sont enregistrées (LIVE, PTU, autre canal), le mode de canal et l’état de la connexion. Ne renvoie jamais une phrase. Le jeu la demande depuis la 5.0 PTU (option du jeu « Game Telemetry Passphrase ») ; l’appli l’envoie en `authorization: Bearer <phrase>`. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"summary": "Game passphrase — passphrase du jeu",
+				"description": "Which game API passphrases are set (LIVE, PTU, other channel), the channel mode and the connection state. Never returns a passphrase. The game asks for it since 5.0 PTU (game option « Game Telemetry Passphrase »); the app sends it as `authorization: Bearer <passphrase>`. — FR : quelles phrases de passe de l’API du jeu sont enregistrées (LIVE, PTU, autre canal), le mode de canal et l’état de la connexion. Ne renvoie jamais une phrase. Le jeu la demande depuis la 5.0 PTU (option du jeu « Game Telemetry Passphrase ») ; l’appli l’envoie en `authorization: Bearer <passphrase>`. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"responses": {
 					"200": {
-						"description": "Passphrase state — état de la phrase de passe",
+						"description": "Passphrase state — état de la passphrase",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -4351,7 +4351,7 @@
 				"tags": [
 					"General"
 				],
-				"summary": "Set the game passphrase — enregistrer la phrase de passe du jeu",
+				"summary": "Set the game passphrase — enregistrer la passphrase du jeu",
 				"description": "Saves the passphrases and the channel mode. An absent field is unchanged; null or \"\" clears it. Spaces around are removed; 1 to 128 visible ASCII characters, no « - » at the start or end (the game's rules), else 400 bad_passphrase. Auto mode tries the last accepted channel first, then the others, then no passphrase. — FR : enregistre les phrases et le mode de canal. Champ absent : inchangé ; null ou \"\" : effacé. Espaces autour retirés ; 1 à 128 caractères ASCII visibles, pas de « - » au début ni à la fin (règles du jeu), sinon 400 bad_passphrase. Le mode automatique essaie d’abord le dernier canal accepté, puis les autres, puis sans phrase. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
 				"requestBody": {
 					"required": true,
@@ -4365,7 +4365,7 @@
 				},
 				"responses": {
 					"200": {
-						"description": "Passphrase state — état de la phrase de passe",
+						"description": "Passphrase state — état de la passphrase",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -6827,7 +6827,7 @@
 							"other",
 							"none"
 						],
-						"description": "Passphrase sent on the last success or refusal (none: no passphrase) — FR : phrase envoyée lors du dernier succès ou refus (none : sans phrase)"
+						"description": "Passphrase sent on the last success or refusal (none: no passphrase) — FR : passphrase envoyée lors du dernier succès ou refus (none : sans passphrase)"
 					}
 				}
 			},
