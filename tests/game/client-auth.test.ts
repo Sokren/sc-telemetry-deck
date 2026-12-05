@@ -70,6 +70,26 @@ describe("GameClient with a passphrase", () => {
 		expect(auth.status()).toEqual({ state: "ok", channel: "ptu" });
 	});
 
+	test("stream switches channel at once on refusal", async () => {
+		const seen: (string | undefined)[] = [];
+		const { client, auth } = await clientFor({ passphrase: "P1", frames: [FRAME], seenAuth: seen }, { live: "L1", ptu: "P1", mode: "auto" });
+		const { frames, ends } = await readStream(client);
+		expect(seen).toEqual(["Bearer L1", "Bearer P1"]);
+		expect(frames).toHaveLength(1);
+		expect(ends).toEqual([undefined]);
+		expect(auth.status()).toEqual({ state: "ok", channel: "ptu" });
+	});
+
+	test("stream ends once every passphrase is refused", async () => {
+		const seen: (string | undefined)[] = [];
+		const { client, auth } = await clientFor({ passphrase: "P9", frames: [FRAME], seenAuth: seen }, { live: "L1", ptu: "P1", mode: "auto" });
+		const { frames, ends } = await readStream(client);
+		expect(seen).toEqual(["Bearer L1", "Bearer P1", undefined]);
+		expect(frames).toHaveLength(0);
+		expect(ends).toHaveLength(1);
+		expect(auth.status().state).toBe("refused");
+	});
+
 	test("no auth, no header", async () => {
 		const seen: (string | undefined)[] = [];
 		const game = await startFakeGame({ seenAuth: seen, actions: [] });

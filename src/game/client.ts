@@ -52,32 +52,45 @@ export class GameClient implements GameApi {
 		const req = this.#schema.type("TelemetryStreamRequest");
 		const res = this.#schema.type("TelemetryStreamResponse");
 		let finished = false;
-		let gotFrame = false;
+		let call: grpc.ClientReadableStream<TelemetryFrame>;
 		const finish = (err?: Error) => {
 			if (finished) return;
 			finished = true;
-			const code = codeOf(err);
-			if (code !== undefined && REFUSED.has(code)) this.#auth?.refused();
-			else if (code !== undefined && UNREACHABLE.has(code)) this.#auth?.unreachable();
 			onEnd(err);
 		};
-		const call = this.#client.makeServerStreamRequest(
-			`/${SERVICE}/TelemetryStream`,
-			(o: object) => Buffer.from(req.encode(req.fromObject(o)).finish()),
-			(b: Buffer) => res.toObject(res.decode(b), { enums: String, longs: String }) as TelemetryFrame,
-			{},
-			this.#metadata(),
-		);
-		call.on("data", (frame: TelemetryFrame) => {
-			if (finished) return;
-			if (!gotFrame) {
-				gotFrame = true;
-				this.#auth?.succeeded();
-			}
-			onFrame(frame);
-		});
-		call.on("error", (err: Error) => finish(err));
-		call.on("end", () => finish());
+		// One attempt per passphrase: a refused one opens the next at once (bounded by the number of passphrases);
+		// once none is left, the stream ends and the hub reopens it after its usual delay.
+		const attempt = () => {
+			let done = false;
+			let gotFrame = false;
+			call = this.#client.makeServerStreamRequest(
+				`/${SERVICE}/TelemetryStream`,
+				(o: object) => Buffer.from(req.encode(req.fromObject(o)).finish()),
+				(b: Buffer) => res.toObject(res.decode(b), { enums: String, longs: String }) as TelemetryFrame,
+				{},
+				this.#metadata(),
+			);
+			call.on("data", (frame: TelemetryFrame) => {
+				if (finished || done) return;
+				if (!gotFrame) {
+					gotFrame = true;
+					this.#auth?.succeeded();
+				}
+				onFrame(frame);
+			});
+			const end = (err?: Error) => {
+				if (done || finished) return;
+				done = true;
+				const code = codeOf(err);
+				if (code !== undefined && REFUSED.has(code)) {
+					if (this.#auth?.refused()) return attempt();
+				} else if (code !== undefined && UNREACHABLE.has(code)) this.#auth?.unreachable();
+				finish(err);
+			};
+			call.on("error", (err: Error) => end(err));
+			call.on("end", () => end());
+		};
+		attempt();
 		return {
 			cancel: () => {
 				finished = true;
