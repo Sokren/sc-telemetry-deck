@@ -941,9 +941,10 @@ function renderSituation(s, parts) {
 	const pill = $("game-state");
 	pill.hidden = !g?.available;
 	if (g?.available) {
-		pill.textContent = `🎮 ${g.label}${g.menuOpen ? ` · 📋 ${t("menuOpen")}` : ""}`;
+		const channel = { live: "channelLive", ptu: "channelPtu", other: "channelOther" }[g.channel];
+		pill.textContent = `🎮 ${g.label}${channel ? ` · ${t(channel)}` : ""}${g.menuOpen ? ` · 📋 ${t("menuOpen")}` : ""}`;
 		pill.dataset.state = g.state;
-		pill.title = t("gameStateTitle");
+		pill.title = channel ? `${t("gameStateTitle")} · ${t("channelTitle")}` : t("gameStateTitle");
 	}
 	// Mode, armistice, CrimeStat : pastilles au bout de la ligne « Assis · Pilote » ; lieu et pseudo en dessous.
 	if (parts.has("character")) {

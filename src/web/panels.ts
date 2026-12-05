@@ -72,7 +72,7 @@ export function characterOf(actor: Obj | undefined, lang: Lang, condition: Condi
 export type Game = { available: boolean } & GameInfo;
 export function gameOf(game: Obj | undefined, lang: Lang): Game {
 	const g = readGame(game, lang);
-	return g ? { available: true, ...g } : { available: false, state: "unknown", label: "—", menuOpen: false, mode: null, perf: null };
+	return g ? { available: true, ...g } : { available: false, state: "unknown", label: "—", menuOpen: false, mode: null, perf: null, channel: null };
 }
 
 export type InstrumentId = "shields" | "hull" | "decoys" | "noise" | "weapons_ready" | "weapon_group" | "gimbals" | "hydrogen" | "quantum" | "speed" | "vertical_speed" | "radar_altitude" | "heading" | "g_force" | "boost";

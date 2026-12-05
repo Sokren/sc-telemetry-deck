@@ -71,7 +71,7 @@ describe("données du build 13273298 (trame encodée avec le schéma, de bout en
 		tracked_contract: { revision: 1, details: { title: "Livraison", objectives_completed: 1, objectives_total: 3, ends_at_unix_ms: "1795629521179" } },
 	});
 	frame.header = { sequence: "12", game_time_unix_ms: "1795629521179" };
-	frame.game = { state: "GAME_STATE_IN_GAME", menu_open: true, debug: { fps: 58, frame_time_ms: 17.2, network: { ping_ms: 38 } } };
+	frame.game = { state: "GAME_STATE_IN_GAME", menu_open: true, debug: { fps: 58, frame_time_ms: 17.2, network: { ping_ms: 38 }, shard_id: "ptu_use1b_13340069_010" } };
 
 	test("perso, vaisseau et jeu conformes au contrat", async () => {
 		const s = await startTestServer({ game: { frames: [frame], holdOpen: true } });
@@ -86,7 +86,7 @@ describe("données du build 13273298 (trame encodée avec le schéma, de bout en
 		expect(v.body.quantum).toMatchObject({ state: "traveling", destination: "ArcCorp", etaText: "1 min 24 s", distanceText: "12,7 Gm" });
 		const g = await s.call("GET", "/api/v1/game?lang=fr");
 		validateResponse("/api/v1/game", "GET", 200, g.body);
-		expect(g.body).toMatchObject({ available: true, state: "in_game", label: "En jeu", menuOpen: true });
+		expect(g.body).toMatchObject({ available: true, state: "in_game", label: "En jeu", menuOpen: true, channel: "ptu" });
 		expect(g.body.perf).toMatchObject({ fps: 58, pingMs: 38, vramUsedMb: null });
 	});
 
@@ -95,7 +95,7 @@ describe("données du build 13273298 (trame encodée avec le schéma, de bout en
 		servers.push(s);
 		const g = await s.call("GET", "/api/v1/game");
 		validateResponse("/api/v1/game", "GET", 200, g.body);
-		expect(g.body).toEqual({ available: false, state: "unknown", label: "—", menuOpen: false, mode: null, perf: null });
+		expect(g.body).toEqual({ available: false, state: "unknown", label: "—", menuOpen: false, mode: null, perf: null, channel: null });
 	});
 });
 

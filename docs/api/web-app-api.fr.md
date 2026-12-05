@@ -126,7 +126,7 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | Méthode | Chemin | Rôle |
 |---|---|---|
 | `GET` | `/api/v1/status` | Version de l'appli, télémétrie (`live` ou `no_data`), personnage (`spawned` ou `unknown`), version du schéma |
-| `GET` | `/api/v1/game` | État du jeu (`front_end`, `loading`, `in_game`), menu ouvert, performances (FPS, GPU, mémoire vidéo, ping, shard) |
+| `GET` | `/api/v1/game` | État du jeu (`front_end`, `loading`, `in_game`), menu ouvert, performances (FPS, GPU, mémoire vidéo, ping, shard), `channel` (`live`, `ptu`, `other` d'après le nom du serveur, ou `null` ; depuis le contrat 1.18.0) |
 | `GET` / `PUT` | `/api/v1/game/passphrase` | Phrase de passe du jeu (5.0 PTU, option du jeu « Game Telemetry Passphrase ») : lesquelles sont enregistrées pour la LIVE, la PTU et l'autre canal (jamais leur valeur), mode de canal (`auto`, `live`, `ptu`, `other`) et état de la connexion. Jeton admin, depuis le PC seulement. Depuis le contrat 1.18.0 |
 | `GET` | `/api/v1/openapi.json` | Ce contrat (public) |
 

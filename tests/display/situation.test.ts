@@ -172,8 +172,14 @@ describe("readGame", () => {
 			shardId: null,
 		});
 	});
+	test("channel from the shard name", () => {
+		expect(readGame({ state: "GAME_STATE_IN_GAME", debug: { shard_id: "ptu_use1b_1_010" } }, "en")?.channel).toBe("ptu");
+		expect(readGame({ state: "GAME_STATE_IN_GAME", debug: { shard_id: "pub_ape1a_1_020" } }, "en")?.channel).toBe("live");
+		expect(readGame({ state: "GAME_STATE_IN_GAME", debug: { fps: 60 } }, "en")?.channel).toBeNull();
+		expect(readGame({ state: "GAME_STATE_IN_GAME" }, "en")?.channel).toBeNull();
+	});
 	test("menu principal sans debug ; état inconnu ; section absente → null", () => {
-		expect(readGame({ state: "GAME_STATE_FRONT_END" }, "en")).toEqual({ state: "front_end", label: "Main menu", menuOpen: false, mode: null, perf: null });
+		expect(readGame({ state: "GAME_STATE_FRONT_END" }, "en")).toEqual({ state: "front_end", label: "Main menu", menuOpen: false, mode: null, perf: null, channel: null });
 		expect(readGame({}, "fr")).toMatchObject({ state: "unknown", label: "—" });
 		expect(readGame(undefined, "fr")).toBeNull();
 	});

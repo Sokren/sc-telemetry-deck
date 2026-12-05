@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import type { Lang } from "../catalog/labels.js";
+import { channelFromShard, type Channel } from "../game/auth.js";
 
 /**
  * Données ajoutées par le schéma 5.0 PTU build 13273298 : saut quantique, mode, lieu, CrimeStat, mission suivie, état
@@ -252,7 +253,8 @@ export type Perf = {
 	shardId: string | null;
 };
 
-export type GameInfo = { state: GameState; label: string; menuOpen: boolean; mode: string | null; perf: Perf | null };
+/** `channel`: LIVE / PTU / other, from the server name prefix (`ptu_`, `pub_`); `null` without debug info. */
+export type GameInfo = { state: GameState; label: string; menuOpen: boolean; mode: string | null; perf: Perf | null; channel: Channel | null };
 
 /** Section `game` : `null` quand le jeu ne l'envoie pas (builds d'avant 13273298, ou section périmée). */
 export function readGame(game: Obj | undefined, lang: Lang): GameInfo | null {
@@ -287,5 +289,6 @@ export function readGame(game: Obj | undefined, lang: Lang): GameInfo | null {
 					shardId: text(d.shard_id),
 				}
 			: null,
+		channel: channelFromShard(d?.shard_id),
 	};
 }

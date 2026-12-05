@@ -7703,7 +7703,8 @@
 					"label",
 					"menuOpen",
 					"mode",
-					"perf"
+					"perf",
+					"channel"
 				],
 				"properties": {
 					"available": {
@@ -7731,6 +7732,19 @@
 							"null"
 						],
 						"description": "Game mode as sent by the game — FR : mode de jeu tel qu'envoyé par le jeu"
+					},
+					"channel": {
+						"type": [
+							"string",
+							"null"
+						],
+						"enum": [
+							"live",
+							"ptu",
+							"other",
+							null
+						],
+						"description": "Game channel from the server name sent by the game (ptu_… = ptu, pub_… = live, anything else = other); null when the game does not send it (in game only, with the game option « Game Telemetry Debug Info »). Since contract 1.18.0. — FR : canal du jeu d’après le nom du serveur envoyé par le jeu (ptu_… = ptu, pub_… = live, autre = other) ; null quand le jeu ne l’envoie pas (en jeu seulement, avec l’option du jeu « Game Telemetry Debug Info »). Depuis le contrat 1.18.0."
 					},
 					"perf": {
 						"oneOf": [
