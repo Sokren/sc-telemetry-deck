@@ -5,6 +5,8 @@
 // Nothing is saved while typing: the « Save » button (or Enter) sends the typed fields. The fields are text inputs
 // masked by CSS, so browsers do not offer to store them as a website password.
 
+import { createRedrawGuard } from "./redraw-guard.js";
+
 const CHANNELS = ["live", "ptu", "other"];
 const CHANNEL_KEY = { live: "channelLive", ptu: "channelPtu", other: "channelOther" };
 
@@ -86,6 +88,8 @@ export function createPassphrase(ctx) {
 	const { t } = ctx;
 	const section = document.getElementById("opt-pass");
 	const options = document.getElementById("options");
+	/** The timed refresh rewrites the texts: it waits while the player selects text here (to copy the error…). */
+	const guard = section ? createRedrawGuard(section) : null;
 	/** @type {{live: {set: boolean}, ptu: {set: boolean}, other: {set: boolean, on: boolean}, mode: string, status: {state: string, channel?: string}} | null} */
 	let state = null;
 	let notice = "";
@@ -269,7 +273,7 @@ export function createPassphrase(ctx) {
 		if (run !== loop) return;
 		if (ok) {
 			ctx.onStatus?.(state.status);
-			if (options?.open) render();
+			if (options?.open && !guard?.busy()) render();
 		}
 		timer = setTimeout(refresh, options?.open ? REFRESH_OPEN_MS : REFRESH_CLOSED_MS);
 	}
