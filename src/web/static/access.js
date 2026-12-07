@@ -3,6 +3,7 @@
 // un niveau (Lecture, Pilotage, Pilotage complet) et l'option réseau local. Sur le PC seulement (l'API répond
 // 403 ailleurs). Un jeton n'est montré qu'une fois, juste après sa création.
 
+import { createRedrawGuard } from "./redraw-guard.js";
 import { bodyFor, callChoices, callsToSend, capRights, groupsFor, labelKey, presetRights, renderCallGroup, renderRights } from "./rights-ui.js";
 
 /** Rafraîchissement de la liste et des journaux pendant que la fenêtre est ouverte. */
@@ -50,6 +51,10 @@ export function createAccess(ctx) {
 	const openBtn = document.getElementById("access-open");
 	const pill = document.getElementById("access-pill");
 	const dialog = document.getElementById("access");
+	/** Timer redraws wait while the player selects text in the window (to copy a log line…). */
+	const guard = createRedrawGuard(dialog);
+	/** Something changed while the redraw had to wait: drawn at the next poll. */
+	let stale = false;
 	/** @type {{id: string, name: string, level: string, lan: boolean, last4: string, created: string}[] | null} */
 	let tokens = null;
 	/** @type {Record<string, {entries: {at: string, method: string, path: string, status: number, sensitive?: true}[], refused: number, lastUsed: string | null}>} */
@@ -142,7 +147,8 @@ export function createAccess(ctx) {
 		// Le temps restant d'un stop compte aussi : la pastille se met à jour chaque minute.
 		const snapshot = () => JSON.stringify([tokens, logs, (tokens ?? []).map(stopText)]);
 		const before = snapshot();
-		if (!busy && form === null && (await load()) && dialog.open && form === null && snapshot() !== before) render();
+		if (!busy && form === null && (await load()) && dialog.open && form === null && snapshot() !== before) stale = true;
+		if (stale && dialog.open && form === null && !guard.busy()) render();
 		timer = setTimeout(poll, POLL_MS);
 	}
 
@@ -470,6 +476,7 @@ export function createAccess(ctx) {
 	function render() {
 		renderPill();
 		if (!dialog.open) return;
+		stale = false;
 		const box = el("div", "acc-dlg");
 		box.append(el("h2", "", t("accessTitle")), el("p", "lan-sub", t("accessSub")));
 

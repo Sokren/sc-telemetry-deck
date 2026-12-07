@@ -3,6 +3,8 @@
 // appareils appairés, actions dangereuses depuis un appareil. Sur le PC seulement (l'API répond 403 aux autres
 // appareils). Adresse et QR code masqués à chaque ouverture : aucune IP à l'écran sans action explicite.
 
+import { createRedrawGuard } from "./redraw-guard.js";
+
 const POLL_MS = 3000;
 /** While an invitation waits: read more often, to see at once the device that took it. */
 const POLL_INVITE_MS = 1000;
@@ -31,6 +33,10 @@ export function createLan(ctx) {
 	const { t } = ctx;
 	const openBtn = document.getElementById("lan-open");
 	const dialog = document.getElementById("lan");
+	/** Timer redraws wait while the player selects text in the window (to copy the address…). */
+	const guard = createRedrawGuard(dialog);
+	/** Something changed while the redraw had to wait: drawn at the next poll. */
+	let stale = false;
 	let state = null;
 	let shown = false;
 	let openOn = null;
@@ -277,6 +283,7 @@ export function createLan(ctx) {
 
 	function render() {
 		if (!dialog.open) return;
+		stale = false;
 		const on = !!state?.enabled;
 		const box = el("div", `lan-dlg${on ? " on" : ""}`);
 		box.append(el("h2", "", t("lanTitle")), el("p", "lan-sub", t("lanSub")));
@@ -373,7 +380,8 @@ export function createLan(ctx) {
 		const changed = !busy && (await load()) && JSON.stringify(state) !== before;
 		// Sans effet si le QR affiché est à jour ; sinon (premier essai échoué…) redemandé.
 		if (!busy) await refreshQr();
-		if (changed) render();
+		if (changed) stale = true;
+		if (stale && !guard.busy()) render();
 		schedule();
 	}
 

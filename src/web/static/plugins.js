@@ -4,6 +4,7 @@
 // ne se lance qu'après la fenêtre de consentement, qui montre la commande exacte, les fichiers et ce qu'il demande.
 
 import { isAlert } from "./access.js";
+import { createRedrawGuard } from "./redraw-guard.js";
 import { callChoices, callsToSend, canTick, capRights, ceilingOf, detectLevel, groupsFor, labelKey, presetRights, renderCallGroup, renderRights } from "./rights-ui.js";
 
 /**
@@ -232,6 +233,10 @@ export function createPlugins(ctx) {
 	const openBtn = document.getElementById("plugins-open");
 	const pill = document.getElementById("plugins-pill");
 	const dialog = document.getElementById("plugins");
+	/** Timer redraws wait while the player selects text in the window (to copy an error, a path…). */
+	const guard = createRedrawGuard(dialog);
+	/** Something changed while the redraw had to wait: drawn at the next poll. */
+	let stale = false;
 	/** @type {{dir: string, plugins: any[]} | null} */
 	let data = null;
 	/** External tokens (`GET /api/v1/access/tokens`), for « Who can query it ». */
@@ -1001,6 +1006,7 @@ export function createPlugins(ctx) {
 	function render() {
 		renderPill();
 		if (!dialog.open) return;
+		stale = false;
 		const box = el("div", "acc-dlg");
 		box.append(el("h2", "", t("pluginsTitle")), el("p", "lan-sub", t("pluginsSub")));
 		if (notice) box.append(el("p", notice.bad ? "lan-notice acc-notice-bad" : "lan-notice", notice.bad ? `⚠ ${notice.text}` : notice));
@@ -1076,7 +1082,8 @@ export function createPlugins(ctx) {
 		clearTimeout(timer);
 		if (!dialog.open) return;
 		const before = JSON.stringify([data, logs]);
-		if (!busy && !consent && (await load()) && dialog.open && !consent && JSON.stringify([data, logs]) !== before) render();
+		if (!busy && !consent && (await load()) && dialog.open && !consent && JSON.stringify([data, logs]) !== before) stale = true;
+		if (stale && dialog.open && !consent && !guard.busy()) render();
 		timer = setTimeout(poll, POLL_OPEN_MS);
 	}
 
