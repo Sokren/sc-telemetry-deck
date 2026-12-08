@@ -3,7 +3,7 @@ import fs from "node:fs";
 import type { IncomingMessage } from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, describe, expect, test } from "vitest";
+import { afterAll, describe, expect, test, vi } from "vitest";
 import type { WebSettings } from "../../src/web/config.js";
 import type { Route } from "../../src/web/http.js";
 import { schemaRoutes } from "../../src/web/routes/schema.js";
@@ -16,14 +16,17 @@ afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 const req = { headers: {}, socket: {} } as unknown as IncomingMessage;
 const TYPE_FLOAT = 2;
 
-function setup(o: { local?: boolean; raw?: string[]; start?: Partial<WebSettings> } = {}) {
+function setup(o: { local?: boolean; raw?: string[]; start?: Partial<WebSettings>; prepare?: (store: SchemaStore) => void } = {}) {
 	const settings = { port: 1, lan: false, token: "t".repeat(32), ...o.start } as WebSettings;
 	const store = new SchemaStore(fs.mkdtempSync(path.join(root, "store-")));
-	const choice = pickSchema({ builtinDesc: "schema/sc_extrait.desc", builtinInfo: "schema/schema-info.json", store, log: () => {} });
+	o.prepare?.(store);
+	const pick = () => pickSchema({ builtinDesc: "schema/sc_extrait.desc", builtinInfo: "schema/schema-info.json", store, log: () => {} });
+	const choice = pick();
 	const journal = new MemoryJournal();
 	const routes = schemaRoutes({
 		store,
 		choice,
+		next: pick,
 		settings,
 		save: () => {},
 		isLocal: () => o.local ?? true,
@@ -159,6 +162,67 @@ describe("schema routes", () => {
 		expect(await call("POST", "/api/v1/schema/scan", { channel: "ptu" })).toEqual({ status: 409, json: { error: "scan_busy" } });
 		expect((await call("DELETE", "/api/v1/schema/scan")).status).toBe(200);
 		expect((await scanned()).state).toMatch(/idle|done/);
+	});
+
+	test("two scans started at the same time: one runs, the other gets 409 scan_busy", async () => {
+		const { call, scanned } = setup();
+		await call("PUT", "/api/v1/schema/folders", { ptu: gameFolder(root) });
+		const [a, b] = await Promise.all([call("POST", "/api/v1/schema/scan", { channel: "ptu" }), call("POST", "/api/v1/schema/scan", { channel: "ptu" })]);
+		expect([a.status, b.status].sort()).toEqual([202, 409]);
+		await scanned();
+	});
+
+	test("a missing folder does not block a later scan (the busy flag is released)", async () => {
+		const { call, scanned } = setup();
+		await call("PUT", "/api/v1/schema/folders", { ptu: path.join(root, "nope") });
+		expect((await call("POST", "/api/v1/schema/scan", { channel: "ptu" })).status).toBe(400);
+		await call("PUT", "/api/v1/schema/folders", { ptu: gameFolder(root) });
+		expect((await call("POST", "/api/v1/schema/scan", { channel: "ptu" })).status).toBe(202);
+		await scanned();
+	});
+
+	test("a network folder is not found at once, without waiting for the network", async () => {
+		const { call } = setup();
+		const stat = vi.spyOn(fs.promises, "stat");
+		const access = vi.spyOn(fs.promises, "access");
+		const t0 = Date.now();
+		const r = await call("PUT", "/api/v1/schema/folders", { ptu: String.raw`\\sctd-nowhere.invalid\share\PTU`, live: "//sctd-nowhere.invalid/share/LIVE" });
+		expect(r.status).toBe(200);
+		expect(r.json.ptu).toMatchObject({ found: false });
+		expect(r.json.live).toMatchObject({ found: false });
+		expect(await call("POST", "/api/v1/schema/scan", { channel: "ptu" })).toEqual({ status: 400, json: { error: "folder_not_found" } });
+		expect(Date.now() - t0).toBeLessThan(500);
+		const touched = [...stat.mock.calls, ...access.mock.calls].map((c) => String(c[0])).filter((p) => /^(\\|\/\/)/.test(p));
+		stat.mockRestore();
+		access.mockRestore();
+		expect(touched).toEqual([]);
+	});
+
+	test("a malformed build manifest: folder not found, never a result without a build", async () => {
+		const { call } = setup();
+		const game = gameFolder(root);
+		fs.writeFileSync(path.join(game, "build_manifest.id"), "not json");
+		const r = await call("PUT", "/api/v1/schema/folders", { ptu: game });
+		expect(r.json.ptu).toMatchObject({ found: false });
+		expect(await call("POST", "/api/v1/schema/scan", { channel: "ptu" })).toEqual({ status: 400, json: { error: "folder_not_found" } });
+	});
+
+	test("after a fallback start, the state shows what the next start loads and allows back to built-in", async () => {
+		const m = (changelist: number, scannedAt: string) => ({ channel: "PTU" as const, changelist, version: "x", scannedAt, exeSize: 1, exeMtime: scannedAt, added: [] });
+		const desc = fs.readFileSync("schema/sc_extrait.desc");
+		const { call } = setup({
+			prepare: (store) => {
+				store.save(desc, m(13300000, "2026-12-01T00:00:00.000Z"));
+				store.save(desc, m(13359551, "2026-12-08T00:00:00.000Z"));
+				fs.writeFileSync(path.join(store.dir, "current.desc"), "garbage");
+			},
+		});
+		const s = (await call("GET", "/api/v1/schema")).json;
+		expect(s).toMatchObject({ source: "scanned", active: { changelist: 13300000 }, saved: { changelist: 13300000 }, pendingRestart: false });
+		const r = await call("POST", "/api/v1/schema/revert", { to: "builtin" });
+		expect(r.status).toBe(200);
+		expect(r.json.pendingRestart).toBe(true);
+		expect(r.json.saved).toBeUndefined();
 	});
 
 	test("revert to built-in and to previous ask for a restart; nothing to revert is 409", async () => {

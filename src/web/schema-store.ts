@@ -103,11 +103,25 @@ export class SchemaStore {
 		this.#move(tmp, "previous");
 	}
 
-	/** Back to the built-in schema; the scanned one is kept as previous. */
+	/**
+	 * Back to the built-in schema; the scanned one is kept as previous. A `current.json` marker without a `.desc`
+	 * tells the next start to load the built-in schema (not the previous one as a fallback).
+	 */
 	revertBuiltin(): void {
-		if (!this.current()) return;
-		this.#move("current", "previous");
+		// A damaged current file must not replace a good previous one (the one loaded as a fallback).
+		const current = this.current();
+		if (current && usable(current.desc)) this.#move("current", "previous");
 		this.#clear("current");
+		this.#write(this.#file("current", "json"), JSON.stringify({ builtin: true }));
+	}
+
+	/** The player chose the built-in schema (« back to the built-in schema »). */
+	builtinChosen(): boolean {
+		try {
+			return JSON.parse(fs.readFileSync(this.#file("current", "json"), "utf-8"))?.builtin === true;
+		} catch {
+			return false;
+		}
 	}
 }
 
@@ -133,6 +147,7 @@ export function pickSchema(o: { builtinDesc: string; builtinInfo: string; overri
 		/* no info: any scanned schema counts as newer */
 	}
 	if (o.overrideDesc && usable(o.overrideDesc)) return { path: o.overrideDesc, source: "override", builtin, notice: "override" };
+	if (o.store.builtinChosen()) return { path: o.builtinDesc, source: "builtin", builtin };
 	let notice: SchemaChoice["notice"];
 	const candidates: [StoredSchema | null, boolean][] = [
 		[o.store.current(), false],

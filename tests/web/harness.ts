@@ -39,7 +39,8 @@ function schemaDeps(dir: string): AppDeps["schema"] {
 	const store = new SchemaStore(path.join(dir, "schema"));
 	const builtinDesc = fileURLToPath(DESC_PATH);
 	const builtinInfo = fileURLToPath(new URL("../../schema/schema-info.json", import.meta.url));
-	return { store, choice: pickSchema({ builtinDesc, builtinInfo, store, log: () => {} }) };
+	const pick = () => pickSchema({ builtinDesc, builtinInfo, store, log: () => {} });
+	return { store, choice: pick(), next: pick };
 }
 
 /** Démarre l'appli contre un faux jeu (ou un jeu injoignable si `game` vaut `null`). */

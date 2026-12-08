@@ -17,6 +17,13 @@ describe("readRawValue", () => {
 		});
 	});
 
+	test("a message gets the defaults of its plain fields: a gauge at 0 still has its current value", () => {
+		expect(readRawValue([sec("actor", { vitals: { health: { max: 100 } } })], fields, "actor.vitals.health", T)).toEqual({
+			state: "ok",
+			value: { current: 0, max: 100 },
+		});
+	});
+
 	test("proto3 default when the section is there but the field is not sent", () => {
 		expect(readRawValue([sec("vehicle", { state: {} })], fields, "vehicle.state.lights_enabled", T)).toEqual({ state: "ok", value: false });
 	});

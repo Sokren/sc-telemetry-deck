@@ -120,7 +120,7 @@ export type AppDeps = {
 	/** Ouvre le dossier des journaux (par défaut : explorateur Windows). */
 	logsOpenFolder?: (dir: string) => void;
 	/** Schema scan (Options › Game): scanned schemas and the one loaded at startup; absent → no scan routes. */
-	schema?: { store: SchemaStore; choice: SchemaChoice };
+	schema?: { store: SchemaStore; choice: SchemaChoice; next: () => SchemaChoice };
 };
 
 export type App = {

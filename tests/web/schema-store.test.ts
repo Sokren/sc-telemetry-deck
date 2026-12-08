@@ -84,6 +84,16 @@ describe("SchemaStore", () => {
 		expect(store.current()).toBeNull();
 		expect(store.previous()?.meta.changelist).toBe(2);
 	});
+	it("after « back to the built-in schema » the next start uses the built-in one, not the previous", () => {
+		store.save(builtinBytes, meta({ changelist: 13359551 }));
+		store.revertBuiltin();
+		expect(pickSchema(o())).toMatchObject({ source: "builtin" });
+		expect(pickSchema(o()).notice).toBeUndefined();
+		// Back to previous again: the scanned schema comes back.
+		store.revertPrevious();
+		expect(pickSchema(o())).toMatchObject({ source: "scanned", meta: { changelist: 13359551 } });
+		expect(store.previous()).toBeNull();
+	});
 	it("nothing stored: no current, no previous", () => {
 		expect(store.current()).toBeNull();
 		expect(store.previous()).toBeNull();

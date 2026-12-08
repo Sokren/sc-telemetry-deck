@@ -30,5 +30,18 @@ export function readRawValue(sections: RawSection[], fields: Map<string, FieldIn
 		if (i < parts.length - 1 || field.optional || field.default === undefined) return { state: "missing" };
 		return { state: "ok", value: field.default };
 	}
-	return { state: "ok", value: node as boolean | number | string | Record<string, unknown> };
+	if (node !== null && typeof node === "object" && !Array.isArray(node)) return { state: "ok", value: withDefaults(node as Record<string, unknown>, fields, path) };
+	return { state: "ok", value: node as boolean | number | string };
+}
+
+/** A message as sent, plus the proto3 defaults of its plain fields (a gauge at 0 is sent as `{ max: 100 }`). */
+function withDefaults(message: Record<string, unknown>, fields: Map<string, FieldInfo>, path: string): Record<string, unknown> {
+	const out = { ...message };
+	for (const [p, f] of fields) {
+		if (!p.startsWith(`${path}.`)) continue;
+		const name = p.slice(path.length + 1);
+		if (name.includes(".") || f.optional || f.default === undefined || out[name] !== undefined) continue;
+		out[name] = f.default;
+	}
+	return out;
 }

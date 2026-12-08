@@ -165,13 +165,13 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	const gameAuth = gameAuthFromSettings(settings, () => saveSettings(o.settingsDir, settings));
 	// Schema: the file next to the exe, else the one scanned from the game (Options › Game), else the built-in one.
 	const schemaStore = new SchemaStore(path.join(o.settingsDir, "schema"));
-	const schemaChoice = pickSchema({
+	const pickOptions = {
 		builtinDesc: path.join(o.dataDir, "sc_extrait.desc"),
 		builtinInfo: path.join(o.dataDir, "schema-info.json"),
 		...(o.overrideDesc ? { overrideDesc: o.overrideDesc } : {}),
 		store: schemaStore,
-		log: o.log,
-	});
+	};
+	const schemaChoice = pickSchema({ ...pickOptions, log: o.log });
 	const game = createGameApi(
 		schemaChoice.path,
 		o.log,
@@ -234,7 +234,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		fallback: files,
 		journal,
 		gameAuth,
-		schema: { store: schemaStore, choice: schemaChoice },
+		schema: { store: schemaStore, choice: schemaChoice, next: () => pickSchema({ ...pickOptions, log: () => {} }) },
 	});
 	// Accès réseau coupé : rien d'autre que le PC, même si une écoute réseau n'est pas encore fermée.
 	const guarded: http.RequestListener = (req, res) => {

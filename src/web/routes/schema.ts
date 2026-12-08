@@ -33,6 +33,8 @@ export type SchemaRoutesDeps = {
 	store: SchemaStore;
 	/** Schema loaded at startup. */
 	choice: SchemaChoice;
+	/** Schema the next start would load (same rules as at startup, read again now). */
+	next: () => SchemaChoice;
 	settings: WebSettings;
 	save: () => void;
 	isLocal: (req: IncomingMessage) => boolean;
@@ -55,12 +57,16 @@ function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
 	});
 }
 
-/** Whether `folder` holds an installed game channel (exe + build manifest), with the exe size and date. */
+/** Network folder (`\\server\share`, `//server/share`): never read, a lost server can block disk calls for long. */
+const isNetwork = (folder: string) => /^[\\/]{2}/.test(folder);
+
+/** Whether `folder` holds an installed game channel (exe + readable build manifest), with the exe size and date. */
 async function folderInfo(folder: string): Promise<FolderInfo> {
 	const missing: FolderInfo = { path: folder, found: false };
+	if (isNetwork(folder)) return missing;
 	const look = async (): Promise<FolderInfo> => {
-		const [exe] = await Promise.all([fs.promises.stat(exeOf(folder)), fs.promises.access(path.join(folder, "build_manifest.id"))]);
-		return exe.isFile() ? { path: folder, found: true, size: exe.size, modified: exe.mtime.toISOString() } : missing;
+		const exe = await fs.promises.stat(exeOf(folder));
+		return exe.isFile() && readBuildManifest(folder) ? { path: folder, found: true, size: exe.size, modified: exe.mtime.toISOString() } : missing;
 	};
 	return withTimeout(look(), STAT_TIMEOUT_MS, missing);
 }
@@ -78,19 +84,24 @@ export function schemaRoutes(deps: SchemaRoutesDeps): Route[] {
 	const journal = deps.journal ?? NULL_JOURNAL;
 	const root = deps.defaultRoot ?? DEFAULT_ROOT;
 	let scan: ScanState = { state: "idle" };
+	let starting = false;
 	let abort: AbortController | undefined;
 	/** Scanned schema waiting for « Use this schema ». */
 	let pending: { set: Uint8Array; meta: SchemaMeta } | undefined;
 	let inUse: Map<string, FieldInfo> | undefined;
 
 	const folderOf = (c: ChannelKey) => deps.settings.schemaFolders?.[c] ?? path.join(root, CHANNEL_NAME[c]);
-	const folders = async () => ({ live: await folderInfo(folderOf("live")), ptu: await folderInfo(folderOf("ptu")) });
-	const loadedScanned = deps.choice.source === "scanned" ? deps.choice.meta?.scannedAt : undefined;
-	/** The schema saved for the next start is not the one loaded now (the file next to the exe always wins). */
-	const pendingRestart = () => deps.choice.source !== "override" && deps.store.current()?.meta.scannedAt !== loadedScanned;
+	const folders = async () => {
+		const [live, ptu] = await Promise.all([folderInfo(folderOf("live")), folderInfo(folderOf("ptu"))]);
+		return { live, ptu };
+	};
+	/** The next start would load another schema than the one loaded now (the file next to the exe always wins). */
+	const pendingRestart = (next: SchemaChoice) => deps.choice.source !== "override" && (next.path !== deps.choice.path || next.meta?.scannedAt !== deps.choice.meta?.scannedAt);
 
 	const view = async () => {
-		const saved = deps.store.current()?.meta;
+		const next = deps.next();
+		// What the next start loads, as picked at startup (a damaged file falls back to the previous one).
+		const saved = next.source === "scanned" ? next.meta : undefined;
 		const previous = deps.store.previous()?.meta;
 		return {
 			source: deps.choice.source,
@@ -99,7 +110,7 @@ export function schemaRoutes(deps: SchemaRoutesDeps): Route[] {
 			...(saved ? { saved } : {}),
 			...(previous ? { previous } : {}),
 			...(deps.choice.notice ? { notice: deps.choice.notice } : {}),
-			pendingRestart: pendingRestart(),
+			pendingRestart: pendingRestart(next),
 			newPaths: deps.choice.meta?.added ?? [],
 			folders: await folders(),
 			defaultChannel: deps.settings.gamePassphrase?.lastChannel === "live" ? "live" : "ptu",
@@ -172,9 +183,15 @@ export function schemaRoutes(deps: SchemaRoutesDeps): Route[] {
 			handle: guard(async ({ body }) => {
 				const channel = (body as Record<string, unknown> | undefined)?.channel;
 				if (!CHANNELS.includes(channel as ChannelKey)) return badRequest;
-				if (scan.state === "running") return { status: 409, json: { error: "scan_busy" } };
+				if (scan.state === "running" || starting) return { status: 409, json: { error: "scan_busy" } };
+				// Busy from now on: a second click during the folder check must not start a second scan.
+				starting = true;
 				const folder = folderOf(channel as ChannelKey);
-				if (!(await folderInfo(folder)).found) return { status: 400, json: { error: "folder_not_found" } };
+				try {
+					if (!(await folderInfo(folder)).found) return { status: 400, json: { error: "folder_not_found" } };
+				} finally {
+					starting = false;
+				}
 				pending = undefined;
 				abort = new AbortController();
 				scan = { state: "running", read: 0 };
@@ -208,7 +225,8 @@ export function schemaRoutes(deps: SchemaRoutesDeps): Route[] {
 			handle: guard(async ({ body }) => {
 				const to = (body as Record<string, unknown> | undefined)?.to;
 				if (to !== "previous" && to !== "builtin") return badRequest;
-				if (to === "builtin" ? !deps.store.current() : !deps.store.previous()) return { status: 409, json: { error: "nothing_to_revert" } };
+				// Back to built-in: whenever the next start would load a scanned schema (saved, or a fallback to the previous one).
+				if (to === "builtin" ? deps.next().source !== "scanned" : !deps.store.previous()) return { status: 409, json: { error: "nothing_to_revert" } };
 				if (to === "builtin") deps.store.revertBuiltin();
 				else deps.store.revertPrevious();
 				journal.audit("schema_reverted", "app", { data: { to } });
