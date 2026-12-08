@@ -14,6 +14,7 @@ import type { GameApi } from "../../src/game/types.js";
 import { TelemetryHub } from "../../src/telemetry/hub.js";
 import { createApp, type AppDeps } from "../../src/web/app.js";
 import { loadSettings } from "../../src/web/config.js";
+import { pickSchema, SchemaStore } from "../../src/web/schema-store.js";
 import { DESC_PATH, startFakeGame, type FakeHandlers } from "../game/fake-server.js";
 
 export const OPENAPI = JSON.parse(fs.readFileSync(new URL("../../src/web/openapi.json", import.meta.url), "utf-8"));
@@ -33,6 +34,13 @@ export type TestServer = {
 	/** Requête JSON ; `auth: false` sans jeton, `"bad"` mauvais jeton, `"mobile"` jeton mobile (sinon jeton admin). */
 	call(method: string, p: string, opts?: { body?: unknown; auth?: boolean | "bad" | "mobile"; headers?: Record<string, string> }): Promise<{ status: number; body: any; headers: Headers }>;
 };
+
+function schemaDeps(dir: string): AppDeps["schema"] {
+	const store = new SchemaStore(path.join(dir, "schema"));
+	const builtinDesc = fileURLToPath(DESC_PATH);
+	const builtinInfo = fileURLToPath(new URL("../../schema/schema-info.json", import.meta.url));
+	return { store, choice: pickSchema({ builtinDesc, builtinInfo, store, log: () => {} }) };
+}
 
 /** Démarre l'appli contre un faux jeu (ou un jeu injoignable si `game` vaut `null`). */
 export async function startTestServer(opts: { game?: FakeHandlers | null; extra?: Partial<AppDeps> } = {}): Promise<TestServer> {
@@ -57,6 +65,8 @@ export async function startTestServer(opts: { game?: FakeHandlers | null; extra?
 		plugins: { dir: path.join(dir, "plugins"), finder: { node: () => process.execPath, python: () => undefined }, openFolder: () => {} },
 		// Jamais d'explorateur ouvert pendant les tests.
 		logsOpenFolder: () => {},
+		// Schema scan routes exist (built-in schema, empty store in the temp folder).
+		schema: schemaDeps(dir),
 		...opts.extra,
 	};
 	// Les plugins de test appellent l'API de ce serveur (port connu seulement après l'écoute).

@@ -38,6 +38,8 @@ export type WebSettings = {
 	 * back to the game. `lastChannel`: channel of the last accepted passphrase, tried first at the next start.
 	 */
 	gamePassphrase?: SavedPassphrase;
+	/** Game folders the schema scan reads (Options › Game › « Game schema »), one per channel. */
+	schemaFolders?: { live?: string; ptu?: string };
 };
 
 export type SavedPassphrase = {
@@ -118,6 +120,12 @@ export function loadSettings(dir: string): WebSettings {
 	if (Object.keys(plugins).length) settings.plugins = plugins;
 	const pass = savedPassphrase(parseAuthConfig(raw.gamePassphrase));
 	if (pass) settings.gamePassphrase = pass;
+	const folders = raw.schemaFolders as Record<string, unknown> | undefined;
+	if (folders && typeof folders === "object") {
+		const kept: { live?: string; ptu?: string } = {};
+		for (const c of ["live", "ptu"] as const) if (typeof folders[c] === "string" && folders[c]) kept[c] = folders[c] as string;
+		if (Object.keys(kept).length) settings.schemaFolders = kept;
+	}
 	saveSettings(dir, settings);
 	return settings;
 }

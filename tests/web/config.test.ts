@@ -118,4 +118,16 @@ describe("réglages : jetons externes", () => {
 		fs.writeFileSync(path.join(dir2, "settings.json"), JSON.stringify({ port: 8743, lan: false, token: "t".repeat(32), gamePassphrase: { mode: "auto" } }));
 		expect(loadSettings(dir2)).not.toHaveProperty("gamePassphrase");
 	});
+
+	test("schema scan folders: kept when strings, dropped otherwise", () => {
+		const dir = tmp();
+		fs.writeFileSync(
+			path.join(dir, "settings.json"),
+			JSON.stringify({ port: 8743, lan: false, token: "t".repeat(32), schemaFolders: { live: "D:\SC\LIVE", ptu: 3, eptu: "x" } }),
+		);
+		expect(loadSettings(dir).schemaFolders).toEqual({ live: "D:\SC\LIVE" });
+		const dir2 = tmp();
+		fs.writeFileSync(path.join(dir2, "settings.json"), JSON.stringify({ port: 8743, lan: false, token: "t".repeat(32), schemaFolders: { ptu: "" } }));
+		expect(loadSettings(dir2)).not.toHaveProperty("schemaFolders");
+	});
 });

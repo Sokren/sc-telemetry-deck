@@ -4312,6 +4312,432 @@
 				}
 			}
 		},
+		"/api/v1/schema": {
+			"get": {
+				"operationId": "getSchema",
+				"tags": [
+					"General"
+				],
+				"summary": "Game schema — schéma du jeu",
+				"description": "Schema loaded at startup (built-in, scanned from the game or `sc_extrait.desc` next to the exe), the one saved for the next start, the previous one, the game folders and the scan state. — FR : schéma chargé au démarrage (intégré, scanné dans le jeu ou `sc_extrait.desc` à côté de l’exe), celui enregistré pour le prochain démarrage, le précédent, les dossiers du jeu et l’état du scan. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Schema state — état du schéma",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SchemaState"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/schema/folders": {
+			"put": {
+				"operationId": "setSchemaFolders",
+				"tags": [
+					"General"
+				],
+				"summary": "Set the game folders — dossiers du jeu",
+				"description": "Saves the LIVE and PTU install folders (the folder that holds `Bin64\\StarCitizen.exe` and `build_manifest.id`). An absent field is unchanged; a path that is not absolute gives 400 bad_folder. Returns whether each folder holds the game. — FR : enregistre les dossiers d’installation LIVE et PTU (celui qui contient `Bin64\\StarCitizen.exe` et `build_manifest.id`). Champ absent : inchangé ; chemin non absolu : 400 bad_folder. Renvoie si chaque dossier contient le jeu. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"additionalProperties": false,
+								"properties": {
+									"live": {
+										"type": "string",
+										"maxLength": 400
+									},
+									"ptu": {
+										"type": "string",
+										"maxLength": 400
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Folders — dossiers",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SchemaFolders"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad folder — FR : dossier refusé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"properties": {
+										"error": {
+											"enum": [
+												"bad_folder",
+												"bad_request"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/schema/scan": {
+			"get": {
+				"operationId": "getSchemaScan",
+				"tags": [
+					"General"
+				],
+				"summary": "Scan state — état du scan",
+				"description": "Progress and result of the last scan. — FR : avancement et résultat du dernier scan. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Scan state — état du scan",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SchemaScan"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"operationId": "startSchemaScan",
+				"tags": [
+					"General"
+				],
+				"summary": "Scan the game — scanner le jeu",
+				"description": "Reads `StarCitizen.exe` of the chosen channel to find its schema, in the background (follow it with GET). The result is `new` (can be applied), `same`, `refused` (a field the app uses was removed or changed) or `notfound`. Never reads the game memory. — FR : lit `StarCitizen.exe` du canal choisi pour y trouver son schéma, en arrière-plan (suivre avec GET). Résultat : `new` (applicable), `same`, `refused` (un champ utilisé par l’appli a disparu ou changé) ou `notfound`. Ne lit jamais la mémoire du jeu. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"channel"
+								],
+								"properties": {
+									"channel": {
+										"enum": [
+											"live",
+											"ptu"
+										]
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"202": {
+						"description": "Scan started — scan lancé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SchemaScan"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Unknown channel, or the folder does not hold the game — FR : canal inconnu, ou le dossier ne contient pas le jeu",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"properties": {
+										"error": {
+											"enum": [
+												"bad_request",
+												"folder_not_found"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "A scan is already running — FR : un scan est déjà en cours",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"properties": {
+										"error": {
+											"enum": [
+												"scan_busy"
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "stopSchemaScan",
+				"tags": [
+					"General"
+				],
+				"summary": "Stop the scan — arrêter le scan",
+				"description": "Stops the running scan (nothing is saved). — FR : arrête le scan en cours (rien n’est enregistré). Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Scan state — état du scan",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SchemaScan"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/schema/apply": {
+			"post": {
+				"operationId": "applySchema",
+				"tags": [
+					"General"
+				],
+				"summary": "Use the scanned schema — utiliser le schéma scanné",
+				"description": "Saves the schema of the last scan (result `new`) for the next start; the one saved before becomes the previous one. Restart the app to load it. — FR : enregistre le schéma du dernier scan (résultat `new`) pour le prochain démarrage ; celui d’avant devient le précédent. Redémarre l’appli pour le charger. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Schema state — état du schéma",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SchemaState"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "No new schema to apply — FR : aucun nouveau schéma à appliquer",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"properties": {
+										"error": {
+											"enum": [
+												"nothing_to_apply"
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/schema/revert": {
+			"post": {
+				"operationId": "revertSchema",
+				"tags": [
+					"General"
+				],
+				"summary": "Go back to a schema — revenir à un schéma",
+				"description": "`previous`: swaps the saved schema and the previous one; `builtin`: back to the schema built into the app (the scanned one is kept as previous). Applies at the next start. — FR : `previous` : échange le schéma enregistré et le précédent ; `builtin` : retour au schéma intégré à l’appli (le scanné est gardé comme précédent). S’applique au prochain démarrage. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"to"
+								],
+								"properties": {
+									"to": {
+										"enum": [
+											"previous",
+											"builtin"
+										]
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Schema state — état du schéma",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SchemaState"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Unknown target — FR : cible inconnue",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"properties": {
+										"error": {
+											"enum": [
+												"bad_request"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "Nothing to go back to — FR : rien vers quoi revenir",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"properties": {
+										"error": {
+											"enum": [
+												"nothing_to_revert"
+											]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/v1/game/passphrase": {
 			"get": {
 				"operationId": "getGamePassphrase",
@@ -6732,6 +7158,252 @@
 								}
 							}
 						}
+					}
+				}
+			},
+			"SchemaMeta": {
+				"type": "object",
+				"required": [
+					"channel",
+					"changelist",
+					"version",
+					"scannedAt",
+					"added"
+				],
+				"properties": {
+					"channel": {
+						"enum": [
+							"LIVE",
+							"PTU",
+							"OTHER"
+						]
+					},
+					"changelist": {
+						"type": "integer"
+					},
+					"version": {
+						"type": "string"
+					},
+					"scannedAt": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"exeSize": {
+						"type": "integer"
+					},
+					"exeMtime": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"added": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "Paths new in this schema — FR : chemins nouveaux dans ce schéma"
+					}
+				}
+			},
+			"SchemaFolder": {
+				"type": "object",
+				"required": [
+					"path",
+					"found"
+				],
+				"properties": {
+					"path": {
+						"type": "string"
+					},
+					"found": {
+						"type": "boolean"
+					},
+					"size": {
+						"type": "integer"
+					},
+					"modified": {
+						"type": "string",
+						"format": "date-time"
+					}
+				}
+			},
+			"SchemaFolders": {
+				"type": "object",
+				"required": [
+					"live",
+					"ptu"
+				],
+				"properties": {
+					"live": {
+						"$ref": "#/components/schemas/SchemaFolder"
+					},
+					"ptu": {
+						"$ref": "#/components/schemas/SchemaFolder"
+					}
+				}
+			},
+			"SchemaScan": {
+				"type": "object",
+				"required": [
+					"state"
+				],
+				"properties": {
+					"state": {
+						"enum": [
+							"idle",
+							"running",
+							"done",
+							"failed"
+						]
+					},
+					"read": {
+						"type": "integer"
+					},
+					"total": {
+						"type": "integer"
+					},
+					"error": {
+						"enum": [
+							"changed",
+							"too_big",
+							"unreadable"
+						]
+					},
+					"result": {
+						"type": "object",
+						"required": [
+							"kind"
+						],
+						"properties": {
+							"kind": {
+								"enum": [
+									"new",
+									"same",
+									"refused",
+									"notfound"
+								]
+							},
+							"build": {
+								"type": "object",
+								"properties": {
+									"version": {
+										"type": "string"
+									},
+									"changelist": {
+										"type": "integer"
+									}
+								}
+							},
+							"diff": {
+								"type": "object",
+								"properties": {
+									"added": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"removed": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"changed": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										}
+									},
+									"brokenUsed": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										},
+										"description": "Fields the app uses that this schema removes or changes (scan refused) — FR : champs utilisés par l’appli que ce schéma retire ou change (scan refusé)"
+									},
+									"lostRaw": {
+										"type": "array",
+										"items": {
+											"type": "string"
+										},
+										"description": "Raw view items whose field is gone — FR : éléments bruts des vues dont le champ a disparu"
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"SchemaState": {
+				"type": "object",
+				"required": [
+					"source",
+					"builtin",
+					"pendingRestart",
+					"newPaths",
+					"folders",
+					"defaultChannel",
+					"scan"
+				],
+				"properties": {
+					"source": {
+						"enum": [
+							"builtin",
+							"scanned",
+							"override"
+						]
+					},
+					"builtin": {
+						"type": "object",
+						"properties": {
+							"channel": {
+								"type": "string"
+							},
+							"changelist": {
+								"type": "integer"
+							},
+							"version": {
+								"type": "string"
+							}
+						}
+					},
+					"active": {
+						"$ref": "#/components/schemas/SchemaMeta"
+					},
+					"saved": {
+						"$ref": "#/components/schemas/SchemaMeta"
+					},
+					"previous": {
+						"$ref": "#/components/schemas/SchemaMeta"
+					},
+					"notice": {
+						"enum": [
+							"fallback",
+							"older_than_app",
+							"override"
+						]
+					},
+					"pendingRestart": {
+						"type": "boolean",
+						"description": "The schema saved for the next start is not the loaded one — FR : le schéma enregistré pour le prochain démarrage n’est pas celui chargé"
+					},
+					"newPaths": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					},
+					"folders": {
+						"$ref": "#/components/schemas/SchemaFolders"
+					},
+					"defaultChannel": {
+						"enum": [
+							"live",
+							"ptu"
+						]
+					},
+					"scan": {
+						"$ref": "#/components/schemas/SchemaScan"
 					}
 				}
 			},

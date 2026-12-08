@@ -42,6 +42,8 @@ import type { SchemaField } from "../game/schema-tree.js";
 import { viewsRoutes, visibleViews } from "./routes/view.js";
 import { vitalRoutes } from "./routes/vitals.js";
 import { ViewStore, type NamedView } from "./view.js";
+import { schemaRoutes } from "./routes/schema.js";
+import type { SchemaChoice, SchemaStore } from "./schema-store.js";
 import { NULL_JOURNAL, type JournalLike } from "./journal.js";
 import { describeCaller } from "./rights.js";
 import { KnownActions } from "./known-actions.js";
@@ -114,6 +116,8 @@ export type AppDeps = {
 	gameAuth?: GameAuth;
 	/** Ouvre le dossier des journaux (par défaut : explorateur Windows). */
 	logsOpenFolder?: (dir: string) => void;
+	/** Schema scan (Options › Game): scanned schemas and the one loaded at startup; absent → no scan routes. */
+	schema?: { store: SchemaStore; choice: SchemaChoice };
 };
 
 export type App = {
@@ -363,6 +367,18 @@ export function createApp(deps: AppDeps): App {
 			}),
 		),
 		...adminOnly(gameAuthRoutes({ auth: gameAuth, settings: deps.settings, save, isLocal, journal, reconnect: () => deps.hub.reconnect() })),
+		...(deps.schema
+			? adminOnly(
+					schemaRoutes({
+						...deps.schema,
+						settings: deps.settings,
+						save,
+						isLocal,
+						journal,
+						rawPaths: () => views.list("en").flatMap((v) => v.sections.flatMap((s) => s.items.filter((i) => i.kind === ("raw" as string)).map((i) => i.ref ?? ""))),
+					}),
+				)
+			: []),
 		...deviceRoutes({ devices, journal }),
 		...keyRoutes({ hub: deps.hub, morse }),
 		{ method: "GET", path: "/api/v1/openapi.json", public: true, handle: async () => ({ status: 200, json: openapi }) },

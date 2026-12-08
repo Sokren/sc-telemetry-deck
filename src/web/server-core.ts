@@ -234,6 +234,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		fallback: files,
 		journal,
 		gameAuth,
+		schema: { store: schemaStore, choice: schemaChoice },
 	});
 	// Accès réseau coupé : rien d'autre que le PC, même si une écoute réseau n'est pas encore fermée.
 	const guarded: http.RequestListener = (req, res) => {

@@ -128,6 +128,11 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | `GET` | `/api/v1/status` | Version de l'appli, télémétrie (`live` ou `no_data`), personnage (`spawned` ou `unknown`), version du schéma |
 | `GET` | `/api/v1/game` | État du jeu (`front_end`, `loading`, `in_game`), menu ouvert, performances (FPS, GPU, mémoire vidéo, ping, shard), `channel` (`live`, `ptu`, `other` d'après le nom du serveur, ou `null` ; depuis le contrat 1.18.0) |
 | `GET` / `PUT` | `/api/v1/game/passphrase` | Passphrase du jeu (5.0 PTU, option du jeu « Game Telemetry Passphrase ») : lesquelles sont enregistrées pour la LIVE, la PTU et l'autre canal (jamais leur valeur), mode de canal (`auto`, `live`, `ptu`, `other`) et état de la connexion. Jeton admin, depuis le PC seulement. Depuis le contrat 1.18.0 |
+| `GET` | `/api/v1/schema` | Schéma du jeu : celui chargé au démarrage (intégré, scanné dans le jeu ou `sc_extrait.desc` à côté de l'exe), celui enregistré pour le prochain démarrage, le précédent, les dossiers LIVE et PTU et l'état du scan. Jeton admin, depuis le PC seulement. Depuis le contrat 1.18.0 |
+| `PUT` | `/api/v1/schema/folders` | Dossiers d'installation LIVE et PTU (celui qui contient `Bin64\StarCitizen.exe`). Jeton admin, depuis le PC seulement. Depuis le contrat 1.18.0 |
+| `POST` / `GET` / `DELETE` | `/api/v1/schema/scan` | Lancer, suivre ou arrêter un scan de `StarCitizen.exe` pour y trouver son schéma (`new`, `same`, `refused`, `notfound`). Ne lit jamais la mémoire du jeu. Jeton admin, depuis le PC seulement. Depuis le contrat 1.18.0 |
+| `POST` | `/api/v1/schema/apply` | Enregistre le schéma scanné pour le prochain démarrage (redémarre l'appli pour le charger). Jeton admin, depuis le PC seulement. Depuis le contrat 1.18.0 |
+| `POST` | `/api/v1/schema/revert` | Retour au schéma précédent (`previous`) ou intégré (`builtin`), au prochain démarrage. Jeton admin, depuis le PC seulement. Depuis le contrat 1.18.0 |
 | `GET` | `/api/v1/openapi.json` | Ce contrat (public) |
 
 ### Personnage

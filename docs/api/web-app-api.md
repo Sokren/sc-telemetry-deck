@@ -128,6 +128,11 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | `GET` | `/api/v1/status` | App version, telemetry (`live` or `no_data`), character (`spawned` or `unknown`), schema version |
 | `GET` | `/api/v1/game` | Game state (`front_end`, `loading`, `in_game`), menu open, performance (FPS, GPU, video memory, ping, shard), `channel` (`live`, `ptu`, `other` from the server name, or `null`; since contract 1.18.0) |
 | `GET` / `PUT` | `/api/v1/game/passphrase` | Game passphrase (5.0 PTU, game option « Game Telemetry Passphrase »): which ones are set for LIVE, PTU and the other channel (never their value), channel mode (`auto`, `live`, `ptu`, `other`) and connection state. Admin token, PC only. Since contract 1.18.0 |
+| `GET` | `/api/v1/schema` | Game schema: the one loaded at startup (built-in, scanned from the game or `sc_extrait.desc` next to the exe), the one saved for the next start, the previous one, the LIVE and PTU folders and the scan state. Admin token, PC only. Since contract 1.18.0 |
+| `PUT` | `/api/v1/schema/folders` | LIVE and PTU install folders (the one that holds `Bin64\StarCitizen.exe`). Admin token, PC only. Since contract 1.18.0 |
+| `POST` / `GET` / `DELETE` | `/api/v1/schema/scan` | Start, follow or stop a scan of `StarCitizen.exe` for its schema (`new`, `same`, `refused`, `notfound`). Never reads the game memory. Admin token, PC only. Since contract 1.18.0 |
+| `POST` | `/api/v1/schema/apply` | Saves the scanned schema for the next start (restart the app to load it). Admin token, PC only. Since contract 1.18.0 |
+| `POST` | `/api/v1/schema/revert` | Back to the previous schema (`previous`) or the built-in one (`builtin`), at the next start. Admin token, PC only. Since contract 1.18.0 |
 | `GET` | `/api/v1/openapi.json` | This contract (public) |
 
 ### Character
