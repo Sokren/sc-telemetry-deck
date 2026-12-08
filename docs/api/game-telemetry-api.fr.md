@@ -68,6 +68,7 @@ Autres réglages présents dans l'exécutable depuis le build 13273298 (non test
 
 Le schéma est dans ce dépôt : [`schema/sc_extrait.desc`](../../schema/sc_extrait.desc) (`FileDescriptorSet` binaire) et [`schema/sc_extrait.proto`](../../schema/sc_extrait.proto) (lisible).
 Voir [schema/README.fr.md](../../schema/README.fr.md) pour l'extraire de nouveau après un patch.
+L'appli web peut aussi le lire dans le jeu installé : **⚙ Options › Jeu › Scanner le jeu…**.
 
 ## Appels (RPC)
 

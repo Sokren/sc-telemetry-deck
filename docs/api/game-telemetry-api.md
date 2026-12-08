@@ -68,6 +68,7 @@ Other settings found in the executable since build 13273298 (not tested):
 
 The schema is in this repository: [`schema/sc_extrait.desc`](../../schema/sc_extrait.desc) (binary `FileDescriptorSet`) and [`schema/sc_extrait.proto`](../../schema/sc_extrait.proto) (readable).
 See [schema/README.md](../../schema/README.md) to extract it again after a patch.
+The web app can also read it from the installed game: **⚙ Options › Game › Scan the game…**.
 
 ## Remote procedure calls (RPC)
 

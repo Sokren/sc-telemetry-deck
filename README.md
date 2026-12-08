@@ -224,6 +224,7 @@ A view is your own layout of items. You can have 10, for example one per screen 
 - **Edit**: open the padlock, then add items with the **Add** menu (vitals, instruments, indicators, ship functions, actions, emotes, Morse) and move them by drag and drop, with the mouse or a finger. Arrange them in named sections: full width, half or third, tall or not. Close the padlock to use the view.
 - **Customize**: pick the view's **look** (*Standard*, *Ship HUD*, *Cockpit*, *Instrument panel*, *RPG sheet*). The **⚙** button of an item changes its display name and its style: card, ring, arc, bar, segments, large number, line, heading tape, switch, Stream Deck key… Sensitive actions can require a **slide** or a **1.5 s hold**. An item's width goes from 1 to 16 slots (**−** / **+** buttons).
 - **Morse**: an item sends a saved message (text, flashlight or lights, speed, repeats, set with ✏️), or a message typed on the spot.
+- **📡 Ghost signal** (⚙ Options › System › Advanced, this device): the **📡 Ghost** tab of the **Add** menu puts any game field in an item, read as is. The game gives no name or unit: you choose them, and a text or gauge display. The new fields of the last [schema scan](#game-schema) come first. A raw item has a dashed border and a « raw » tag.
 - **Share**: **⇪ Export** and **📥 Import** one view or all your views, as a `.json` file or as an `SCTD1:…` code to copy and paste (Discord, Reddit…). The import preview lists the items your version cannot read; imported views are added to yours. Views ready to import are in [`docs/vues/`](docs/vues/).
 - **🔁 Auto** (⚙ Options, per device): opens the chosen view by itself when your character is on foot, seated or in EVA, or by mode in 5.0 PTU (mining, combat…), after 2 s in the same situation and never while you edit a view.
 
@@ -234,14 +235,24 @@ Views are saved in `view.json`, next to `settings.json`, and survive an app rest
 **⚙ Options** has five tabs:
 
 - **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Light) and accent color, language, number format (`1 234,5` or `1,234.5`), character summary at the top of the Ship tab, red outline in a dangerous state, automatic view.
-- **Game** (PC only): the game passphrase. A red **!** on **⚙ Options** and on this tab means the game refuses it.
+- **Game** (PC only): the game passphrase and the [game schema](#game-schema). A red **!** on **⚙ Options** and on this tab means the game refuses the passphrase.
 - **Connections**: Tablet / phone, External access and Plugins (PC only).
-- **System**: updates, Logs (PC only), Advanced (Debug mode, this device).
+- **System**: updates, Logs (PC only), Advanced (Debug mode and 📡 Ghost signal, this device).
 - **Help**: getting started, About, API.
 
 Options opens on the last tab used.
 
 **Updates**: the app checks GitHub at startup, then every day, for a newer main version (pre-releases ignored). It sends no data and downloads nothing: a **⬆ x.y.z available** badge leads to the version's page. You can turn the check off.
+
+### Game schema
+
+The app reads the game data with a schema built into each version. After a patch, the game can send fields this schema does not know yet. **⚙ Options › Game › Scan the game…** (PC only) reads the schema inside `StarCitizen.exe`:
+
+1. Pick the LIVE or PTU folder (found by itself in most cases).
+1. The scan reads the exe (a few seconds) and compares it with the schema in use.
+1. If the game has new fields, **Use this schema** keeps it for the next start: close and open the app again.
+
+The new fields then show in the Debug tab and in [📡 Ghost signal](#views) items. A scan that would remove a field the app uses is refused. **Back to the previous schema** and **Back to the built-in schema** undo it, after a restart too. Each result has a pre-filled GitHub report (in English, field names only) and a link to look for an existing one.
 
 ### 5.0 PTU data (build 13273298)
 

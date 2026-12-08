@@ -1,0 +1,38 @@
+name: Game schema change
+description: The app's « Scan the game » found new, removed or changed fields after a game patch.
+title: "New fields: "
+labels: ["schema"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! The easiest way is the **📣 Tell us on GitHub** link of the scan window (⚙ Options › Game › Scan the game…): it fills this form for you.
+        Field names only: no file path or personal data.
+  - type: input
+    id: build
+    attributes:
+      label: Game build
+      description: Channel, version and build, as the scan window shows them.
+      placeholder: PTU 5.0.204.2578 (build 13371922)
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App version and built-in schema
+      placeholder: SC Telemetry Deck 0.4.1 · built-in schema PTU 5.0.202.35026 (build 13273298)
+    validations:
+      required: true
+  - type: textarea
+    id: changes
+    attributes:
+      label: Changes found by the scan
+      description: The list of the scan window (+ new, - removed, ~ changed).
+      render: diff
+    validations:
+      required: true
+  - type: textarea
+    id: seen
+    attributes:
+      label: What you saw in game
+      description: Optional. A field's value and when it changes (📡 Ghost signal item or the 🐞 Debug tab).

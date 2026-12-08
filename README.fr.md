@@ -224,6 +224,7 @@ Une vue est ta propre disposition de cases. Tu peux en avoir 10, par exemple une
 - **Modifier** : ouvre le cadenas, puis ajoute des cases avec le menu **Ajouter** (constantes, instruments, voyants, fonctions du vaisseau, actions, émotes, morse) et déplace-les par glisser-déposer, à la souris ou au doigt. Range-les dans des sections nommées : pleine largeur, moitié ou tiers, hautes ou non. Ferme le cadenas pour utiliser la vue.
 - **Personnaliser** : choisis l'**habillage** de la vue (*Standard*, *HUD vaisseau*, *Cockpit*, *Instrument de bord*, *Fiche RPG*). Le bouton **⚙** d'une case change son nom affiché et son style : carte, anneau, arc, barre, segments, chiffre en gros, ligne, règle de cap, interrupteur, touche Stream Deck… Les actions sensibles peuvent demander de **glisser** ou de **maintenir 1,5 s**. La largeur d'une case va de 1 à 16 emplacements (boutons **−** / **+**).
 - **Morse** : une case envoie un message enregistré (texte, torche ou phares, vitesse, répétitions, réglés avec ✏️), ou un message tapé sur le moment.
+- **📡 Signal fantôme** (⚙ Options › Système › Avancé, cet appareil) : l'onglet **📡 Fantôme** du menu **Ajouter** met n'importe quel champ du jeu dans une case, lu tel quel. Le jeu ne donne ni nom ni unité : c'est toi qui les choisis, avec un affichage texte ou jauge. Les nouveaux champs du dernier [scan du schéma](#schéma-du-jeu) viennent en premier. Une case brute a un bord en pointillés et une étiquette « brut ».
 - **Partager** : **⇪ Exporter** et **📥 Importer** une vue ou toutes tes vues, en fichier `.json` ou en code `SCTD1:…` à copier-coller (Discord, Reddit…). L'aperçu d'import liste les cases que ta version ne sait pas lire ; les vues importées s'ajoutent aux tiennes. Des vues prêtes à importer sont dans [`docs/vues/`](docs/vues/).
 - **🔁 Auto** (⚙ Options, par appareil) : ouvre tout seul la vue choisie quand ton perso est à pied, assis ou en EVA, ou selon son mode en 5.0 PTU (minage, combat…), après 2 s dans la même situation et jamais pendant que tu modifies une vue.
 
@@ -234,14 +235,24 @@ Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et s
 **⚙ Options** a cinq onglets :
 
 - **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Clair) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), résumé du perso en haut de l'onglet Vaisseau, contour rouge en état dangereux, vue automatique.
-- **Jeu** (PC seulement) : la passphrase du jeu. Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu la refuse.
+- **Jeu** (PC seulement) : la passphrase du jeu et le [schéma du jeu](#schéma-du-jeu). Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu refuse la passphrase.
 - **Connexions** : Tablette / téléphone, Accès externes et Plugins (PC seulement).
-- **Système** : mises à jour, Journaux (PC seulement), Avancé (mode debug, cet appareil).
+- **Système** : mises à jour, Journaux (PC seulement), Avancé (mode debug et 📡 Signal fantôme, cet appareil).
 - **Aide** : premiers pas, À propos, API.
 
 Les Options s'ouvrent sur le dernier onglet utilisé.
 
 **Mises à jour** : l'appli vérifie sur GitHub au démarrage, puis chaque jour, s'il existe une version principale plus récente (préversions ignorées). Elle n'envoie aucune donnée et ne télécharge rien : un badge **⬆ x.y.z disponible** mène à la page de la version. Tu peux désactiver la vérification.
+
+### Schéma du jeu
+
+L'appli lit les données du jeu avec un schéma intégré à chaque version. Après un patch, le jeu peut envoyer des champs que ce schéma ne connaît pas encore. **⚙ Options › Jeu › Scanner le jeu…** (PC seulement) lit le schéma contenu dans `StarCitizen.exe` :
+
+1. Choisis le dossier LIVE ou PTU (trouvé tout seul la plupart du temps).
+1. Le scan lit l'exe (quelques secondes) et le compare au schéma utilisé.
+1. Si le jeu a de nouveaux champs, **Utiliser ce schéma** le garde pour le prochain lancement : ferme et rouvre l'appli.
+
+Les nouveaux champs se voient alors dans l'onglet Debug et dans les cases [📡 Signal fantôme](#vues). Un scan qui retirerait un champ utilisé par l'appli est refusé. **Revenir au schéma précédent** et **Revenir au schéma intégré** l'annulent, eux aussi après un redémarrage. Chaque résultat a un rapport GitHub prérempli (en anglais, noms de champs seulement) et un lien pour chercher s'il existe déjà.
 
 ### Données 5.0 PTU (build 13273298)
 
