@@ -235,7 +235,7 @@ Views are saved in `view.json`, next to `settings.json`, and survive an app rest
 **⚙ Options** has five tabs:
 
 - **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Light) and accent color, language, number format (`1 234,5` or `1,234.5`), character summary at the top of the Ship tab, red outline in a dangerous state, automatic view.
-- **Game** (PC only): the game passphrase and the [game schema](#game-schema). A red **!** on **⚙ Options** and on this tab means the game refuses the passphrase.
+- **Game**: the game passphrase (PC only) and the [game schema](#game-schema) (scan on the PC only, read-only elsewhere). A red **!** on **⚙ Options** and on this tab means the game refuses the passphrase.
 - **Connections**: Tablet / phone, External access and Plugins (PC only).
 - **System**: updates, Logs (PC only), Advanced (Debug mode and 📡 Ghost signal, this device).
 - **Help**: getting started, About, API.

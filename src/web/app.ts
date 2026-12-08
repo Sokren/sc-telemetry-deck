@@ -189,6 +189,17 @@ function defaultOpenapi(): unknown {
 /** Routes d'administration : jeton admin seulement (le jeton mobile reçoit 403 `pc_only`). */
 const adminOnly = (routes: Route[]): Route[] => routes.map((r) => ({ ...r, admin: true as const }));
 
+/** Schema loaded at startup, as a phone may read it (no file path). */
+function schemaInUse(c: SchemaChoice) {
+	const { channel, version, changelist } = c.builtin;
+	return {
+		source: c.source,
+		builtin: { channel, version, changelist },
+		...(c.meta ? { active: { channel: c.meta.channel, version: c.meta.version, changelist: c.meta.changelist, scannedAt: c.meta.scannedAt } } : {}),
+		...(c.notice ? { notice: c.notice } : {}),
+	};
+}
+
 /** Fields of the schema loaded at startup, read once on first use. */
 function rawFields(file: string): () => Map<string, FieldInfo> {
 	let fields: Map<string, FieldInfo> | undefined;
@@ -227,6 +238,7 @@ export function createApp(deps: AppDeps): App {
 			telemetry: live ? ("live" as const) : ("no_data" as const),
 			character: actor ? "spawned" : "unknown",
 			schema: deps.schemaVersion,
+			...(deps.schema ? { schemaInUse: schemaInUse(deps.schema.choice) } : {}),
 			actions: capability.value,
 		};
 	};

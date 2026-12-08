@@ -5517,6 +5517,26 @@
 						"type": "string",
 						"description": "Game version of the embedded schema — FR : version du jeu du schéma embarqué"
 					},
+					"schemaInUse": {
+						"type": "object",
+						"description": "Game schema loaded at startup, without any file path, readable away from the PC (since 1.18.0) — FR : schéma du jeu chargé au démarrage, sans chemin de fichier, lisible hors du PC (depuis 1.18.0)",
+						"required": ["source", "builtin"],
+						"properties": {
+							"source": { "enum": ["builtin", "scanned", "override"] },
+							"builtin": {
+								"type": "object",
+								"required": ["channel", "version", "changelist"],
+								"properties": { "channel": { "type": "string" }, "version": { "type": "string" }, "changelist": { "type": "integer" } }
+							},
+							"active": {
+								"type": "object",
+								"description": "Scanned schema in use — FR : schéma scanné utilisé",
+								"required": ["channel", "version", "changelist", "scannedAt"],
+								"properties": { "channel": { "type": "string" }, "version": { "type": "string" }, "changelist": { "type": "integer" }, "scannedAt": { "type": "string", "format": "date-time" } }
+							},
+							"notice": { "enum": ["fallback", "older_than_app", "override"] }
+						}
+					},
 					"actions": {
 						"enum": [
 							"available",

@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { I18N } from "../../src/web/static/i18n.js";
 // @ts-expect-error page JS module, no types
-import { SCHEMA_KEYS, buildText, folderText, usedText } from "../../src/web/static/schema-scan.js";
+import { SCHEMA_KEYS, buildText, folderText, readOnlyRows, usedText } from "../../src/web/static/schema-scan.js";
 
 const t = (k: string) => I18N.fr[k];
 const meta = { channel: "PTU", changelist: 13359551, version: "5.0.203.55743", scannedAt: "2026-12-07T20:14:00.000Z", added: [] };
@@ -30,5 +30,13 @@ describe("Options: game schema section", () => {
 		const found = folderText({ path: "X", found: true, size: 190_840_832, modified: "2026-12-04T21:06:00.000Z" }, t, "fr");
 		expect(found.cls).toBe("ok");
 		expect(found.text).toMatch(/^StarCitizen\.exe trouvé · 182 Mo · modifié le \d\d\/12\/2026$/);
+	});
+
+	test("read-only rows away from the PC: in use, scanned on, built-in", () => {
+		const builtin = { channel: "PTU", changelist: 13273298, version: "5.0.202.35026" };
+		expect(readOnlyRows({ source: "builtin", builtin }, t, "fr")).toEqual([["Utilisé", "Intégré · PTU 5.0.202.35026 (build 13273298)"]]);
+		const rows = readOnlyRows({ source: "scanned", builtin, active: { channel: "PTU", changelist: 13359551, version: "5.0.203.55743", scannedAt: "2026-12-07T20:14:00.000Z" } }, t, "fr");
+		expect(rows.map((r: string[]) => r[0])).toEqual(["Utilisé", "Scanné le", "Intégré"]);
+		expect(rows[0][1]).toBe("Scanné · PTU 5.0.203.55743 (build 13359551)");
 	});
 });

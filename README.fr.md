@@ -235,7 +235,7 @@ Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et s
 **⚙ Options** a cinq onglets :
 
 - **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Clair) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), résumé du perso en haut de l'onglet Vaisseau, contour rouge en état dangereux, vue automatique.
-- **Jeu** (PC seulement) : la passphrase du jeu et le [schéma du jeu](#schéma-du-jeu). Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu refuse la passphrase.
+- **Jeu** : la passphrase du jeu (PC seulement) et le [schéma du jeu](#schéma-du-jeu) (scan sur le PC seulement, lecture seule ailleurs). Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu refuse la passphrase.
 - **Connexions** : Tablette / téléphone, Accès externes et Plugins (PC seulement).
 - **Système** : mises à jour, Journaux (PC seulement), Avancé (mode debug et 📡 Signal fantôme, cet appareil).
 - **Aide** : premiers pas, À propos, API.

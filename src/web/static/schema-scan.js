@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // ⚙ Options › Game › « Game schema »: which schema the app uses, « Scan the game… » (window that reads
 // StarCitizen.exe of the LIVE or PTU folder, shows what changes and saves it for the next start), back to the
-// previous or built-in schema. On the PC only (the API answers 403 elsewhere: the section stays hidden).
+// previous or built-in schema. On the PC; elsewhere the section only shows the schema in use (read-only).
 
 import { createRedrawGuard } from "./redraw-guard.js";
 import { buildName, diffLines, issueUrl, searchUrl } from "./schema-report.js";
@@ -9,6 +9,7 @@ import { buildName, diffLines, issueUrl, searchUrl } from "./schema-report.js";
 /** Texts used by this section and its window (tests: every one exists in French and English). */
 export const SCHEMA_KEYS = [
 	"optSchema",
+	"schemaPcOnly",
 	"schemaUsed",
 	"schemaScannedAt",
 	"schemaBuiltinLabel",
@@ -86,6 +87,14 @@ export function usedText(s, t) {
 /** Local date, « 2026-12-08 » (the day of the test, in the GitHub report). */
 const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
+/** Rows of the section: schema in use, scan date, built-in schema (also away from the PC, read-only). */
+export function readOnlyRows(s, t, lang) {
+	const rows = [[t("schemaUsed"), usedText(s, t)]];
+	if (s.source === "scanned" && s.active) rows.push([t("schemaScannedAt"), new Date(s.active.scannedAt).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" })]);
+	if (s.source !== "builtin") rows.push([t("schemaBuiltinLabel"), buildText(s.builtin, t)]);
+	return rows;
+}
+
 const megabytes = (bytes, t, lang) => `${Math.round(bytes / 1_048_576).toLocaleString(lang)} ${t("schemaMb")}`;
 const day = (iso, lang) => new Date(iso).toLocaleDateString(lang, { day: "2-digit", month: "2-digit", year: "numeric" });
 
@@ -141,6 +150,8 @@ export function createSchemaScan(ctx) {
 	/** The progress redraws the window: it waits while the player selects text in it. */
 	const guard = dialog ? createRedrawGuard(dialog) : null;
 	let state = null;
+	/** Away from the PC: the schema in use from `GET /api/v1/status`, no scan. */
+	let readOnly = false;
 	/** Window screen: pick → scan → result → saved. */
 	let screen = "pick";
 	let channel = "ptu";
@@ -177,16 +188,19 @@ export function createSchemaScan(ctx) {
 
 	function renderSection() {
 		if (!section || !info || !state) return;
-		const rows = [[t("schemaUsed"), usedText(state, t)]];
-		if (state.source === "scanned" && state.active) rows.push([t("schemaScannedAt"), new Date(state.active.scannedAt).toLocaleString(ctx.lang(), { dateStyle: "short", timeStyle: "short" })]);
-		if (state.source !== "builtin") rows.push([t("schemaBuiltinLabel"), buildText(state.builtin, t)]);
+		const rows = readOnlyRows(state, t, ctx.lang());
+		const warn = { fallback: "schemaNoticeFallback", older_than_app: "schemaNoticeOlder" }[state.notice];
+		// Away from the PC: what is in use, read-only (scanning reads a file on the PC).
+		if (readOnly) {
+			info.replaceChildren(kv(rows), ...(warn ? [box("warn", t(warn))] : []), el("p", "pass-help", t("schemaPcOnly")));
+			return;
+		}
 		if (state.pendingRestart) {
 			const next = el("span");
 			next.append(state.saved ? `${t("schemaScanned")} · ${buildText(state.saved, t)}` : `${t("schemaBuiltin")} · ${buildText(state.builtin, t)}`, " ", el("span", "schema-pending", t("schemaPending")));
 			rows.push([t("schemaNextLabel"), next]);
 		}
 		const parts = [kv(rows)];
-		const warn = { fallback: "schemaNoticeFallback", older_than_app: "schemaNoticeOlder" }[state.notice];
 		if (warn) parts.push(box("warn", t(warn)));
 		// « Scan the game… » (in the page: Options' « back » button needs it there), then the « back to » buttons.
 		const acts = el("div", "schema-acts");
@@ -430,9 +444,19 @@ export function createSchemaScan(ctx) {
 	if (options) new MutationObserver(() => options.open && load().then(renderSection)).observe(options, { attributes: true, attributeFilter: ["open"] });
 
 	return {
-		/** Shown only on the PC with the app token; call again after a token change. */
+		/** Full section on the PC; read-only elsewhere (schema in use from the status). Call again after a token change. */
 		async check() {
-			const ok = await load();
+			readOnly = false;
+			let ok = await load();
+			if (!ok) {
+				try {
+					const r = await api("/api/v1/status");
+					const s = r.ok ? (await r.json()).schemaInUse : undefined;
+					if (s) ((state = s), (readOnly = ok = true));
+				} catch {
+					/* app stopped */
+				}
+			}
 			if (section) section.hidden = !ok;
 			if (ok) renderSection();
 		},

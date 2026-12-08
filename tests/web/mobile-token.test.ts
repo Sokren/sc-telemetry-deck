@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { startTestServer, type TestServer } from "./harness.js";
+import { startTestServer, validateResponse, type TestServer } from "./harness.js";
 
 /** Jeton admin (PC seulement) et jeton d'un appareil appairé (tablettes, téléphones : droits de la page sans l'administration). */
 let server: TestServer;
@@ -105,5 +105,16 @@ describe("jetons externes : inchangés", () => {
 describe("routes d'administration marquées", () => {
 	test("exactement les routes réseau, jetons, plugins, journaux, phrase de passe du jeu et réglage des mises à jour", () => {
 		for (const r of server.routes) expect(r.admin === true, `${r.method} ${r.path}`).toBe(isAdminRoute(r));
+	});
+});
+
+describe("game schema in use: read-only for a phone", () => {
+	test("status tells which schema is in use (no path), to a paired device too", async () => {
+		local = false;
+		const r = await server.call("GET", "/api/v1/status", { auth: "mobile" });
+		expect(r.status).toBe(200);
+		validateResponse("/api/v1/status", "GET", 200, r.body);
+		expect(r.body.schemaInUse).toEqual({ source: "builtin", builtin: { channel: "PTU", version: "5.0.202.35026", changelist: 13273298 } });
+		expect(JSON.stringify(r.body.schemaInUse)).not.toMatch(/[\/]/);
 	});
 });
