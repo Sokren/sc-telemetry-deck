@@ -148,7 +148,7 @@ Get the files from the latest [release](../../releases/latest):
 
 | File | For whom | Installation |
 |---|---|---|
-| `com.sokren.sc-telemetry.streamDeckPlugin` | You have a Stream Deck | Double-click it: the Stream Deck software installs it. The actions appear in the **Star Citizen** category. |
+| `com.sokren.sc-telemetry.streamDeckPlugin` | You have a Stream Deck | Double-click it: the Stream Deck software installs it. The actions appear in the **SC Telemetry Deck** category. |
 | `sc-telemetry-web.exe` | Browser, tablet, phone, other tools | One file, nothing to install: double-click it and the page opens. The first time, Windows SmartScreen can warn you (unsigned file): **More info > Run anyway**. |
 | `sc-telemetry-web-<version>-portable.zip` | PCs where **Smart App Control** blocks the exe (a "potentially dangerous app" window with only **OK**) | Right-click the zip > **Properties** > tick **Unblock**, then **Extract all** and double-click `SC Telemetry Web.cmd`. Same app, started with the official signed `node.exe`. Details in the zip's `README.txt`. |
 | `sc-telemetry-voice-<version>.zip` | You use VoiceAttack 2 | See [VoiceAttack](#voiceattack). |

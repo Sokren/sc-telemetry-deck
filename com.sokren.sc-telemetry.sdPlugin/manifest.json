@@ -116,7 +116,7 @@
 			]
 		}
 	],
-	"Category": "Star Citizen",
+	"Category": "SC Telemetry Deck",
 	"CategoryIcon": "imgs/plugin/category-icon",
 	"CodePath": "bin/plugin.js",
 	"Description": "Control Star Citizen through the game's local telemetry API.",
