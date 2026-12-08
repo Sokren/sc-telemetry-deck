@@ -16,6 +16,10 @@ describe("Options in tabs", () => {
 		for (const id of ["opt-pass", "opt-plugins", "opt-access", "opt-logs"]) expect(sections).toContain(id);
 	});
 
+	test("the Game tab holds the passphrase, then the game schema", () => {
+		expect(TABS.find((t) => t.id === "game")!.sections).toEqual(["opt-pass", "opt-schema"]);
+	});
+
 	test("ship summary and red outline are display choices", () => {
 		expect(TABS[0].sections).toEqual(["opt-s-look", "opt-s-lang", "opt-s-numbers", "opt-s-recap", "opt-s-danger", "opt-s-auto"]);
 		for (const lang of ["fr", "en"] as const) expect(I18N[lang].optRecap).toBeTruthy();
@@ -42,7 +46,7 @@ describe("Options in tabs", () => {
 	});
 
 	test("empty tabs are hidden", () => {
-		const hidden = ["opt-pass", "opt-s-lan", "opt-access", "opt-plugins"];
+		const hidden = ["opt-pass", "opt-schema", "opt-s-lan", "opt-access", "opt-plugins"];
 		expect(visibleTabs((id: string) => !hidden.includes(id))).toEqual(["display", "system", "help"]);
 	});
 

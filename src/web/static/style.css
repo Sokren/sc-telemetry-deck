@@ -5256,3 +5256,136 @@ dialog .opt-back {
 	margin: 8px 0 0;
 	line-height: 1.45;
 }
+
+/* ⚙ Options › Game › « Game schema » and the « Scan the game » window */
+.schema-kv {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 4px 12px;
+	font-size: 13px;
+	margin: 4px 0 8px;
+}
+.schema-kv > span:nth-child(odd) {
+	color: var(--muted);
+}
+.schema-pending {
+	color: var(--warn);
+	font-size: 12px;
+	white-space: nowrap;
+}
+.schema-acts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 8px 0;
+}
+.schema-dlg {
+	display: grid;
+	gap: 10px;
+	width: min(560px, 100%);
+}
+.schema-dlg h2 {
+	margin: 0;
+}
+.schema-body .pass-help {
+	margin: 4px 0;
+}
+.schema-first {
+	margin-top: 0;
+}
+.schema-radio {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 10px 0 4px;
+	font-weight: 600;
+}
+.schema-path {
+	width: 100%;
+	font: 12.5px Consolas, monospace;
+	padding: 6px 9px;
+	border-radius: 8px;
+	border: 1px solid var(--line);
+	background: var(--field);
+	color: var(--text);
+}
+.schema-line.ok,
+.schema-summary .add,
+.schema-diff .add {
+	color: var(--ok-text);
+}
+.schema-line.bad,
+.schema-summary .del,
+.schema-diff .del {
+	color: var(--bad-text, var(--bad));
+}
+.schema-summary .chg,
+.schema-diff .chg {
+	color: var(--warn);
+}
+.schema-progress {
+	height: 6px;
+	background: var(--field);
+	border-radius: 3px;
+	overflow: hidden;
+	margin: 10px 0;
+}
+.schema-progress b {
+	display: block;
+	height: 100%;
+	background: var(--accent);
+	transition: width 0.25s;
+}
+.schema-summary {
+	display: flex;
+	gap: 14px;
+	font-size: 13px;
+	margin: 8px 0;
+}
+.schema-diff {
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	padding: 8px 10px;
+	font: 12.5px/1.6 Consolas, monospace;
+	max-height: 210px;
+	overflow: auto;
+	overflow-wrap: anywhere;
+}
+.schema-diff .h {
+	color: var(--muted);
+	font-family: inherit;
+	margin-top: 4px;
+}
+.schema-box {
+	border-left: 3px solid var(--line);
+	background: color-mix(in srgb, var(--text) 3%, transparent);
+	padding: 6px 10px;
+	margin: 8px 0;
+	font-size: 13px;
+	line-height: 1.45;
+	overflow-wrap: anywhere;
+}
+.schema-box.ok {
+	border-color: var(--ok-text);
+}
+.schema-box.warn {
+	border-color: var(--warn);
+}
+.schema-box.bad {
+	border-color: var(--bad);
+	background: color-mix(in srgb, var(--bad) 10%, transparent);
+}
+.schema-link {
+	display: inline-block;
+	padding: 6px 12px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--raised);
+	color: var(--text);
+	text-decoration: none;
+	font-size: 13px;
+}
+.schema-link:hover {
+	border-color: var(--accent);
+}

@@ -191,10 +191,10 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	// Première ligne, avant tout ce qui peut échouer (port occupé…) : de quoi s'y retrouver dans une capture.
 	const schemaFrom =
 		schemaChoice.source === "scanned"
-			? `scanné / scanned ${schemaChoice.meta?.channel} ${schemaChoice.meta?.changelist}`
+			? `scanné / scanned ${schemaChoice.meta?.channel} ${schemaChoice.meta?.version} (build ${schemaChoice.meta?.changelist})`
 			: schemaChoice.source === "override"
 				? "sc_extrait.desc (exe)"
-				: `intégré / built-in ${schemaChoice.builtin.changelist}`;
+				: `intégré / built-in ${schemaChoice.builtin.channel} ${schemaChoice.builtin.version} (build ${schemaChoice.builtin.changelist})`;
 	o.log(`SC Telemetry Deck ${VERSION}${label ? ` [${label}]` : ""} — API ${openapi.info?.version ?? "?"} — schéma / schema ${schemaVersion} (${schemaFrom})`);
 	// Journaux sur disque, à côté des réglages ; un échec d'écriture est signalé une fois et n'arrête pas l'appli.
 	const journal = new Journal({

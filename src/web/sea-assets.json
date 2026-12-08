@@ -10,6 +10,8 @@
 	"static/options-tabs.js",
 	"static/rights-ui.js",
 	"static/redraw-guard.js",
+	"static/schema-scan.js",
+	"static/schema-report.js",
 	"static/autoswitch.js",
 	"static/shipcard.js",
 	"static/situation.js",

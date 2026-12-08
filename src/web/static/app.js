@@ -9,6 +9,7 @@ import { createAccess } from "./access.js";
 import { createPlugins } from "./plugins.js";
 import { createLogs } from "./logs.js";
 import { createPassphrase } from "./passphrase.js";
+import { createSchemaScan } from "./schema-scan.js";
 import { OPT_TABS, OPT_TAB_KEY, needsAttention, startTab, tabOfSection, visibleTabs } from "./options-tabs.js";
 import { holdToPress, HOLD_ACTIONS } from "./hold.js";
 import { createSetup } from "./setup.js";
@@ -206,6 +207,7 @@ function applyTexts() {
 	pluginsPanel?.applyTexts();
 	logsPanel?.applyTexts();
 	passPanel?.applyTexts();
+	schemaPanel?.applyTexts();
 	renderAutoButton();
 	if ($("auto").open) renderAuto();
 }
@@ -1711,6 +1713,9 @@ const logsPanel = createLogs({ t, token: () => token, lang: () => lang });
 // ---------- Phrase de passe du jeu (⚙ Options, PC seulement) ----------
 const passPanel = createPassphrase({ t, token: () => token, onStatus: setGameAttention });
 
+// ---------- Game schema: scan the installed game after a patch (⚙ Options › Game, PC only) ----------
+const schemaPanel = createSchemaScan({ t, token: () => token, lang: () => lang, appVersion: () => lastStatus.version ?? "?" });
+
 applyTexts();
 // Onglet de départ : lien `?view=`, sinon dernier choix de l'appareil (ancien « myview » → première vue ; ancienne
 // Grille → « Commandes rapides » dès que les vues sont connues ; rien → première vue).
@@ -1745,4 +1750,5 @@ if (!token) {
 	pluginsPanel.check();
 	logsPanel.check();
 	passPanel.check();
+	schemaPanel.check();
 }
