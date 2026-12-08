@@ -22,7 +22,7 @@ export type SchemaField = {
 
 const shortName = (t: protobuf.ReflectionObject) => t.fullName.replace(/^\./, "").replace(`${PACKAGE}.`, "");
 
-function isOptional(f: protobuf.Field): boolean {
+export function isOptional(f: protobuf.Field): boolean {
 	const opts = f.options as Record<string, unknown> | undefined;
 	if (opts?.proto3_optional === true) return true;
 	// Les champs optional de proto3 vivent dans un oneof synthétique « _nom ».
