@@ -577,3 +577,41 @@ describe("placement libre : colonne de départ", () => {
 		expect(r.skipped).toEqual([{ section: "S", kind: "spacer", reason: "unknown_kind" }]);
 	});
 });
+
+describe("raw field item", () => {
+	const goodRaw = { id: "r1", kind: "raw", ref: "actor.vitals.stamina", size: 1, label: "Endurance", raw: { unit: "%", display: "gauge", min: 0, max: "field" } };
+	const viewWith = (item: unknown) => ({ name: "Vue", sections: [{ id: "s", title: "S", width: "full", items: [item] }] });
+
+	test("keeps a raw item", () => {
+		expect(parseViewInput(viewWith(goodRaw), "fr")!.sections[0]!.items[0]).toEqual(goodRaw);
+		const text = { id: "r2", kind: "raw", ref: "vehicle.state.lights_enabled", size: 0.5, col: 3, label: "Phares", raw: { display: "text" } };
+		expect(parseViewInput(viewWith(text), "fr")!.sections[0]!.items[0]).toEqual(text);
+	});
+
+	test("refuses a raw item with a bad path, no label or bad settings; tolerant read drops it", () => {
+		for (const bad of [
+			{ ref: "../x" },
+			{ ref: "a..b" },
+			{ ref: "Actor.x" },
+			{ ref: "x".repeat(300) },
+			{ ref: undefined },
+			{ label: "" },
+			{ label: undefined },
+			{ raw: undefined },
+			{ raw: { display: "pie" } },
+			{ raw: { display: "text", unit: "123456789" } },
+			{ raw: { display: "gauge", min: "0" } },
+			{ raw: { display: "gauge", max: "other" } },
+		]) {
+			const item = { ...goodRaw, ...bad };
+			expect(parseViewInput(viewWith(item), "fr"), JSON.stringify(bad)).toBeUndefined();
+			expect(readSections(viewWith(item).sections).skipped, JSON.stringify(bad)).toEqual([{ section: "S", kind: "raw", ...(typeof item.ref === "string" ? { ref: item.ref } : {}), reason: "invalid_item" }]);
+		}
+	});
+
+	test("the label is cut to 24 characters, unknown keys of raw are dropped", () => {
+		const r = parseViewInput(viewWith({ ...goodRaw, label: "x".repeat(30), raw: { display: "text", extra: 1 } }), "fr")!.sections[0]!.items[0]!;
+		expect(r.label).toBe("x".repeat(24));
+		expect(r.raw).toEqual({ display: "text" });
+	});
+});

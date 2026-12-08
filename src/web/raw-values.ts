@@ -9,6 +9,9 @@ export type RawSection = { name: string; value: Record<string, unknown>; at: num
 /** A section older than this is no longer trusted (frames can hold only some sections). */
 export const RAW_STALE_MS = 3000;
 export const RAW_PATH = /^[a-z0-9_]+(\.[a-z0-9_]+){0,15}$/;
+const MAX_RAW_PATH = 200;
+/** A schema path a view or a request may name: lower-case segments, 1 to 16 of them, 200 characters at most. */
+export const isRawPath = (x: unknown): x is string => typeof x === "string" && x.length <= MAX_RAW_PATH && RAW_PATH.test(x);
 
 export function readRawValue(sections: RawSection[], fields: Map<string, FieldInfo>, path: string, now: number): RawValue {
 	const field = fields.get(path);

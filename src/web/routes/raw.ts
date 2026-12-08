@@ -3,7 +3,7 @@
 import type { FieldInfo } from "../../game/schema-fields.js";
 import type { TelemetryHub } from "../../telemetry/hub.js";
 import type { Route } from "../http.js";
-import { RAW_PATH, readRawValue, type RawValue } from "../raw-values.js";
+import { isRawPath, readRawValue, type RawValue } from "../raw-values.js";
 import { capabilitiesOf } from "../rights.js";
 import { SECTION_RIGHTS } from "./telemetry.js";
 
@@ -18,7 +18,7 @@ export function rawRoutes(deps: { hub: Pick<TelemetryHub, "sections">; fields: (
 			right: "read.telemetry",
 			handle: async ({ query, caller }) => {
 				const paths = [...new Set(query.getAll("path"))];
-				if (!paths.length || paths.length > MAX_PATHS || paths.some((p) => !RAW_PATH.test(p))) return { status: 400, json: { error: "bad_path" } };
+				if (!paths.length || paths.length > MAX_PATHS || paths.some((p) => !isRawPath(p))) return { status: 400, json: { error: "bad_path" } };
 				// Same rule as /telemetry/{section}: the actor section needs read.character, the ship ones read.ship…
 				const can = capabilitiesOf(caller, []);
 				if (paths.some((p) => SECTION_RIGHTS[p.split(".")[0]!] && can[SECTION_RIGHTS[p.split(".")[0]!]!] !== true))

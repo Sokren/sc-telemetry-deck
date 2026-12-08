@@ -66,6 +66,14 @@ describe("GET /api/v1/raw", () => {
 		}
 	});
 
+	test("a view with a raw item is saved and matches the contract", async () => {
+		const item = { id: "r1", kind: "raw", ref: "actor.vitals.health", size: 1, label: "Santé", raw: { unit: "%", display: "gauge", max: "field" } };
+		const c = await s.call("POST", "/api/v1/views", { body: { name: "Brut", sections: [{ id: "s", title: "S", width: "full", items: [item] }] } });
+		expect(c.status).toBe(201);
+		validateResponse("/api/v1/views", "POST", 201, c.body);
+		expect(JSON.stringify(c.body)).toContain('"kind":"raw"');
+	});
+
 	test("a section needs its own read right, as for /telemetry/{section}", async () => {
 		const headers = { authorization: `Bearer ${charOnly}` };
 		expect((await fetch(`${s.url}/api/v1/raw?path=actor.vitals.health`, { headers })).status).toBe(200);

@@ -107,3 +107,12 @@ describe("export / import : habillage et styles", () => {
 		expect((readImport(doc, "fr") as any).views[0]).not.toHaveProperty("look");
 	});
 });
+
+describe("raw field item", () => {
+	test("a view with a raw item exports and imports unchanged", () => {
+		const item = { id: "r1", kind: "raw" as const, ref: "actor.vitals.stamina", size: 1 as const, label: "Endurance", raw: { unit: "%", display: "gauge" as const, min: 0, max: "field" as const } };
+		const v: NamedView[] = [{ id: "v1", name: "Brut", sections: [{ id: "s", title: "S", width: "full", items: [item] }] }];
+		const back = readImport(JSON.parse(JSON.stringify(buildExport(v, "0.4.1", now))), "fr");
+		expect(back).toMatchObject({ views: [{ name: "Brut", sections: [{ items: [item] }] }], skipped: [] });
+	});
+});

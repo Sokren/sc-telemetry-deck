@@ -5,6 +5,7 @@ import { DISPLAY_VALUES } from "../display/values.js";
 import { morseLight, type MorseLight } from "../morse/lights.js";
 import { SHIP_FUNCTION_IDS } from "../ship/functions.js";
 import { INSTRUMENTS } from "./panels.js";
+import { isRawPath } from "./raw-values.js";
 
 /** « Ma vue » : vues nommées (un onglet chacune), faites de sections contenant des cases, enregistrées dans `view.json`. */
 export const ITEM_KINDS = [
@@ -26,6 +27,8 @@ export const ITEM_KINDS = [
 	"game_info",
 	// RPG sheet: effects computed from existing values, wanted level.
 	"effects_card",
+	// Raw field: any schema path, even one the app does not use yet (Options › Game › scan).
+	"raw",
 ] as const;
 /** Encarts sans `ref` ni nom modifiable, jamais plus petits que 1×. */
 export const CARD_KINDS: readonly ItemKind[] = ["ship_card", "quantum_card", "who_card", "mission_card", "perf_card", "effects_card"];
@@ -114,7 +117,27 @@ export type ViewItem = {
 	settings?: MorseItemSettings;
 	label?: string;
 	display?: ItemDisplay;
+	/** Only for `raw` (its `label` is required). */
+	raw?: RawItemSettings;
 };
+/** Raw field: `text` shows the value; `gauge` a bar from `min` (0) to `max` (`field` = the `max` of a Gauge message). */
+export type RawItemSettings = { unit?: string; display: "text" | "gauge"; min?: number; max?: number | "field" };
+const MAX_RAW_UNIT = 8;
+
+function parseRawSettings(x: unknown): RawItemSettings | undefined {
+	const o = obj(x);
+	if (!o || (o.display !== "text" && o.display !== "gauge")) return undefined;
+	if (o.unit !== undefined && (typeof o.unit !== "string" || [...o.unit.trim()].length > MAX_RAW_UNIT)) return undefined;
+	if (o.min !== undefined && !Number.isFinite(o.min)) return undefined;
+	if (o.max !== undefined && o.max !== "field" && !Number.isFinite(o.max)) return undefined;
+	const unit = typeof o.unit === "string" ? o.unit.trim() : "";
+	return {
+		...(unit ? { unit } : {}),
+		display: o.display,
+		...(o.min !== undefined ? { min: o.min as number } : {}),
+		...(o.max !== undefined ? { max: o.max as number | "field" } : {}),
+	};
+}
 /** Largeur d'une section : pleine, demie ou tiers d'écran. */
 export const SECTION_WIDTHS = ["full", "half", "third"] as const;
 export type SectionWidth = (typeof SECTION_WIDTHS)[number];
@@ -264,6 +287,11 @@ function parseItem(x: unknown): ViewItem | undefined {
 		return settings ? { id: o.id, kind, size, ...col, settings, ...extras(kind, o) } : undefined;
 	}
 	if (typeof o.ref !== "string") return undefined;
+	if (kind === "raw") {
+		const raw = parseRawSettings(o.raw);
+		const { label } = parseLabel(kind, o.label);
+		return isRawPath(o.ref) && raw && label ? { id: o.id, kind, ref: o.ref, size, ...col, label, raw } : undefined;
+	}
 	if (kind === "action") {
 		if (!ACTION.test(o.ref)) return undefined;
 	} else if (!REFS[kind]?.includes(o.ref)) return undefined;

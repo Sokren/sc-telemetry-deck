@@ -6284,12 +6284,13 @@
 							"mission_card",
 							"perf_card",
 							"game_info",
-							"effects_card"
+							"effects_card",
+							"raw"
 						]
 					},
 					"ref": {
 						"type": "string",
-						"description": "vital: a vital id; instrument: shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost; ship_card: the “My ship” card (no ref); ship_info: name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration; character_info: position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress; game_info: state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard; quantum_card, who_card, mission_card, perf_card, effects_card: cards (no ref; effects_card = effects on the character and wanted level, computed from existing values); ship_function: a ship function id; action: a game action name; none for annunciators, morse and morse_free — FR : vital : une constante ; instrument : shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost ; ship_card : l’encart « Mon vaisseau » (sans ref) ; ship_info : name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration ; character_info : position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress ; game_info : state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard ; quantum_card, who_card, mission_card, perf_card, effects_card : encarts (sans ref ; effects_card = effets sur le perso et niveau de recherche, calculés à partir des valeurs existantes) ; ship_function : une fonction vaisseau ; action : nom d’action du jeu ; rien pour annunciators, morse et morse_free"
+						"description": "vital: a vital id; instrument: shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost; ship_card: the “My ship” card (no ref); ship_info: name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration; character_info: position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress; game_info: state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard; quantum_card, who_card, mission_card, perf_card, effects_card: cards (no ref; effects_card = effects on the character and wanted level, computed from existing values); ship_function: a ship function id; action: a game action name; raw: a schema path (`actor.vitals.health`, lower-case segments, 200 characters at most); none for annunciators, morse and morse_free — FR : vital : une constante ; instrument : shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost ; ship_card : l’encart « Mon vaisseau » (sans ref) ; ship_info : name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration ; character_info : position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress ; game_info : state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard ; quantum_card, who_card, mission_card, perf_card, effects_card : encarts (sans ref ; effects_card = effets sur le perso et niveau de recherche, calculés à partir des valeurs existantes) ; ship_function : une fonction vaisseau ; action : nom d’action du jeu ; raw : un chemin du schéma (`actor.vitals.health`, segments en minuscules, 200 caractères au plus) ; rien pour annunciators, morse et morse_free"
 					},
 					"size": {
 						"enum": [
@@ -6308,6 +6309,39 @@
 						"minimum": 1,
 						"maximum": 16,
 						"description": "Start column in slots (1–16): the item starts there, leaving the slots before it on its row empty. Absent = right after the previous item. Moved left if the item would overflow its row. — FR : colonne de départ en emplacements (1 à 16) : la case commence là, en laissant vides les emplacements d'avant sur sa ligne. Absente = juste après la case précédente. Ramenée à gauche si la case dépasserait de sa ligne."
+					},
+					"raw": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": [
+							"display"
+						],
+						"description": "Only for raw (label required too): `text` shows the value, `gauge` a bar from `min` (0) to `max` (`field` = the `max` of a Gauge message). Since contract 1.18.0. — FR : seulement pour raw (label obligatoire aussi) : `text` montre la valeur, `gauge` une barre de `min` (0) à `max` (`field` = le `max` d’un message Gauge). Depuis le contrat 1.18.0.",
+						"properties": {
+							"unit": {
+								"type": "string",
+								"maxLength": 8
+							},
+							"display": {
+								"enum": [
+									"text",
+									"gauge"
+								]
+							},
+							"min": {
+								"type": "number"
+							},
+							"max": {
+								"oneOf": [
+									{
+										"type": "number"
+									},
+									{
+										"const": "field"
+									}
+								]
+							}
+						}
 					},
 					"settings": {
 						"type": "object",

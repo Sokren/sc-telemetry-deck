@@ -385,7 +385,7 @@ export function createApp(deps: AppDeps): App {
 						save,
 						isLocal,
 						journal,
-						rawPaths: () => views.list("en").flatMap((v) => v.sections.flatMap((s) => s.items.filter((i) => i.kind === ("raw" as string)).map((i) => i.ref ?? ""))),
+						rawPaths: () => views.list("en").flatMap((v) => v.sections.flatMap((s) => s.items.filter((i) => i.kind === "raw").map((i) => i.ref ?? ""))),
 					}),
 				)
 			: []),
