@@ -11,6 +11,7 @@ import { createGameApi } from "../game/create.js";
 import { gameAuthFromSettings } from "./routes/game-auth.js";
 import { TelemetryHub } from "../telemetry/hub.js";
 import { createApp } from "./app.js";
+import { pickSchema, SchemaStore } from "./schema-store.js";
 import { Journal } from "./journal.js";
 import { loadSettings, saveSettings } from "./config.js";
 import { isLoopback, LanManager } from "./lan.js";
@@ -41,6 +42,8 @@ export type ServerOptions = {
 	log: (msg: string) => void;
 	/** Console interactive : la ligne de la page dit qu'Entrée la rouvre (voir `openPage`). */
 	reopenHint?: boolean;
+	/** `sc_extrait.desc` placed next to the exe: used before any other schema. */
+	overrideDesc?: string;
 	/** Dossier des plugins (à côté de l'exe) ; absent → pas de plugins. */
 	pluginsDir?: string;
 	/** Lancé depuis l'exe (Node SEA) : `node` des plugins cherché dans le PATH. */
@@ -160,8 +163,17 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	// SCTD_GAME_ADDRESS (tests) : un faux jeu sur une autre adresse que 127.0.0.1:2942, sans toucher au plugin.
 	// Game passphrase (PTU 5.0+): sent with every call, the last accepted channel saved in settings.json.
 	const gameAuth = gameAuthFromSettings(settings, () => saveSettings(o.settingsDir, settings));
+	// Schema: the file next to the exe, else the one scanned from the game (Options › Game), else the built-in one.
+	const schemaStore = new SchemaStore(path.join(o.settingsDir, "schema"));
+	const schemaChoice = pickSchema({
+		builtinDesc: path.join(o.dataDir, "sc_extrait.desc"),
+		builtinInfo: path.join(o.dataDir, "schema-info.json"),
+		...(o.overrideDesc ? { overrideDesc: o.overrideDesc } : {}),
+		store: schemaStore,
+		log: o.log,
+	});
 	const game = createGameApi(
-		path.join(o.dataDir, "sc_extrait.desc"),
+		schemaChoice.path,
 		o.log,
 		o.gameAddress ?? (process.env.SCTD_GAME_ADDRESS || undefined),
 		gameAuth,
@@ -177,17 +189,26 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	const openapi = JSON.parse(fs.readFileSync(o.openapiFile, "utf-8"));
 	const label = instanceLabel(process.env);
 	// Première ligne, avant tout ce qui peut échouer (port occupé…) : de quoi s'y retrouver dans une capture.
-	o.log(`SC Telemetry Deck ${VERSION}${label ? ` [${label}]` : ""} — API ${openapi.info?.version ?? "?"} — schéma / schema ${schemaVersion}`);
+	const schemaFrom =
+		schemaChoice.source === "scanned"
+			? `scanné / scanned ${schemaChoice.meta?.channel} ${schemaChoice.meta?.changelist}`
+			: schemaChoice.source === "override"
+				? "sc_extrait.desc (exe)"
+				: `intégré / built-in ${schemaChoice.builtin.changelist}`;
+	o.log(`SC Telemetry Deck ${VERSION}${label ? ` [${label}]` : ""} — API ${openapi.info?.version ?? "?"} — schéma / schema ${schemaVersion} (${schemaFrom})`);
 	// Journaux sur disque, à côté des réglages ; un échec d'écriture est signalé une fois et n'arrête pas l'appli.
 	const journal = new Journal({
 		dir: path.join(o.settingsDir, "logs"),
 		secrets: () => [settings.token, ...gameAuth.secrets()],
 		onFailure: (e) => o.log(`Journaux : écriture impossible / Logs: cannot write (${(e as NodeJS.ErrnoException).code ?? "?"})`),
 	});
-	journal.audit("app_start", "app", { data: { version: VERSION, contract: String(openapi.info?.version ?? "?"), schema: schemaVersion } });
+	journal.audit("app_start", "app", {
+		data: { version: VERSION, contract: String(openapi.info?.version ?? "?"), schema: schemaVersion, schemaSource: schemaChoice.source, ...(schemaChoice.meta ? { schemaBuild: schemaChoice.meta.changelist } : {}) },
+	});
+	if (schemaChoice.notice === "fallback") journal.diag("warn", "app", "schema_fallback", "The scanned schema could not be used", { source: schemaChoice.source });
 	let debugSchema: SchemaField[] | null = null;
 	try {
-		debugSchema = streamSchemaTree(loadSchema(path.join(o.dataDir, "sc_extrait.desc")));
+		debugSchema = streamSchemaTree(loadSchema(schemaChoice.path));
 	} catch {
 		/* schéma illisible : déjà signalé par createGameApi ; le debug montre seulement ce qui arrive */
 	}

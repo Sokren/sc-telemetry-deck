@@ -9,10 +9,18 @@ import assetKeys from "./sea-assets.json" with { type: "json" };
  */
 export const ASSET_KEYS: readonly string[] = assetKeys;
 
-/** Fichiers de données qu'on peut remplacer en les posant à côté de l'exe (après un patch du jeu). */
-const OVERRIDABLE = ["sc_extrait.desc", "actions.json"];
+/** Data files replaced by a copy placed next to the exe (after a game patch). The schema is not copied: see `overrideDesc`. */
+const OVERRIDABLE = ["actions.json"];
+const SCHEMA = "sc_extrait.desc";
 
-export type AppFiles = { dataDir: string; staticDir: string; openapiFile: string; swaggerDir: string };
+export type AppFiles = {
+	dataDir: string;
+	staticDir: string;
+	openapiFile: string;
+	swaggerDir: string;
+	/** `sc_extrait.desc` placed next to the exe: used first, the built-in schema stays intact (fallback, comparison). */
+	overrideDesc?: string;
+};
 
 export type PrepareOptions = {
 	/** Lancé depuis l'exécutable (Node SEA) ? */
@@ -29,8 +37,8 @@ export type PrepareOptions = {
 
 /**
  * Chemins des fichiers de l'appli. Hors exécutable : à côté du serveur. Dans l'exécutable : les
- * fichiers intégrés sont réécrits à chaque lancement dans `cacheDir/<version>/`, puis un
- * `sc_extrait.desc` ou `actions.json` posé à côté de l'exe remplace celui intégré.
+ * fichiers intégrés sont réécrits à chaque lancement dans `cacheDir/<version>/`, puis un `actions.json` posé à
+ * côté de l'exe remplace celui intégré ; un `sc_extrait.desc` posé à côté est rendu dans `overrideDesc`.
  */
 export function prepareFiles(o: PrepareOptions): AppFiles {
 	const root = o.isSea ? path.join(o.cacheDir, o.version) : o.scriptDir;
@@ -45,7 +53,10 @@ export function prepareFiles(o: PrepareOptions): AppFiles {
 			if (fs.existsSync(local)) fs.copyFileSync(local, path.join(root, "data", name));
 		}
 	}
+	const local = path.join(o.exeDir, SCHEMA);
+	const overrideDesc = o.isSea && fs.existsSync(local) ? local : undefined;
 	return {
+		...(overrideDesc ? { overrideDesc } : {}),
 		dataDir: path.join(root, "data"),
 		staticDir: path.join(root, "static"),
 		openapiFile: path.join(root, "openapi.json"),

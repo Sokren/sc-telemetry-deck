@@ -46,12 +46,21 @@ describe("fichiers de l'appli", () => {
 		);
 	});
 
-	test("schéma et liste d'actions posés à côté de l'exe : ils remplacent ceux intégrés", () => {
+	test("a schema next to the exe is offered as an override, the built-in one stays intact", () => {
 		const exeDir = tmp();
 		fs.writeFileSync(path.join(exeDir, "sc_extrait.desc"), "schéma du patch");
 		const files = prepareFiles({ isSea: true, scriptDir: "x", exeDir, cacheDir: tmp(), version: "0.3.1", getAsset });
-		expect(read(path.join(files.dataDir, "sc_extrait.desc"))).toBe("schéma du patch");
+		expect(read(path.join(files.dataDir, "sc_extrait.desc"))).toBe("intégré:data/sc_extrait.desc");
+		expect(files.overrideDesc).toBe(path.join(exeDir, "sc_extrait.desc"));
 		expect(read(path.join(files.dataDir, "actions.json"))).toBe("intégré:data/actions.json");
+	});
+
+	test("an action list next to the exe still replaces the built-in one", () => {
+		const exeDir = tmp();
+		fs.writeFileSync(path.join(exeDir, "actions.json"), "actions du patch");
+		const files = prepareFiles({ isSea: true, scriptDir: "x", exeDir, cacheDir: tmp(), version: "0.3.1", getAsset });
+		expect(read(path.join(files.dataDir, "actions.json"))).toBe("actions du patch");
+		expect(files.overrideDesc).toBeUndefined();
 	});
 
 	test("relancer l'exe réécrit les fichiers (une mise à jour ne garde pas d'anciens fichiers)", () => {
