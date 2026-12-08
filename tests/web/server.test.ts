@@ -39,7 +39,8 @@ describe("serveur", () => {
 		await start((m) => lines.push(m));
 		const api = JSON.parse(fs.readFileSync(path.join(root, "src/web/openapi.json"), "utf-8")).info.version;
 		const schema = JSON.parse(fs.readFileSync(path.join(root, "schema/actions.json"), "utf-8")).game_version;
-		expect(lines[0]).toBe(`SC Telemetry Deck ${VERSION} — API ${api} — schéma / schema ${schema}`);
+		const built = JSON.parse(fs.readFileSync(path.join(root, "schema/schema-info.json"), "utf-8")).changelist;
+		expect(lines[0]).toBe(`SC Telemetry Deck ${VERSION} — API ${api} — schéma / schema ${schema} (intégré / built-in ${built})`);
 	});
 
 	test("la console ne montre jamais le jeton admin : adresse de la page sans ?t=", async () => {
