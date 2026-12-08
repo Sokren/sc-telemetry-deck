@@ -15,6 +15,7 @@ const READ = [
 	"GET /api/v1/ship/functions",
 	"GET /api/v1/ship/functions/{id}",
 	"GET /api/v1/telemetry/{section}",
+	"GET /api/v1/raw",
 	"GET /api/v1/actions",
 	"GET /api/v1/game",
 ];

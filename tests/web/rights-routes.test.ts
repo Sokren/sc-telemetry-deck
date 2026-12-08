@@ -14,6 +14,7 @@ const READ_ROUTES: Record<string, string> = {
 	"/api/v1/ship/functions/{id}": "read.ship",
 	"/api/v1/game": "read.game",
 	"/api/v1/telemetry/{section}": "read.telemetry",
+	"/api/v1/raw": "read.telemetry",
 	"/api/v1/actions": "read.actions",
 };
 const PARAMS: Record<string, string> = { id: "gear", section: "vehicle" };

@@ -7,7 +7,7 @@ import { capabilitiesOf } from "../rights.js";
  * Droit de lecture d'une section brute, en plus de `read.telemetry` : la section du perso dit la même chose que
  * `/character` et `/vitals`, celles du vaisseau la même chose que `/ship/*`. Un droit retiré n'est lisible nulle part.
  */
-const SECTION_RIGHTS: Record<string, string> = {
+export const SECTION_RIGHTS: Record<string, string> = {
 	actor: "read.character",
 	vehicle: "read.ship",
 	weapons: "read.ship",

@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MPL-2.0
+// Raw telemetry value at a schema path (`vehicle.state.lights_enabled`…), for « raw field » tiles: a field the app
+// does not know yet can still be shown, with the proto3 rules (a plain field not sent = its default value).
+import type { FieldInfo } from "../game/schema-fields.js";
+
+export type RawValue = { state: "ok"; value: boolean | number | string | Record<string, unknown> } | { state: "missing" } | { state: "unknown" };
+export type RawSection = { name: string; value: Record<string, unknown>; at: number };
+
+/** A section older than this is no longer trusted (frames can hold only some sections). */
+export const RAW_STALE_MS = 3000;
+export const RAW_PATH = /^[a-z0-9_]+(\.[a-z0-9_]+){0,15}$/;
+
+export function readRawValue(sections: RawSection[], fields: Map<string, FieldInfo>, path: string, now: number): RawValue {
+	const field = fields.get(path);
+	if (!field || field.repeated || field.map) return { state: "unknown" };
+	const parts = path.split(".");
+	const section = sections.find((s) => s.name === parts[0]);
+	if (!section || now - section.at >= RAW_STALE_MS) return { state: "missing" };
+	let node: unknown = section.value;
+	for (let i = 1; i < parts.length; i++) {
+		const next = (node as Record<string, unknown>)[parts[i]!];
+		if (next !== undefined && next !== null) {
+			node = next;
+			continue;
+		}
+		// Only the leaf can fall back to its default; a parent message not sent tells nothing.
+		if (i < parts.length - 1 || field.optional || field.default === undefined) return { state: "missing" };
+		return { state: "ok", value: field.default };
+	}
+	return { state: "ok", value: node as boolean | number | string | Record<string, unknown> };
+}

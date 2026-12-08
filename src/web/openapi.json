@@ -4738,6 +4738,91 @@
 				}
 			}
 		},
+		"/api/v1/raw": {
+			"get": {
+				"operationId": "getRawValues",
+				"tags": [
+					"General"
+				],
+				"summary": "Raw telemetry values — valeurs brutes",
+				"description": "Values at schema paths (`vehicle.state.lights_enabled`, `actor.vitals.health`…), even fields the app does not use yet. Per path: `ok` with the value (a field not sent but whose section is there gives its proto3 default: 0, false, \"\"), `missing` (section absent or older than 3 s, parent or `optional` field not sent) or `unknown` (not in the schema loaded at startup, or a list). 1 to 40 `path`, else 400 bad_path. Needs `read.telemetry`, plus the right of each section (`actor`: read.character; `vehicle`, `weapons`, `turret`, `force_feedback`: read.ship; `game`: read.game), as for `/telemetry/{section}`. Since contract 1.18.0. — FR : valeurs à des chemins du schéma (`vehicle.state.lights_enabled`, `actor.vitals.health`…), même des champs que l’appli n’utilise pas encore. Par chemin : `ok` avec la valeur (un champ non envoyé dont la section est là donne sa valeur par défaut proto3 : 0, false, \"\"), `missing` (section absente ou de plus de 3 s, parent ou champ `optional` non envoyé) ou `unknown` (absent du schéma chargé au démarrage, ou une liste). 1 à 40 `path`, sinon 400 bad_path. Droit `read.telemetry`, plus celui de chaque section, comme pour `/telemetry/{section}`. Depuis le contrat 1.18.0.",
+				"parameters": [
+					{
+						"name": "path",
+						"in": "query",
+						"required": true,
+						"description": "Schema path, repeatable — FR : chemin du schéma, répétable",
+						"schema": {
+							"type": "array",
+							"minItems": 1,
+							"maxItems": 40,
+							"items": {
+								"type": "string",
+								"pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+){0,15}$"
+							}
+						},
+						"style": "form",
+						"explode": true
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Values — valeurs",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"values"
+									],
+									"properties": {
+										"values": {
+											"type": "object",
+											"additionalProperties": {
+												"$ref": "#/components/schemas/RawValue"
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad or too many paths — FR : chemins refusés ou trop nombreux",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"error"
+									],
+									"properties": {
+										"error": {
+											"enum": [
+												"bad_path"
+											]
+										}
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Token without read.telemetry or a section right (reason level) — FR : jeton sans read.telemetry ou sans le droit d’une section (raison level)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/v1/game/passphrase": {
 			"get": {
 				"operationId": "getGamePassphrase",
@@ -7406,6 +7491,46 @@
 						"$ref": "#/components/schemas/SchemaScan"
 					}
 				}
+			},
+			"RawValue": {
+				"oneOf": [
+					{
+						"type": "object",
+						"required": [
+							"state",
+							"value"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"state": {
+								"const": "ok"
+							},
+							"value": {
+								"type": [
+									"boolean",
+									"number",
+									"string",
+									"object"
+								]
+							}
+						}
+					},
+					{
+						"type": "object",
+						"required": [
+							"state"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"state": {
+								"enum": [
+									"missing",
+									"unknown"
+								]
+							}
+						}
+					}
+				]
 			},
 			"GamePassphraseState": {
 				"type": "object",

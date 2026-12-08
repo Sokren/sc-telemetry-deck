@@ -31,6 +31,7 @@ import { morseRoutes } from "./routes/morse.js";
 import { panelRoutes } from "./routes/panels.js";
 import { shipRoutes } from "./routes/ship.js";
 import { telemetryRoutes } from "./routes/telemetry.js";
+import { rawRoutes } from "./routes/raw.js";
 import { debugRoutes } from "./routes/debug.js";
 import { DebugRecorder } from "./debug.js";
 import { ActionLog, originOf } from "./action-log.js";
@@ -39,6 +40,8 @@ import { UpdateChecker, type LatestRelease } from "./update-check.js";
 import { PluginUpdates } from "./plugins/updates.js";
 import { updateRoutes } from "./routes/update.js";
 import type { SchemaField } from "../game/schema-tree.js";
+import { flattenSchema, type FieldInfo } from "../game/schema-fields.js";
+import { loadSchema } from "../game/schema.js";
 import { viewsRoutes, visibleViews } from "./routes/view.js";
 import { vitalRoutes } from "./routes/vitals.js";
 import { ViewStore, type NamedView } from "./view.js";
@@ -186,6 +189,12 @@ function defaultOpenapi(): unknown {
 /** Routes d'administration : jeton admin seulement (le jeton mobile reçoit 403 `pc_only`). */
 const adminOnly = (routes: Route[]): Route[] => routes.map((r) => ({ ...r, admin: true as const }));
 
+/** Fields of the schema loaded at startup, read once on first use. */
+function rawFields(file: string): () => Map<string, FieldInfo> {
+	let fields: Map<string, FieldInfo> | undefined;
+	return () => (fields ??= flattenSchema(loadSchema(file)));
+}
+
 export function createApp(deps: AppDeps): App {
 	const openapi = deps.openapi ?? defaultOpenapi();
 	const swaggerDir = deps.swaggerDir ?? defaultSwaggerDir();
@@ -318,6 +327,7 @@ export function createApp(deps: AppDeps): App {
 		...actionRoutes({ ...deps, source: known, game: loggedGame }),
 		...vitalRoutes(deps),
 		...telemetryRoutes(deps),
+		...(deps.schema ? rawRoutes({ hub: deps.hub, fields: rawFields(deps.schema.choice.path) }) : []),
 		...debugRoutes({ hub: deps.hub, recorder, actionLog, schema: deps.debugSchema ?? null, version: deps.version, schemaVersion: deps.schemaVersion }),
 		...shipRoutes({ ...deps, source: known, game: loggedGame }),
 		...panelRoutes({ hub: deps.hub, countermeasures, condition }),

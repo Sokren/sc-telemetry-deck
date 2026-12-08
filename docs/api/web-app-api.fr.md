@@ -206,6 +206,7 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | Méthode | Chemin | Rôle |
 |---|---|---|
 | `GET` | `/api/v1/telemetry/{section}` | Une section brute du flux (`vehicle`, `actor`, `weapons`, `game`…) |
+| `GET` | `/api/v1/raw?path=…` | Valeurs brutes à des chemins du schéma (1 à 40 `path`) : `ok` avec la valeur (valeur par défaut proto3 si non envoyée), `missing` ou `unknown`. Droit `read.telemetry` plus celui de la section. Depuis le contrat 1.18.0 |
 | `GET` | `/api/v1/debug` | Tout ce que le jeu envoie, fusionné avec le schéma, plus le journal des actions |
 | `POST` | `/api/v1/debug/recording` | Démarrer l'enregistrement des trames brutes (10 000 au plus) |
 | `DELETE` | `/api/v1/debug/recording` | Arrêter et télécharger l'enregistrement |

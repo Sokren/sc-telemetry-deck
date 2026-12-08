@@ -206,6 +206,7 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/telemetry/{section}` | One raw stream section (`vehicle`, `actor`, `weapons`, `game`…) |
+| `GET` | `/api/v1/raw?path=…` | Raw values at schema paths (1 to 40 `path`): `ok` with the value (proto3 default if not sent), `missing` or `unknown`. Right `read.telemetry` plus the section's right. Since contract 1.18.0 |
 | `GET` | `/api/v1/debug` | Everything the game sends, merged with the schema, plus the action log |
 | `POST` | `/api/v1/debug/recording` | Start recording raw frames (10 000 at most) |
 | `DELETE` | `/api/v1/debug/recording` | Stop and download the recording |

@@ -121,6 +121,7 @@ const COVERED: [string, string][] = [
 	["GET /api/v1/ship/functions/{id}", "read.ship"],
 	["GET /api/v1/game", "read.game"],
 	["GET /api/v1/telemetry/{section}", "read.telemetry"],
+	["GET /api/v1/raw", "read.telemetry"],
 	["GET /api/v1/actions", "read.actions"],
 	["POST /api/v1/actions/{name}/trigger", "actions.player_emotes"],
 	["POST /api/v1/ship/functions/{id}/press", "actions.dangerous"],
