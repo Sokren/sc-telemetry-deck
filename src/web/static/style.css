@@ -5389,3 +5389,65 @@ dialog .opt-back {
 .schema-link:hover {
 	border-color: var(--accent);
 }
+
+/* Raw field items (advanced): dashed accent border and a « raw » tag, not an item prepared by the app. */
+.card.vraw {
+	position: relative;
+	border: 1px dashed var(--accent);
+}
+.vraw-tag {
+	position: absolute;
+	top: 4px;
+	right: 6px;
+	font-size: 0.7rem;
+	color: var(--accent);
+	opacity: 0.85;
+}
+.vraw-dlg {
+	width: min(520px, calc(100vw - 32px));
+}
+.vraw-search,
+.vraw-list,
+.vraw-num {
+	background: var(--field);
+	color: var(--text);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	padding: 6px 8px;
+	font: inherit;
+}
+.vraw-search,
+.vraw-list {
+	width: 100%;
+	box-sizing: border-box;
+	margin: 4px 0;
+}
+.vraw-list {
+	font-family: ui-monospace, Consolas, monospace;
+	font-size: 13px;
+}
+.vraw-kv {
+	display: grid;
+	grid-template-columns: 11em 1fr;
+	gap: 4px 10px;
+	margin: 8px 0;
+	font-size: 14px;
+	overflow-wrap: anywhere;
+}
+.vraw-live {
+	color: var(--accent);
+}
+.vraw-radio {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 6px 0;
+	font-size: 14px;
+}
+.vraw-num {
+	width: 6em;
+}
+.vraw-radio[hidden] {
+	display: none;
+}

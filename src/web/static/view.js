@@ -4,6 +4,7 @@
 // pointer), menu « Ajouter », largeur, taille, renommage. Aucune bibliothèque.
 
 import { tokenRefused } from "./connection-guard.js";
+import { I18N } from "./i18n.js";
 import { renderGauge, stylesFor } from "./gauges.js";
 import { moneyText } from "./numbers.js";
 import { openExport, openImport, openNewView } from "./share.js";
@@ -113,7 +114,7 @@ const WIDTHS = ["third", "half", "full"];
 /** Largeur voisine (`dir` = 1 plus large, -1 plus étroite), ou `undefined` à la borne. */
 export const widthStep = (w, dir) => WIDTHS[WIDTHS.indexOf(w) + dir];
 /** Case avec ses clés dans l'ordre enregistré par l'appli (comparaison des copies sans re-rendu inutile). */
-const ordered = ({ id, kind, ref, size, col, settings, label, display }) => ({
+const ordered = ({ id, kind, ref, size, col, settings, label, display, raw }) => ({
 	id,
 	kind,
 	...(ref !== undefined ? { ref } : {}),
@@ -122,6 +123,7 @@ const ordered = ({ id, kind, ref, size, col, settings, label, display }) => ({
 	...(settings ? { settings } : {}),
 	...(label ? { label } : {}),
 	...(display ? { display: orderedDisplay(display) } : {}),
+	...(raw ? { raw } : {}),
 });
 /** Réglages d'affichage dans l'ordre de l'appli (`style`, `length`), sans clé vide. */
 /** Display settings in the app's order (style, length, keyLook, mode); key look only with the « key » style. */
@@ -138,6 +140,82 @@ export function keyImagePath(item, lang) {
 	q.set("lang", lang);
 	return `/api/v1/keys/image?${q}`;
 }
+// ---------- Raw field items (advanced: a schema path read as is, with the player's name, unit and gauge) ----------
+const frText = (k) => I18N.fr[k] ?? k;
+/** Most raw paths asked at once (same bound as `GET /api/v1/raw`). */
+const MAX_RAW_PATHS = 40;
+const NUMBER_TYPES = new Set(["double", "float", "int32", "int64", "uint32", "uint64", "sint32", "sint64", "fixed32", "fixed64", "sfixed32", "sfixed64"]);
+
+/** A `Gauge` message of the game (`current` / `max`). */
+const isGaugeValue = (v) => v !== null && typeof v === "object" && typeof v.current === "number";
+
+/**
+ * Text of a raw value: number in the page's language, enum by its name, yes / no, a `Gauge` message by its current
+ * value; « — » when not there (section or parent missing), a message when the schema no longer has the field.
+ */
+export function rawText(v, item, t = frText, lang = "fr") {
+	if (v?.state === "unknown") return t("rawUnknown");
+	if (v?.state !== "ok") return "—";
+	const x = isGaugeValue(v.value) ? v.value.current : v.value;
+	let text;
+	if (typeof x === "number") text = x.toLocaleString(lang, { maximumFractionDigits: 2 });
+	else if (typeof x === "boolean") text = x ? t("yes") : t("no");
+	else if (typeof x === "string") text = x;
+	else text = "{…}";
+	const unit = item.raw?.unit;
+	return unit ? `${text} ${unit}` : text;
+}
+
+/** Gauge fill 0..1 (bounded), or null: text item, value not there, no maximum, empty range. */
+export function rawGauge(v, item) {
+	const r = item.raw;
+	if (r?.display !== "gauge" || v?.state !== "ok") return null;
+	const gauge = isGaugeValue(v.value);
+	const x = gauge ? v.value.current : v.value;
+	if (typeof x !== "number") return null;
+	const min = r.min ?? 0;
+	const max = r.max === "field" ? (gauge && typeof v.value.max === "number" ? v.value.max : null) : (r.max ?? 100);
+	if (max === null || !(max > min)) return null;
+	return Math.min(1, Math.max(0, (x - min) / (max - min)));
+}
+
+/** How a schema field can be shown, or null (lists, maps and other messages are not offered). */
+export function rawKind(field) {
+	if (field.repeated || field.map) return null;
+	if (field.kind === "message") {
+		const names = new Set((field.fields ?? []).map((f) => f.name));
+		return names.has("current") && names.has("max") ? "gauge" : null;
+	}
+	if (field.kind === "enum" || field.type === "bool" || field.type === "string") return "text";
+	return NUMBER_TYPES.has(field.type) ? "number" : null;
+}
+
+/** Fields that can go in a raw item (schema tree of `GET /api/v1/debug`), the new ones of the last scan first. */
+export function rawFieldList(tree, newPaths = []) {
+	const fresh = new Set(newPaths);
+	const out = [];
+	const walk = (fields, prefix) => {
+		for (const f of fields ?? []) {
+			const path = prefix ? `${prefix}.${f.name}` : f.name;
+			const kind = rawKind(f);
+			if (kind) out.push({ path, kind, type: f.type, isNew: fresh.has(path) });
+			else if (f.kind === "message" && !f.repeated && !f.map) walk(f.fields, path);
+		}
+	};
+	walk(tree, "");
+	return out.sort((a, b) => Number(b.isNew) - Number(a.isNew) || a.path.localeCompare(b.path));
+}
+
+/** Paths the raw items of a view read, once each (at most what the app answers in one call). */
+export function rawViewPaths(view) {
+	const paths = new Set();
+	for (const s of view?.sections ?? []) for (const i of s.items) if (i.kind === "raw" && i.ref) paths.add(i.ref);
+	return [...paths].slice(0, MAX_RAW_PATHS);
+}
+
+const RAW_KIND_KEYS = { gauge: "rawKindGauge", number: "rawKindNumber", text: "rawKindText" };
+/** 📡 Ghost signal option of this device (⚙ Options › System › Advanced): raw field items in « Add ». */
+const GHOST_KEY = "sctd-ghost";
 const KEY_KINDS = ["ship_function", "vital", "action", "morse"];
 const GAUGES = ["health", "oxygen", "hunger", "thirst", "body_temperature", "shields", "hull", "decoys", "noise", "weapons_ready", "hydrogen", "quantum"];
 
@@ -264,6 +342,8 @@ export function createView(ctx) {
 				return morseText(item.settings?.text) || t("morseMessage");
 			case "morse_free":
 				return t("morseFree");
+			case "raw":
+				return item.ref?.split(".").pop() ?? t("rawTag");
 			default:
 				return t(INFO[item.kind][item.ref]);
 		}
@@ -478,6 +558,40 @@ export function createView(ctx) {
 		return { box, update };
 	}
 
+	/** Raw field: the player's name, the value read by path (polled each second), « raw » tag and dashed border. */
+	function rawContent(item, box) {
+		const update = () => {
+			const v = rawValues.get(item.ref);
+			const g = rawGauge(v, item);
+			const c = ctx.card({ label: shownLabel(item), text: rawText(v, item, t, ctx.lang()), level: v?.state === "unknown" ? "warn" : "none", ...(g !== null ? { percent: g * 100 } : {}) });
+			c.classList.add("vraw");
+			c.append(el("span", "vraw-tag", t("rawTag")));
+			box.replaceChildren(c);
+		};
+		return { box, update };
+	}
+
+	/** Last raw values read (path → value), for the raw items of the view shown. */
+	let rawValues = new Map();
+	let rawBusy = false;
+	/** Asks the app for the raw paths of the view shown: only while it is visible and has raw items. */
+	async function pollRaw() {
+		const paths = rawViewPaths(view);
+		if (!visible || !paths.length || rawBusy || document.hidden) return;
+		rawBusy = true;
+		try {
+			const r = await api(`/api/v1/raw?${paths.map((p) => `path=${encodeURIComponent(p)}`).join("&")}`);
+			if (!r.ok) return;
+			rawValues = new Map(Object.entries((await r.json()).values ?? {}));
+			for (const s of view?.sections ?? []) for (const i of s.items) if (i.kind === "raw") updaters.get(i.id)?.();
+		} catch {
+			/* app stopped: the next round asks again */
+		} finally {
+			rawBusy = false;
+		}
+	}
+	if (!fixed) setInterval(pollRaw, 1000);
+
 	/** Voyant boost : gris au repos, allumé quand on boost (`instruments.boost.engaged`). */
 	function boostContent(item, box) {
 		const card = el("div", "card vboost");
@@ -564,6 +678,8 @@ export function createView(ctx) {
 		const box = el("div", "vcontent");
 		if (item.display?.style === "key" && KEY_KINDS.includes(item.kind)) return keyContent(item, box);
 		switch (item.kind) {
+			case "raw":
+				return rawContent(item, box);
 			case "ship_info":
 				if (item.ref === "boost") return boostContent(item, box);
 				return valueContent(item, box);
@@ -765,6 +881,201 @@ export function createView(ctx) {
 		(item.kind === "morse" ? text : light).focus();
 	}
 
+	// ---------- Raw field items (advanced) ----------
+	/** 📡 Ghost signal option on this device (⚙ Options › System › Advanced). */
+	const rawEnabled = () => !fixed && ctx.storage.get(GHOST_KEY) === "1";
+	/** Fields offered (schema of `GET /api/v1/debug`, new ones from `GET /api/v1/schema`); null until loaded. */
+	let rawSchema = null;
+	async function loadRawFields() {
+		rawSchema = { list: [], loading: true };
+		let list = null;
+		try {
+			const [d, s] = await Promise.all([api("/api/v1/debug"), api("/api/v1/schema").catch(() => null)]);
+			const tree = d.ok ? (await d.json()).schema : null;
+			// Away from the PC the schema state is refused: no « new » mark, every field is still offered.
+			const fresh = s?.ok ? ((await s.json()).newPaths ?? []) : [];
+			if (Array.isArray(tree)) list = rawFieldList(tree, fresh);
+		} catch {
+			/* list stays null: « schema not available » */
+		}
+		rawSchema = { list };
+		if (!menu.hidden && menuTab === "raw") renderMenu();
+		document.dispatchEvent(new CustomEvent("sctd-raw-fields"));
+	}
+
+	/** Pick a field and set it up (name, unit, text or gauge): a new item in `section`, or `item` changed. */
+	function editRaw(section, item, path) {
+		if (!rawSchema || rawSchema.loading) loadRawFields();
+		const r = item?.raw ?? {};
+		let chosen = item?.ref ?? path ?? null;
+		const dlg = el("dialog", "vmorse-dlg vraw-dlg");
+		dlg.append(el("h2", "", t("rawTitle")));
+		const search = el("input", "vraw-search");
+		search.type = "search";
+		search.placeholder = t("search");
+		const list = el("select", "vraw-list");
+		list.size = 8;
+		list.setAttribute("aria-label", t("rawField"));
+		const fieldText = el("code", "", chosen ?? "—");
+		const valueText = el("span", "vraw-live", "—");
+		const kv = el("div", "vraw-kv");
+		kv.append(el("span", "", t("rawField")), fieldText, el("span", "", t("rawValue")), valueText);
+		const row = (label, input) => {
+			const l = el("label", "vmorse-field");
+			l.append(el("span", "", label), input);
+			return l;
+		};
+		const name = el("input");
+		name.maxLength = MAX_LABEL;
+		name.value = item?.label ?? "";
+		const unit = el("input");
+		unit.maxLength = 8;
+		unit.value = r.unit ?? "";
+		const radio = (value, text) => {
+			const l = el("label", "vraw-radio");
+			const i = el("input");
+			i.type = "radio";
+			i.name = "vraw-display";
+			i.value = value;
+			i.checked = (r.display ?? "text") === value;
+			l.append(i, el("span", "", text));
+			return { l, i };
+		};
+		const asText = radio("text", t("rawShowText"));
+		const asGauge = radio("gauge", t("rawShowGauge"));
+		const number = (value) => {
+			const n = el("input", "vraw-num");
+			n.type = "number";
+			n.step = "any";
+			if (value !== undefined) n.value = String(value);
+			return n;
+		};
+		const min = number(r.min ?? 0);
+		const max = number(typeof r.max === "number" ? r.max : 100);
+		const fromField = el("input");
+		fromField.type = "checkbox";
+		const fieldMax = el("label", "vraw-radio");
+		fieldMax.append(fromField, el("span", "", t("rawMaxField")));
+		asGauge.l.append(min, el("span", "", t("rawTo")), max, fieldMax);
+		const help = el("p", "hint", t("rawHelp"));
+		const error = el("p", "lan-notice");
+		error.hidden = true;
+
+		const kindOf = (p) => rawSchema?.list?.find((f) => f.path === p)?.kind;
+		const sync = () => {
+			const gauge = kindOf(chosen) === "gauge";
+			fieldMax.hidden = !gauge;
+			if (!gauge) fromField.checked = false;
+			max.disabled = fromField.checked;
+			const off = !asGauge.i.checked;
+			min.disabled = off;
+			if (off) max.disabled = true;
+			fromField.disabled = off;
+		};
+		const fill = () => {
+			if (!rawSchema || rawSchema.loading) return list.replaceChildren(el("option", "", t("connecting")));
+			if (!rawSchema.list) return list.replaceChildren(el("option", "", t("rawNoSchema")));
+			const q = search.value.trim().toLowerCase();
+			const shown = rawSchema.list.filter((f) => !q || f.path.includes(q)).slice(0, 300);
+			list.replaceChildren(
+				...shown.map((f) => {
+					const o = el("option", "", `${f.path} · ${t(RAW_KIND_KEYS[f.kind])}${f.isNew ? ` · ${t("rawNew")}` : ""}`);
+					o.value = f.path;
+					o.selected = f.path === chosen;
+					return o;
+				}),
+			);
+		};
+		const choose = (p) => {
+			const before = chosen;
+			chosen = p;
+			fieldText.textContent = p ?? "—";
+			if (p && (!name.value.trim() || name.value === before?.split(".").pop())) name.value = p.split(".").pop().slice(0, MAX_LABEL);
+			// A game gauge: gauge filled by its own max, unless the player already chose otherwise.
+			if (p && !item && kindOf(p) === "gauge") {
+				asGauge.i.checked = true;
+				fromField.checked = true;
+			}
+			valueText.textContent = "—";
+			sync();
+			live();
+		};
+		let liveTimer;
+		const live = async () => {
+			clearTimeout(liveTimer);
+			if (!dlg.isConnected || !chosen) return;
+			try {
+				const resp = await api(`/api/v1/raw?path=${encodeURIComponent(chosen)}`);
+				if (resp.ok) {
+					const v = (await resp.json()).values?.[chosen];
+					valueText.textContent = `${rawText(v, { raw: { unit: unit.value.trim() } }, t, ctx.lang())} (${t("rawLive")})`;
+				}
+			} catch {
+				/* shown again next second */
+			}
+			liveTimer = setTimeout(live, 1000);
+		};
+		search.addEventListener("input", fill);
+		list.addEventListener("change", () => choose(list.value));
+		for (const i of [asText.i, asGauge.i, fromField]) i.addEventListener("change", sync);
+		const onFields = () => {
+			fill();
+			sync();
+		};
+		document.addEventListener("sctd-raw-fields", onFields);
+
+		const foot = el("div", "lan-foot");
+		const cancel = button("", t("rawCancel"));
+		cancel.addEventListener("click", () => dlg.close());
+		const ok = button("primary", item ? t("rawSave") : t("rawAdd"));
+		const fail = (key) => {
+			error.textContent = t(key);
+			error.hidden = false;
+		};
+		ok.addEventListener("click", () => {
+			const label = [...name.value.trim()].slice(0, MAX_LABEL).join("").trim();
+			if (!chosen) return fail("rawPick");
+			if (!label) return name.focus();
+			const raw = { display: asGauge.i.checked ? "gauge" : "text" };
+			const u = unit.value.trim();
+			if (u) raw.unit = u;
+			if (raw.display === "gauge") {
+				const lo = Number.isFinite(min.valueAsNumber) ? min.valueAsNumber : 0;
+				raw.min = lo;
+				if (fromField.checked) raw.max = "field";
+				else {
+					const hi = max.valueAsNumber;
+					if (!Number.isFinite(hi) || !(hi > lo)) return fail("rawBadRange");
+					raw.max = hi;
+				}
+			}
+			if (item) {
+				item.ref = chosen;
+				item.label = label;
+				item.raw = raw;
+				const o = ordered(item);
+				for (const k of Object.keys(item)) delete item[k];
+				Object.assign(item, o);
+			} else if (section.items.length < MAX_ITEMS) section.items.push({ id: newId(), kind: "raw", ref: chosen, size: 1, label, raw });
+			dlg.close();
+			changed();
+			pollRaw();
+		});
+		foot.append(cancel, ok);
+		dlg.append(search, list, kv, row(t("rawName"), name), row(t("rawUnit"), unit), asText.l, asGauge.l, help, error, foot);
+		dlg.addEventListener("close", () => {
+			clearTimeout(liveTimer);
+			document.removeEventListener("sctd-raw-fields", onFields);
+			dlg.remove();
+		});
+		document.body.append(dlg);
+		fill();
+		if (chosen) choose(chosen);
+		else sync();
+		dlg.showModal();
+		(chosen ? name : search).focus();
+	}
+
 	function renderItem(section, item) {
 		const wrap = el("div", `vitem ${sizeClass(item.size)}`);
 		wrap.dataset.id = item.id;
@@ -805,7 +1116,7 @@ export function createView(ctx) {
 			// Saved Morse message: no label (its text is its name), but a style (card or Stream Deck key).
 			if (!NO_LABEL.includes(item.kind) || item.kind === "morse") {
 				const style = button("vstyle", "⚙", t("itemSettings"));
-				style.addEventListener("click", () => openStyleMenu(item, style));
+				style.addEventListener("click", () => (item.kind === "raw" ? editRaw(section, item) : openStyleMenu(item, style)));
 				ctl.append(style);
 			}
 			ctl.append(size, del);
@@ -1113,7 +1424,7 @@ export function createView(ctx) {
 
 	function menuEntries(tab) {
 		const kindText = (k) => t(k);
-		if (!state && tab !== "actions" && tab !== "emotes" && tab !== "morse") return [];
+		if (!state && tab !== "actions" && tab !== "emotes" && tab !== "morse" && tab !== "raw") return [];
 		switch (tab) {
 			case "character":
 				return [
@@ -1153,11 +1464,19 @@ export function createView(ctx) {
 					{ kind: "morse", label: t("morseMessage"), type: kindText("kindButton") },
 					{ kind: "morse_free", label: t("morseFree"), type: kindText("kindField") },
 				];
+			case "raw":
+				// New fields of the last scan first, then any field of the schema.
+				if (!rawSchema) loadRawFields();
+				return [
+					...(rawSchema?.list ?? []).filter((f) => f.isNew).map((f) => ({ kind: "raw", ref: f.path, label: f.path, type: `${t("rawNew")} · ${t(RAW_KIND_KEYS[f.kind])}` })),
+					{ kind: "raw", label: t("rawAnyField"), type: "" },
+				];
 		}
 		return [];
 	}
 
 	function renderMenu() {
+		if (menuTab === "raw" && !rawEnabled()) menuTab = "character";
 		const tabs = el("div", "vmtabs");
 		for (const [id, key] of [
 			["character", "tabCharacter"],
@@ -1166,6 +1485,7 @@ export function createView(ctx) {
 			["actions", "menuActions"],
 			["emotes", "emotes"],
 			["morse", "menuMorse"],
+			...(rawEnabled() ? [["raw", "menuRaw"]] : []),
 		]) {
 			const b = button(id === menuTab ? "on" : "", t(key));
 			b.addEventListener("click", () => {
@@ -1350,6 +1670,10 @@ export function createView(ctx) {
 	function addItem(entry) {
 		const section = menuSection;
 		if (!section || section.items.length >= MAX_ITEMS) return closeMenu();
+		if (entry.kind === "raw") {
+			closeMenu();
+			return editRaw(section, null, entry.ref);
+		}
 		// Même ordre de clés que la vue renvoyée par l'appli (comparaison des copies sans re-rendu inutile).
 		const item = { id: newId(), kind: entry.kind, ...(entry.ref ? { ref: entry.ref } : {}), size: entry.kind === "annunciators" || CARD_KINDS.includes(entry.kind) ? 2 : 1 };
 		if (entry.kind === "morse") item.settings = { text: "SOS", ...MORSE_DEFAULT };
@@ -1620,6 +1944,7 @@ export function createView(ctx) {
 		},
 		setVisible(v) {
 			visible = v;
+			if (v) pollRaw();
 			renderLock();
 			if (!v) closeMenu();
 		},

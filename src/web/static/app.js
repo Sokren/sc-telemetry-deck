@@ -382,6 +382,7 @@ setInterval(() => loadUpdate(), 30 * 60 * 1000);
 // Mode debug (par appareil) : ajoute l'onglet 🐞 Debug, tout le flux brut du jeu.
 const DEBUG_KEY = "sctd-debug";
 let debugOn = storageGet(DEBUG_KEY) === "1";
+const GHOST_KEY = "sctd-ghost";
 // Rubrique Performances en tête de l'onglet Debug (tenue à jour par l'événement « state »).
 const debugPerf = document.createElement("div");
 debugPerf.className = "debug-perf";
@@ -395,6 +396,8 @@ const debugTab = createDebug({
 	lang: () => lang,
 });
 $("tab-debug").hidden = !debugOn;
+// 📡 Ghost signal (per device): the 📡 tab of a view's « Add » menu, any game field in a raw item.
+$("opt-ghost").addEventListener("change", (e) => storageSet(GHOST_KEY, e.target.checked ? "1" : "0"));
 $("opt-debug").addEventListener("change", (e) => {
 	debugOn = e.target.checked;
 	storageSet(DEBUG_KEY, debugOn ? "1" : "0");
@@ -458,6 +461,8 @@ function renderOptions() {
 	$("opt-h-advanced").textContent = t("optAdvanced");
 	$("opt-debug-label").textContent = t("optDebugLabel");
 	$("opt-debug").checked = debugOn;
+	$("opt-ghost-label").textContent = t("optGhostLabel");
+	$("opt-ghost").checked = storageGet(GHOST_KEY) === "1";
 	$("opt-h-auto").textContent = t("optAuto");
 	$("opt-h-lan").textContent = t("optLan");
 	$("opt-h-help").textContent = t("optHelp");
