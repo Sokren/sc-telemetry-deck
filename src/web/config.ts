@@ -40,6 +40,16 @@ export type WebSettings = {
 	gamePassphrase?: SavedPassphrase;
 	/** Game folders the schema scan reads (Options › Game › « Game schema »), one per channel. */
 	schemaFolders?: { live?: string; ptu?: string };
+	/**
+	 * Local network schemes, on the same port (at least one): HTTPS unless `lanHttps: false` (`src/web/tls.ts`),
+	 * plain HTTP only with `lanHttp: true` (devices already paired in HTTP keep working; always written once read,
+	 * absent only in settings from before HTTPS). The PC itself stays in HTTP.
+	 */
+	lanHttps?: boolean;
+	lanHttp?: boolean;
+	/** The player's own certificate and key (PEM files, e.g. from their OpenBao / Vault PKI), instead of the local one. */
+	tlsCert?: string;
+	tlsKey?: string;
 };
 
 export type SavedPassphrase = {
@@ -65,6 +75,19 @@ export function savedPassphrase(cfg: AuthConfig): SavedPassphrase | undefined {
 
 export const DEFAULT_PORT = 8743;
 const MIN_TOKEN = 32;
+
+/**
+ * Something already reaching the app over the network in settings read from disk: paired devices, the old shared
+ * mobile link, or an external token allowed on the local network (a tool on another machine).
+ */
+function hadDevices(raw: Record<string, unknown>): boolean {
+	const lanToken = Array.isArray(raw.access) && raw.access.some((a) => !!a && typeof a === "object" && (a as { lan?: unknown }).lan === true);
+	return (
+		(Array.isArray(raw.devices) && raw.devices.length > 0) ||
+		(raw.devices === undefined && raw.lan === true && typeof raw.mobileToken === "string") ||
+		lanToken
+	);
+}
 
 /** Dossier des réglages : `%APPDATA%\SC Telemetry Deck` (ou le dossier personnel à défaut). */
 export function defaultSettingsDir(): string {
@@ -106,6 +129,15 @@ export function loadSettings(dir: string): WebSettings {
 		token,
 		...(raw.updateCheck === false ? { updateCheck: false } : {}),
 		...(raw.lanDangerous === "press" || raw.lanDangerous === "never" ? { lanDangerous: raw.lanDangerous } : {}),
+		// Never both closed: HTTPS turned off means HTTP open. Settings from before HTTPS (`lanHttp` never written)
+		// with paired devices or network tokens keep HTTP open, so they (http:// links) still work; otherwise closed. Always
+		// written from now on, so devices paired later never reopen HTTP at the next start.
+		...(raw.lanHttps === false
+			? { lanHttps: false, lanHttp: true }
+			: { lanHttp: raw.lanHttp === true || (raw.lanHttp === undefined && hadDevices(raw)) }),
+		...(typeof raw.tlsCert === "string" && raw.tlsCert && typeof raw.tlsKey === "string" && raw.tlsKey
+			? { tlsCert: raw.tlsCert, tlsKey: raw.tlsKey }
+			: {}),
 	};
 	const devices = parseDevices(raw.devices);
 	// Before paired devices: the old shared mobile link, when the network access was on, becomes one device

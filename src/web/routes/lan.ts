@@ -22,6 +22,8 @@ export type LanRoutesDeps = {
 	remotes: () => string[];
 	/** Marks of the open streams (`device:<id>` for a paired device). */
 	streams: () => string[];
+	/** Marks of the open streams that came over plain HTTP (absent: none known). */
+	plainStreams?: () => string[];
 	/** Closes the streams of a removed device. */
 	closeDevice: (id: string) => void;
 	/** Historique : accès réseau activé / coupé, appareil ajouté ou retiré (jamais son jeton ni son nom). */
@@ -32,7 +34,7 @@ function parseChange(x: unknown): LanChange | undefined {
 	if (!x || typeof x !== "object" || Array.isArray(x)) return undefined;
 	const o = x as Record<string, unknown>;
 	const change: LanChange = {};
-	for (const key of ["enabled", "all"] as const) {
+	for (const key of ["enabled", "all", "https", "http"] as const) {
 		if (o[key] === undefined) continue;
 		if (typeof o[key] !== "boolean") return undefined;
 		change[key] = o[key];
@@ -56,7 +58,13 @@ export function lanRoutes(deps: LanRoutesDeps): Route[] {
 		const remotes = deps.remotes();
 		const others = new Set(remotes.filter((a) => !isLoopback(a))).size;
 		const open = new Set(deps.streams());
-		const paired = deps.devices.list().map((d) => ({ ...d, connected: open.has(deviceStream(d.id)) }));
+		const plain = new Set(deps.plainStreams?.() ?? []);
+		// Connected device: how (one plain HTTP page is enough to say « http »).
+		const paired = deps.devices.list().map((d) => {
+			const mark = deviceStream(d.id);
+			const connected = open.has(mark);
+			return { ...d, connected, ...(connected ? { scheme: plain.has(mark) ? ("http" as const) : ("https" as const) } : {}) };
+		});
 		const code = deps.devices.inviteCode();
 		const invite = deps.devices.inviteState();
 		return {
@@ -80,13 +88,17 @@ export function lanRoutes(deps: LanRoutesDeps): Route[] {
 				if (!deps.isLocal(req)) return pcOnly;
 				const change = parseChange(body);
 				if (!change) return { status: 400, json: { error: "invalid_lan" } };
-				const before = (await deps.lan.state()).enabled;
+				const was = await deps.lan.state();
+				const before = was.enabled;
 				const result = await deps.lan.set(change);
+				if (result === "scheme_required") return { status: 400, json: { error: "scheme_required" } };
 				if (result !== "ok") return { status: 500, json: { error: "listen_failed" } };
 				const now = await deps.lan.state();
 				// Access turned off: a waiting invitation ends with it.
 				if (!now.enabled) deps.devices.cancelInvite();
 				if (now.enabled !== before) journal.audit(now.enabled ? "lan_enabled" : "lan_disabled", sourceOf(caller));
+				if (now.https !== was.https) journal.audit(now.https ? "lan_https_on" : "lan_https_off", sourceOf(caller));
+				if (now.http !== was.http) journal.audit(now.http ? "lan_http_on" : "lan_http_off", sourceOf(caller));
 				return { status: 200, json: await state() };
 			},
 		},
@@ -122,7 +134,11 @@ export function lanRoutes(deps: LanRoutesDeps): Route[] {
 				const code = deps.devices.inviteCode();
 				if (!code) return { status: 409, json: { error: "no_invite" } };
 				const view = query.get("view");
-				const url = `${s.url}?pair=${code}${view && VIEW_ID.test(view) ? `&view=${view}` : ""}`;
+				// QR in plain HTTP, only on request and only while HTTP is open (the page shows it in red).
+				const plain = query.get("scheme") === "http";
+				if (plain && !s.http) return { status: 409, json: { error: "http_closed" } };
+				const base = plain ? s.url.replace(/^https:/, "http:") : s.url;
+				const url = `${base}?pair=${code}${view && VIEW_ID.test(view) ? `&view=${view}` : ""}`;
 				const qr = qrcode(0, "M");
 				qr.addData(url);
 				qr.make();

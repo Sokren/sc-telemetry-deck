@@ -106,6 +106,8 @@ describe("jetons externes : réseau local", () => {
 			if (typeof pc === "string" || typeof lan === "string") throw new Error("create");
 			expect(await statusOf("GET", "/api/v1/status", pc.secret, remote)).toEqual({ status: 403, body: { error: "forbidden", reason: "lan" } });
 			expect((await statusOf("GET", "/api/v1/status", lan.secret, remote)).status).toBe(200);
+			// A call from another machine says how it came (the test server is plain HTTP).
+			expect(remote.access.log(lan.token.id).entries.at(-1)).toMatchObject({ path: "/api/v1/status", status: 200, via: "http" });
 		} finally {
 			await remote.close();
 		}
@@ -254,6 +256,8 @@ describe("gestion des jetons externes (jeton principal, PC)", () => {
 			const log = await srv.call("GET", `/api/v1/access/tokens/${token.id}/log`);
 			validateResponse("/api/v1/access/tokens/{id}/log", "GET", 200, log.body);
 			expect(log.body.entries).toEqual([expect.objectContaining({ method: "GET", path: "/api/v1/status", status: 200 })]);
+			// From the PC itself: no `via`.
+			expect(log.body.entries[0].via).toBeUndefined();
 
 			const up = await srv.call("PUT", `/api/v1/access/tokens/${token.id}`, { body: { level: "pilot_full", lan: true } });
 			expect(up.status).toBe(200);

@@ -10,7 +10,7 @@ The full contract is the OpenAPI file that the app serves.
 | Property | Value |
 |---|---|
 | Base URL | `http://127.0.0.1:8743` |
-| Contract | OpenAPI 3, version **1.15.0** (unreleased batch for 0.4.0) |
+| Contract | OpenAPI 3, version **1.18.0** (unreleased; 0.4.0: 1.17.0) |
 | Contract file | `GET /api/v1/openapi.json` (no token needed) |
 | Interactive docs | Swagger UI at `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -39,6 +39,8 @@ Every endpoint except `/api/v1/openapi.json` needs a token.
 - The app gives a plugin token when it starts the plugin, in the `SC_TELEMETRY_TOKEN` environment variable (with `SC_TELEMETRY_URL`, and `SC_TELEMETRY_PAGE_PORT` for a plugin with a page). It is new at each start, kept in memory only, and works like an external token: in the `Authorization` header, on this PC, within its rights (`GET /api/v1/access/me`).
 - Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` and `POST /api/v1/plugins/self/rights-request`, for the plugin's own token, and `GET /api/v1/plugins/calls` and `POST /api/v1/plugins/{id}/call/{command}`, for calling a plugin), `PUT /api/v1/update`, `POST /api/v1/update/check`. Not `POST /api/v1/lan/pair` (no token: the invitation code) nor `PUT /api/v1/lan/devices/self` (the device's own token).
 - A device gets its token by pairing: ⚙ Options → Tablet / phone → **Add a device** shows a QR code (one-time link `?pair=<code>`, 2 minutes); the device's page calls `POST /api/v1/lan/pair` with the code and gets its token once. **Remove** (`DELETE /api/v1/lan/devices/{id}`) ends that token at once.
+- Devices join over **HTTPS** by default (since contract 1.18.0), on the same port: TLS 1.3 with a certificate from a local authority made on this PC (1 year, limited to private addresses), or the player's own certificate. Plain HTTP can stay open as well (`"http": true` in `PUT /api/v1/lan`, at least one of the two). The PC itself (`127.0.0.1`) always stays in HTTP. `GET /ca.crt` (no token) downloads the local authority, to install on a device so the browser stops warning.
+- A tool on **another machine** (external token with its network option) uses the same port. In HTTPS, give it the local authority (DER file from `/ca.crt`; convert to PEM if needed with `openssl x509 -inform der -in ca.crt -out ca.pem`): `curl --cacert ca.pem`, `NODE_EXTRA_CA_CERTS=ca.pem` for Node, `verify="ca.pem"` for Python `requests`. In plain HTTP it works only while HTTP is open; otherwise it gets a `308` to `https://`, and its token has already gone in clear. A tool on the PC itself (`127.0.0.1`) stays in HTTP and changes nothing. Updating from 0.4.0 keeps HTTP open when devices are paired or an external token is allowed on the network.
 - Dangerous actions from a device follow the rule chosen in the same window: one press, a confirmation (default: `428 confirm_required` until the request is sent again with `"confirm": true`), or never (`403 dangerous_action`).
 
 A request without a valid token gets `401`. The admin token used off the PC, or a device token on an administration route, gets `403` `{"error": "forbidden", "reason": "pc_only"}`.
@@ -191,10 +193,10 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/lan` | Network access settings |
-| `PUT` | `/api/v1/lan` | Turn network access on or off |
+| `PUT` | `/api/v1/lan` | Turn network access on or off; `https` / `http` choose how devices connect (`400 scheme_required` if both closed) |
 | `POST` | `/api/v1/lan/invite` | Invite a device (one-time QR code, 2 minutes) |
 | `DELETE` | `/api/v1/lan/invite` | Cancel the invitation |
-| `GET` | `/api/v1/lan/qr` | QR code of the invitation, `?view=` picks the view it opens (`instrument` for the Instrument panel tab) |
+| `GET` | `/api/v1/lan/qr` | QR code of the invitation, `?view=` picks the view it opens (`instrument` for the Instrument panel tab), `?scheme=http` a plain HTTP link (`409 http_closed` if HTTP is closed) |
 | `PUT` | `/api/v1/lan/devices/{id}/name` | Rename a device |
 | `DELETE` | `/api/v1/lan/devices/{id}` | Remove a device |
 | `DELETE` | `/api/v1/lan/devices` | Remove every device |

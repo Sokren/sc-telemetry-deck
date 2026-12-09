@@ -1660,7 +1660,7 @@
 						}
 					},
 					"400": {
-						"description": "Invalid body — corps invalide (invalid_lan)",
+						"description": "Invalid body (invalid_lan), or HTTPS and HTTP both turned off (scheme_required) — FR : corps invalide (invalid_lan), ou HTTPS et HTTP décochés tous les deux (scheme_required)",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -1712,6 +1712,18 @@
 							"type": "string"
 						},
 						"description": "View to open: a view id, or instrument for the built-in Instrument panel tab — FR : vue à ouvrir : identifiant d’une vue, ou instrument pour l’onglet intégré Instrument de bord"
+					},
+					{
+						"name": "scheme",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"http"
+							]
+						},
+						"description": "http: the invitation link in plain HTTP (unencrypted), only while HTTP is open (409 http_closed otherwise); the page shows it in red. Absent: the usual link (HTTPS when open) — FR : http : le lien d’invitation en HTTP non chiffré, seulement si HTTP est ouvert (sinon 409 http_closed) ; la page l’affiche en rouge. Absent : le lien habituel (HTTPS s’il est ouvert)"
 					}
 				],
 				"responses": {
@@ -1749,7 +1761,7 @@
 						}
 					},
 					"409": {
-						"description": "Access is off, or no invitation waits — accès coupé (lan_disabled), ou aucune invitation en attente (no_invite)",
+						"description": "Access is off, no invitation waits, or a plain HTTP QR code asked while HTTP is closed — accès coupé (lan_disabled), aucune invitation en attente (no_invite), ou QR code HTTP demandé alors que HTTP est fermé (http_closed)",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -6657,7 +6669,9 @@
 					"all",
 					"dangerous",
 					"devices",
-					"paired"
+					"paired",
+					"https",
+					"http"
 				],
 				"additionalProperties": false,
 				"properties": {
@@ -6667,6 +6681,19 @@
 					"all": {
 						"type": "boolean",
 						"description": "Listening on all interfaces (0.0.0.0) — FR : écoute sur toutes les interfaces (0.0.0.0)"
+					},
+					"https": {
+						"type": "boolean",
+						"description": "The local network is encrypted (HTTPS, on unless turned off; the PC itself stays in HTTP) — FR : le réseau local est chiffré (HTTPS, activé sauf si décoché ; le PC lui-même reste en HTTP)"
+					},
+					"http": {
+						"type": "boolean",
+						"description": "Plain HTTP also open on the local network, on the same port (devices already paired in HTTP keep working); at least one of https / http is on — FR : HTTP non chiffré ouvert aussi sur le réseau local, sur le même port (les appareils déjà appairés en HTTP continuent) ; au moins un des deux est activé"
+					},
+					"caValidTo": {
+						"type": "string",
+						"format": "date-time",
+						"description": "End of the local certificate authority that devices can install (HTTPS without a custom certificate); after it, they must install the new one — FR : fin de l’autorité locale que les appareils peuvent installer (HTTPS sans certificat personnel) ; ensuite, ils doivent installer la nouvelle"
 					},
 					"url": {
 						"type": "string",
@@ -6763,6 +6790,14 @@
 								"connected": {
 									"type": "boolean",
 									"description": "A page of this device is open — FR : une page de cet appareil est ouverte"
+								},
+								"scheme": {
+									"type": "string",
+									"enum": [
+										"https",
+										"http"
+									],
+									"description": "How the connected device is joined: http as soon as one of its pages is in plain HTTP; absent when not connected — FR : comment l’appareil connecté est joint : http dès qu’une de ses pages est en HTTP non chiffré ; absent s’il n’est pas connecté"
 								}
 							}
 						}
@@ -6811,6 +6846,14 @@
 					},
 					"all": {
 						"type": "boolean"
+					},
+					"https": {
+						"type": "boolean",
+						"description": "Encrypt the local network (HTTPS); off, everything goes in clear on the Wi-Fi, token included — FR : chiffrer le réseau local (HTTPS) ; décoché, tout passe en clair sur le Wi-Fi, jeton compris"
+					},
+					"http": {
+						"type": "boolean",
+						"description": "Also open plain HTTP on the local network (same port); turning both off is refused (scheme_required) — FR : ouvrir aussi HTTP non chiffré sur le réseau local (même port) ; tout décocher est refusé (scheme_required)"
 					},
 					"network": {
 						"type": "string",
@@ -7976,6 +8019,14 @@
 								},
 								"status": {
 									"type": "integer"
+								},
+								"via": {
+									"type": "string",
+									"enum": [
+										"https",
+										"http"
+									],
+									"description": "Call from another machine, over HTTPS or plain HTTP; absent from the PC itself (since 1.18.0) — FR : appel depuis une autre machine, en HTTPS ou en HTTP non chiffré ; absent depuis le PC lui-même (depuis 1.18.0)"
 								},
 								"sensitive": {
 									"const": true,

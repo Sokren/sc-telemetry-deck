@@ -379,6 +379,14 @@ export function createAccess(ctx) {
 	/** Erreurs (statut 400 ou plus) arrivées depuis la dernière ouverture du journal. */
 	const unseenErrors = (id) => (logs[id]?.entries ?? []).filter((e) => isAlert(e.status) && (!seen[id] || e.at > seen[id])).length;
 
+	/** How a call from another machine came: 🔒 HTTPS (green) or 🔓 HTTP (red). */
+	function viaBadge(via, cls) {
+		const plain = via === "http";
+		const b = el("span", `${cls} lan-via${plain ? " plain" : ""}`.trim(), plain ? "🔓 HTTP" : "🔒 HTTPS");
+		b.title = t(plain ? "accessViaHttp" : "accessViaHttps");
+		return b;
+	}
+
 	function renderLog(tok) {
 		const log = logs[tok.id];
 		const box = el("div", "acc-log");
@@ -392,6 +400,7 @@ export function createAccess(ctx) {
 		for (const e of [...log.entries].reverse()) {
 			const li = el("li", isAlert(e.status) ? "bad" : "");
 			li.append(el("span", "acc-at", when(e.at, "medium")), el("code", "", `${e.method} ${e.path}`), el("span", "acc-status", String(e.status)));
+			if (e.via) li.append(viaBadge(e.via, ""));
 			if (e.sensitive) li.append(el("span", "acc-sensitive", `⚠ ${t("accessSensitive")}`));
 			list.append(li);
 		}
@@ -420,6 +429,9 @@ export function createAccess(ctx) {
 			tags.prepend(warn);
 		}
 		if (tok.lan) tags.append(el("span", `acc-badge acc-lanb${tok.level === "pilot_full" ? " danger" : ""}`, `📶 ${t("accessLanShort")}`));
+		// Last call from another machine: over HTTPS (green) or plain HTTP (red).
+		const via = [...(logs[tok.id]?.entries ?? [])].reverse().find((e) => e.via)?.via;
+		if (via) tags.append(viaBadge(via, "acc-badge"));
 		head.append(id, tags);
 		const used = logs[tok.id]?.lastUsed;
 		const meta = el("div", "acc-muted", `${fmt("accessCreated", when(tok.created))} · ${used ? fmt("accessUsed", when(used)) : t("accessNeverUsed")}`);

@@ -76,6 +76,12 @@ export function defaultRouteAddress(): Promise<string | undefined> {
 export type LanState = {
 	enabled: boolean;
 	all: boolean;
+	/** The local network is encrypted (HTTPS). */
+	https: boolean;
+	/** Plain HTTP also open on the local network (same port). At least one of the two. */
+	http: boolean;
+	/** End of the local authority devices can install (HTTPS without a custom certificate). */
+	caValidTo?: string;
 	/** Dangerous actions from a paired device. */
 	dangerous: DangerPolicy;
 	/** Address of the app for the chosen card (no token: devices join by invitation); absent if off or no network. */
@@ -87,7 +93,7 @@ export type LanState = {
 	error?: "listen_failed";
 };
 
-export type LanChange = { enabled?: boolean; all?: boolean; network?: string; dangerous?: DangerPolicy };
+export type LanChange = { enabled?: boolean; all?: boolean; https?: boolean; http?: boolean; network?: string; dangerous?: DangerPolicy };
 
 export type LanDeps = {
 	settings: WebSettings;
@@ -99,6 +105,10 @@ export type LanDeps = {
 	listen: (hosts: string[]) => Promise<boolean>;
 	/** Port réellement ouvert (par défaut : celui des réglages). */
 	port?: () => number;
+	/** HTTPS is available for the local network (certificates); without it, the network stays in HTTP. */
+	secure?: () => boolean;
+	/** End of the local authority currently served (undefined: custom certificate, or none yet). */
+	caValidTo?: () => string | undefined;
 	cards?: () => NetCard[];
 	route?: () => Promise<string | undefined>;
 	/** Vérification du réseau en arrière-plan quand l'accès est activé (défaut 15 s ; 0 : jamais). */
@@ -111,6 +121,8 @@ const PC_ONLY = ["127.0.0.1"];
 export class LanManager {
 	#bound: string[] = [];
 	#error: "listen_failed" | undefined;
+	/** The scheme changed (HTTPS ↔ HTTP): the network listeners must be opened again. */
+	#reopen = false;
 	/** File d'attente : une seule mise à jour de l'écoute à la fois (onglets, lecture périodique, réglage). */
 	#queue: Promise<unknown> = Promise.resolve();
 	#timer: ReturnType<typeof setInterval> | undefined;
@@ -135,6 +147,11 @@ export class LanManager {
 		}
 	}
 
+	/** HTTPS in use: available (certificates) and not turned off by the player. */
+	#https(): boolean {
+		return (this.deps.secure?.() ?? false) && this.deps.settings.lanHttps !== false;
+	}
+
 	stop(): void {
 		clearInterval(this.#timer);
 	}
@@ -142,9 +159,12 @@ export class LanManager {
 	async state(): Promise<LanState> {
 		const s = this.deps.settings;
 		const { card, cards } = await this.#sync();
-		const state: LanState = { enabled: s.lan, all: s.lanAll === true, dangerous: s.lanDangerous ?? "confirm" };
+		const https = this.#https();
+		const state: LanState = { enabled: s.lan, all: s.lanAll === true, https, http: !https || s.lanHttp === true, dangerous: s.lanDangerous ?? "confirm" };
+		const caEnd = https ? this.deps.caValidTo?.() : undefined;
+		if (caEnd) state.caValidTo = caEnd;
 		if (s.lan && card) {
-			state.url = `http://${card.address}:${this.deps.port?.() ?? s.port}/`;
+			state.url = `${https ? "https" : "http"}://${card.address}:${this.deps.port?.() ?? s.port}/`;
 			state.network = card.id;
 			if (cards.length > 1) state.networks = cards.map(({ id, name }) => ({ id, name }));
 		}
@@ -152,11 +172,26 @@ export class LanManager {
 		return state;
 	}
 
-	async set(change: LanChange): Promise<"ok" | "listen_failed"> {
+	async set(change: LanChange): Promise<"ok" | "listen_failed" | "scheme_required"> {
 		const s = this.deps.settings;
+		// At least one scheme stays open on the network.
+		const nextHttps = change.https ?? s.lanHttps !== false;
+		const nextHttp = change.http ?? s.lanHttp === true;
+		if (!nextHttps && !nextHttp) return "scheme_required";
 		if (change.enabled !== undefined) s.lan = change.enabled;
 		if (change.all !== undefined) s.lanAll = change.all;
 		if (change.network !== undefined) s.lanNetwork = change.network;
+		// Encryption changed: the network listeners are opened again with the new scheme (absent setting: HTTPS).
+		if (change.https !== undefined && change.https !== (s.lanHttps !== false)) {
+			if (change.https) delete s.lanHttps;
+			else s.lanHttps = false;
+			this.#reopen = true;
+		}
+		if (change.http !== undefined && change.http !== (s.lanHttp === true)) {
+			// Kept as `false` when closed: a choice of the player, never reopened at the next start.
+			s.lanHttp = change.http;
+			this.#reopen = true;
+		}
 		if (change.dangerous === "confirm") delete s.lanDangerous;
 		else if (change.dangerous !== undefined) s.lanDangerous = change.dangerous;
 		// Accès coupé : « toutes les interfaces » aussi (à reconfirmer à la prochaine activation).
@@ -191,6 +226,12 @@ export class LanManager {
 	 */
 	async #apply(card: NetCard | undefined): Promise<boolean> {
 		const hosts = this.#hosts(card);
+		if (this.#reopen) {
+			// Network listeners closed first, then opened again below with the new scheme.
+			this.#reopen = false;
+			await this.deps.listen(PC_ONLY);
+			this.#bound = PC_ONLY;
+		}
 		if (hosts.join() === this.#bound.join()) return true;
 		if (await this.deps.listen(hosts)) {
 			this.#bound = hosts;

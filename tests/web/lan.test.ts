@@ -64,7 +64,7 @@ describe("LanManager", () => {
 		const { m, listened } = manager();
 		await m.start();
 		expect(listened).toEqual([["127.0.0.1"]]);
-		expect(await m.state()).toEqual({ enabled: false, all: false, dangerous: "confirm" });
+		expect(await m.state()).toEqual({ enabled: false, all: false, https: false, http: true, dangerous: "confirm" });
 	});
 
 	test("activé : PC + carte de la route par défaut ; lien sans IP ailleurs que dans url ; choix de carte enregistré", async () => {
@@ -77,6 +77,8 @@ describe("LanManager", () => {
 		expect(s).toEqual({
 			enabled: true,
 			all: false,
+			https: false,
+			http: true,
 			dangerous: "confirm",
 			// No token in the address any more: devices join by a one-time invitation.
 			url: "http://10.0.0.5:8743/",
@@ -114,7 +116,7 @@ describe("LanManager", () => {
 		const { m, listened } = manager({ cards: [] });
 		await m.set({ enabled: true });
 		expect(listened.at(-1)).toEqual(["127.0.0.1"]);
-		expect(await m.state()).toEqual({ enabled: true, all: false, dangerous: "confirm" });
+		expect(await m.state()).toEqual({ enabled: true, all: false, https: false, http: true, dangerous: "confirm" });
 	});
 
 	test("échec d'écoute : retour au PC seul, réglage désactivé, erreur gardée jusqu'à la prochaine réussite", async () => {
@@ -122,7 +124,7 @@ describe("LanManager", () => {
 		expect(await m.set({ enabled: true })).toBe("listen_failed");
 		expect(settings.lan).toBe(false);
 		expect(listened.at(-1)).toEqual(["127.0.0.1"]);
-		expect(await m.state()).toEqual({ enabled: false, all: false, dangerous: "confirm", error: "listen_failed" });
+		expect(await m.state()).toEqual({ enabled: false, all: false, https: false, http: true, dangerous: "confirm", error: "listen_failed" });
 	});
 
 	test("démarrage avec le réseau activé mais port pris : PC seul et erreur", async () => {
@@ -229,5 +231,77 @@ describe("LanManager", () => {
 		await m.set({ dangerous: "confirm" });
 		expect("lanDangerous" in settings).toBe(false);
 		expect((await m.state()).dangerous).toBe("confirm");
+	});
+});
+
+describe("LanManager — HTTPS and HTTP", () => {
+	function secured(extra: Partial<WebSettings> = {}) {
+		const settings: WebSettings = { port: 8743, lan: true, token: "x".repeat(32), ...extra };
+		const listened: string[][] = [];
+		const m = new LanManager({
+			settings,
+			save: () => {},
+			listen: async (h) => (listened.push(h), true),
+			cards: () => [{ id: "Wi-Fi", name: "Wi-Fi", address: "10.0.0.5" }],
+			route: async () => undefined,
+			secure: () => true,
+			caValidTo: () => "2027-12-08T00:00:00.000Z",
+		});
+		return { m, settings, listened };
+	}
+
+	test("by default: HTTPS only, https link and the end of the authority to install", async () => {
+		const { m } = secured();
+		const s = await m.state();
+		expect(s).toMatchObject({ https: true, http: false, url: "https://10.0.0.5:8743/", caValidTo: "2027-12-08T00:00:00.000Z" });
+	});
+
+	test("HTTP added: both open, the network listeners opened again, link stays https", async () => {
+		const { m, settings, listened } = secured();
+		await m.start();
+		expect(await m.set({ http: true })).toBe("ok");
+		expect(settings.lanHttp).toBe(true);
+		expect(listened.slice(-2)).toEqual([["127.0.0.1"], ["127.0.0.1", "10.0.0.5"]]);
+		expect(await m.state()).toMatchObject({ https: true, http: true, url: "https://10.0.0.5:8743/" });
+	});
+
+	test("HTTP only: http link, no authority to install", async () => {
+		const { m, settings } = secured({ lanHttp: true });
+		await m.start();
+		expect(await m.set({ https: false })).toBe("ok");
+		expect(settings.lanHttps).toBe(false);
+		const s = await m.state();
+		expect(s).toMatchObject({ https: false, http: true, url: "http://10.0.0.5:8743/" });
+		expect(s.caValidTo).toBeUndefined();
+	});
+
+	test("never both closed: refused, nothing changed nor reopened", async () => {
+		const { m, settings, listened } = secured();
+		await m.start();
+		const before = listened.length;
+		expect(await m.set({ https: false })).toBe("scheme_required");
+		expect(await m.set({ https: false, http: false })).toBe("scheme_required");
+		expect(settings.lanHttps).toBeUndefined();
+		expect(listened.length).toBe(before);
+	});
+
+	test("switching in one change: HTTP on and HTTPS off together", async () => {
+		const { m, settings } = secured();
+		expect(await m.set({ https: false, http: true })).toBe("ok");
+		expect(settings).toMatchObject({ lanHttps: false, lanHttp: true });
+	});
+
+	test("HTTPS on again: its setting goes away (absent = HTTPS)", async () => {
+		const { m, settings } = secured({ lanHttps: false, lanHttp: true });
+		await m.set({ https: true });
+		expect("lanHttps" in settings).toBe(false);
+	});
+
+	test("same values: nothing reopened", async () => {
+		const { m, listened } = secured();
+		await m.start();
+		const before = listened.length;
+		await m.set({ https: true, http: false });
+		expect(listened.length).toBe(before);
 	});
 });

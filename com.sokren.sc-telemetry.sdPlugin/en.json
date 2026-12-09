@@ -1,6 +1,6 @@
 {
 	"Description": "Control Star Citizen through the game's local telemetry API.",
-	"Category": "Star Citizen",
+	"Category": "SC Telemetry Deck",
 	"com.sokren.sc-telemetry.actor-action": {
 		"Name": "Actor Action",
 		"Tooltip": "Triggers a character action or an emote in Star Citizen."

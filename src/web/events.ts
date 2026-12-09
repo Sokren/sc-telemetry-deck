@@ -36,6 +36,8 @@ type Client = {
 	state?: string;
 	views?: string;
 	tokenId?: string;
+	/** Stream opened over plain HTTP (not TLS). */
+	plain: boolean;
 	seeViews?: ((all: unknown) => unknown) | null;
 	/** Droits d'un jeton externe : le flux n'envoie que ce qu'ils permettent de lire ; absent = tout (appli). */
 	can?: Can;
@@ -73,6 +75,7 @@ export class EventHub {
 			res,
 			remote: req.socket?.remoteAddress ?? "",
 			lang,
+			plain: (req.socket as { encrypted?: boolean } | undefined)?.encrypted !== true,
 			...(tokenId ? { tokenId } : {}),
 			...(seeViews !== undefined ? { seeViews } : {}),
 			...(access ? { can: access.can } : {}),
@@ -95,6 +98,11 @@ export class EventHub {
 	/** Marks of the open streams (`tokenId`), e.g. `device:<id>` for a paired device. */
 	streamIds(): string[] {
 		return [...this.#clients].flatMap((c) => (c.tokenId ? [c.tokenId] : []));
+	}
+
+	/** Marks of the open streams that came over plain HTTP (not encrypted). */
+	plainStreamIds(): string[] {
+		return [...this.#clients].flatMap((c) => (c.tokenId && c.plain ? [c.tokenId] : []));
 	}
 
 	/** Event for one plugin only, on the streams its own token opened; false when it has none open. */

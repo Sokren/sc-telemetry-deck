@@ -22,7 +22,9 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 - [Nouveautés de la 0.4.0](#nouveautés-de-la-040)
 - [Prérequis](#prérequis)
 - [Installation](#installation)
-- [Plugin Stream Deck](#plugin-stream-deck)
+- [Plugins](#plugins)
+  - [Plugin Stream Deck](#plugin-stream-deck)
+  - [Plugins du même auteur](#plugins-du-même-auteur)
 - [Appli web](#appli-web)
 - [Tablette et téléphone](#tablette-et-téléphone)
 - [Brancher d'autres outils](#brancher-dautres-outils)
@@ -42,7 +44,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 
 - **Un jeton par appareil** : chaque tablette ou téléphone se connecte en scannant un QR code d'invitation. Voir [Tablette et téléphone](#tablette-et-téléphone).
 - **Accès externes** : des jetons nommés pour VoiceAttack, un overlay ou un bot, avec un niveau et des droits au choix. Voir [Accès externes](#accès-externes).
-- **Plugins** : des programmes que l'appli lance à côté d'elle, avec leur propre page et leurs propres droits. Voir [Plugins](#plugins).
+- **Plugins** : des programmes que l'appli lance à côté d'elle, avec leur propre page et leurs propres droits. Voir [Plugins](#plugins-1).
 - **VoiceAttack 2** : un plugin et des profils FR / EN pour piloter le vaisseau à la voix. Voir [VoiceAttack](#voiceattack).
 - **Instrument de bord**, **Fiche RPG** et **Commandes rapides** : de nouveaux modèles de vues. L'onglet Grille disparaît. Voir [Vues](#vues).
 - **Journaux** sur disque et export pour le support. Voir [Journaux](#journaux).
@@ -163,7 +165,9 @@ Si les deux empreintes diffèrent, ne lance pas le fichier et télécharge-le à
 
 Après un patch du jeu, tu peux poser un `sc_extrait.desc` et un `actions.json` à jour à côté de l'exe.
 
-## Plugin Stream Deck
+## Plugins
+
+### Plugin Stream Deck
 
 | Action | Rôle |
 |---|---|
@@ -200,6 +204,17 @@ Les libellés suivent la langue du logiciel Stream Deck (français, sinon anglai
 Touche **Connexion au jeu** : montre l'état (canal en vert, **—** jeu injoignable, **✕** passphrase refusée, **…** en attente du jeu). Appui : se reconnecter tout de suite. Ses réglages montrent toujours le bloc complet.
 
 Journal du plugin : `com.sokren.sc-telemetry.sdPlugin\logs\`.
+
+### Plugins du même auteur
+
+Ces outils viennent de l'auteur de SC Telemetry Deck. Ils marchent **avec l'appli web seulement**, pas avec le plugin Stream Deck seul.
+
+| Plugin | Ce qu'il fait | État |
+|---|---|---|
+| **VoiceAttack 2** | Piloter le vaisseau à la voix : ordres, réponses parlées, valeurs à la demande et alertes de seuil. Fourni avec la version (`sc-telemetry-voice-<version>.zip`). | Disponible, voir [VoiceAttack](#voiceattack) |
+| [**WingRock**](https://github.com/Sokren/wingrock) | Compagnon de minage : te dit si une roche se casse avec ton vaisseau seul, avec un gadget ou à plusieurs. Données de api.star-citizen.wiki. | Disponible |
+| **WingPulse** | Partager tes propres constantes (santé, état) avec ton groupe via un relais hébergé par ton org. | Bêta privée |
+| **WingCrew** | Bot Twitch : les viewers dépensent des points de chaîne pour déclencher les actions du jeu que le streamer a cochées. Les actions dangereuses restent coupées sauf si le streamer les active. | En développement |
 
 ## Appli web
 

@@ -10,7 +10,7 @@ Le contrat complet est le fichier OpenAPI servi par l'appli.
 | Propriété | Valeur |
 |---|---|
 | URL de base | `http://127.0.0.1:8743` |
-| Contrat | OpenAPI 3, version **1.15.0** (lot non publié, pour la 0.4.0) |
+| Contrat | OpenAPI 3, version **1.18.0** (non publié ; 0.4.0 : 1.17.0) |
 | Fichier du contrat | `GET /api/v1/openapi.json` (sans jeton) |
 | Doc interactive | Swagger UI sur `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -39,6 +39,8 @@ Tous les points d'accès sauf `/api/v1/openapi.json` demandent un jeton.
 - Un jeton de plugin est donné par l'appli au lancement du plugin, dans la variable d'environnement `SC_TELEMETRY_TOKEN` (avec `SC_TELEMETRY_URL`, et `SC_TELEMETRY_PAGE_PORT` pour un plugin qui a une page). Il est nouveau à chaque lancement, gardé en mémoire seulement, et marche comme un jeton externe : dans l'en-tête `Authorization`, sur ce PC, selon ses droits (`GET /api/v1/access/me`).
 - Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (sauf `GET /api/v1/plugins/pages` et `POST /api/v1/plugins/{id}/page-ticket`, utilisées aussi par la page d'un téléphone, et `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` et `POST /api/v1/plugins/self/rights-request`, réservées au jeton du plugin lui-même, et `GET /api/v1/plugins/calls` et `POST /api/v1/plugins/{id}/call/{command}`, pour interroger un plugin), `PUT /api/v1/update`, `POST /api/v1/update/check`. Pas `POST /api/v1/lan/pair` (sans jeton : le code d'invitation) ni `PUT /api/v1/lan/devices/self` (le jeton propre de l'appareil).
 - Un appareil reçoit son jeton par appairage : ⚙ Options → Tablette / téléphone → **Ajouter un appareil** affiche un QR code (lien à usage unique `?pair=<code>`, 2 minutes) ; la page de l'appareil appelle `POST /api/v1/lan/pair` avec le code et reçoit son jeton, une seule fois. **Retirer** (`DELETE /api/v1/lan/devices/{id}`) arrête ce jeton aussitôt.
+- Les appareils se connectent en **HTTPS** par défaut (depuis le contrat 1.18.0), sur le même port : TLS 1.3 avec un certificat d'une autorité locale créée sur ce PC (1 an, limitée aux adresses privées), ou le propre certificat du joueur. Le HTTP non chiffré peut rester ouvert aussi (`"http": true` dans `PUT /api/v1/lan`, au moins l'un des deux). Le PC lui-même (`127.0.0.1`) reste toujours en HTTP. `GET /ca.crt` (sans jeton) télécharge l'autorité locale, à installer sur un appareil pour que le navigateur n'avertisse plus.
+- Un outil sur **une autre machine** (jeton externe avec son option réseau) passe par le même port. En HTTPS, donne-lui l'autorité locale (fichier DER de `/ca.crt` ; à convertir en PEM au besoin avec `openssl x509 -inform der -in ca.crt -out ca.pem`) : `curl --cacert ca.pem`, `NODE_EXTRA_CA_CERTS=ca.pem` pour Node, `verify="ca.pem"` pour Python `requests`. En HTTP non chiffré, il ne marche que tant que HTTP est ouvert ; sinon il reçoit un `308` vers `https://`, et son jeton est déjà parti en clair. Un outil sur le PC lui-même (`127.0.0.1`) reste en HTTP et rien ne change. La mise à jour depuis la 0.4.0 garde HTTP ouvert s'il y a des appareils appairés ou un jeton externe autorisé sur le réseau.
 - Les actions dangereuses depuis un appareil suivent la règle choisie dans la même fenêtre : un appui, une confirmation (par défaut : `428 confirm_required` tant que la requête n'est pas renvoyée avec `"confirm": true`) ou jamais (`403 dangerous_action`).
 
 Une requête sans jeton valide reçoit `401`. Le jeton admin utilisé hors du PC, ou un jeton d'appareil sur une route d'administration, reçoit `403` `{"error": "forbidden", "reason": "pc_only"}`.
@@ -191,10 +193,10 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | Méthode | Chemin | Rôle |
 |---|---|---|
 | `GET` | `/api/v1/lan` | Réglages de l'accès réseau |
-| `PUT` | `/api/v1/lan` | Activer ou couper l'accès réseau |
+| `PUT` | `/api/v1/lan` | Activer ou couper l'accès réseau ; `https` / `http` choisissent comment les appareils se connectent (`400 scheme_required` si les deux sont fermés) |
 | `POST` | `/api/v1/lan/invite` | Inviter un appareil (QR code à usage unique, 2 minutes) |
 | `DELETE` | `/api/v1/lan/invite` | Annuler l'invitation |
-| `GET` | `/api/v1/lan/qr` | QR code de l'invitation ; `?view=` choisit la vue ouverte (`instrument` pour l'onglet Instrument de bord) |
+| `GET` | `/api/v1/lan/qr` | QR code de l'invitation ; `?view=` choisit la vue ouverte (`instrument` pour l'onglet Instrument de bord), `?scheme=http` un lien en HTTP non chiffré (`409 http_closed` si HTTP est fermé) |
 | `PUT` | `/api/v1/lan/devices/{id}/name` | Renommer un appareil |
 | `DELETE` | `/api/v1/lan/devices/{id}` | Retirer un appareil |
 | `DELETE` | `/api/v1/lan/devices` | Retirer tous les appareils |

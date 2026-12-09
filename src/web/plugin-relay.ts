@@ -38,8 +38,8 @@ const RESPONSE_HEADERS = ["content-type", "content-length", "etag", "last-modifi
  * No CORS permission at all (not even `null`, which every sandboxed frame sends): another site cannot read an answer.
  * Never stored by a cache, whatever the request.
  */
-const imposed = (host: string | undefined) => ({
-	"content-security-policy": `sandbox allow-scripts allow-forms; frame-ancestors ${host ? `http://${host}` : "'none'"}`,
+const imposed = (host: string | undefined, secure = false) => ({
+	"content-security-policy": `sandbox allow-scripts allow-forms; frame-ancestors ${host ? `${secure ? "https" : "http"}://${host}` : "'none'"}`,
 	"x-content-type-options": "nosniff",
 	"referrer-policy": "no-referrer",
 	"cache-control": "no-store",
@@ -173,7 +173,8 @@ export function createPluginRelay(o: {
 				pr.resume();
 				return finish(502, "redirect_refused");
 			}
-			const back: Record<string, string> = { ...imposed(req.headers.host) };
+			// The app's page is framed over HTTPS on the local network: frame-ancestors must name the same scheme.
+			const back: Record<string, string> = { ...imposed(req.headers.host, (req.socket as { encrypted?: boolean }).encrypted === true) };
 			for (const h of RESPONSE_HEADERS) {
 				const v = pr.headers[h];
 				if (typeof v === "string") back[h] = v;

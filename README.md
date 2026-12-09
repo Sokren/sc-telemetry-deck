@@ -22,7 +22,9 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 - [What's new in 0.4.0](#whats-new-in-040)
 - [Requirements](#requirements)
 - [Installation](#installation)
-- [Stream Deck plugin](#stream-deck-plugin)
+- [Plugins](#plugins)
+  - [Stream Deck plugin](#stream-deck-plugin)
+  - [Plugins by the same author](#plugins-by-the-same-author)
 - [Web app](#web-app)
 - [Tablet and phone](#tablet-and-phone)
 - [Connect other tools](#connect-other-tools)
@@ -42,7 +44,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 
 - **One token per device**: each tablet or phone connects by scanning an invitation QR code. See [Tablet and phone](#tablet-and-phone).
 - **External access**: named tokens for VoiceAttack, an overlay or a bot, with a level and rights you choose. See [External access](#external-access).
-- **Plugins**: programs the app starts next to itself, with their own page and their own rights. See [Plugins](#plugins).
+- **Plugins**: programs the app starts next to itself, with their own page and their own rights. See [Plugins](#plugins-1).
 - **VoiceAttack 2**: a plugin and FR / EN profiles to fly the ship by voice. See [VoiceAttack](#voiceattack).
 - **Instrument panel**, **RPG sheet** and **Quick commands**: new view templates. The Grid tab is gone. See [Views](#views).
 - **Logs** on disk and an export for support. See [Logs](#logs).
@@ -146,7 +148,7 @@ Get the files from the latest [release](../../releases/latest):
 
 | File | For whom | Installation |
 |---|---|---|
-| `com.sokren.sc-telemetry.streamDeckPlugin` | You have a Stream Deck | Double-click it: the Stream Deck software installs it. The actions appear in the **Star Citizen** category. |
+| `com.sokren.sc-telemetry.streamDeckPlugin` | You have a Stream Deck | Double-click it: the Stream Deck software installs it. The actions appear in the **SC Telemetry Deck** category. |
 | `sc-telemetry-web.exe` | Browser, tablet, phone, other tools | One file, nothing to install: double-click it and the page opens. The first time, Windows SmartScreen can warn you (unsigned file): **More info > Run anyway**. |
 | `sc-telemetry-web-<version>-portable.zip` | PCs where **Smart App Control** blocks the exe (a "potentially dangerous app" window with only **OK**) | Right-click the zip > **Properties** > tick **Unblock**, then **Extract all** and double-click `SC Telemetry Web.cmd`. Same app, started with the official signed `node.exe`. Details in the zip's `README.txt`. |
 | `sc-telemetry-voice-<version>.zip` | You use VoiceAttack 2 | See [VoiceAttack](#voiceattack). |
@@ -163,7 +165,9 @@ If the two fingerprints differ, do not run the file and download it again from t
 
 After a game patch, you can put an updated `sc_extrait.desc` and `actions.json` next to the exe.
 
-## Stream Deck plugin
+## Plugins
+
+### Stream Deck plugin
 
 | Action | Role |
 |---|---|
@@ -200,6 +204,17 @@ Labels follow the Stream Deck software language (French, else English). On keys 
 **Game Connection** key: shows the state (channel in green, **—** game unreachable, **✕** passphrase refused, **…** waiting for the game). Press: reconnect at once. Its settings always show the full block.
 
 Plugin log: `com.sokren.sc-telemetry.sdPlugin\logs\`.
+
+### Plugins by the same author
+
+These tools come from the author of SC Telemetry Deck. They work **with the web app only**, not with the Stream Deck plugin on its own.
+
+| Plugin | What it does | Status |
+|---|---|---|
+| **VoiceAttack 2** | Fly the ship by voice: orders, spoken answers, values on demand and threshold alerts. Included in the release (`sc-telemetry-voice-<version>.zip`). | Available, see [VoiceAttack](#voiceattack) |
+| [**WingRock**](https://github.com/Sokren/wingrock) | Mining companion: tells you if a rock breaks with your ship alone, with a gadget, or with several ships. Data from api.star-citizen.wiki. | Available |
+| **WingPulse** | Share your own vitals (health, condition) with your group through a relay your org hosts. | Private beta |
+| **WingCrew** | Twitch bot: viewers spend channel points to trigger the game actions the streamer ticked. Dangerous actions stay off unless the streamer enables them. | In development |
 
 ## Web app
 

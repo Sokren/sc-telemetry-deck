@@ -10,7 +10,7 @@ afterEach(async () => {
 });
 
 /** Appli de test avec un faux réseau : deux cartes, route par défaut sur le Wi-Fi, écoute simulée. */
-async function start(opts: { local?: boolean; failListen?: boolean } = {}) {
+async function start(opts: { local?: boolean; failListen?: boolean; secure?: boolean } = {}) {
 	const listened: string[][] = [];
 	let s!: TestServer;
 	s = await startTestServer({
@@ -27,6 +27,7 @@ async function start(opts: { local?: boolean; failListen?: boolean } = {}) {
 						{ id: "Wi-Fi", name: "Wi-Fi", address: "10.0.0.5" },
 					],
 					route: async () => "10.0.0.5",
+					...(opts.secure ? { secure: () => true } : {}),
 				}),
 		},
 	});
@@ -174,7 +175,12 @@ describe("/api/v1/lan", () => {
 		const other = (await s.call("POST", "/api/v1/lan/pair", { auth: false, body: { code, name: "Pixel" } })).body;
 		const tablet = await open(s.mobileToken);
 		const pc = await open(s.token);
-		expect((await s.call("GET", "/api/v1/lan")).body.paired.find((d: { id: string }) => d.id === s.deviceId).connected).toBe(true);
+		const listed = (await s.call("GET", "/api/v1/lan")).body;
+		validateResponse("/api/v1/lan", "GET", 200, listed);
+		const tabletRow = listed.paired.find((d: { id: string }) => d.id === s.deviceId);
+		// The test server is plain HTTP: the connected device shows « http »; the other one, not connected, no scheme.
+		expect(tabletRow).toMatchObject({ connected: true, scheme: "http" });
+		expect(listed.paired.find((d: { id: string }) => d.id === other.device.id).scheme).toBeUndefined();
 		const r = await s.call("DELETE", `/api/v1/lan/devices/${s.deviceId}`);
 		expect(r.status).toBe(200);
 		validateResponse("/api/v1/lan/devices/{id}", "DELETE", 200, r.body);
@@ -258,5 +264,32 @@ describe("/api/v1/lan", () => {
 		expect(r.status).toBe(404);
 		validateResponse("/api/v1/lan/qr", "GET", 404, r.body);
 		expect(r.body).toEqual({ error: "no_network" });
+	});
+
+	test("HTTPS / HTTP: never both closed; a plain HTTP QR code only on request and while HTTP is open", async () => {
+		const { s } = await start({ secure: true });
+		const on = await s.call("PUT", "/api/v1/lan", { body: { enabled: true } });
+		validateResponse("/api/v1/lan", "PUT", 200, on.body);
+		expect(on.body).toMatchObject({ https: true, http: false, url: "https://10.0.0.5:8743/" });
+		const none = await s.call("PUT", "/api/v1/lan", { body: { https: false } });
+		expect([none.status, none.body]).toEqual([400, { error: "scheme_required" }]);
+		validateResponse("/api/v1/lan", "PUT", 400, none.body);
+
+		const invite = await s.call("POST", "/api/v1/lan/invite");
+		expect(invite.body.invite.url.startsWith("https://10.0.0.5:8743/?pair=")).toBe(true);
+		const closed = await s.call("GET", "/api/v1/lan/qr?scheme=http");
+		expect([closed.status, closed.body]).toEqual([409, { error: "http_closed" }]);
+		validateResponse("/api/v1/lan/qr", "GET", 409, closed.body);
+
+		const both = await s.call("PUT", "/api/v1/lan", { body: { http: true } });
+		validateResponse("/api/v1/lan", "PUT", 200, both.body);
+		expect(both.body).toMatchObject({ https: true, http: true });
+		const qr = (q: string) => fetch(`${s.url}/api/v1/lan/qr${q}`, { headers: { authorization: `Bearer ${s.token}` } });
+		const secureQr = await qr("");
+		const plainQr = await qr("?scheme=http");
+		expect([secureQr.status, plainQr.status]).toEqual([200, 200]);
+		expect(await plainQr.text()).not.toBe(await secureQr.text());
+		// The invitation itself is unchanged: the same one-time code serves either link.
+		expect((await s.call("GET", "/api/v1/lan")).body.invite.url).toBe(invite.body.invite.url);
 	});
 });

@@ -61,6 +61,19 @@ afterEach(() => {
 });
 
 describe("EventHub", () => {
+	test("plainStreamIds: only the marked streams opened without TLS", () => {
+		const tls = new FakeClient();
+		(tls.req as unknown as { socket: unknown }).socket = { encrypted: true, remoteAddress: "192.168.0.10" };
+		const plain = new FakeClient();
+		(plain.req as unknown as { socket: unknown }).socket = { remoteAddress: "192.168.0.11" };
+		const pc = new FakeClient();
+		events.connect(tls.req, tls.res, "fr", "device:a");
+		events.connect(plain.req, plain.res, "fr", "device:b");
+		events.connect(pc.req, pc.res, "fr");
+		expect(events.streamIds()).toEqual(["device:a", "device:b"]);
+		expect(events.plainStreamIds()).toEqual(["device:b"]);
+	});
+
 	test("connexion → en-têtes SSE, état, constantes et vaisseau ; plus d'images de tuiles (Grille retirée)", () => {
 		const c = new FakeClient();
 		events.connect(c.req, c.res, "fr");
