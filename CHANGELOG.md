@@ -17,7 +17,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - **Add a device**: an **HTTPS | HTTP** switch next to the title (HTTPS by default, HTTP in red, with a red frame around the QR code) when both are open.
 - Paired devices: a **🔒 HTTPS** (green) or **🔓 HTTP** (red) badge on each connected device.
 - ⚙ Options → External access: the same badge on a token called from another machine (its last network call) and on each such line of its log (`via` in the log entries).
-- `/ca.crt` (no token): downloads the local authority, to install on a phone so the browser stops warning; install steps for Android (Settings → CA certificate) and iPhone / iPad in the window.
+- The browser warns the first time; accepting it once is enough. **Optional**: `/ca.crt` (no token) downloads the local authority, to install on a phone so the warning goes away; steps for Android (Settings → CA certificate) and iPhone / iPad in the window, folded by default.
 - `tlsCert` / `tlsKey` in `settings.json`: the player's own certificate and key (PEM, e.g. from step-ca, OpenBao or Vault) instead of the local authority.
 - API contract **1.18.0**: `https`, `http` and `caValidTo` in `GET /api/v1/lan`; `https` / `http` in `PUT /api/v1/lan` (`400 scheme_required` if both closed); `?scheme=http` for `/api/v1/lan/qr` (`409 http_closed`); `scheme` for each connected device; journal events `lan_https_on` / `off`, `lan_http_on` / `off`.
 

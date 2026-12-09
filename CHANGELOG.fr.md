@@ -17,7 +17,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 - **Ajouter un appareil** : un interrupteur **HTTPS | HTTP** à côté du titre (HTTPS par défaut, HTTP en rouge, avec un cadre rouge autour du QR code) quand les deux sont ouverts.
 - Appareils appairés : un badge **🔒 HTTPS** (vert) ou **🔓 HTTP** (rouge) sur chaque appareil connecté.
 - ⚙ Options → Accès externes : le même badge sur un jeton appelé depuis une autre machine (son dernier appel réseau) et sur chacune de ces lignes de son journal (`via` dans les entrées du journal).
-- `/ca.crt` (sans jeton) : télécharge l'autorité locale, à installer sur un téléphone pour que le navigateur n'avertisse plus ; étapes d'installation pour Android (Paramètres → Certificat CA) et iPhone / iPad dans la fenêtre.
+- Le navigateur avertit la première fois ; l'accepter une fois suffit. **Facultatif** : `/ca.crt` (sans jeton) télécharge l'autorité locale, à installer sur un téléphone pour que l'avertissement disparaisse ; étapes pour Android (Paramètres → Certificat CA) et iPhone / iPad dans la fenêtre, repliées par défaut.
 - `tlsCert` / `tlsKey` dans `settings.json` : le propre certificat et la clé du joueur (PEM, par exemple de step-ca, OpenBao ou Vault) à la place de l'autorité locale.
 - Contrat d'API **1.18.0** : `https`, `http` et `caValidTo` dans `GET /api/v1/lan` ; `https` / `http` dans `PUT /api/v1/lan` (`400 scheme_required` si les deux sont fermés) ; `?scheme=http` pour `/api/v1/lan/qr` (`409 http_closed`) ; `scheme` pour chaque appareil connecté ; événements de l'historique `lan_https_on` / `off`, `lan_http_on` / `off`.
 

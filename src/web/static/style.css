@@ -1326,6 +1326,12 @@ dialog.lan {
 ul.lan-steps {
 	padding-left: 18px;
 }
+.lan-ca > summary {
+	cursor: pointer;
+}
+.lan-ca > p {
+	margin: 6px 0 0;
+}
 ul.lan-steps li + li {
 	margin-top: 4px;
 }

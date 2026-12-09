@@ -42,6 +42,8 @@ export function createLan(ctx) {
 	let openOn = null;
 	/** The player asked for the invitation in plain HTTP (both open): shown in red. */
 	let plain = false;
+	/** The optional « stop the warning » steps are unfolded (kept across redraws). */
+	let caOpen = false;
 	let qrUrl = null;
 	let qrKey = "";
 	let timer;
@@ -351,10 +353,14 @@ export function createLan(ctx) {
 			section.append(el("p", "lan-hint", t("lanHttpsHint")));
 			if (state.caValidTo) {
 				const date = new Date(state.caValidTo).toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: "long" });
-				section.append(el("p", "lan-hint", t("lanHttpsCa").replaceAll("{date}", date)));
-				const steps = el("ul", "lan-hint lan-steps");
+				// Optional, folded: accepting the warning once is enough; installing the authority only removes it.
+				const more = el("details", "lan-hint lan-ca");
+				more.open = caOpen;
+				more.addEventListener("toggle", () => (caOpen = more.open));
+				const steps = el("ul", "lan-steps");
 				steps.append(el("li", "", t("lanHttpsCaAndroid")), el("li", "", t("lanHttpsCaIos")));
-				section.append(steps);
+				more.append(el("summary", "", t("lanHttpsCaMore")), el("p", "", t("lanHttpsCa").replaceAll("{date}", date)), steps);
+				section.append(more);
 			}
 		}
 		box("lanHttp", !!state.http, !!state.https, (input) => change({ http: input.checked }));
