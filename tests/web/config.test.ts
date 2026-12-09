@@ -128,6 +128,13 @@ describe("network schemes (HTTPS / HTTP)", () => {
 		expect(load({ lan: true, mobileToken: "m".repeat(32) })).toMatchObject({ lanHttp: true });
 	});
 
+	test("settings from before HTTPS with an external token allowed on the network: HTTP kept open for that tool", () => {
+		const token = (lan: boolean) => ({ id: "t1", name: "Bot", level: "read", lan, hash: "h".repeat(64), last4: "abcd", created: "2026-12-01T10:00:00.000Z" });
+		expect(load({ lan: true, access: [token(true)] })).toMatchObject({ lanHttp: true });
+		// A token kept on the PC only does not need HTTP on the network.
+		expect(load({ lan: true, access: [token(false)] })).toMatchObject({ lanHttp: false });
+	});
+
 	test("HTTP closed by the player stays closed, even with devices (paired later)", () => {
 		const device = { id: "d1", name: "Android", hash: "h".repeat(43), added: "2026-12-01T10:00:00.000Z" };
 		expect(load({ lan: true, lanHttp: false, devices: [device] })).toMatchObject({ lanHttp: false });

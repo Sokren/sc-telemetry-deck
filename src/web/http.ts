@@ -274,7 +274,9 @@ export function createHandler(
 			let sensitiveAction: string | undefined;
 			const record = (status: number) => {
 				if (caller.kind !== "external") return;
-				const entry = { at: new Date().toISOString(), method, path: match.route.path, status, ...(sensitive ? { sensitive: true as const } : {}) };
+				// A call from another machine: how it came (the PC itself stays in HTTP, nothing to show).
+				const via = isLocal(req) ? undefined : (req.socket as { encrypted?: boolean }).encrypted === true ? ("https" as const) : ("http" as const);
+				const entry = { at: new Date().toISOString(), method, path: match.route.path, status, ...(sensitive ? { sensitive: true as const } : {}), ...(via ? { via } : {}) };
 				auth.store?.record(caller.token.id, entry);
 			};
 			if (caller.kind === "external") {

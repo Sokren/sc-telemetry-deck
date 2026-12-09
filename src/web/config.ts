@@ -47,9 +47,17 @@ export type WebSettings = {
 export const DEFAULT_PORT = 8743;
 const MIN_TOKEN = 32;
 
-/** Paired devices (or the old shared mobile link) in settings read from disk. */
+/**
+ * Something already reaching the app over the network in settings read from disk: paired devices, the old shared
+ * mobile link, or an external token allowed on the local network (a tool on another machine).
+ */
 function hadDevices(raw: Record<string, unknown>): boolean {
-	return (Array.isArray(raw.devices) && raw.devices.length > 0) || (raw.devices === undefined && raw.lan === true && typeof raw.mobileToken === "string");
+	const lanToken = Array.isArray(raw.access) && raw.access.some((a) => !!a && typeof a === "object" && (a as { lan?: unknown }).lan === true);
+	return (
+		(Array.isArray(raw.devices) && raw.devices.length > 0) ||
+		(raw.devices === undefined && raw.lan === true && typeof raw.mobileToken === "string") ||
+		lanToken
+	);
 }
 
 /** Dossier des réglages : `%APPDATA%\SC Telemetry Deck` (ou le dossier personnel à défaut). */
@@ -93,7 +101,7 @@ export function loadSettings(dir: string): WebSettings {
 		...(raw.updateCheck === false ? { updateCheck: false } : {}),
 		...(raw.lanDangerous === "press" || raw.lanDangerous === "never" ? { lanDangerous: raw.lanDangerous } : {}),
 		// Never both closed: HTTPS turned off means HTTP open. Settings from before HTTPS (`lanHttp` never written)
-		// with paired devices keep HTTP open, so these devices (http:// links) still work; otherwise closed. Always
+		// with paired devices or network tokens keep HTTP open, so they (http:// links) still work; otherwise closed. Always
 		// written from now on, so devices paired later never reopen HTTP at the next start.
 		...(raw.lanHttps === false
 			? { lanHttps: false, lanHttp: true }

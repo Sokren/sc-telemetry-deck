@@ -16,12 +16,13 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - ⚙ Options → Tablet / phone → **Device connection**: two boxes, **Encrypted (HTTPS)** and **Unencrypted (HTTP)**, at least one ticked; HTTP open as well keeps devices paired with an `http://` link working. A red warning shows whenever HTTP is open.
 - **Add a device**: an **HTTPS | HTTP** switch next to the title (HTTPS by default, HTTP in red, with a red frame around the QR code) when both are open.
 - Paired devices: a **🔒 HTTPS** (green) or **🔓 HTTP** (red) badge on each connected device.
+- ⚙ Options → External access: the same badge on a token called from another machine (its last network call) and on each such line of its log (`via` in the log entries).
 - `/ca.crt` (no token): downloads the local authority, to install on a phone so the browser stops warning; install steps for Android (Settings → CA certificate) and iPhone / iPad in the window.
 - `tlsCert` / `tlsKey` in `settings.json`: the player's own certificate and key (PEM, e.g. from step-ca, OpenBao or Vault) instead of the local authority.
 - API contract **1.18.0**: `https`, `http` and `caValidTo` in `GET /api/v1/lan`; `https` / `http` in `PUT /api/v1/lan` (`400 scheme_required` if both closed); `?scheme=http` for `/api/v1/lan/qr` (`409 http_closed`); `scheme` for each connected device; journal events `lan_https_on` / `off`, `lan_http_on` / `off`.
 
 ### Changed
-- Updating from 0.4.0 with paired devices: **HTTP stays open** besides HTTPS, so these devices keep working; new devices arrive over HTTPS. Untick HTTP once every device has moved.
+- Updating from 0.4.0 with paired devices, or an external token allowed on the local network: **HTTP stays open** besides HTTPS, so these devices and tools keep working; new devices arrive over HTTPS. Untick HTTP once every device and tool has moved. Tools on the PC itself (`127.0.0.1`) are not affected.
 
 ## [0.4.0] — 2026-12-03
 

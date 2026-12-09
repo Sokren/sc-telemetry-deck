@@ -6945,6 +6945,14 @@
 								"status": {
 									"type": "integer"
 								},
+								"via": {
+									"type": "string",
+									"enum": [
+										"https",
+										"http"
+									],
+									"description": "Call from another machine, over HTTPS or plain HTTP; absent from the PC itself (since 1.18.0) — FR : appel depuis une autre machine, en HTTPS ou en HTTP non chiffré ; absent depuis le PC lui-même (depuis 1.18.0)"
+								},
 								"sensitive": {
 									"const": true,
 									"description": "A dangerous action was sent (eject, self destruct, unlock, emergency exit, power off, open doors) — FR : une action dangereuse a été envoyée (éjection, autodestruction, déverrouillage, sortie d'urgence, coupure, ouverture des portes)"

@@ -44,7 +44,8 @@ export type Caller =
 	| { kind: "mobile"; device?: string; dangerous?: DangerPolicy }
 	| { kind: "external"; token: AccessToken }
 	| { kind: "anonymous" };
-export type AccessLogEntry = { at: string; method: string; path: string; status: number; sensitive?: true };
+/** `via`: call from another machine, over HTTPS or plain HTTP (absent: from the PC itself). */
+export type AccessLogEntry = { at: string; method: string; path: string; status: number; sensitive?: true; via?: "https" | "http" };
 
 export const MAX_TOKENS = 20;
 /** Durée maximale d'un stop temporaire, en minutes (24 h). */
