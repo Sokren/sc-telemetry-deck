@@ -12,7 +12,7 @@
         "start:web": "node dist-web/server.mjs",
         "build:exe": "node scripts/build-exe.mjs",
         "build:portable": "node scripts/build-portable.mjs",
-		"build:voiceattack": "node scripts/build-voiceattack.mjs",
+        "build:voiceattack": "node scripts/build-voiceattack.mjs",
         "templates:export": "node scripts/export-templates.mjs",
         "license:check": "node scripts/license-headers.mjs",
         "license:fix": "node scripts/license-headers.mjs --fix"
@@ -23,8 +23,12 @@
     "dependencies": {
         "@elgato/streamdeck": "^3.0.6",
         "@grpc/grpc-js": "^1.14.7",
+        "@peculiar/asn1-schema": "^3.1.0",
+        "@peculiar/asn1-x509": "^3.1.0",
+        "@peculiar/x509": "^3.1.0",
         "protobufjs": "^8.8.1",
         "qrcode-generator": "2.0.4",
+        "reflect-metadata": "^0.2.2",
         "swagger-ui-dist": "^5.35.1"
     },
     "devDependencies": {

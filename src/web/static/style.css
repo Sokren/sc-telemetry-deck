@@ -1083,6 +1083,10 @@ dialog.lan {
 	width: 100%;
 	height: 100%;
 }
+.lan-qrw.plain {
+	outline: 4px solid var(--bad-text);
+	outline-offset: 2px;
+}
 .lan-qrw.hid .lan-qr {
 	filter: blur(9px);
 }
@@ -1160,6 +1164,41 @@ dialog.lan {
 	font-size: 14px;
 	margin: 0 0 8px;
 }
+/* « Add a device » title with the HTTPS | HTTP switch on its right */
+.lan-addhead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+.lan-addhead h3 {
+	margin: 0;
+}
+.lan-scheme {
+	display: inline-flex;
+	border: 1px solid var(--line, #444);
+	border-radius: 999px;
+	overflow: hidden;
+}
+.lan-sec .lan-scheme button {
+	border: 0;
+	border-radius: 0;
+	padding: 3px 12px;
+	font-size: 12px;
+	background: transparent;
+	color: var(--muted);
+}
+/* Light text on a tinted background: green for encrypted, red for plain HTTP */
+.lan-sec .lan-scheme button.on {
+	background: color-mix(in srgb, var(--ok) 30%, transparent);
+	color: var(--ok-text);
+	font-weight: 600;
+}
+.lan-sec .lan-scheme button.on.plain {
+	background: color-mix(in srgb, var(--bad) 30%, transparent);
+	color: var(--bad-text);
+}
 .lan-help,
 .lan-left {
 	font-size: 13px;
@@ -1215,6 +1254,20 @@ dialog.lan {
 	font-weight: 600;
 	overflow-wrap: anywhere;
 }
+/* How a connected device is joined: HTTPS green, HTTP red */
+.lan-via {
+	font-size: 11px;
+	font-weight: 600;
+	border-radius: 999px;
+	padding: 0 6px;
+	margin-left: 6px;
+	background: color-mix(in srgb, var(--ok) 30%, transparent);
+	color: var(--ok-text);
+}
+.lan-via.plain {
+	background: color-mix(in srgb, var(--bad) 30%, transparent);
+	color: var(--bad-text);
+}
 .lan-new {
 	font-size: 11px;
 	font-weight: 400;
@@ -1257,6 +1310,24 @@ dialog.lan {
 	gap: 8px;
 	align-items: center;
 	margin-top: 8px;
+}
+.lan-https {
+	margin-top: 12px;
+	font-size: 13px;
+}
+.lan-https > b {
+	display: block;
+	margin-bottom: 2px;
+}
+.lan-hint {
+	color: var(--muted);
+	margin: 6px 0 0;
+}
+ul.lan-steps {
+	padding-left: 18px;
+}
+ul.lan-steps li + li {
+	margin-top: 4px;
 }
 .lan-warn {
 	color: var(--bad-text);

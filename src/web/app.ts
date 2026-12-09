@@ -353,6 +353,7 @@ export function createApp(deps: AppDeps): App {
 				devices,
 				remotes: () => events.remotes(),
 				streams: () => events.streamIds(),
+				plainStreams: () => events.plainStreamIds(),
 				closeDevice: (id) => events.closeFor(deviceStream(id)),
 				journal,
 			}),

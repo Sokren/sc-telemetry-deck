@@ -107,3 +107,43 @@ describe("réglages : jetons externes", () => {
 		expect(loadSettings(dir2)).not.toHaveProperty("access");
 	});
 });
+
+describe("network schemes (HTTPS / HTTP)", () => {
+	const load = (raw: Record<string, unknown>) => {
+		const dir = tmp();
+		fs.writeFileSync(path.join(dir, "settings.json"), JSON.stringify({ token: "x".repeat(32), ...raw }));
+		return loadSettings(dir);
+	};
+
+	test("nothing set, no device: HTTPS only, the HTTP choice written as closed", () => {
+		const s = load({});
+		expect(s.lanHttps).toBeUndefined();
+		expect(s.lanHttp).toBe(false);
+	});
+
+	test("settings from before HTTPS with paired devices: HTTP kept open for them", () => {
+		const device = { id: "d1", name: "Android", hash: "h".repeat(43), added: "2026-12-01T10:00:00.000Z" };
+		expect(load({ lan: true, devices: [device] })).toMatchObject({ lanHttp: true });
+		// The old shared mobile link (before paired devices) counts as a device too.
+		expect(load({ lan: true, mobileToken: "m".repeat(32) })).toMatchObject({ lanHttp: true });
+	});
+
+	test("HTTP closed by the player stays closed, even with devices (paired later)", () => {
+		const device = { id: "d1", name: "Android", hash: "h".repeat(43), added: "2026-12-01T10:00:00.000Z" };
+		expect(load({ lan: true, lanHttp: false, devices: [device] })).toMatchObject({ lanHttp: false });
+	});
+
+	test("both open", () => {
+		expect(load({ lanHttp: true })).toMatchObject({ lanHttp: true });
+	});
+
+	test("HTTPS off alone means HTTP open: never both closed", () => {
+		expect(load({ lanHttps: false })).toMatchObject({ lanHttps: false, lanHttp: true });
+		expect(load({ lanHttps: false, lanHttp: false })).toMatchObject({ lanHttps: false, lanHttp: true });
+	});
+
+	test("the player's own certificate needs both files", () => {
+		expect(load({ tlsCert: "c.pem", tlsKey: "k.pem" })).toMatchObject({ tlsCert: "c.pem", tlsKey: "k.pem" });
+		expect(load({ tlsCert: "c.pem" }).tlsCert).toBeUndefined();
+	});
+});

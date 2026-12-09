@@ -40,6 +40,8 @@ export function createLan(ctx) {
 	let state = null;
 	let shown = false;
 	let openOn = null;
+	/** The player asked for the invitation in plain HTTP (both open): shown in red. */
+	let plain = false;
 	let qrUrl = null;
 	let qrKey = "";
 	let timer;
@@ -54,7 +56,14 @@ export function createLan(ctx) {
 	/** Waiting invitation (with its one-time link), if any. */
 	const waiting = () => (state?.invite?.url && state.invite.expiresAt ? state.invite : null);
 	/** One-time link of the waiting invitation, opening the chosen view. */
-	const link = () => (waiting() ? waiting().url + (openOn ? `&view=${encodeURIComponent(openOn)}` : "") : "");
+	/** Plain HTTP invitation: asked for (both open), or the only scheme open. */
+	const plainLink = () => (plain && !!state?.http) || (!!state?.http && !state?.https);
+	const link = () => {
+		const w = waiting();
+		if (!w) return "";
+		const base = plain && state.http && state.https ? w.url.replace(/^https:/, "http:") : w.url;
+		return base + (openOn ? `&view=${encodeURIComponent(openOn)}` : "");
+	};
 
 	async function load() {
 		try {
@@ -90,7 +99,8 @@ export function createLan(ctx) {
 
 	async function refreshQr() {
 		const w = waiting();
-		const key = state?.enabled && w ? `${w.url}|${openOn ?? ""}` : "";
+		const asked = plain && !!state?.http && !!state?.https;
+		const key = state?.enabled && w ? `${w.url}|${openOn ?? ""}|${asked ? "http" : ""}` : "";
 		if (key === qrKey) return;
 		qrKey = key;
 		if (qrUrl) URL.revokeObjectURL(qrUrl);
@@ -98,7 +108,10 @@ export function createLan(ctx) {
 		if (!key) return;
 		let blob = null;
 		try {
-			const r = await api(`/api/v1/lan/qr${openOn ? `?view=${encodeURIComponent(openOn)}` : ""}`);
+			const query = new URLSearchParams();
+			if (openOn) query.set("view", openOn);
+			if (asked) query.set("scheme", "http");
+			const r = await api(`/api/v1/lan/qr${query.size ? `?${query}` : ""}`);
 			if (r.ok) blob = await r.blob();
 		} catch {
 			/* QR indisponible : le lien reste copiable */
@@ -147,7 +160,28 @@ export function createLan(ctx) {
 	/** « Add a device »: the button, the waiting invitation (QR code, link, countdown), or the device that took it. */
 	function addSection() {
 		const sec = el("div", "lan-sec");
-		sec.append(el("h3", "", t("lanAddTitle")));
+		const head = el("div", "lan-addhead");
+		head.append(el("h3", "", t("lanAddTitle")));
+		// Both open: HTTPS | HTTP switch for the invitation (HTTPS by default, HTTP in red).
+		if (state.https && state.http) {
+			const sw = el("div", "lan-scheme");
+			sw.setAttribute("role", "group");
+			sw.setAttribute("aria-label", t("lanQrScheme"));
+			for (const [value, label] of [[false, "🔒 HTTPS"], [true, "🔓 HTTP"]]) {
+				const b = button(value === plain ? (value ? "on plain" : "on") : "", label);
+				b.setAttribute("aria-pressed", String(value === plain));
+				b.title = t(value ? "lanQrHttp" : "lanQrHttps");
+				b.addEventListener("click", () => {
+					if (plain === value) return;
+					plain = value;
+					refreshQr();
+					render();
+				});
+				sw.append(b);
+			}
+			head.append(sw);
+		}
+		sec.append(head);
 		const w = waiting();
 		const used = state.invite?.usedBy ? state.paired.find((d) => d.id === state.invite.usedBy) : null;
 		if (!w) {
@@ -164,7 +198,7 @@ export function createLan(ctx) {
 		}
 		const body = el("div", "lan-body");
 		// QR code (masqué : flou + voile)
-		const qrw = el("div", `lan-qrw${shown ? "" : " hid"}`);
+		const qrw = el("div", `lan-qrw${shown ? "" : " hid"}${plainLink() ? " plain" : ""}`);
 		const img = el("img", "lan-qr");
 		img.alt = t("lanQrAlt");
 		if (qrUrl) img.src = qrUrl;
@@ -216,6 +250,7 @@ export function createLan(ctx) {
 		cancel.addEventListener("click", () => send("/api/v1/lan/invite", { method: "DELETE" }));
 		row.append(copyBtn, cancel);
 		info.append(row);
+		if (plainLink()) info.append(el("p", "lan-warn", t("lanQrPlainWarn")));
 		body.append(qrw, info);
 		sec.append(body);
 		return sec;
@@ -233,6 +268,13 @@ export function createLan(ctx) {
 			const grow = el("div", "lan-grow");
 			const name = el("div", "lan-name", nameOf(d));
 			if (d.isNew) name.append(el("span", "lan-new", t("lanDeviceNew")));
+			// Connected: encrypted (green) or plain HTTP (red).
+			if (d.scheme) {
+				const plainDev = d.scheme === "http";
+				const tag = el("span", `lan-via${plainDev ? " plain" : ""}`, plainDev ? "🔓 HTTP" : "🔒 HTTPS");
+				tag.title = t(plainDev ? "lanDeviceHttp" : "lanDeviceHttps");
+				name.append(tag);
+			}
 			const seen = d.connected ? t("lanDeviceNow") : d.lastSeen ? fmt("lanDeviceSeen", when(d.lastSeen)) : t("lanDeviceNotSeen");
 			grow.append(name, el("div", "lan-meta", `${seen} · ${fmt("lanDeviceAdded", day(d.added))}`));
 			const rename = button("", t("lanRename"));
@@ -281,6 +323,45 @@ export function createLan(ctx) {
 		return sec;
 	}
 
+	/**
+	 * How devices connect: encrypted (HTTPS, on by default) and / or plain (HTTP, for devices already paired that
+	 * way), on the same port; at least one stays ticked (the last one cannot be unticked). HTTPS: what the phone shows
+	 * the first time and how to remove the warning (install the local authority, until when). HTTP: red warning.
+	 */
+	function httpsSection() {
+		const section = el("div", "lan-https");
+		section.append(el("b", "", t("lanSchemes")));
+		const box = (key, checked, other, onChange) => {
+			const label = el("label", "lan-all");
+			const input = el("input");
+			input.type = "checkbox";
+			input.checked = checked;
+			// At least one: the only ticked box cannot be unticked.
+			input.disabled = busy || (checked && !other);
+			if (checked && !other) label.title = t("lanSchemeMin");
+			input.addEventListener("change", () => onChange(input));
+			label.append(input, el("span", "", t(key)));
+			section.append(label);
+		};
+		box("lanHttps", !!state.https, !!state.http, (input) => {
+			if (!input.checked && !confirm(t("lanHttpsOffConfirm"))) return (input.checked = true);
+			change({ https: input.checked });
+		});
+		if (state.https) {
+			section.append(el("p", "lan-hint", t("lanHttpsHint")));
+			if (state.caValidTo) {
+				const date = new Date(state.caValidTo).toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: "long" });
+				section.append(el("p", "lan-hint", t("lanHttpsCa").replaceAll("{date}", date)));
+				const steps = el("ul", "lan-hint lan-steps");
+				steps.append(el("li", "", t("lanHttpsCaAndroid")), el("li", "", t("lanHttpsCaIos")));
+				section.append(steps);
+			}
+		}
+		box("lanHttp", !!state.http, !!state.https, (input) => change({ http: input.checked }));
+		if (state.http) section.append(el("p", "lan-warn", t(state.https ? "lanHttpBothWarn" : "lanHttpsOffWarn")));
+		return section;
+	}
+
 	function render() {
 		if (!dialog.open) return;
 		stale = false;
@@ -303,6 +384,7 @@ export function createLan(ctx) {
 		if (!on) box.append(el("p", "lan-off-note", t("lanFirewall")));
 		if (state?.error === "listen_failed" && !notice) box.append(el("p", "lan-error", t("lanListenFailed")));
 		if (on && !state.url) box.append(el("p", "lan-error", t("lanNoNetwork")));
+		if (on) box.append(httpsSection());
 
 		if (on && state.url) {
 			box.append(addSection());
@@ -344,7 +426,7 @@ export function createLan(ctx) {
 			box.append(adv);
 
 			const notes = el("div", "lan-note");
-			for (const key of ["lanNoteMasked", "lanNoteToken", "lanNoteUnencrypted"]) notes.append(el("div", "", t(key)));
+			for (const key of ["lanNoteMasked", "lanNoteToken", state.https ? "lanNoteEncrypted" : "lanNoteUnencrypted"]) notes.append(el("div", "", t(key)));
 			box.append(notes);
 		}
 
@@ -388,6 +470,7 @@ export function createLan(ctx) {
 	openBtn.addEventListener("click", async () => {
 		// Masqué à chaque ouverture ; vue proposée : celle affichée.
 		shown = false;
+		plain = false;
 		notice = "";
 		openOn = ctx.currentView();
 		dialog.showModal();

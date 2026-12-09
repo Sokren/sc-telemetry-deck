@@ -9,6 +9,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 > **Bêta** — l'API de télémétrie du jeu est récente, non documentée par CIG et peut changer à chaque patch.
 > 4.10.3 (LIVE) = affichage seulement, 5.0 (PTU) = affichage + actions.
 
+## [Non publié]
+
+### Ajouté
+- Appli web : **connexion chiffrée (HTTPS) pour les tablettes et téléphones**, activée par défaut, sur le même port. TLS 1.3 seulement, avec un échange de clés protégé contre l'ordinateur quantique (X25519MLKEM768). Le certificat vient d'une **autorité locale créée sur ce PC** (valable 1 an, renouvelée toute seule, utilisable seulement pour les adresses du réseau privé) ; le certificat du serveur dure 1 an lui aussi et est refait quand l'adresse du PC change. La page du PC lui-même reste en `http://127.0.0.1`.
+- ⚙ Options → Tablette / téléphone → **Connexion des appareils** : deux cases, **Chiffrée (HTTPS)** et **Non chiffrée (HTTP)**, au moins une cochée ; HTTP ouvert aussi garde en marche les appareils appairés avec un lien `http://`. Un avertissement rouge s'affiche tant que HTTP est ouvert.
+- **Ajouter un appareil** : un interrupteur **HTTPS | HTTP** à côté du titre (HTTPS par défaut, HTTP en rouge, avec un cadre rouge autour du QR code) quand les deux sont ouverts.
+- Appareils appairés : un badge **🔒 HTTPS** (vert) ou **🔓 HTTP** (rouge) sur chaque appareil connecté.
+- `/ca.crt` (sans jeton) : télécharge l'autorité locale, à installer sur un téléphone pour que le navigateur n'avertisse plus ; étapes d'installation pour Android (Paramètres → Certificat CA) et iPhone / iPad dans la fenêtre.
+- `tlsCert` / `tlsKey` dans `settings.json` : le propre certificat et la clé du joueur (PEM, par exemple de step-ca, OpenBao ou Vault) à la place de l'autorité locale.
+- Contrat d'API **1.18.0** : `https`, `http` et `caValidTo` dans `GET /api/v1/lan` ; `https` / `http` dans `PUT /api/v1/lan` (`400 scheme_required` si les deux sont fermés) ; `?scheme=http` pour `/api/v1/lan/qr` (`409 http_closed`) ; `scheme` pour chaque appareil connecté ; événements de l'historique `lan_https_on` / `off`, `lan_http_on` / `off`.
+
+### Modifié
+- Mise à jour depuis la 0.4.0 avec des appareils appairés : **HTTP reste ouvert** en plus de HTTPS, pour que ces appareils marchent toujours ; les nouveaux arrivent en HTTPS. Décoche HTTP quand tous les appareils sont passés.
+
 ## [0.4.0] — 2026-12-03
 
 ### Ajouté

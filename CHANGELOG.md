@@ -9,6 +9,20 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 > **Beta** — the game's telemetry API is new, undocumented by CIG and may change with any patch.
 > 4.10.3 (LIVE) = display only, 5.0 (PTU) = display + actions.
 
+## [Unreleased]
+
+### Added
+- Web app: **encrypted connection (HTTPS) for tablets and phones**, on by default, on the same port. TLS 1.3 only, with a key exchange protected against quantum computers (X25519MLKEM768). The certificate comes from a **local authority made on this PC** (valid 1 year, renewed by itself, usable only for private network addresses); the server certificate lasts 1 year too and is made again when the PC's address changes. The PC's own page stays in `http://127.0.0.1`.
+- ⚙ Options → Tablet / phone → **Device connection**: two boxes, **Encrypted (HTTPS)** and **Unencrypted (HTTP)**, at least one ticked; HTTP open as well keeps devices paired with an `http://` link working. A red warning shows whenever HTTP is open.
+- **Add a device**: an **HTTPS | HTTP** switch next to the title (HTTPS by default, HTTP in red, with a red frame around the QR code) when both are open.
+- Paired devices: a **🔒 HTTPS** (green) or **🔓 HTTP** (red) badge on each connected device.
+- `/ca.crt` (no token): downloads the local authority, to install on a phone so the browser stops warning; install steps for Android (Settings → CA certificate) and iPhone / iPad in the window.
+- `tlsCert` / `tlsKey` in `settings.json`: the player's own certificate and key (PEM, e.g. from step-ca, OpenBao or Vault) instead of the local authority.
+- API contract **1.18.0**: `https`, `http` and `caValidTo` in `GET /api/v1/lan`; `https` / `http` in `PUT /api/v1/lan` (`400 scheme_required` if both closed); `?scheme=http` for `/api/v1/lan/qr` (`409 http_closed`); `scheme` for each connected device; journal events `lan_https_on` / `off`, `lan_http_on` / `off`.
+
+### Changed
+- Updating from 0.4.0 with paired devices: **HTTP stays open** besides HTTPS, so these devices keep working; new devices arrive over HTTPS. Untick HTTP once every device has moved.
+
 ## [0.4.0] — 2026-12-03
 
 ### Added

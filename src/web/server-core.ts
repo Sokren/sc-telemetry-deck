@@ -5,14 +5,16 @@ import { streamSchemaTree, type SchemaField } from "../game/schema-tree.js";
 import { exec } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
+import { DualServer } from "./dual-server.js";
 import path from "node:path";
+import { caDer, caValidTo, ensureTls, loadCustomTls, serverTlsOptions, type TlsMaterial } from "./tls.js";
 import { ActionSource, readSnapshot } from "../catalog/source.js";
 import { createGameApi } from "../game/create.js";
 import { TelemetryHub } from "../telemetry/hub.js";
 import { createApp } from "./app.js";
 import { Journal } from "./journal.js";
 import { loadSettings, saveSettings } from "./config.js";
-import { isLoopback, LanManager } from "./lan.js";
+import { isLoopback, lanCards, LanManager } from "./lan.js";
 import { staticFiles } from "./static-files.js";
 
 export const VERSION = "0.4.0";
@@ -65,12 +67,20 @@ function openInBrowser(url: string): void {
  * (leurs connexions sont coupées un peu plus tard, le temps de répondre à la requête en cours) et ouvre les nouvelles.
  */
 class Listener {
-	readonly #servers = new Map<string, http.Server>();
+	readonly #servers = new Map<string, http.Server | DualServer>();
 	port = 0;
 
+	/**
+	 * `secure`: certificate for the network addresses (never 127.0.0.1, which stays in HTTP); `undefined`: HTTPS
+	 * closed. If it fails, the network is not opened (never a silent fall back to HTTP). `plain`: HTTP also open on
+	 * the network (same port, see `DualServer`); closed, a plain request is sent to HTTPS.
+	 */
 	constructor(
 		private readonly handler: http.RequestListener,
 		private readonly wantedPort: number,
+		private readonly secure?: (hosts: string[]) => Promise<{ cert: string; key: string } | undefined>,
+		private readonly onSecureError?: (e: unknown) => void,
+		private readonly plain: () => boolean = () => true,
 	) {}
 
 	/**
@@ -78,7 +88,7 @@ class Listener {
 	 * joignable) ; erreur levée (avec son `code`) : 127.0.0.1 lui-même n'a pas pu être ouvert (autre instance…).
 	 */
 	async listen(hosts: string[]): Promise<boolean> {
-		const removed: http.Server[] = [];
+		const removed: (http.Server | DualServer)[] = [];
 		for (const [host, server] of [...this.#servers]) {
 			if (hosts.includes(host)) continue;
 			this.#servers.delete(host);
@@ -95,11 +105,28 @@ class Listener {
 		};
 		// Le PC d'abord : s'il échoue, c'est l'appli entière qui ne peut pas tourner.
 		const ordered = [...hosts].sort((a, b) => Number(b === "127.0.0.1") - Number(a === "127.0.0.1"));
+		let material: { cert: string; key: string } | undefined;
+		if (this.secure && ordered.some((h) => h !== "127.0.0.1" && !this.#servers.has(h))) {
+			try {
+				material = await this.secure(hosts);
+			} catch (e) {
+				this.onSecureError?.(e);
+				cutLater();
+				await this.listen(hosts.filter((h) => h === "127.0.0.1"));
+				return false;
+			}
+		}
 		const opened: string[] = [];
 		try {
 			for (const host of ordered) {
 				if (this.#servers.has(host)) continue;
-				const server = http.createServer(this.handler);
+				const server =
+					host === "127.0.0.1"
+						? http.createServer(this.handler)
+						: new DualServer(this.handler, {
+								http: this.plain() || !material,
+								...(material ? { tls: { cert: material.cert, key: material.key, options: serverTlsOptions() } } : {}),
+							});
 				try {
 					await this.#open(server, host);
 				} catch (e) {
@@ -119,8 +146,21 @@ class Listener {
 		}
 	}
 
+	/**
+	 * Certificate renewed (short-lived local one, or the player's own renewed by their PKI): put on the open network
+	 * listeners without cutting their connections. Only new connections use it.
+	 */
+	async refresh(): Promise<void> {
+		const hosts = [...this.#servers.keys()];
+		if (!this.secure || !hosts.some((h) => h !== "127.0.0.1")) return;
+		const material = await this.secure(hosts);
+		if (!material) return;
+		for (const server of this.#servers.values())
+			if (server instanceof DualServer && server.encrypted) server.setSecureContext({ cert: material.cert, key: material.key, ...serverTlsOptions() });
+	}
+
 	/** Ouvre une écoute ; adresse encore occupée par l'écoute qu'on vient de fermer → quelques essais. */
-	async #open(server: http.Server, host: string): Promise<void> {
+	async #open(server: http.Server | DualServer, host: string): Promise<void> {
 		for (let attempt = 0; ; attempt++) {
 			try {
 				await new Promise<void>((resolve, reject) => {
@@ -200,7 +240,8 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		viewFile: path.join(o.settingsDir, "view.json"),
 		saveSettings: () => saveSettings(o.settingsDir, settings),
 		...(o.pluginsDir ? { plugins: { dir: o.pluginsDir, finder: defaultFinder(!!o.isSea), apiUrl: () => `http://127.0.0.1:${listener.port}` } } : {}),
-		lanFactory: (s, save) => new LanManager({ settings: s, save, listen: (hosts) => listener.listen(hosts), port: () => listener.port }),
+		lanFactory: (s, save) =>
+			new LanManager({ settings: s, save, listen: (hosts) => listener.listen(hosts), port: () => listener.port, secure: () => true, caValidTo: () => (tls?.ca ? caValidTo(tls.ca) : undefined) }),
 		// The page's files (frames: only the accepted plugin pages); the app answers `/plugin-pages/…` (relay) before.
 		fallback: files,
 		journal,
@@ -213,9 +254,46 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 			res.end(JSON.stringify({ error: "lan_disabled" }));
 			return;
 		}
+		// The local authority, to install on a tablet or phone (public: a certificate holds no secret).
+		if (req.method === "GET" && req.url === "/ca.crt" && tls?.ca) {
+			// Android 11+ refuses to install an authority handed over by the browser (« must be installed in
+			// Settings »): there the file is only saved, then installed from the system settings. iOS needs the
+			// certificate type to offer the profile.
+			const android = /android/i.test(req.headers["user-agent"] ?? "");
+			res.writeHead(200, {
+				"content-type": android ? "application/octet-stream" : "application/x-x509-ca-cert",
+				"content-disposition": 'attachment; filename="sc-telemetry-deck-ca.crt"',
+				"cache-control": "no-store",
+			});
+			res.end(caDer(tls.ca));
+			return;
+		}
 		app.handler(req, res);
 	};
-	const listener = new Listener(guarded, o.port ?? settings.port);
+	// HTTPS for the local network: the player's own certificate if set and usable, otherwise the local authority's.
+	let tls: TlsMaterial | undefined;
+	const secure = async (hosts: string[]): Promise<TlsMaterial | undefined> => {
+		if (settings.lanHttps === false) return (tls = undefined);
+		const ips = hosts.includes("0.0.0.0") ? lanCards().map((c) => c.address) : hosts.filter((h) => h !== "127.0.0.1");
+		// Devices reach the PC by its IP: no Windows name in the certificate (the authority may only sign private
+		// addresses and `localhost`, see `tls.ts`).
+		const wanted = { ips, names: ["localhost"] };
+		if (settings.tlsCert && settings.tlsKey) {
+			const own = loadCustomTls(settings.tlsCert, settings.tlsKey, wanted);
+			if (!("problem" in own)) {
+				if (own.missing.length) o.log(`HTTPS : certificat personnel sans ${own.missing.join(", ")} / custom certificate lacks ${own.missing.join(", ")}`);
+				return (tls = own);
+			}
+			o.log(`HTTPS : certificat personnel refusé (${own.problem}), certificat local utilisé / custom certificate refused, using the local one`);
+		}
+		const local = await ensureTls(path.join(o.settingsDir, "tls"), wanted);
+		if (local.regenerated) o.log("HTTPS : certificat du réseau local créé / local network certificate made");
+		return (tls = local);
+	};
+	const listener = new Listener(guarded, o.port ?? settings.port, secure, (e) => {
+		journal.diag("error", "app", "tls_failed", "The local network certificate could not be made", { message: String((e as Error)?.message ?? e) });
+		o.log("HTTPS : certificat impossible, réseau local fermé / certificate failed, local network closed");
+	}, () => settings.lanHttp === true);
 	try {
 		await app.lan.start();
 	} catch (e) {
@@ -229,6 +307,11 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		await journal.close();
 		throw e;
 	}
+	// Short-lived certificate renewed while the app runs (and a custom one reread): checked every hour.
+	const renewal = setInterval(() => {
+		listener.refresh().catch((e) => journal.diag("error", "app", "tls_failed", "The local network certificate could not be renewed", { message: String((e as Error)?.message ?? e) }));
+	}, 3_600_000);
+	renewal.unref?.();
 	const url = `http://127.0.0.1:${listener.port}`;
 	const pageUrl = `${url}/?t=${settings.token}`;
 	// Jamais le jeton admin dans la console (captures d'écran, stream) : le navigateur le reçoit, la console non.
@@ -251,6 +334,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		openPage: () => openInBrowser(pageUrl),
 		async close() {
 			process.off("exit", killPlugins);
+			clearInterval(renewal);
 			await app.plugins?.close();
 			app.close();
 			await listener.close();
