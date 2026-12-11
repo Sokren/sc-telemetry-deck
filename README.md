@@ -15,6 +15,8 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 > This is a change on the game side; there is nothing to fix on your PC. **4.10.3 (LIVE) works**, display only. This page will be updated when the API comes back on the PTU.
 
 > ⚠️ Unofficial community project, not affiliated with Cloud Imperium Games or Elgato. CIG does not document the game's API, and it can change with any patch. Problems or ideas: [Issues](../../issues).
+>
+> This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners. Official website: [robertsspaceindustries.com](https://robertsspaceindustries.com).
 
 ## Contents
 

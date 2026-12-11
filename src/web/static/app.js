@@ -252,6 +252,7 @@ function renderAbout() {
 		...[
 			[t("aboutGithub"), REPO],
 			[t("aboutIssues"), `${REPO}/issues`],
+			[t("aboutOfficial"), "https://robertsspaceindustries.com"],
 		].map(([label, href]) => {
 			const a = document.createElement("a");
 			a.href = href;
