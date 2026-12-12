@@ -46,3 +46,10 @@ describe("Options: game address section", () => {
 		expect(joinAddress("", "")).toBe("");
 	});
 });
+
+describe("Options: game address warning", () => {
+	test("says every saved passphrase may cross the network", () => {
+		expect(fr("addrWarn")).toContain("Tes passphrases enregistrées");
+		expect(en("addrWarn")).toContain("Your saved passphrases");
+	});
+});

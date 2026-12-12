@@ -272,7 +272,7 @@ Par défaut, l'appli trouve le jeu sur ce PC, port `2942`. **⚙ Options › Jeu
 
 **Appliquer** se connecte tout de suite, et l'adresse est gardée dans `settings.json`. **Par défaut** revient à `127.0.0.1:2942`.
 
-> ⚠️ La connexion au jeu n'est pas chiffrée. Avec le jeu sur un autre PC, la passphrase et les données du jeu passent en clair sur ton réseau, et un avertissement rouge te le rappelle. Si tu peux, laisse le jeu sur **Local Only** et lance l'appli sur le PC du jeu : elle rejoint tes tablettes et téléphones en HTTPS.
+> ⚠️ La connexion au jeu n'est pas chiffrée. Avec le jeu sur un autre PC, tes passphrases enregistrées (le mode Automatique peut toutes les essayer) et les données du jeu passent en clair sur ton réseau, et un avertissement rouge te le rappelle. Si tu peux, laisse le jeu sur **Local Only** et lance l'appli sur le PC du jeu : elle rejoint tes tablettes et téléphones en HTTPS.
 
 Le plugin Stream Deck parle toujours au jeu de son propre PC (`127.0.0.1:2942`).
 
