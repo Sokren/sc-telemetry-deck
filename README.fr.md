@@ -11,7 +11,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 - Aucune modification du jeu, aucune lecture de sa mémoire : uniquement l'API locale fournie par le client.
 
 > [!WARNING]
-> **5.0 PTU : l'API locale du jeu est coupée.** Depuis le build 5.0.202.35026 (24 novembre 2026), et encore au build 5.0.203.36261 (2 décembre 2026), le jeu ne démarre plus son service de télémétrie : rien n'écoute sur `127.0.0.1:2942`. Le plugin et l'appli web ne reçoivent alors aucune donnée et les actions échouent.
+> **5.0 PTU : l'API locale du jeu est coupée.** Depuis le build 5.0.202.35026 (24 novembre 2026), et encore au build 5.0.204.47090 (11 décembre 2026), le jeu ne démarre plus son service de télémétrie : rien n'écoute sur `127.0.0.1:2942`. Le plugin et l'appli web ne reçoivent alors aucune donnée et les actions échouent.
 > C'est un changement côté jeu, il n'y a rien à corriger sur ton PC. **4.10.3 (LIVE) fonctionne**, en affichage seulement. Cette page sera mise à jour quand l'API reviendra sur le PTU.
 
 > ⚠️ Projet communautaire non officiel, sans lien avec Cloud Imperium Games ni Elgato. L'API du jeu n'est pas documentée par CIG et peut changer à chaque patch. Problèmes ou idées : [Issues](../../issues).
@@ -24,6 +24,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 
 - [Démo](#-démo)
 - [Nouveautés de la 0.4.0](#nouveautés-de-la-040)
+- [Essayer la bêta : 0.5.0-beta.1](#essayer-la-bêta--050-beta1)
 - [Prérequis](#prérequis)
 - [Installation](#installation)
 - [Plugins](#plugins)
@@ -56,6 +57,18 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 - **Nouvelle icône** et **licence MPL-2.0**.
 
 Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
+
+## Essayer la bêta : 0.5.0-beta.1
+
+La [préversion 0.5.0-beta.1](../../releases/tag/v0.5.0-beta.1) prépare la prochaine version. Télécharge-la depuis sa page : la vérification de mise à jour de l'appli ne propose pas les préversions.
+
+- **Passphrase du jeu** : les builds 5.0 PTU récents ajoutent une passphrase dans les options du jeu. Colle-la dans l'appli web ou dans n'importe quelle touche Stream Deck, et l'appli l'envoie au jeu.
+- **Connexion chiffrée (HTTPS)** pour tablettes et téléphones.
+- **Scan du schéma du jeu** : après un patch, l'appli lit les nouveaux champs dans `StarCitizen.exe`.
+- **📡 Signal fantôme** : mets n'importe quel champ du jeu dans une vue.
+- **⚙ Options en onglets**.
+
+> ⚠️ La passphrase n'est pas encore testée en jeu, car l'API de la 5.0 PTU est coupée. Garde la 0.4.0 si tu as besoin de stabilité.
 
 ## Prérequis
 
@@ -148,7 +161,7 @@ En 5.0 PTU, la ligne de `user.cfg` devrait suffire, puisque le fichier est dans 
 
 ### 2. Télécharger le plugin ou l'appli web
 
-Prends les fichiers de la dernière [release](../../releases/latest) :
+Prends les fichiers de la dernière [release](../../releases/latest). Pour essayer la prochaine version, prends plutôt la [préversion 0.5.0-beta.1](../../releases/tag/v0.5.0-beta.1).
 
 | Fichier | Pour qui | Installation |
 |---|---|---|

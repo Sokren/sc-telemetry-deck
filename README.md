@@ -11,7 +11,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 - No game modification, no memory reading: only the local API the client provides.
 
 > [!WARNING]
-> **5.0 PTU: the game's local API is off.** Since build 5.0.202.35026 (November 24, 2026), and still in build 5.0.203.36261 (December 2, 2026), the game no longer starts its telemetry service: nothing listens on `127.0.0.1:2942`. The plugin and the web app then get no data and actions fail.
+> **5.0 PTU: the game's local API is off.** Since build 5.0.202.35026 (November 24, 2026), and still in build 5.0.204.47090 (December 11, 2026), the game no longer starts its telemetry service: nothing listens on `127.0.0.1:2942`. The plugin and the web app then get no data and actions fail.
 > This is a change on the game side; there is nothing to fix on your PC. **4.10.3 (LIVE) works**, display only. This page will be updated when the API comes back on the PTU.
 
 > ⚠️ Unofficial community project, not affiliated with Cloud Imperium Games or Elgato. CIG does not document the game's API, and it can change with any patch. Problems or ideas: [Issues](../../issues).
@@ -22,6 +22,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 
 - [Demo](#-demo)
 - [What's new in 0.4.0](#whats-new-in-040)
+- [Try the beta: 0.5.0-beta.1](#try-the-beta-050-beta1)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Plugins](#plugins)
@@ -54,6 +55,18 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 - **New icon** and **MPL-2.0 license**.
 
 Details are in the [changelog](CHANGELOG.md).
+
+## Try the beta: 0.5.0-beta.1
+
+The [0.5.0-beta.1 pre-release](../../releases/tag/v0.5.0-beta.1) prepares the next version. Download it from its page: the app's update check does not offer pre-releases.
+
+- **Game passphrase**: newer 5.0 PTU builds add a passphrase in the game's options. Paste it in the web app or in any Stream Deck key, and the app sends it to the game.
+- **Encrypted connection (HTTPS)** for tablets and phones.
+- **Game schema scan**: after a patch, the app reads the new fields from `StarCitizen.exe`.
+- **📡 Ghost signal**: put any game field in a view.
+- **⚙ Options in tabs**.
+
+> ⚠️ The passphrase is not tested in game yet, because the 5.0 PTU API is off. Keep 0.4.0 if you need something stable.
 
 ## Requirements
 
@@ -146,7 +159,7 @@ In 5.0 PTU, the `user.cfg` line should be enough, since the file is in the game 
 
 ### 2. Download the plugin or the web app
 
-Get the files from the latest [release](../../releases/latest):
+Get the files from the latest [release](../../releases/latest). To try the next version, take the [0.5.0-beta.1 pre-release](../../releases/tag/v0.5.0-beta.1) instead.
 
 | File | For whom | Installation |
 |---|---|---|
