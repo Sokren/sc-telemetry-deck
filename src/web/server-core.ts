@@ -9,7 +9,7 @@ import { DualServer } from "./dual-server.js";
 import path from "node:path";
 import { caDer, caValidTo, ensureTls, loadCustomTls, serverTlsOptions, type TlsMaterial } from "./tls.js";
 import { ActionSource, readSnapshot } from "../catalog/source.js";
-import { DEFAULT_GAME_ADDRESS } from "../game/address.js";
+import { DEFAULT_GAME_ADDRESS, parseGameAddress } from "../game/address.js";
 import { createGameApi } from "../game/create.js";
 import { SwitchableGame } from "../game/switchable.js";
 import { gameAuthFromSettings } from "./routes/game-auth.js";
@@ -218,6 +218,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	// Address: the test variable first (fixed), else Options › Game › Game address, else this PC.
 	const fixedAddress = o.gameAddress ?? (process.env.SCTD_GAME_ADDRESS || undefined);
 	let gameAddress = fixedAddress ?? settings.gameAddress ?? DEFAULT_GAME_ADDRESS;
+	gameAuth.setRemote(parseGameAddress(gameAddress)?.local === false);
 	const game = new SwitchableGame(createGameApi(schemaChoice.path, o.log, gameAddress, gameAuth));
 	const hub = new TelemetryHub(game);
 	const snapshotFile = path.join(o.dataDir, "actions.json");

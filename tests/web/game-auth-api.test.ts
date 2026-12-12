@@ -37,6 +37,13 @@ function setup(start: Partial<WebSettings> = {}) {
 }
 
 describe("game passphrase routes", () => {
+	test("GET says whether the game is on another PC", async () => {
+		const { call, auth } = setup();
+		expect((await call("GET")).json.remote).toBe(false);
+		auth.setRemote(true);
+		expect((await call("GET")).json.remote).toBe(true);
+	});
+
 	test("GET never returns a passphrase", async () => {
 		const { call } = setup();
 		await call("PUT", { ptu: "P1secret" });
@@ -48,6 +55,7 @@ describe("game passphrase routes", () => {
 			ptu: { set: true },
 			other: { set: false, on: false },
 			mode: "auto",
+			remote: false,
 			status: { state: "unknown" },
 		});
 	});

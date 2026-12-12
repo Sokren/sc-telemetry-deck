@@ -45,6 +45,16 @@ function setup(opts: { start?: Partial<WebSettings>; fixed?: boolean; local?: bo
 }
 
 describe("game address routes", () => {
+	test("another PC: the passphrase waits for a chosen channel, back on this PC it does not", async () => {
+		const { call, auth } = setup({ start: { gamePassphrase: { live: "L1", ptu: "P1" } } });
+		await call("PUT", { address: "192.168.1.20" });
+		expect(auth.needsChannel()).toBe(true);
+		expect(auth.header()).toBeUndefined();
+		await call("PUT", { address: "" });
+		expect(auth.needsChannel()).toBe(false);
+		expect(auth.header()).toBe("Bearer L1");
+	});
+
 	test("GET gives the default address", async () => {
 		const { call } = setup();
 		const r = await call("GET");

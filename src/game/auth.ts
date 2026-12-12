@@ -86,6 +86,8 @@ export class GameAuth {
 	#index = 0;
 	#gen = 0;
 	#status: AuthStatus = { state: "unknown" };
+	/** Game on another PC: passphrases cross the network in clear text, so never try them one after the other. */
+	#remote = false;
 	readonly #onChange: ((s: AuthStatus) => void) | undefined;
 
 	constructor(config?: AuthConfig, onChange?: (s: AuthStatus) => void) {
@@ -108,6 +110,22 @@ export class GameAuth {
 	/** Same settings, state back to `unknown` (the game moved: another game may want another passphrase). */
 	restart(): void {
 		this.set({ ...this.#cfg, ...(this.#lastGood ? { lastGood: this.#lastGood } : {}) });
+	}
+
+	/** Game on another PC or not: Automatic then sends nothing, a chosen channel sends only its passphrase. */
+	setRemote(remote: boolean): void {
+		if (remote === this.#remote) return;
+		this.#remote = remote;
+		this.restart();
+	}
+
+	remote(): boolean {
+		return this.#remote;
+	}
+
+	/** Game on another PC in Automatic mode: nothing is sent until the player picks the channel started. */
+	needsChannel(): boolean {
+		return this.#remote && this.#cfg.mode === "auto";
 	}
 
 	/** Booleans only, never the passphrases. */
@@ -199,6 +217,7 @@ export class GameAuth {
 	#order(): Candidate[] {
 		const mode = this.#cfg.mode;
 		if (mode !== "auto") return this.#value(mode) ? [mode] : ["none"];
+		if (this.#remote) return ["none"];
 		const filled = CHANNELS.filter((c) => this.#value(c));
 		if (!filled.length) return ["none"];
 		const last = this.#lastGood;

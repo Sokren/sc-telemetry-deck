@@ -57,6 +57,7 @@ export function gameAddressRoutes(deps: GameAddressRoutesDeps): Route[] {
 				if (address === DEFAULT_GAME_ADDRESS) delete deps.settings.gameAddress;
 				else deps.settings.gameAddress = address;
 				deps.save();
+				deps.auth.setRemote(!a.local);
 				deps.auth.restart();
 				deps.apply(address);
 				journal.audit("game_address_changed", "app", { data: { local: a.local, port: a.port } });

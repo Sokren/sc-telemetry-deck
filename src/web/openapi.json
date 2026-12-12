@@ -7786,6 +7786,7 @@
 					"ptu",
 					"other",
 					"mode",
+					"remote",
 					"status"
 				],
 				"additionalProperties": false,
@@ -7830,6 +7831,10 @@
 								"description": "Other channel (Evocati, Tech Preview…) enabled — FR : autre canal activé"
 							}
 						}
+					},
+					"remote": {
+						"type": "boolean",
+						"description": "Game on another PC (contract 1.19.0): auto then sends no passphrase until a channel is chosen, a channel sends only its own — FR : jeu sur un autre PC (contrat 1.19.0) : auto n’envoie alors aucune passphrase tant qu’un canal n’est pas choisi, un canal n’envoie que la sienne"
 					},
 					"mode": {
 						"type": "string",

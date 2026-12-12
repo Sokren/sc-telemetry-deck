@@ -42,7 +42,7 @@ export function gameAuthRoutes(deps: GameAuthRoutesDeps): Route[] {
 	const journal = deps.journal ?? NULL_JOURNAL;
 	const view = () => {
 		const c = deps.auth.config();
-		return { live: { set: c.live }, ptu: { set: c.ptu }, other: { set: c.other, on: c.otherOn }, mode: c.mode, status: deps.auth.status() };
+		return { live: { set: c.live }, ptu: { set: c.ptu }, other: { set: c.other, on: c.otherOn }, mode: c.mode, remote: deps.auth.remote(), status: deps.auth.status() };
 	};
 	return [
 		{

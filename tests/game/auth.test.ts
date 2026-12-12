@@ -189,3 +189,37 @@ describe("GameAuth", () => {
 		expect(auth.secrets().sort()).toEqual(["L1", "P1"]);
 	});
 });
+
+describe("GameAuth with the game on another PC", () => {
+	it("Automatic sends no passphrase and asks for a channel", () => {
+		const auth = new GameAuth({ live: "L1", ptu: "P1", mode: "auto" });
+		auth.setRemote(true);
+		expect(auth.header()).toBeUndefined();
+		expect(auth.refused()).toBe(false);
+		expect(auth.needsChannel()).toBe(true);
+	});
+
+	it("a chosen channel sends only its passphrase", () => {
+		const auth = new GameAuth({ live: "L1", ptu: "P1", mode: "ptu" });
+		auth.setRemote(true);
+		expect(auth.header()).toBe("Bearer P1");
+		expect(auth.refused()).toBe(false);
+		expect(auth.header()).toBe("Bearer P1");
+		expect(auth.needsChannel()).toBe(false);
+	});
+
+	it("stays remote after new settings", () => {
+		const auth = new GameAuth({ live: "L1", mode: "live" });
+		auth.setRemote(true);
+		auth.set({ live: "L1", ptu: "P1", mode: "auto" });
+		expect(auth.header()).toBeUndefined();
+	});
+
+	it("back on this PC, Automatic tries them again", () => {
+		const auth = new GameAuth({ live: "L1", ptu: "P1", mode: "auto" });
+		auth.setRemote(true);
+		auth.setRemote(false);
+		expect(auth.header()).toBe("Bearer L1");
+		expect(auth.needsChannel()).toBe(false);
+	});
+});
