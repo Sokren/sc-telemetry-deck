@@ -254,7 +254,7 @@ Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et s
 **⚙ Options** a cinq onglets :
 
 - **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Clair) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), résumé du perso en haut de l'onglet Vaisseau, contour rouge en état dangereux, vue automatique.
-- **Jeu** : la passphrase du jeu (PC seulement) et le [schéma du jeu](#schéma-du-jeu) (scan sur le PC seulement, lecture seule ailleurs). Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu refuse la passphrase.
+- **Jeu** : la passphrase du jeu (PC seulement), l'[adresse du jeu](#jeu-sur-un-autre-pc) (PC seulement) et le [schéma du jeu](#schéma-du-jeu) (scan sur le PC seulement, lecture seule ailleurs). Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu refuse la passphrase.
 - **Connexions** : Tablette / téléphone, Accès externes et Plugins (PC seulement).
 - **Système** : mises à jour, Journaux (PC seulement), Avancé (mode debug et 📡 Signal fantôme, cet appareil).
 - **Aide** : premiers pas, À propos, API.
@@ -262,6 +262,19 @@ Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et s
 Les Options s'ouvrent sur le dernier onglet utilisé.
 
 **Mises à jour** : l'appli vérifie sur GitHub au démarrage, puis chaque jour, s'il existe une version principale plus récente (préversions ignorées). Elle n'envoie aucune donnée et ne télécharge rien : un badge **⬆ x.y.z disponible** mène à la page de la version. Tu peux désactiver la vérification.
+
+### Jeu sur un autre PC
+
+Par défaut, l'appli trouve le jeu sur ce PC, port `2942`. **⚙ Options › Jeu › Adresse du jeu** (PC seulement) le change :
+
+- **Un autre port** : si le jeu, ou toi, déplacez son API locale sur un autre port.
+- **Un autre PC de ton réseau** : le jeu doit l'autoriser (option du jeu **Local Services Access : External**). Seuls ce PC ou une adresse du réseau privé marchent (`192.168…`, `10…`, `172.16` à `31…`), jamais une adresse Internet ni un nom d'ordinateur.
+
+**Appliquer** se connecte tout de suite, et l'adresse est gardée dans `settings.json`. **Par défaut** revient à `127.0.0.1:2942`.
+
+> ⚠️ La connexion au jeu n'est pas chiffrée. Avec le jeu sur un autre PC, la passphrase et les données du jeu passent en clair sur ton réseau, et un avertissement rouge te le rappelle. Si tu peux, laisse le jeu sur **Local Only** et lance l'appli sur le PC du jeu : elle rejoint tes tablettes et téléphones en HTTPS.
+
+Le plugin Stream Deck parle toujours au jeu de son propre PC (`127.0.0.1:2942`).
 
 ### Schéma du jeu
 

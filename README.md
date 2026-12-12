@@ -252,7 +252,7 @@ Views are saved in `view.json`, next to `settings.json`, and survive an app rest
 **⚙ Options** has five tabs:
 
 - **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Light) and accent color, language, number format (`1 234,5` or `1,234.5`), character summary at the top of the Ship tab, red outline in a dangerous state, automatic view.
-- **Game**: the game passphrase (PC only) and the [game schema](#game-schema) (scan on the PC only, read-only elsewhere). A red **!** on **⚙ Options** and on this tab means the game refuses the passphrase.
+- **Game**: the game passphrase (PC only), the [game address](#game-on-another-pc) (PC only) and the [game schema](#game-schema) (scan on the PC only, read-only elsewhere). A red **!** on **⚙ Options** and on this tab means the game refuses the passphrase.
 - **Connections**: Tablet / phone, External access and Plugins (PC only).
 - **System**: updates, Logs (PC only), Advanced (Debug mode and 📡 Ghost signal, this device).
 - **Help**: getting started, About, API.
@@ -260,6 +260,19 @@ Views are saved in `view.json`, next to `settings.json`, and survive an app rest
 Options opens on the last tab used.
 
 **Updates**: the app checks GitHub at startup, then every day, for a newer main version (pre-releases ignored). It sends no data and downloads nothing: a **⬆ x.y.z available** badge leads to the version's page. You can turn the check off.
+
+### Game on another PC
+
+By default the app finds the game on this PC, port `2942`. **⚙ Options › Game › Game address** (PC only) changes it:
+
+- **Another port**: if the game, or you, move its local API to another port.
+- **Another PC of your network**: the game must allow it (game option **Local Services Access: External**). Only this PC or a private network address works (`192.168…`, `10…`, `172.16` to `31…`), never an Internet address or a computer name.
+
+**Apply** connects at once, and the address is kept in `settings.json`. **Default** goes back to `127.0.0.1:2942`.
+
+> ⚠️ The connection to the game is not encrypted. With the game on another PC, the passphrase and the game data cross your network in clear text, and a red warning reminds you. If you can, keep the game on **Local Only** and run the app on the game PC: it reaches your tablets and phones over HTTPS.
+
+The Stream Deck plugin always talks to the game on its own PC (`127.0.0.1:2942`).
 
 ### Game schema
 
