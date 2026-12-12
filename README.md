@@ -63,7 +63,7 @@ The [0.5.0-beta.1 pre-release](../../releases/tag/v0.5.0-beta.1) prepares the ne
 - **Game passphrase**: newer 5.0 PTU builds add a passphrase in the game's options. Paste it in the web app or in any Stream Deck key, and the app sends it to the game.
 - **Encrypted connection (HTTPS)** for tablets and phones.
 - **Game schema scan**: after a patch, the app reads the new fields from `StarCitizen.exe`.
-- **📡 Ghost signal**: put any game field in a view.
+- **📡 Ghost signal**: pick up any game field in a view. The scan found an unknown signal after a patch? Show it right away, without waiting for the app to learn how to read it.
 - **⚙ Options in tabs**.
 
 > ⚠️ The passphrase is not tested in game yet, because the 5.0 PTU API is off. Keep 0.4.0 if you need something stable.

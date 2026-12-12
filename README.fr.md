@@ -65,7 +65,7 @@ La [préversion 0.5.0-beta.1](../../releases/tag/v0.5.0-beta.1) prépare la proc
 - **Passphrase du jeu** : les builds 5.0 PTU récents ajoutent une passphrase dans les options du jeu. Colle-la dans l'appli web ou dans n'importe quelle touche Stream Deck, et l'appli l'envoie au jeu.
 - **Connexion chiffrée (HTTPS)** pour tablettes et téléphones.
 - **Scan du schéma du jeu** : après un patch, l'appli lit les nouveaux champs dans `StarCitizen.exe`.
-- **📡 Signal fantôme** : mets n'importe quel champ du jeu dans une vue.
+- **📡 Signal fantôme** : capte n'importe quel champ du jeu dans une vue. Le scan a repéré un signal inconnu après un patch ? Affiche-le tout de suite, sans attendre que l'appli apprenne à le lire.
 - **⚙ Options en onglets**.
 
 > ⚠️ La passphrase n'est pas encore testée en jeu, car l'API de la 5.0 PTU est coupée. Garde la 0.4.0 si tu as besoin de stabilité.
