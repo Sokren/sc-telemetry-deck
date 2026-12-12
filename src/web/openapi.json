@@ -2,7 +2,7 @@
 	"openapi": "3.1.0",
 	"info": {
 		"title": "SC Telemetry Deck API",
-		"version": "1.18.0",
+		"version": "1.19.0",
 		"description": "Local API of SC Telemetry Deck: read Star Citizen's state and trigger game actions. Send a token with every request: `Authorization: Bearer <token>`.\n\nTokens, levels, rights and refusal codes: [web app API guide](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.md).\n\nAPI locale de SC Telemetry Deck : lire l'état de Star Citizen et déclencher des actions du jeu. Envoyer un jeton avec chaque requête : `Authorization: Bearer <jeton>`.\n\nJetons, niveaux, droits et codes de refus : [guide de l'API de l'appli](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.fr.md).",
 		"license": {
 			"name": "Unofficial community project — projet communautaire non officiel"
@@ -4923,6 +4923,104 @@
 				}
 			}
 		},
+		"/api/v1/game/address": {
+			"get": {
+				"operationId": "getGameAddress",
+				"tags": [
+					"General"
+				],
+				"summary": "Game address — adresse du jeu",
+				"description": "Where the app finds the game: this PC (default 127.0.0.1:2942) or a private network address (game option « Local Services Access: External »). fixed: true when the address was set at start by the SCTD_GAME_ADDRESS variable. — FR : où l’appli trouve le jeu : ce PC (par défaut 127.0.0.1:2942) ou une adresse du réseau privé (option du jeu « Local Services Access : External »). fixed : true quand l’adresse a été fixée au lancement par la variable SCTD_GAME_ADDRESS. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"responses": {
+					"200": {
+						"description": "Game address — adresse du jeu",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GameAddress"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"operationId": "setGameAddress",
+				"tags": [
+					"General"
+				],
+				"summary": "Set the game address — changer l’adresse du jeu",
+				"description": "Saves the address and connects to the game there at once; the passphrase state starts again. host[:port] or [::1][:port], port 1 to 65535 (2942 when absent), \"\" = default. Only this PC (127.0.0.0/8, localhost, [::1]) or a private IPv4 (10/8, 172.16/12, 192.168/16), else 400 bad_address. 409 fixed_by_env when SCTD_GAME_ADDRESS is set. The connection to the game is not encrypted. — FR : enregistre l’adresse et se connecte au jeu à cette adresse tout de suite ; l’état de la passphrase repart de zéro. hôte[:port] ou [::1][:port], port 1 à 65535 (2942 si absent), \"\" = par défaut. Seulement ce PC (127.0.0.0/8, localhost, [::1]) ou une IPv4 privée (10/8, 172.16/12, 192.168/16), sinon 400 bad_address. 409 fixed_by_env quand SCTD_GAME_ADDRESS est fixée. La connexion au jeu n’est pas chiffrée. Admin token only, from the PC (a paired device and other callers get 403 forbidden, reason pc_only). — FR : jeton admin seulement, depuis le PC (un appareil appairé et les autres appelants reçoivent 403 forbidden, raison pc_only).",
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/GameAddressChange"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Game address — adresse du jeu",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GameAddress"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "bad_address or bad_request — FR : bad_address ou bad_request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "fixed_by_env: the address was set by SCTD_GAME_ADDRESS — FR : fixed_by_env : adresse fixée par SCTD_GAME_ADDRESS",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/v1/game": {
 			"get": {
 				"operationId": "getGame",
@@ -7628,6 +7726,58 @@
 						}
 					}
 				]
+			},
+			"GameAddress": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"address",
+					"host",
+					"port",
+					"local",
+					"default",
+					"fixed"
+				],
+				"properties": {
+					"address": {
+						"type": "string",
+						"description": "host:port ([::1]:port for IPv6) — FR : hôte:port",
+						"example": "127.0.0.1:2942"
+					},
+					"host": {
+						"type": "string"
+					},
+					"port": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 65535
+					},
+					"local": {
+						"type": "boolean",
+						"description": "The game is on this PC (no warning) — FR : le jeu est sur ce PC (pas d’avertissement)"
+					},
+					"default": {
+						"type": "boolean",
+						"description": "127.0.0.1:2942"
+					},
+					"fixed": {
+						"type": "boolean",
+						"description": "Set by SCTD_GAME_ADDRESS, cannot be changed — FR : fixée par SCTD_GAME_ADDRESS, non modifiable"
+					}
+				}
+			},
+			"GameAddressChange": {
+				"type": "object",
+				"required": [
+					"address"
+				],
+				"properties": {
+					"address": {
+						"type": "string",
+						"description": "host[:port]; \"\" = default — FR : hôte[:port] ; \"\" = par défaut",
+						"example": "192.168.1.20:2942"
+					}
+				}
 			},
 			"GamePassphraseState": {
 				"type": "object",

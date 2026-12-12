@@ -38,6 +38,7 @@ export const AUDIT_EVENTS = [
 	"logs_cleared",
 	"logs_exported",
 	"game_passphrase_changed",
+	"game_address_changed",
 	"schema_applied",
 	"schema_reverted",
 ] as const;

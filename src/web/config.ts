@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DEFAULT_GAME_ADDRESS, formatGameAddress, parseGameAddress } from "../game/address.js";
 import { parseAuthConfig, type AuthConfig, type Channel, type ChannelMode } from "../game/auth.js";
 import { parseAccess, type AccessToken } from "./access.js";
 import { legacyDevice, parseDevices, type Device } from "./devices.js";
@@ -38,6 +39,8 @@ export type WebSettings = {
 	 * back to the game. `lastChannel`: channel of the last accepted passphrase, tried first at the next start.
 	 */
 	gamePassphrase?: SavedPassphrase;
+	/** Where the app finds the game (Options › Game › « Game address »), `host:port`; absent = this PC, port 2942. */
+	gameAddress?: string;
 	/** Game folders the schema scan reads (Options › Game › « Game schema »), one per channel. */
 	schemaFolders?: { live?: string; ptu?: string };
 	/**
@@ -152,6 +155,10 @@ export function loadSettings(dir: string): WebSettings {
 	if (Object.keys(plugins).length) settings.plugins = plugins;
 	const pass = savedPassphrase(parseAuthConfig(raw.gamePassphrase));
 	if (pass) settings.gamePassphrase = pass;
+	if (typeof raw.gameAddress === "string") {
+		const addr = parseGameAddress(raw.gameAddress);
+		if (addr && formatGameAddress(addr) !== DEFAULT_GAME_ADDRESS) settings.gameAddress = formatGameAddress(addr);
+	}
 	const folders = raw.schemaFolders as Record<string, unknown> | undefined;
 	if (folders && typeof folders === "object") {
 		const kept: { live?: string; ptu?: string } = {};

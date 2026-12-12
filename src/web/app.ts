@@ -51,6 +51,7 @@ import { NULL_JOURNAL, type JournalLike } from "./journal.js";
 import { describeCaller } from "./rights.js";
 import { KnownActions } from "./known-actions.js";
 import { logsRoutes } from "./routes/logs.js";
+import { gameAddressRoutes } from "./routes/game-address.js";
 import { gameAuthFromSettings, gameAuthRoutes } from "./routes/game-auth.js";
 import type { GameAuth } from "../game/auth.js";
 
@@ -117,6 +118,8 @@ export type AppDeps = {
 	journal?: JournalLike;
 	/** Game passphrase used by `game` (default: one read from the settings, not linked to `game`). */
 	gameAuth?: GameAuth;
+	/** Options › Game › Game address: connects to the game elsewhere at once; `fixed` when `SCTD_GAME_ADDRESS` is set. */
+	gameAddress?: { fixed: boolean; current: () => string; apply: (address: string) => void };
 	/** Ouvre le dossier des journaux (par défaut : explorateur Windows). */
 	logsOpenFolder?: (dir: string) => void;
 	/** Schema scan (Options › Game): scanned schemas and the one loaded at startup; absent → no scan routes. */
@@ -390,6 +393,18 @@ export function createApp(deps: AppDeps): App {
 			}),
 		),
 		...adminOnly(gameAuthRoutes({ auth: gameAuth, settings: deps.settings, save, isLocal, journal, reconnect: () => deps.hub.reconnect() })),
+		...adminOnly(
+			gameAddressRoutes({
+				settings: deps.settings,
+				save,
+				auth: gameAuth,
+				isLocal,
+				journal,
+				fixed: deps.gameAddress?.fixed ?? false,
+				...(deps.gameAddress ? { current: deps.gameAddress.current } : {}),
+				apply: (address) => (deps.gameAddress ? deps.gameAddress.apply(address) : deps.hub.reconnect()),
+			}),
+		),
 		...(deps.schema
 			? adminOnly(
 					schemaRoutes({

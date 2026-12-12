@@ -9,6 +9,7 @@ import { DualServer } from "./dual-server.js";
 import path from "node:path";
 import { caDer, caValidTo, ensureTls, loadCustomTls, serverTlsOptions, type TlsMaterial } from "./tls.js";
 import { ActionSource, readSnapshot } from "../catalog/source.js";
+import { DEFAULT_GAME_ADDRESS } from "../game/address.js";
 import { createGameApi } from "../game/create.js";
 import { SwitchableGame } from "../game/switchable.js";
 import { gameAuthFromSettings } from "./routes/game-auth.js";
@@ -214,9 +215,10 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	};
 	const schemaChoice = pickSchema({ ...pickOptions, log: o.log });
 	// Swappable: Options › Game › Game address changes it while the app runs.
-	const game = new SwitchableGame(
-		createGameApi(schemaChoice.path, o.log, o.gameAddress ?? (process.env.SCTD_GAME_ADDRESS || undefined), gameAuth),
-	);
+	// Address: the test variable first (fixed), else Options › Game › Game address, else this PC.
+	const fixedAddress = o.gameAddress ?? (process.env.SCTD_GAME_ADDRESS || undefined);
+	let gameAddress = fixedAddress ?? settings.gameAddress ?? DEFAULT_GAME_ADDRESS;
+	const game = new SwitchableGame(createGameApi(schemaChoice.path, o.log, gameAddress, gameAuth));
 	const hub = new TelemetryHub(game);
 	const snapshotFile = path.join(o.dataDir, "actions.json");
 	let schemaVersion = "?";
@@ -274,6 +276,15 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		fallback: files,
 		journal,
 		gameAuth,
+		gameAddress: {
+			fixed: fixedAddress !== undefined,
+			current: () => gameAddress,
+			apply: (address) => {
+				gameAddress = address;
+				game.replace(createGameApi(schemaChoice.path, o.log, address, gameAuth));
+				hub.reconnect();
+			},
+		},
 		schema: { store: schemaStore, choice: schemaChoice, next: () => pickSchema({ ...pickOptions, log: () => {} }) },
 	});
 	// Accès réseau coupé : rien d'autre que le PC, même si une écoute réseau n'est pas encore fermée.

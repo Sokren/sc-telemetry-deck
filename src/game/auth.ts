@@ -105,6 +105,11 @@ export class GameAuth {
 		this.#update({ state: "unknown" });
 	}
 
+	/** Same settings, state back to `unknown` (the game moved: another game may want another passphrase). */
+	restart(): void {
+		this.set({ ...this.#cfg, ...(this.#lastGood ? { lastGood: this.#lastGood } : {}) });
+	}
+
 	/** Booleans only, never the passphrases. */
 	config(): { live: boolean; ptu: boolean; other: boolean; otherOn: boolean; mode: ChannelMode } {
 		const c = this.#cfg;
