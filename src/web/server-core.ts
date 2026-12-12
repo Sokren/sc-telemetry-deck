@@ -10,6 +10,7 @@ import path from "node:path";
 import { caDer, caValidTo, ensureTls, loadCustomTls, serverTlsOptions, type TlsMaterial } from "./tls.js";
 import { ActionSource, readSnapshot } from "../catalog/source.js";
 import { createGameApi } from "../game/create.js";
+import { SwitchableGame } from "../game/switchable.js";
 import { gameAuthFromSettings } from "./routes/game-auth.js";
 import { TelemetryHub } from "../telemetry/hub.js";
 import { createApp } from "./app.js";
@@ -212,11 +213,9 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		store: schemaStore,
 	};
 	const schemaChoice = pickSchema({ ...pickOptions, log: o.log });
-	const game = createGameApi(
-		schemaChoice.path,
-		o.log,
-		o.gameAddress ?? (process.env.SCTD_GAME_ADDRESS || undefined),
-		gameAuth,
+	// Swappable: Options › Game › Game address changes it while the app runs.
+	const game = new SwitchableGame(
+		createGameApi(schemaChoice.path, o.log, o.gameAddress ?? (process.env.SCTD_GAME_ADDRESS || undefined), gameAuth),
 	);
 	const hub = new TelemetryHub(game);
 	const snapshotFile = path.join(o.dataDir, "actions.json");
