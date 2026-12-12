@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import dgram from "node:dgram";
 import os from "node:os";
+import { isPrivateV4 } from "../game/address.js";
 import type { DangerPolicy } from "./access.js";
 import type { WebSettings } from "./config.js";
 
@@ -15,10 +16,7 @@ export type NetCard = { id: string; name: string; address: string };
 /** Cartes virtuelles que la tablette ne peut pas joindre (machines virtuelles, WSL, conteneurs). */
 const VIRTUAL = /vethernet|virtualbox|vmware|wsl|docker|hyper-v|loopback/i;
 
-export function isPrivateV4(address: string): boolean {
-	const [a, b] = address.split(".").map(Number);
-	return a === 10 || (a === 192 && b === 168) || (a === 172 && b !== undefined && b >= 16 && b <= 31);
-}
+export { isPrivateV4 };
 
 /** Adresse d'un appel venant du PC lui-même. */
 export function isLoopback(address: string | undefined): boolean {
