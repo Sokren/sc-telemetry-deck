@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { ADDR_KEYS, addressView, errorOf, joinAddress, splitAddress } from "../../src/web/static/game-address.js";
+import { ADDR_KEYS, addressView, errorOf, joinAddress, launchedView, splitAddress } from "../../src/web/static/game-address.js";
 import { I18N } from "../../src/web/static/i18n.js";
 
 const fr = (k: string) => I18N.fr[k];
@@ -48,8 +48,24 @@ describe("Options: game address section", () => {
 });
 
 describe("Options: game address warning", () => {
-	test("says every saved passphrase may cross the network", () => {
-		expect(fr("addrWarn")).toContain("Tes passphrases enregistrées");
-		expect(en("addrWarn")).toContain("Your saved passphrases");
+	test("says the chosen channel's passphrase crosses the network", () => {
+		expect(fr("addrWarn")).toContain("La passphrase du canal choisi");
+		expect(en("addrWarn")).toContain("The chosen channel's passphrase");
+	});
+});
+
+describe("Options: version started on the other PC", () => {
+	const pass = (mode: string, otherOn = false) => ({ live: { set: true }, ptu: { set: true }, other: { set: false, on: otherOn }, mode, remote: true, status: { state: "unknown" } });
+	test("hidden while the game is on this PC", () => {
+		expect(launchedView(state(), pass("auto"), fr).show).toBe(false);
+		expect(launchedView(state({ local: false }), null, fr).show).toBe(false);
+	});
+	test("asks for a choice in Automatic", () => {
+		const v = launchedView(state({ local: false }), pass("auto"), fr);
+		expect(v).toMatchObject({ show: true, value: "auto", line: { cls: "warn", text: fr("addrNeed") } });
+		expect(v.options[0]).toEqual(["auto", fr("passChooseOpt")]);
+	});
+	test("names the only passphrase sent", () => {
+		expect(launchedView(state({ local: false }), pass("ptu"), en).line).toEqual({ cls: "ok", text: "Only the PTU passphrase is sent." });
 	});
 });

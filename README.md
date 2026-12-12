@@ -268,9 +268,9 @@ By default the app finds the game on this PC, port `2942`. **⚙ Options › Gam
 - **Another port**: if the game, or you, move its local API to another port.
 - **Another PC of your network**: the game must allow it (game option **Local Services Access: External**). Only this PC or a private network address works (`192.168…`, `10…`, `172.16` to `31…`), never an Internet address or a computer name.
 
-**Apply** connects at once, and the address is kept in `settings.json`. **Default** goes back to `127.0.0.1:2942`.
+**Apply** connects at once, and the address is kept in `settings.json`. With the game on another PC, choose the version you started (LIVE, PTU…) under the address or in **Game passphrase › Channel**: **Automatic** is not offered there, and the app sends only the passphrase of that channel. Until you choose, it sends none. **Default** goes back to `127.0.0.1:2942`.
 
-> ⚠️ The connection to the game is not encrypted. With the game on another PC, your saved passphrases (Automatic mode may try each of them) and the game data cross your network in clear text, and a red warning reminds you. If you can, keep the game on **Local Only** and run the app on the game PC: it reaches your tablets and phones over HTTPS.
+> ⚠️ The connection to the game is not encrypted. With the game on another PC, the passphrase of the chosen channel and the game data cross your network in clear text, and a red warning reminds you. If you can, keep the game on **Local Only** and run the app on the game PC: it reaches your tablets and phones over HTTPS.
 
 The Stream Deck plugin always talks to the game on its own PC (`127.0.0.1:2942`).
 

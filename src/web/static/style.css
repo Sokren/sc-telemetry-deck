@@ -5597,3 +5597,22 @@ dialog .opt-back {
 	line-height: 1.45;
 	margin: 8px 0 0;
 }
+.addr-launched {
+	margin: 8px 0 0;
+}
+.addr-launched[hidden],
+.pass-body .addr-warn[hidden] {
+	display: none;
+}
+.addr-launched select {
+	font: inherit;
+	padding: 5px 8px;
+	border-radius: 8px;
+	border: 1px solid var(--line);
+	background: var(--field);
+	color: var(--text);
+}
+.addr-launched select.need,
+.pass-mode select.need {
+	border-color: var(--warn);
+}

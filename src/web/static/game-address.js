@@ -4,6 +4,7 @@
 // elsewhere). Nothing is saved while typing: « Apply » (or Enter) sends the address.
 
 import { createRedrawGuard } from "./redraw-guard.js";
+import { modeOptions } from "./passphrase.js";
 
 /** Texts used by this section (tests: every one exists in French and English). */
 export const ADDR_KEYS = [
@@ -19,6 +20,9 @@ export const ADDR_KEYS = [
 	"addrWarn",
 	"addrFixed",
 	"addrErrBad",
+	"addrLaunched",
+	"addrNeed",
+	"addrOnly",
 ];
 
 /** What the section shows for a state from `GET /api/v1/game/address`, with the game connected or not. */
@@ -27,6 +31,18 @@ export function addressView(state, connected, t) {
 		? { cls: "ok", text: state.local ? `${t("addrConnected")} · ${t("addrOnPc")}` : t("addrConnected") }
 		: { cls: "warn", text: t("addrWaiting") };
 	return { warn: state.local ? null : t("addrWarn"), resetDisabled: state.default || state.fixed, readOnly: state.fixed, line };
+}
+
+/**
+ * « Version started on the other PC »: same setting as the passphrase « Channel », shown under the address while
+ * the game is on another PC. `pass` is `GET /api/v1/game/passphrase` (null when unknown).
+ */
+export function launchedView(state, pass, t) {
+	if (!state || state.local || !pass) return { show: false };
+	const options = modeOptions(pass.other?.on === true, true, t);
+	const name = options.find(([v]) => v === pass.mode)?.[1] ?? pass.mode;
+	const line = pass.mode === "auto" ? { cls: "warn", text: t("addrNeed") } : { cls: "ok", text: t("addrOnly").replace("{channel}", name) };
+	return { show: true, value: pass.mode, options, line };
 }
 
 /** Text of a refusal from `PUT /api/v1/game/address`. */
@@ -106,9 +122,35 @@ export function createGameAddress(ctx) {
 	const error = el("div", "pass-error");
 	const line = el("span", "pass-state");
 	const warn = el("div", "addr-warn");
+	// Version started on the other PC: the passphrase « Channel » setting, repeated here while the game is remote.
+	const launched = el("div", "addr-launched");
+	const launchedRow = el("div", "addr-row");
+	const launchedLabel = el("label");
+	launchedLabel.htmlFor = "opt-addr-launched";
+	const launchedSelect = el("select");
+	launchedSelect.id = "opt-addr-launched";
+	const launchedLine = el("span", "pass-state");
+	launchedRow.append(launchedLabel, launchedSelect);
+	launched.append(launchedRow, launchedLine);
+	/** @type {{mode: string, other: {on: boolean}} | null} last passphrase state seen by the passphrase section */
+	let pass = null;
+	launchedSelect.addEventListener("change", async () => {
+		try {
+			const r = await fetch("/api/v1/game/passphrase", {
+				method: "PUT",
+				headers: { authorization: `Bearer ${ctx.token()}`, "content-type": "application/json" },
+				body: JSON.stringify({ mode: launchedSelect.value }),
+			});
+			if (r.status === 200) pass = await r.json();
+		} catch {
+			/* app stopped */
+		}
+		ctx.passChanged?.();
+		render();
+	});
 	apply.addEventListener("click", () => send(joinAddress(host.value, port.value)));
 	reset.addEventListener("click", () => send(""));
-	section?.append(help, row, buttons, fixed, error, line, warn);
+	section?.append(help, row, buttons, fixed, error, line, launched, warn);
 
 	async function load() {
 		try {
@@ -129,6 +171,7 @@ export function createGameAddress(ctx) {
 				state = body;
 				notice = "";
 				fill();
+				ctx.passChanged?.();
 			} else notice = errorOf(body.error, t);
 		} catch {
 			/* app stopped: nothing to show here */
@@ -165,6 +208,18 @@ export function createGameAddress(ctx) {
 		line.replaceChildren(el("i"), ` ${view.line.text}`);
 		warn.hidden = !view.warn;
 		warn.textContent = view.warn ?? "";
+		const lv = launchedView(state, pass, t);
+		launched.hidden = !lv.show;
+		if (lv.show) {
+			launchedLabel.textContent = t("addrLaunched");
+			if (launchedSelect.options.length !== lv.options.length || launchedSelect.options[0]?.textContent !== lv.options[0][1]) {
+				launchedSelect.replaceChildren(...lv.options.map(([v, text]) => Object.assign(el("option", "", text), { value: v })));
+			}
+			launchedSelect.value = lv.value;
+			launchedSelect.classList.toggle("need", lv.value === "auto");
+			launchedLine.className = `pass-state ${lv.line.cls}`;
+			launchedLine.replaceChildren(el("i"), ` ${lv.line.text}`);
+		}
 	}
 
 	return {
@@ -184,5 +239,10 @@ export function createGameAddress(ctx) {
 		},
 		/** Game connected or not (status event): the state line follows. */
 		render,
+		/** Passphrase state read by the passphrase section (channel chosen, other channel on). */
+		setPass(next) {
+			pass = next;
+			render();
+		},
 	};
 }

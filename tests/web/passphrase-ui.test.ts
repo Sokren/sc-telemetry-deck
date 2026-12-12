@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { I18N } from "../../src/web/static/i18n.js";
 // @ts-expect-error page JS module, no types
-import { PASS_KEYS, REFRESH_CLOSED_MS, REFRESH_OPEN_MS, changesOf, errorText, placeholderOf, statusView } from "../../src/web/static/passphrase.js";
+import { PASS_KEYS, REFRESH_CLOSED_MS, REFRESH_OPEN_MS, changesOf, errorText, modeOptions, placeholderOf, statusView } from "../../src/web/static/passphrase.js";
 
 const fr = (k: string) => I18N.fr[k];
 const en = (k: string) => I18N.en[k];
@@ -42,5 +42,18 @@ describe("Options: game passphrase section", () => {
 	test("a saved passphrase is never shown, only marked", () => {
 		expect(placeholderOf(true, fr)).toBe("•••• enregistrée");
 		expect(placeholderOf(false, en)).toBe("Empty: no passphrase");
+	});
+});
+
+describe("passphrase with the game on another PC", () => {
+	test("Automatic asks for the channel instead of a refusal", () => {
+		expect(statusView({ state: "refused", channel: "none" }, "auto", fr, true)).toEqual({ cls: "warn", text: fr("passChoose") });
+		expect(errorText({ state: "refused", channel: "none" }, "auto", fr, true)).toBe("");
+		expect(statusView({ state: "ok", channel: "ptu" }, "ptu", fr, true)).toEqual({ cls: "ok", text: "Connecté : PTU" });
+	});
+
+	test("the channel list has no Automatic on another PC", () => {
+		expect(modeOptions(false, false, en)).toEqual([["auto", "Automatic"], ["live", "LIVE"], ["ptu", "PTU"]]);
+		expect(modeOptions(true, true, en)).toEqual([["auto", en("passChooseOpt")], ["live", "LIVE"], ["ptu", "PTU"], ["other", en("channelOther")]]);
 	});
 });

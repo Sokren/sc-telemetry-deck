@@ -33,6 +33,10 @@ export const PASS_KEYS = [
 	"passErrBad",
 	"passErrPaste",
 	"passHelp",
+	"passChoose",
+	"passChooseOpt",
+	"passRemoteWarn",
+	"passHelpRemote",
 	"channelLive",
 	"channelPtu",
 	"channelOther",
@@ -43,8 +47,10 @@ const MASK_BY_CSS = typeof CSS !== "undefined" && CSS.supports("-webkit-text-sec
 
 const channelName = (c, t) => (CHANNEL_KEY[c] ? t(CHANNEL_KEY[c]) : "");
 
-/** Colour (`ok`, `warn`, `bad`, `unknown`) and text of the state pill. */
-export function statusView(status, mode, t) {
+/** Colour (`ok`, `warn`, `bad`, `unknown`) and text of the state pill. `remote`: the game is on another PC. */
+export function statusView(status, mode, t, remote = false) {
+	// Another PC in Automatic: nothing is sent until the player picks the channel started.
+	if (remote && mode === "auto") return { cls: "warn", text: t("passChoose") };
 	switch (status?.state) {
 		case "ok":
 			return status.channel && status.channel !== "none"
@@ -62,9 +68,14 @@ export function statusView(status, mode, t) {
 }
 
 /** Red box under the state: only when the game refuses the passphrase. */
-export function errorText(status, mode, t) {
-	if (status?.state !== "refused") return "";
+export function errorText(status, mode, t, remote = false) {
+	if (status?.state !== "refused" || (remote && mode === "auto")) return "";
 	return mode !== "auto" && CHANNEL_KEY[status.channel] ? t("passErrForced").replace("{channel}", channelName(status.channel, t)) : t("passErrRefused");
+}
+
+/** Channel list: on another PC « Automatic » becomes « — Choose — » (it sends nothing there). */
+export function modeOptions(otherOn, remote, t) {
+	return [["auto", t(remote ? "passChooseOpt" : "passAuto")], ["live", t("channelLive")], ["ptu", t("channelPtu")], ...(otherOn ? [["other", t("channelOther")]] : [])];
 }
 
 /** PUT body for the « Save » button: only the typed fields, trimmed; null when nothing is typed. */
@@ -123,6 +134,7 @@ export function createPassphrase(ctx) {
 			if (r.status === 200) {
 				state = await r.json();
 				ctx.onStatus?.(state.status);
+				ctx.onState?.(state);
 				notice = "";
 				render();
 				return true;
@@ -168,6 +180,7 @@ export function createPassphrase(ctx) {
 	saveBtn.disabled = true;
 	saveRow.append(saveBtn);
 	const error = el("div", "pass-error");
+	const remoteWarn = el("div", "addr-warn");
 	const help = el("p", "pass-help");
 
 	for (const c of CHANNELS) {
@@ -229,7 +242,7 @@ export function createPassphrase(ctx) {
 	saveBtn.addEventListener("click", saveTyped);
 	otherCheck.addEventListener("change", () => save({ otherOn: otherCheck.checked }));
 	modeSelect.addEventListener("change", () => save({ mode: modeSelect.value }));
-	body.append(rows.live.row, rows.ptu.row, otherLabel, rows.other.row, saveRow, modeRow, error, help);
+	body.append(rows.live.row, rows.ptu.row, otherLabel, rows.other.row, saveRow, remoteWarn, modeRow, error, help);
 	section?.append(body);
 
 	function render() {
@@ -250,18 +263,22 @@ export function createPassphrase(ctx) {
 		rows.other.row.hidden = !state.other.on;
 		saveBtn.textContent = t("passSave");
 		modeLabel.textContent = t("passChannel");
-		const options = [["auto", t("passAuto")], ["live", t("channelLive")], ["ptu", t("channelPtu")], ...(state.other.on ? [["other", t("channelOther")]] : [])];
+		const remote = state.remote === true;
+		const options = modeOptions(state.other.on, remote, t);
 		if (modeSelect.options.length !== options.length || modeSelect.options[0]?.textContent !== options[0][1]) {
 			modeSelect.replaceChildren(...options.map(([v, text]) => Object.assign(el("option", "", text), { value: v })));
 		}
 		modeSelect.value = state.mode;
-		const view = statusView(state.status, state.mode, t);
+		modeSelect.classList.toggle("need", remote && state.mode === "auto");
+		const view = statusView(state.status, state.mode, t, remote);
 		pill.className = `pass-state ${view.cls}`;
 		pill.replaceChildren(el("i"), ` ${view.text}`);
-		const err = notice || errorText(state.status, state.mode, t);
+		const err = notice || errorText(state.status, state.mode, t, remote);
 		error.hidden = !err;
 		error.textContent = err;
-		help.textContent = t("passHelp");
+		help.textContent = t(remote ? "passHelpRemote" : "passHelp");
+		remoteWarn.hidden = !remote;
+		remoteWarn.textContent = remote ? t("passRemoteWarn") : "";
 	}
 
 	async function refresh() {
@@ -273,6 +290,7 @@ export function createPassphrase(ctx) {
 		if (run !== loop) return;
 		if (ok) {
 			ctx.onStatus?.(state.status);
+			ctx.onState?.(state);
 			if (options?.open && !guard?.busy()) render();
 		}
 		timer = setTimeout(refresh, options?.open ? REFRESH_OPEN_MS : REFRESH_CLOSED_MS);
@@ -286,10 +304,13 @@ export function createPassphrase(ctx) {
 			const ok = await load();
 			if (section) section.hidden = !ok;
 			if (ok) {
+				ctx.onState?.(state);
 				render();
 				refresh();
 			}
 		},
+		/** Read again now (the game address changed, or the channel was picked in the address section). */
+		refresh,
 		applyTexts() {
 			const h = document.getElementById("opt-h-pass");
 			if (h) h.textContent = t("optPass");

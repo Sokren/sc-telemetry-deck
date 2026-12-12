@@ -1720,10 +1720,10 @@ setInterval(loadPluginPages, 5000);
 const logsPanel = createLogs({ t, token: () => token, lang: () => lang });
 
 // ---------- Phrase de passe du jeu (⚙ Options, PC seulement) ----------
-const passPanel = createPassphrase({ t, token: () => token, onStatus: setGameAttention });
+const passPanel = createPassphrase({ t, token: () => token, onStatus: setGameAttention, onState: (s) => addrPanel?.setPass(s) });
 
 // ---------- Game address: this PC or another PC of the private network (⚙ Options › Game, PC only) ----------
-const addrPanel = createGameAddress({ t, token: () => token, connected: () => lastStatus.telemetry === "live" });
+const addrPanel = createGameAddress({ t, token: () => token, connected: () => lastStatus.telemetry === "live", passChanged: () => passPanel.refresh() });
 
 // ---------- Game schema: scan the installed game after a patch (⚙ Options › Game, PC only) ----------
 const schemaPanel = createSchemaScan({ t, token: () => token, lang: () => lang, appVersion: () => lastStatus.version ?? "?" });
