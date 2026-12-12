@@ -213,7 +213,7 @@ These tools come from the author of SC Telemetry Deck. They work **with the web 
 |---|---|---|
 | **VoiceAttack 2** | Fly the ship by voice: orders, spoken answers, values on demand and threshold alerts. Included in the release (`sc-telemetry-voice-<version>.zip`). | Available, see [VoiceAttack](#voiceattack) |
 | [**WingRock**](https://github.com/Sokren/wingrock) | Mining companion: tells you if a rock breaks with your ship alone, with a gadget, or with several ships. Data from api.star-citizen.wiki. | Available |
-| **WingPulse** | Share your own vitals (health, condition) with your group through a relay your org hosts. | Private beta |
+| [**WingPulse**](https://github.com/Sokren/wingpulse) | Share your own vitals (health, condition) with your group through a relay your org hosts. | Public beta |
 | **WingCrew** | Twitch bot: viewers spend channel points to trigger the game actions the streamer ticked. Dangerous actions stay off unless the streamer enables them. | In development |
 
 ## Web app
