@@ -5528,3 +5528,72 @@ dialog .opt-back {
 .vraw-radio[hidden] {
 	display: none;
 }
+
+/* ⚙ Options › Game › Game address */
+.addr-help {
+	color: var(--muted);
+	font-size: 13px;
+	line-height: 1.45;
+	margin: 4px 0 8px;
+}
+.addr-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 6px 0;
+}
+.addr-row label {
+	color: var(--muted);
+	font-size: 13px;
+}
+.addr-row input {
+	font: 13px Consolas, monospace;
+	padding: 6px 8px;
+	border-radius: 8px;
+	border: 1px solid var(--line);
+	background: var(--field);
+	color: var(--text);
+	min-width: 0;
+}
+.addr-host {
+	width: 170px;
+}
+.addr-port {
+	width: 72px;
+}
+.addr-row input.bad {
+	border-color: var(--bad);
+}
+.addr-row input[readonly] {
+	opacity: 0.6;
+}
+.addr-sep {
+	color: var(--muted);
+}
+.addr-buttons {
+	display: flex;
+	gap: 8px;
+	margin: 6px 0 8px;
+}
+.addr-buttons[hidden],
+.addr-help[hidden],
+.addr-warn[hidden] {
+	display: none;
+}
+.addr-apply {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+.addr-reset:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.addr-warn {
+	border-left: 3px solid var(--bad);
+	background: color-mix(in srgb, var(--bad) 12%, transparent);
+	padding: 6px 9px;
+	font-size: 13px;
+	line-height: 1.45;
+	margin: 8px 0 0;
+}

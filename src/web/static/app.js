@@ -9,6 +9,7 @@ import { createAccess } from "./access.js";
 import { createPlugins } from "./plugins.js";
 import { createLogs } from "./logs.js";
 import { createPassphrase } from "./passphrase.js";
+import { createGameAddress } from "./game-address.js";
 import { createSchemaScan } from "./schema-scan.js";
 import { OPT_TABS, OPT_TAB_KEY, needsAttention, startTab, tabOfSection, visibleTabs } from "./options-tabs.js";
 import { holdToPress, HOLD_ACTIONS } from "./hold.js";
@@ -207,6 +208,7 @@ function applyTexts() {
 	pluginsPanel?.applyTexts();
 	logsPanel?.applyTexts();
 	passPanel?.applyTexts();
+	addrPanel?.applyTexts();
 	schemaPanel?.applyTexts();
 	renderAutoButton();
 	if ($("auto").open) renderAuto();
@@ -1404,6 +1406,7 @@ function connect() {
 		document.title = s.label ? `SC Telemetry Deck — ${s.label}` : "SC Telemetry Deck";
 		$("version").title = s.schema ? `${t("gameSchema")} ${s.schema}` : "";
 		setStatus(s.telemetry === "live" ? "live" : "", s.telemetry === "live" ? t("live") : t("noData"));
+		addrPanel.render();
 		// Pas de données : bouton vers le tuto d'activation.
 		$("setup-open").hidden = s.telemetry === "live";
 		if (s.telemetry === "live" && !emotesLoaded) loadEmotes();
@@ -1719,6 +1722,9 @@ const logsPanel = createLogs({ t, token: () => token, lang: () => lang });
 // ---------- Phrase de passe du jeu (⚙ Options, PC seulement) ----------
 const passPanel = createPassphrase({ t, token: () => token, onStatus: setGameAttention });
 
+// ---------- Game address: this PC or another PC of the private network (⚙ Options › Game, PC only) ----------
+const addrPanel = createGameAddress({ t, token: () => token, connected: () => lastStatus.telemetry === "live" });
+
 // ---------- Game schema: scan the installed game after a patch (⚙ Options › Game, PC only) ----------
 const schemaPanel = createSchemaScan({ t, token: () => token, lang: () => lang, appVersion: () => lastStatus.version ?? "?" });
 
@@ -1756,5 +1762,6 @@ if (!token) {
 	pluginsPanel.check();
 	logsPanel.check();
 	passPanel.check();
+	addrPanel.check();
 	schemaPanel.check();
 }
