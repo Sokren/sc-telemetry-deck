@@ -16,6 +16,7 @@ Chaque patch peut la changer.
 | 13260598 | 5.0.202.22326 PTU | Fonctionne | Même schéma, 112 actions |
 | 13273298 | 5.0.202.35026 PTU | **Pas démarrée** | Schéma enrichi (56 nouveaux champs), port `2942` fermé |
 | 13284307 | 5.0.202.46035 PTU | **Pas démarrée** | Schéma identique à 13273298, port `2942` fermé |
+| 13461600 | 5.0.205.26720 PTU | Marche, avec la passphrase du jeu | Schéma identique, 191 actions |
 
 Sur les builds 13273298 et 13284307, le jeu lit les réglages et démarre le composant de télémétrie du joueur, mais n'enregistre pas le service gRPC.
 Rien n'écoute sur `127.0.0.1:2942`.
@@ -239,25 +240,31 @@ Dans cette trame, `power.engines` est absent : la puissance des moteurs est coup
 
 ## Actions
 
-`ListTriggerableActions` a renvoyé 112 actions sur les builds 13248297 et 13260598.
+`ListTriggerableActions` a renvoyé 112 actions sur les builds 13248297 et 13260598, et 191 sur le build 13461600 (aucune retirée ; les portes et verrous passent de `spaceship_general` à `seat_general`).
 L'instantané est dans [`schema/actions.json`](../../schema/actions.json).
 Lis toujours la liste depuis le jeu : un patch peut ajouter ou retirer des actions.
 
 | Catégorie | Actions | Exemples |
 |---|---|---|
 | `lights_controller` | 3 | `v_lights`, `v_lights_on`, `v_lights_off` |
-| `player` | 4 | `toggle_flashlight`, `mobiglas`, `v_starmap`, `visor_wipe` |
+| `player` | 5 | `toggle_flashlight`, `mobiglas`, `toggleEquipHelmet` |
+| `player_choice` | 1 | `pc_pit_inventory` |
 | `player_emotes` | 34 | `emote_wave`, `emote_agree` |
-| `seat_general` | 17 | `v_eject`, `v_emergency_exit` |
+| `player_input_optical_tracking` | 7 | `headtrack_recenter_device`, `hmd_toggle` |
+| `seat_general` | 26 | `v_eject`, `v_close_all_doors`, `v_lock_all_doors` |
 | `spaceship_docking` | 1 | `v_toggle_docking_request` |
-| `spaceship_general` | 11 | `v_flightready`, `v_close_all_doors`, `v_lock_all_doors` |
-| `spaceship_movement` | 27 | `v_deploy_landing_system`, `v_master_mode_set_nav` |
+| `spaceship_general` | 2 | `v_flightready`, `v_self_destruct` |
+| `spaceship_mining` | 6 | `v_mining_use_consumable1`, `v_toggle_mining_laser_type`, `v_jettison_volatile_cargo` |
+| `spaceship_movement` | 51 | `v_deploy_landing_system`, `v_ifcs_speed_limiter_toggle` |
 | `spaceship_power` | 12 | `v_power_set_on`, `v_power_set_shields_off` |
 | `spaceship_quantum` | 1 | `v_toggle_qdrive_engagement` |
 | `spaceship_radar` | 1 | `v_invoke_ping` |
+| `spaceship_salvage` | 16 | `v_salvage_toggle_gimbal_mode`, `v_salvage_focus_left` |
+| `spaceship_scanning` | 3 | `v_scanning_trigger_scan`, `v_inc_scan_focus_level` |
 | `spaceship_target_hailing` | 1 | `v_target_hail` |
+| `spaceship_weapons` | 21 | `v_weapon_gimbals_state_toggle`, `v_weapon_pip_set_lead` |
 
-- Seule `v_invoke_ping` est `holdable` (elle accepte `hold_ms`).
+- Actions `holdable` (elles acceptent `hold_ms`) : `foip_viewownplayer`, `v_ifcs_speed_limiter_down`, `v_ifcs_speed_limiter_up`, `v_invoke_ping`, `v_scanning_trigger_scan`.
 - Préfère les actions `*_on` / `*_off` aux bascules quand le flux donne l'état. Une bascule envoyée sur un état mal lu inverse le résultat.
 - Certaines actions ont des effets graves : `v_self_destruct`, `v_eject`, `v_emergency_exit`, `v_power_set_off`, `v_power_toggle`, `v_open_all_doors`, `v_toggle_all_doors`, `v_unlock_all_doors`, `v_unlock_all_ports`.
 

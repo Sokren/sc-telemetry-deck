@@ -41,7 +41,7 @@ describe("libellés", () => {
 	});
 
 	test("chaque action player/player_emotes de l'instantané a un libellé fr et en", () => {
-		expect(actorActions.length).toBe(38);
+		expect(actorActions.length).toBe(39);
 		const missing = actorActions.map((a) => a.action_name).filter((n) => !(n in fr.actions && n in en.actions));
 		expect(missing).toEqual([]);
 	});

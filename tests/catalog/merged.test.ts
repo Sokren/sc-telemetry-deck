@@ -54,7 +54,8 @@ describe("liste de Ship Action avec regroupements", () => {
 		expect(values).toContain("v_flightready");
 		expect(values).toContain("v_ifcs_toggle_esp");
 		expect(group("group:power_main")).toBe("Puissance");
-		expect(group("group:doors_closed")).toBe("Vaisseau");
+		// Build 13461600: the game files the doors and locks under the seat.
+		expect(group("group:doors_closed")).toBe("Siège");
 	});
 
 	test("liste bien plus courte ; actions sensibles proposées (autodestruction, éjection…)", () => {
