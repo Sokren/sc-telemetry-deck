@@ -10,7 +10,7 @@ Le contrat complet est le fichier OpenAPI servi par l'appli.
 | Propriété | Valeur |
 |---|---|
 | URL de base | `http://127.0.0.1:8743` |
-| Contrat | OpenAPI 3, version **1.19.0** (non publié ; 0.5.0-beta.1 : 1.18.0 ; 0.4.0 : 1.17.0) |
+| Contrat | OpenAPI 3, version **1.20.0** (non publié ; 0.5.0-beta.1 : 1.18.0 ; 0.4.0 : 1.17.0) |
 | Fichier du contrat | `GET /api/v1/openapi.json` (sans jeton) |
 | Doc interactive | Swagger UI sur `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -150,7 +150,7 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
-| `GET` | `/api/v1/ship/status` | Fiche du vaisseau, instruments, voyants, saut quantique |
+| `GET` | `/api/v1/ship/status` | Fiche du vaisseau, instruments, voyants, saut quantique, boucliers en détail (`shields` : faces, tombés, face la plus faible, recharge, depuis 1.20.0) |
 | `GET` | `/api/v1/ship/functions` | Les 18 fonctions vaisseau et leur état |
 | `GET` | `/api/v1/ship/functions/{id}` | Une fonction (`gear`, `lights`, `vtol`, `decoupled`, `master_nav`, `power_engines`…) |
 | `POST` | `/api/v1/ship/functions/{id}/press` | Appuyer sur une fonction. Corps : `{"mode": "toggle" \| "on" \| "off"}` |

@@ -12,6 +12,9 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 ## [Unreleased]
 
 ### Added
+- **Shields in detail**, from data the game already sends (`vehicle.state.shields.faces`):
+  - Web app: the Shields card of the **Ship** tab shows a small bar per face, the weakest face, « Down » and « ▲ recharging ».
+  - API contract **1.20.0**: `shields` in `/api/v1/ship/status` (`percent`, `level`, `down`, `recharging`, `faces[]`, `weakest`). The game does not send the recharge: the app deduces it from the rising level.
 - Action list snapshot (`schema/actions.json`) from game build **5.0.205.26720 PTU (13461600)**: 191 actions instead of 112 (IFCS on / off / toggle, salvage, mining, scanning, weapon settings, head tracking / VR…). The game's own list still wins when it answers. French and English labels for the new Ship Action and character actions.
 - Web app: **game address** (⚙ Options › Game, PC only): the game on another port, or on another PC of the private network (game option « Local Services Access: External »). This PC or a private IPv4 only, port 1 to 65535; applied at once and kept in `settings.json` (`gameAddress`). A red warning while the game is on another PC: the connection to the game is not encrypted. There, **Automatic** is replaced by a choice of the version started: only that channel's passphrase is sent, none until you choose (`remote` in `GET /api/v1/game/passphrase`). The Stream Deck plugin stays on `127.0.0.1:2942`. API contract **1.19.0**: `GET` / `PUT /api/v1/game/address` (admin token, PC only), `game_address_changed` in the history (only « this PC or not » and the port).
 - **Game passphrase** (5.0 PTU, game option « Game Telemetry Passphrase »): the web app sends it to the game as `authorization: Bearer <passphrase>`, one per channel (LIVE, PTU, and an « other » channel for Evocati or Tech Preview, off by default). **Automatic** channel: the last accepted passphrase first, then the others, then none; it remembers the last accepted channel (its name only) across restarts. An empty field sends nothing, as before (LIVE 4.10). The passphrase is never shown again, logged or sent to a tablet. API contract **1.18.0**: `GET` / `PUT /api/v1/game/passphrase` (admin token, PC only), `game_passphrase_changed` in the history.
@@ -31,6 +34,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - API contract **1.18.0**: `https`, `http` and `caValidTo` in `GET /api/v1/lan`; `https` / `http` in `PUT /api/v1/lan` (`400 scheme_required` if both closed); `?scheme=http` for `/api/v1/lan/qr` (`409 http_closed`); `scheme` for each connected device; journal events `lan_https_on` / `off`, `lan_http_on` / `off`.
 
 ### Changed
+- Docs: the order of the shield faces is known (front, back, left, right, from CIG's SDK proto); what the API does not give for mining (rock, laser head, modules, laser mode).
 - Rights screen: `actions.spaceship_general` now reads « Flight ready, self-destruct » and `actions.seat_general` « Seat (… doors and locks) »: build 13461600 files the doors and locks under the seat.
 - Updating from 0.4.0 with paired devices, or an external token allowed on the local network: **HTTP stays open** besides HTTPS, so these devices and tools keep working; new devices arrive over HTTPS. Untick HTTP once every device and tool has moved. Tools on the PC itself (`127.0.0.1`) are not affected.
 

@@ -21,6 +21,7 @@ import { isLoopback, LanManager } from "./lan.js";
 import { MorseControl } from "./morse-control.js";
 import { ConditionTracker } from "../display/condition.js";
 import { CountermeasureTracker } from "../display/countermeasures.js";
+import { ShieldTracker } from "../display/shields.js";
 import { ActionCapability } from "./capability.js";
 import { EventHub } from "./events.js";
 import { actionRoutes } from "./routes/actions.js";
@@ -216,9 +217,12 @@ export function createApp(deps: AppDeps): App {
 	// Le flux du jeu reste ouvert tant que l'appli tourne (état toujours à jour pour l'API) ; il nourrit le suivi
 	// des contre-mesures (plus grand stock vu par modèle de vaisseau), même sans page ouverte.
 	const countermeasures = new CountermeasureTracker();
-	const unsubscribe = deps.hub.subscribe(() =>
-		countermeasures.observe({ weapons: deps.hub.section("weapons"), vehicle: deps.hub.section("vehicle"), actor: deps.hub.section("actor") }),
-	);
+	// Shield recharging: inferred from the level rising frame to frame (the game does not send it).
+	const shields = new ShieldTracker();
+	const unsubscribe = deps.hub.subscribe(() => {
+		countermeasures.observe({ weapons: deps.hub.section("weapons"), vehicle: deps.hub.section("vehicle"), actor: deps.hub.section("actor") });
+		shields.observe(deps.hub.section("vehicle")?.state as Record<string, unknown> | undefined);
+	});
 	// Character condition (alive, downed, dead): read from every raw frame, since game events last one frame only.
 	const condition = new ConditionTracker();
 	const stopCondition = deps.hub.onFrame((frame) => condition.observe(frame as Record<string, unknown>));
@@ -272,7 +276,7 @@ export function createApp(deps: AppDeps): App {
 	const access = new AccessStore(deps.settings, save);
 	const isLocal = deps.isLocal ?? ((req: IncomingMessage) => isLoopback(req.socket.remoteAddress));
 	const gameAuth = deps.gameAuth ?? gameAuthFromSettings(deps.settings, save);
-	const events = new EventHub({ hub: deps.hub, morse, status, countermeasures, condition, views: (lang) => ({ views: views.list(lang) }) });
+	const events = new EventHub({ hub: deps.hub, morse, status, countermeasures, shields, condition, views: (lang) => ({ views: views.list(lang) }) });
 	const contract = String((openapi as { info?: { version?: unknown } }).info?.version ?? "0.0.0");
 	// Plugin page commands: checked here, handed to the plugin's own event stream, answered by `self/reply`.
 	const commands = new CommandHub({ deliver: (plugin, event, msg) => events.sendToPlugin(plugin, event, msg) });
@@ -345,7 +349,7 @@ export function createApp(deps: AppDeps): App {
 		...(deps.schema ? rawRoutes({ hub: deps.hub, fields: rawFields(deps.schema.choice.path) }) : []),
 		...debugRoutes({ hub: deps.hub, recorder, actionLog, schema: deps.debugSchema ?? null, version: deps.version, schemaVersion: deps.schemaVersion }),
 		...shipRoutes({ ...deps, source: known, game: loggedGame }),
-		...panelRoutes({ hub: deps.hub, countermeasures, condition }),
+		...panelRoutes({ hub: deps.hub, countermeasures, shields, condition }),
 		...morseRoutes({ morse }),
 		...updateRoutes({ updates }),
 		accessMeRoute({ source: known }),

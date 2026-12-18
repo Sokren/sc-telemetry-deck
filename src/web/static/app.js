@@ -1092,6 +1092,30 @@ function card(item) {
 }
 
 /**
+ * Shields card: « Down » when every face is at 0, « ▲ recharging » under the label, then a small bar per face (front,
+ * back, left, right) when the ship has several.
+ */
+function shieldsCard(item, sh) {
+	const el = card(sh.down ? { ...item, text: t("shieldsDown"), unit: "" } : item);
+	if (sh.recharging) el.querySelector(".label").textContent = `${item.label} ▲ ${t("shieldsRecharging")}`;
+	if (sh.faces.length > 1) {
+		const faces = document.createElement("div");
+		faces.className = "shield-faces";
+		for (const f of sh.faces) {
+			const face = document.createElement("div");
+			face.className = `shield-face level-${f.level}${f.id === sh.weakest ? " weakest" : ""}`;
+			face.innerHTML = "<span></span><b></b><i><u></u></i>";
+			face.querySelector("span").textContent = f.label;
+			face.querySelector("b").textContent = `${num(String(Math.round(f.percent)))} %`;
+			face.querySelector("u").style.width = `${Math.round(f.percent)}%`;
+			faces.append(face);
+		}
+		el.append(faces);
+	}
+	return el;
+}
+
+/**
  * Données du build 13273298 : état du jeu (barre du haut), qui / où / mode et mission (Personnage), saut quantique
  * (Vaisseau), performances (Debug). Chaque encart est caché tant que le jeu n'envoie pas ses données.
  */
@@ -1308,7 +1332,7 @@ function renderShip(status, functions) {
 		const parts = [status.name, status.landed === null ? null : status.landed ? t("landed") : t("flying"), status.masterModeLabel];
 		$("ship-head").textContent = parts.filter((x) => x && x !== "—").join(" · ");
 	} else $("ship-head").textContent = t("notInShip");
-	$("ship-instruments").replaceChildren(...status.instruments.map(card));
+	$("ship-instruments").replaceChildren(...status.instruments.map((i) => (i.id === "shields" && status.shields ? shieldsCard(i, status.shields) : card(i))));
 	$("ship-lights").replaceChildren(
 		...status.annunciators.map((a) => {
 			const el = document.createElement("span");

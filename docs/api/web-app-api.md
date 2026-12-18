@@ -10,7 +10,7 @@ The full contract is the OpenAPI file that the app serves.
 | Property | Value |
 |---|---|
 | Base URL | `http://127.0.0.1:8743` |
-| Contract | OpenAPI 3, version **1.19.0** (unreleased; 0.5.0-beta.1: 1.18.0; 0.4.0: 1.17.0) |
+| Contract | OpenAPI 3, version **1.20.0** (unreleased; 0.5.0-beta.1: 1.18.0; 0.4.0: 1.17.0) |
 | Contract file | `GET /api/v1/openapi.json` (no token needed) |
 | Interactive docs | Swagger UI at `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -150,7 +150,7 @@ These codes are stable: new ones may be added, none is renamed or removed.
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/ship/status` | Ship card, instruments, warning lights, quantum travel |
+| `GET` | `/api/v1/ship/status` | Ship card, instruments, warning lights, quantum travel, shields in detail (`shields`: faces, down, weakest face, recharging, since 1.20.0) |
 | `GET` | `/api/v1/ship/functions` | The 18 ship functions and their state |
 | `GET` | `/api/v1/ship/functions/{id}` | One function (`gear`, `lights`, `vtol`, `decoupled`, `master_nav`, `power_engines`…) |
 | `POST` | `/api/v1/ship/functions/{id}/press` | Press a function. Body: `{"mode": "toggle" \| "on" \| "off"}` |

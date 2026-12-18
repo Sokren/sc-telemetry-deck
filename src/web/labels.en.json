@@ -20,6 +20,7 @@
 		"g_force": "G-force",
 		"boost": "Boost"
 	},
+	"shieldFaces": { "front": "Front", "back": "Back", "left": "Left", "right": "Right" },
 	"annunciators": {
 		"pwr": "Power",
 		"wpn": "Weapons",

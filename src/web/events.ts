@@ -5,6 +5,7 @@ import { DISPLAY_VALUES } from "../display/values.js";
 import { SHIP_FUNCTION_IDS } from "../ship/functions.js";
 import type { ConditionTracker } from "../display/condition.js";
 import type { CountermeasureTracker } from "../display/countermeasures.js";
+import type { ShieldTracker } from "../display/shields.js";
 import type { TelemetryHub } from "../telemetry/hub.js";
 import type { MorseControl } from "./morse-control.js";
 import type { Can } from "./rights.js";
@@ -18,6 +19,7 @@ export type EventHubDeps = {
 	status: () => unknown;
 	/** Contre-mesures : plus grand stock vu par modèle de vaisseau (partagé avec l'API). */
 	countermeasures?: CountermeasureTracker;
+	shields?: ShieldTracker;
 	/** Character condition (alive, downed, dead), shared with the API. */
 	condition?: ConditionTracker;
 	/** Vues « Ma vue » dans la langue du client (`{ views }`, envoyées à la connexion et quand elles changent). */
@@ -204,7 +206,7 @@ export class EventHub {
 							this.deps.hub.section("vehicle"),
 							actor,
 							c.lang,
-							this.deps.countermeasures && { weapons: this.deps.hub.section("weapons"), tracker: this.deps.countermeasures },
+							this.deps.countermeasures && { weapons: this.deps.hub.section("weapons"), tracker: this.deps.countermeasures, shields: this.deps.shields },
 						),
 					}
 				: {}),

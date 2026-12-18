@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 import type { ConditionTracker } from "../../display/condition.js";
 import type { CountermeasureTracker } from "../../display/countermeasures.js";
+import type { ShieldTracker } from "../../display/shields.js";
 import type { TelemetryHub } from "../../telemetry/hub.js";
 import type { Route } from "../http.js";
 import { characterOf, gameOf, shipStatusOf } from "../panels.js";
 
 /** Données des onglets Personnage et Vaisseau de la page, en lecture pour tout logiciel. */
-export function panelRoutes(deps: { hub: Pick<TelemetryHub, "section">; countermeasures: CountermeasureTracker; condition?: ConditionTracker }): Route[] {
+export function panelRoutes(deps: { hub: Pick<TelemetryHub, "section">; countermeasures: CountermeasureTracker; shields?: ShieldTracker; condition?: ConditionTracker }): Route[] {
 	return [
 		{
 			method: "GET",
@@ -27,6 +28,7 @@ export function panelRoutes(deps: { hub: Pick<TelemetryHub, "section">; counterm
 			handle: async ({ lang }) => ({ status: 200, json: shipStatusOf(deps.hub.section("vehicle"), deps.hub.section("actor"), lang, {
 					weapons: deps.hub.section("weapons"),
 					tracker: deps.countermeasures,
+					shields: deps.shields,
 				}),
 			}),
 		},

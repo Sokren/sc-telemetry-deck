@@ -8,6 +8,7 @@ import { seatLabel } from "../display/seat.js";
 import { readGame, readQuantum, readWhereabouts, type GameInfo, type Quantum, type Whereabouts } from "../display/situation.js";
 import { gimbalsWord, groupText } from "../display/ship-values.js";
 import { DISPLAY_VALUES } from "../display/values.js";
+import { readShields, type ShieldFaceId, type ShieldTracker } from "../display/shields.js";
 import { readWeapons } from "../display/weapons.js";
 import en from "./labels.en.json" with { type: "json" };
 import fr from "./labels.fr.json" with { type: "json" };
@@ -84,6 +85,19 @@ export type Annunciator = {
 	state: "off" | "nominal" | "minor" | "major" | "unknown";
 	flashing: boolean;
 };
+/** Shields in detail: faces, down, weakest face, recharging. `null` without shields or outside a ship. */
+export type ShipShields = {
+	percent: number;
+	level: Level;
+	/** Every face at 0 (or the level at 0 without faces). */
+	down: boolean;
+	/** The level is rising (inferred from successive readings: the game does not send it). */
+	recharging: boolean;
+	/** 1 (bubble), 2 (front / back) or 4 faces, in the order front, back, left, right; empty when the game sends none. */
+	faces: { id: ShieldFaceId; label: string; percent: number; level: Level }[];
+	/** Weakest face, `null` without faces. */
+	weakest: ShieldFaceId | null;
+};
 export type ShipStatus = {
 	available: boolean;
 	name: string | null;
@@ -97,6 +111,8 @@ export type ShipStatus = {
 	/** Saut quantique (build 13273298), `null` quand le jeu ne l'envoie pas. */
 	quantum: Quantum | null;
 	instruments: Instrument[];
+	/** Shields in detail (contract 1.20.0). */
+	shields: ShipShields | null;
 	annunciators: Annunciator[];
 };
 
@@ -141,8 +157,11 @@ function annunciator(x: unknown): Pick<Annunciator, "state" | "flashing"> {
 	}
 }
 
-/** Contre-mesures : section `weapons` du flux et suivi du plus grand stock vu (le jeu ne donne pas le maximum). */
-export type ShipCountermeasures = { weapons?: Obj; tracker: CountermeasureTracker };
+/**
+ * Process trackers: countermeasures (`weapons` section of the stream and largest stock seen, the game does not give
+ * the maximum) and shield recharging (fed on every frame by the app).
+ */
+export type ShipCountermeasures = { weapons?: Obj; tracker: CountermeasureTracker; shields?: ShieldTracker };
 
 /**
  * Onglet Vaisseau : nom, posé, mode, instruments et voyants. Mêmes règles que les touches :
@@ -182,6 +201,7 @@ export function shipStatusOf(vehicle: Obj | undefined, actor: Obj | undefined, l
 			boostEngaged: false,
 			quantum: null,
 			instruments: INSTRUMENTS.map((id) => fromWeapons(id) ?? none(id)),
+			shields: null,
 			annunciators: ANNUNCIATORS.map((id) => ({ id, label: t.annunciators[id], state: "unknown", flashing: false })),
 		};
 	}
@@ -194,7 +214,17 @@ export function shipStatusOf(vehicle: Obj | undefined, actor: Obj | undefined, l
 	};
 	const plain = (id: InstrumentId, value: number | undefined, unit: string): Instrument =>
 		value === undefined ? none(id) : { id, label: t.instruments[id], text: fmt(value, lang), unit, level: "none" };
-	const shields = obj(state.shields);
+	const shieldReading = readShields(state);
+	const shields: ShipShields | null = shieldReading
+		? {
+				percent: shieldReading.percent,
+				level: shieldReading.level,
+				down: shieldReading.down,
+				recharging: cm?.shields?.recharging() ?? false,
+				faces: shieldReading.faces.map((f) => ({ id: f.id, label: t.shieldFaces[f.id], percent: f.percent, level: f.level })),
+				weakest: shieldReading.weakest?.id ?? null,
+			}
+		: null;
 	// Vol (captures de l'Arrow) : vitesse verticale signée, G subis (sans limite connue), réserve de boost.
 	const boost = obj(instr?.boost);
 	const verticalSpeed = (): Instrument => {
@@ -203,7 +233,8 @@ export function shipStatusOf(vehicle: Obj | undefined, actor: Obj | undefined, l
 		return { id: "vertical_speed", label: t.instruments.vertical_speed, text: r > 0 ? `+${r}` : r < 0 ? `−${-r}` : "0", unit: "m/s", level: "none" };
 	};
 	const instruments: Instrument[] = [
-		gauge("shields", shields ? num(shields.level) : undefined),
+		// Down → red « 0 % »; a face under 25 % → orange even when the total is high.
+		shields ? { ...gauge("shields", shields.percent / 100), level: shields.level } : none("shields"),
 		// Absente sur les versions du jeu qui ne l'envoient pas → « — » plutôt qu'un faux 0 % rouge.
 		gauge("hull", typeof state.health === "number" ? num(state.health) : undefined),
 		countermeasure("decoys"),
@@ -233,6 +264,7 @@ export function shipStatusOf(vehicle: Obj | undefined, actor: Obj | undefined, l
 		masterMode,
 		masterModeLabel: masterMode ? t.masterMode[masterMode] : "—",
 		instruments,
+		shields,
 		annunciators: ANNUNCIATORS.map((id) => ({ id, label: t.annunciators[id], ...(ann ? annunciator(ann[id]) : annunciator(undefined)) })),
 	};
 }

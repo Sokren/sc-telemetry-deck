@@ -318,6 +318,55 @@ h2 {
 .card.level-bad .value {
 	color: var(--bad);
 }
+/* Shield faces under the Shields card: label, percentage, small bar. */
+.shield-faces {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+	gap: 4px 10px;
+	margin-top: 8px;
+	font-size: 12px;
+	color: var(--muted);
+}
+.shield-face {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: baseline;
+}
+.shield-face b {
+	font-weight: 600;
+	color: var(--text);
+}
+.shield-face.weakest span {
+	color: var(--text);
+	font-weight: 600;
+}
+.shield-face i {
+	grid-column: 1 / -1;
+	height: 3px;
+	border-radius: 2px;
+	background: var(--line);
+}
+.shield-face u {
+	display: block;
+	height: 100%;
+	border-radius: 2px;
+	background: var(--muted);
+}
+.shield-face.level-ok u {
+	background: var(--ok);
+}
+.shield-face.level-warn u {
+	background: var(--warn);
+}
+.shield-face.level-warn b {
+	color: var(--warn);
+}
+.shield-face.level-bad u {
+	background: var(--bad);
+}
+.shield-face.level-bad b {
+	color: var(--bad);
+}
 .function {
 	cursor: pointer;
 	touch-action: manipulation;

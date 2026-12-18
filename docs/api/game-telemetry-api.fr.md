@@ -278,7 +278,8 @@ Lis toujours la liste depuis le jeu : un patch peut ajouter ou retirer des actio
 - **Événements** : seuls `ACTOR_ENTER_SEAT` et `ACTOR_LEAVE_SEAT` sont arrivés pendant les tests, et pas à chaque fois. Aucun événement de mort ou de réapparition n'est arrivé. Détecte la mort avec `actor.vitals.health` (0, puis 100 % à la réapparition).
 - **À terre** : non détectable.
 - **Portes** : `vehicle.state.doors` n'a jamais été envoyé (Titan, Corsair), et les actions portes renvoient `FAILED`. Les touches du jeu marchent toujours.
-- **Boucliers** : `faces` contient 4 valeurs sans nom. Leur ordre n'est pas confirmé.
+- **Boucliers** : `faces` contient 1 (bulle), 2 (avant / arrière) ou 4 valeurs, dans l'ordre avant, arrière, gauche, droite (commentaire du proto du SDK de CIG). Chacune est un ratio du maximum avec tous les générateurs allumés. Une face que le vaisseau n'a pas est absente, pas à 0. Le jeu ne dit pas si les boucliers se rechargent.
+- **Minage** : l'API ne dit rien de la roche, de la tête laser, de ses modules ni du gadget, ni du mode du laser (fracture ou extraction). Seulement le mode du siège (`actor.state.operator_mode`, `ACTOR_OPERATOR_MODE_MINING`) et les actions `spaceship_mining`.
 - **Ailes du Corsair** : commande séparée du train, sans champ (`transformation` n'a jamais été envoyé).
 - **Torche** : aucun champ d'état. Seule l'action `toggle_flashlight` existe.
 - **Enums** : un patch peut ajouter des valeurs. Accepte les valeurs inconnues.

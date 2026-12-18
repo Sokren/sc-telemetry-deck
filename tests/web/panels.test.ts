@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, test } from "vitest";
 import { CountermeasureTracker } from "../../src/display/countermeasures.js";
+import { ShieldTracker } from "../../src/display/shields.js";
 import { characterOf, shipStatusOf } from "../../src/web/panels.js";
 import en from "../../src/web/labels.en.json" with { type: "json" };
 import fr from "../../src/web/labels.fr.json" with { type: "json" };
@@ -55,6 +56,7 @@ describe("shipStatusOf", () => {
 		expect(s).toMatchObject({ available: true, name: "Avenger Titan", landed: true, masterMode: "scm", masterModeLabel: "SCM" });
 		const by = Object.fromEntries(s.instruments.map((i) => [i.id, i]));
 		expect(by.shields).toMatchObject({ label: "Boucliers", text: "100", unit: "%", percent: 100, level: "ok" });
+		expect(s.shields).toMatchObject({ percent: 100, level: "ok", down: false, recharging: false });
 		expect(by.hull).toMatchObject({ label: "Coque", text: "100", unit: "%", level: "ok" });
 		// Réservoir à 99,x % : tronqué comme dans le jeu.
 		expect(by.hydrogen).toMatchObject({ text: "99", unit: "%", level: "ok" });
@@ -216,5 +218,32 @@ describe("shipStatusOf", () => {
 		const c = characterOf({ state: { locomotion: "ACTOR_LOCOMOTION_STATE_SEATED", crew_role: "ACTOR_CREW_ROLE_CREW", seat_name: "RSI_Hermes_SeatDashboard_CoPilot_877605416445" } }, "fr");
 		expect(c).toMatchObject({ seat: "RSI_Hermes_SeatDashboard_CoPilot_877605416445", seatLabel: "Copilote", crewRoleLabel: "Équipage" });
 		expect(characterOf({ state: { locomotion: "ACTOR_LOCOMOTION_STATE_ON_FOOT" } }, "en").seatLabel).toBeNull();
+	});
+});
+
+describe("shipStatusOf: shields in detail", () => {
+	test("labelled faces, weakest face, orange under 25 %", () => {
+		const s = shipStatusOf(withVehicle((st) => (st.shields = { level: 0.75, faces: [1, 0.1, 0.9, 1] })), titan.actor, "fr");
+		expect(s.shields).toMatchObject({ level: "warn", down: false, weakest: "back" });
+		expect(s.shields?.faces.map((f) => f.label)).toEqual(["Avant", "Arrière", "Gauche", "Droite"]);
+		expect(s.instruments.find((i) => i.id === "shields")).toMatchObject({ text: "75", level: "warn" });
+		expect(shipStatusOf(withVehicle((st) => (st.shields = { level: 1, faces: [1, 1] })), titan.actor, "en").shields?.faces.map((f) => f.label)).toEqual(["Front", "Back"]);
+	});
+
+	test("down → red; without shields or outside a ship → null", () => {
+		const down = shipStatusOf(withVehicle((st) => (st.shields = { faces: [0, 0] })), titan.actor, "fr");
+		expect(down.shields).toMatchObject({ down: true, level: "bad" });
+		expect(shipStatusOf(withVehicle((st) => delete st.shields), titan.actor, "fr").shields).toBeNull();
+		expect(shipStatusOf(undefined, titan.actor, "fr").shields).toBeNull();
+	});
+
+	test("recharging: read from the app tracker", () => {
+		const tracker = new CountermeasureTracker();
+		const shields = new ShieldTracker();
+		const v1 = withVehicle((st) => (st.shields = { level: 0.3 }));
+		const v2 = withVehicle((st) => (st.shields = { level: 0.4 }));
+		shields.observe((v1 as { state: Obj }).state, Date.now() - 1000);
+		shields.observe((v2 as { state: Obj }).state);
+		expect(shipStatusOf(v2, titan.actor, "fr", { tracker, shields }).shields?.recharging).toBe(true);
 	});
 });

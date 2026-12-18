@@ -278,7 +278,8 @@ Always read the list from the game: a patch can add or remove actions.
 - **Events**: only `ACTOR_ENTER_SEAT` and `ACTOR_LEAVE_SEAT` arrived in tests, and not every time. No death or respawn event arrived. Detect death with `actor.vitals.health` (0, then 100 % at respawn).
 - **Downed state**: not detectable.
 - **Doors**: `vehicle.state.doors` was never sent (Titan, Corsair), and door actions return `FAILED`. The keys in game still work.
-- **Shields**: `faces` holds 4 values without names. Their order is not confirmed.
+- **Shields**: `faces` holds 1 (bubble), 2 (front / back) or 4 values, in the order front, back, left, right (comment in CIG's SDK proto). Each is a ratio of the maximum with every generator on. A face the ship does not have is absent, not 0. The game does not say whether shields are recharging.
+- **Mining**: the API gives nothing about the rock, the laser head, its modules or the gadget, nor the laser's mode (fracture or extraction). Only the seat's mode (`actor.state.operator_mode`, `ACTOR_OPERATOR_MODE_MINING`) and the `spaceship_mining` actions.
 - **Corsair wings**: separate from the landing gear, no field (`transformation` was never sent).
 - **Flashlight**: no state field. Only the `toggle_flashlight` action exists.
 - **Enums**: new values can appear in a patch. Accept unknown values.

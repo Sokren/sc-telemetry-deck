@@ -2,7 +2,7 @@
 	"openapi": "3.1.0",
 	"info": {
 		"title": "SC Telemetry Deck API",
-		"version": "1.19.0",
+		"version": "1.20.0",
 		"description": "Local API of SC Telemetry Deck: read Star Citizen's state and trigger game actions. Send a token with every request: `Authorization: Bearer <token>`.\n\nTokens, levels, rights and refusal codes: [web app API guide](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.md).\n\nAPI locale de SC Telemetry Deck : lire l'état de Star Citizen et déclencher des actions du jeu. Envoyer un jeton avec chaque requête : `Authorization: Bearer <jeton>`.\n\nJetons, niveaux, droits et codes de refus : [guide de l'API de l'appli](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.fr.md).",
 		"license": {
 			"name": "Unofficial community project — projet communautaire non officiel"
@@ -6284,7 +6284,8 @@
 					"annunciators",
 					"model",
 					"boostEngaged",
-					"quantum"
+					"quantum",
+					"shields"
 				],
 				"properties": {
 					"available": {
@@ -6317,6 +6318,95 @@
 						"type": "array",
 						"items": {
 							"$ref": "#/components/schemas/Instrument"
+						}
+					},
+					"shields": {
+						"type": [
+							"object",
+							"null"
+						],
+						"required": [
+							"percent",
+							"level",
+							"down",
+							"recharging",
+							"faces",
+							"weakest"
+						],
+						"additionalProperties": false,
+						"description": "Shields in detail (since 1.20.0); null without shields or outside a ship. Faces in the game's order front, back, left, right: 1 (bubble), 2 or 4 depending on the ship, empty when not sent. recharging is deduced by the app from the rising level (the game does not send it) — FR : boucliers en détail (depuis 1.20.0) ; null sans boucliers ou hors vaisseau. Faces dans l’ordre du jeu avant, arrière, gauche, droite : 1 (bulle), 2 ou 4 selon le vaisseau, vide si non envoyées. recharging est déduit par l’appli de la hausse du niveau (le jeu ne l’envoie pas)",
+						"properties": {
+							"percent": {
+								"type": "number",
+								"minimum": 0,
+								"maximum": 100
+							},
+							"level": {
+								"enum": [
+									"ok",
+									"warn",
+									"bad",
+									"none"
+								],
+								"description": "bad when down, warn when a face is under 25 % — FR : bad si tombés, warn si une face est sous 25 %"
+							},
+							"down": {
+								"type": "boolean",
+								"description": "Every face at 0 (or the level at 0 without faces) — FR : toutes les faces à 0 (ou le niveau à 0 sans faces)"
+							},
+							"recharging": {
+								"type": "boolean"
+							},
+							"faces": {
+								"type": "array",
+								"maxItems": 4,
+								"items": {
+									"type": "object",
+									"required": [
+										"id",
+										"label",
+										"percent",
+										"level"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"id": {
+											"enum": [
+												"front",
+												"back",
+												"left",
+												"right"
+											]
+										},
+										"label": {
+											"type": "string"
+										},
+										"percent": {
+											"type": "number",
+											"minimum": 0,
+											"maximum": 100
+										},
+										"level": {
+											"enum": [
+												"ok",
+												"warn",
+												"bad",
+												"none"
+											]
+										}
+									}
+								}
+							},
+							"weakest": {
+								"enum": [
+									"front",
+									"back",
+									"left",
+									"right",
+									null
+								],
+								"description": "Lowest face, null without faces — FR : face la plus entamée, null sans faces"
+							}
 						}
 					},
 					"annunciators": {

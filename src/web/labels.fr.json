@@ -20,6 +20,7 @@
 		"g_force": "Accélération",
 		"boost": "Boost"
 	},
+	"shieldFaces": { "front": "Avant", "back": "Arrière", "left": "Gauche", "right": "Droite" },
 	"annunciators": {
 		"pwr": "Puissance",
 		"wpn": "Armes",
