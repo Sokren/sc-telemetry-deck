@@ -5819,6 +5819,11 @@
 					"cruise",
 					"proximity",
 					"esp",
+					"speed_limiter",
+					"gravity_comp",
+					"stability",
+					"wind_comp",
+					"ifcs_core",
 					"advanced_hud",
 					"night_vision",
 					"master_nav",
@@ -5826,6 +5831,8 @@
 					"power_weapons",
 					"power_shields",
 					"power_main",
+					"gimbals",
+					"staggered_fire",
 					"doors_closed",
 					"doors_locked"
 				]
@@ -6793,7 +6800,7 @@
 				"properties": {
 					"template": {
 						"type": "string",
-						"description": "Template id: xeneon_pilot (Xeneon Edge pilot station), instrument_panel (the built-in Instrument panel view, look instrument), character_sheet (RPG sheet, look rpg) or quick_commands (the former Grid tab's buttons) — FR : identifiant du modèle : xeneon_pilot (poste Xeneon Edge), instrument_panel (vue intégrée Instrument de bord, habillage instrument), character_sheet (fiche RPG, habillage rpg) ou quick_commands (les boutons de l’ancien onglet Grille)"
+						"description": "Template id: xeneon_pilot (Xeneon Edge pilot station), instrument_panel (the built-in Instrument panel view, look instrument), character_sheet (RPG sheet, look rpg) quick_commands (the former Grid tab's buttons) or mining (mining ship keys) — FR : identifiant du modèle : xeneon_pilot (poste Xeneon Edge), instrument_panel (vue intégrée Instrument de bord, habillage instrument), character_sheet (fiche RPG, habillage rpg) quick_commands (les boutons de l’ancien onglet Grille) ou mining (touches de vaisseau de minage)"
 					},
 					"name": {
 						"type": "string",

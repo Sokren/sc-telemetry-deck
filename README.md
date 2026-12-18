@@ -51,7 +51,9 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 - **Shields in detail**: one arc per face (one bubble, front and back, or four faces), the weakest face, shields down, recharging; ring or segments styles, one view item per face. See [Views](#views).
 - **New Instrument panel**: the Ship section with the shield ring, then a **Navigation** card (where you are, quantum drive, a button to open the star map), function tiles, character, tracked mission, performance. New **Cyan (HUD)** theme. See [Tabs](#tabs).
 - **Tracked mission**: the objective and progress no longer disappear between two game updates.
-- **Mining** group and right (modules, laser type), and the **191 actions** of build 5.0.205.26720 PTU.
+- **Mining** group, right and view template (modules, laser type), and the **191 actions** of build 5.0.205.26720 PTU.
+- **New ship switches** read from the game: speed limiter, gravity compensation, stability, wind compensation, IFCS core, weapon gimbals, staggered fire. **Jettison volatile cargo** is a dangerous action (hold or slide, like eject).
+- **Heading** on the Instrument panel: compass around the shields, arc or title badge (⚙ Options › Display).
 - **VoiceAttack**: helmet, shields by face, tracked mission, "where am I", mining, new shield alerts. See [VoiceAttack](#voiceattack).
 - API contract **1.20.0**. See [Public API](#public-api).
 

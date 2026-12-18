@@ -10,10 +10,11 @@ const flat = (items: DataSourceItem[]): { label: string; value: string }[] =>
 	items.flatMap((i) => ("children" in i ? flat(i.children) : [i as { label: string; value: string }]));
 
 describe("commandes regroupées", () => {
-	test("16 regroupements on / off / bascule (portes, verrous et puissance générale compris)", () => {
+	test("23 regroupements on / off / bascule (portes, verrous et puissance générale compris)", () => {
 		expect(MERGED_COMMANDS.map((g) => g.fn)).toEqual([
-			"gear", "lights", "vtol", "transform", "decoupled", "gsafe", "proximity", "advanced_hud",
-			"night_vision", "master_nav", "power_engines", "power_weapons", "power_shields", "power_main", "doors_closed", "doors_locked",
+			"gear", "lights", "vtol", "transform", "decoupled", "gsafe", "proximity", "speed_limiter", "gravity_comp", "stability",
+			"wind_comp", "ifcs_core", "advanced_hud", "night_vision", "master_nav", "power_engines", "power_weapons", "power_shields",
+			"power_main", "gimbals", "staggered_fire", "doors_closed", "doors_locked",
 		]);
 	});
 
@@ -60,7 +61,8 @@ describe("liste de Ship Action avec regroupements", () => {
 
 	test("liste bien plus courte ; actions sensibles proposées (autodestruction, éjection…)", () => {
 		const unmerged = flat(buildDropdown(snapshot, SHIP_GROUPS, "fr")).length;
-		expect(values.length).toBe(unmerged - 16 * 2);
+		// 21 : cardan et tir décalé sont dans spaceship_weapons, catégorie absente de Ship Action.
+		expect(values.length).toBe(unmerged - 21 * 2);
 		for (const d of ["v_self_destruct", "v_eject", "v_emergency_exit"]) expect(values).toContain(d);
 	});
 

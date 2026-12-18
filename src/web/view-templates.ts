@@ -6,7 +6,7 @@ import type { ItemDisplay, ItemKind, ItemSize, ViewInput, ViewItem, ViewSection 
  * Modèles de vues proposés au « + » d'une nouvelle vue. Un modèle n'est qu'un point de départ : la vue créée est une
  * vue « Ma vue » normale, modifiable comme les autres. Textes en français et en anglais selon la langue de la page.
  */
-export type TemplateId = "xeneon_pilot" | "instrument_panel" | "character_sheet" | "quick_commands";
+export type TemplateId = "xeneon_pilot" | "instrument_panel" | "character_sheet" | "quick_commands" | "mining";
 export type ViewTemplate = {
 	id: TemplateId;
 	/** Taille d'écran conseillée (px). */
@@ -279,11 +279,50 @@ function quickCommands(lang: Lang): ViewInput {
 	};
 }
 
+const MINING_TEXT = {
+	name: { fr: "Minage", en: "Mining" },
+	description: {
+		fr: "Vaisseau de minage (Prospector, MOLE…) : type de laser, consommables, module, scan, larguer la cargaison volatile ; limiteur de vitesse, train, phares, mode.",
+		en: "Mining ship (Prospector, MOLE…): laser type, consumables, module, scan, jettison volatile cargo; speed limiter, gear, lights, mode.",
+	},
+	mining: { fr: "Minage", en: "Mining" },
+	flight: { fr: "Vol", en: "Flight" },
+} satisfies Record<string, Text>;
+
+/** Mining ship keys (any screen), 8 per row. The game sends no laser or rock data: buttons only. */
+function mining(lang: Lang): ViewInput {
+	const t = (k: keyof typeof MINING_TEXT) => MINING_TEXT[k][lang];
+	return {
+		name: t("name"),
+		sections: [
+			section("mining", t("mining"), "full", [
+				item("laser_type", "action", "v_toggle_mining_laser_type", 0.5, "key"),
+				item("consumable1", "action", "v_mining_use_consumable1", 0.5, "key"),
+				item("consumable2", "action", "v_mining_use_consumable2", 0.5, "key"),
+				item("consumable3", "action", "v_mining_use_consumable3", 0.5, "key"),
+				item("permanent_module", "action", "v_mining_use_permanent_modifier", 0.5, "key"),
+				item("scan", "action", "v_scanning_trigger_scan", 0.5, "key"),
+				item("jettison", "action", "v_jettison_volatile_cargo", 0.5, "key"),
+			]),
+			section("flight", t("flight"), "full", [
+				item("speed_limiter", "ship_function", "speed_limiter", 0.5, "key"),
+				item("speed_limiter_up", "action", "v_ifcs_speed_limiter_up", 0.5, "key"),
+				item("speed_limiter_down", "action", "v_ifcs_speed_limiter_down", 0.5, "key"),
+				item("gear", "ship_function", "gear", 0.5, "key"),
+				item("lights", "ship_function", "lights", 0.5, "key"),
+				item("master_nav", "ship_function", "master_nav", 0.5, "key"),
+				item("night_vision", "ship_function", "night_vision", 0.5, "key"),
+			]),
+		],
+	};
+}
+
 export const VIEW_TEMPLATES: readonly ViewTemplate[] = [
 	{ id: "xeneon_pilot", size: { width: 2560, height: 720 }, build: xeneonPilot },
 	{ id: "instrument_panel", size: { width: 1280, height: 800 }, build: instrumentPanel },
 	{ id: "character_sheet", size: { width: 1280, height: 800 }, build: characterSheet },
 	{ id: "quick_commands", size: { width: 1280, height: 800 }, build: quickCommands },
+	{ id: "mining", size: { width: 1280, height: 800 }, build: mining },
 ];
 
 const DESCRIPTIONS: Record<TemplateId, { name: Text; description: Text }> = {
@@ -291,6 +330,7 @@ const DESCRIPTIONS: Record<TemplateId, { name: Text; description: Text }> = {
 	instrument_panel: { name: INSTRUMENT_TEXT.name, description: INSTRUMENT_TEXT.description },
 	character_sheet: { name: SHEET_TEXT.name, description: SHEET_TEXT.description },
 	quick_commands: { name: QUICK_TEXT.name, description: QUICK_TEXT.description },
+	mining: { name: MINING_TEXT.name, description: MINING_TEXT.description },
 };
 
 export function templateById(id: unknown): ViewTemplate | undefined {

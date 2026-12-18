@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 /**
- * Actions sensibles : autodestruction, éjection, coupure totale, ouverture ou déverrouillage des portes et des sas.
+ * Actions sensibles : autodestruction, éjection, coupure totale, ouverture ou déverrouillage des portes et des sas,
+ * largage de la cargaison volatile.
  * Les touches Stream Deck et l'appli web les envoient en un appui (décision du
  * 22/11/2026) ; l'éjection demande d'appui maintenu (`HOLD_ACTIONS`).
  */
@@ -17,6 +18,8 @@ export const DANGEROUS_ACTIONS: ReadonlySet<string> = new Set([
 	// Bascules de verrouillage : peuvent déverrouiller.
 	"v_toggle_all_doorlocks",
 	"v_toggle_all_portlocks",
+	// Largue la cargaison volatile (minage) : perte du chargement (décision du 18/12/2026).
+	"v_jettison_volatile_cargo",
 ]);
 
 /**

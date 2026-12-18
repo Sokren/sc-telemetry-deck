@@ -44,9 +44,10 @@ const SCM = "VEHICLE_MASTER_MODE_SCM";
 /**
  * Lit l'état d'une fonction. `vehicle` : section `vehicle` du flux (état sous `.state`), `undefined`
  * si absente ou périmée. `actor` : section `actor` ; si elle est fraîche et que le perso n'est pas
- * assis, l'état est inconnu (vaisseau quitté).
+ * assis, l'état est inconnu (vaisseau quitté). `weapons` : section `weapons` (cardan, tir décalé), `undefined` si
+ * absente ou périmée.
  */
-export function readShipState(id: ShipFunctionId, vehicle: Obj | undefined, actor: Obj | undefined): ShipState {
+export function readShipState(id: ShipFunctionId, vehicle: Obj | undefined, actor: Obj | undefined, weapons?: Obj): ShipState {
 	if (actor && obj(actor.state)?.locomotion !== "ACTOR_LOCOMOTION_STATE_SEATED") return "unknown";
 	const state = obj(vehicle?.state);
 	if (!state) return "unknown";
@@ -79,6 +80,16 @@ export function readShipState(id: ShipFunctionId, vehicle: Obj | undefined, acto
 			return availability(settings.ifcs_proximity_assist);
 		case "esp":
 			return availability(settings.ifcs_esp);
+		case "speed_limiter":
+			return availability(settings.ifcs_speed_limiter);
+		case "gravity_comp":
+			return availability(settings.ifcs_gravity_compensation);
+		case "stability":
+			return availability(settings.ifcs_stability);
+		case "wind_comp":
+			return availability(settings.ifcs_wind_compensation);
+		case "ifcs_core":
+			return availability(settings.ifcs_core);
 		case "night_vision":
 			return flight ? bool(settings.flight_light_amplification) : "unavailable";
 		case "master_nav":
@@ -98,6 +109,14 @@ export function readShipState(id: ShipFunctionId, vehicle: Obj | undefined, acto
 			return power ? bool(power.shield_generators) : "unavailable";
 		case "power_main":
 			return power ? bool(power.powerplants) : "unavailable";
+		case "gimbals":
+		case "staggered_fire": {
+			// proto3 : `false` n'est pas envoyé. Section absente → inconnu ; aucune arme → indisponible.
+			if (!weapons) return "unknown";
+			if (!Array.isArray(weapons.weapons) || weapons.weapons.length === 0) return "unavailable";
+			const ws = obj(weapons.settings) ?? {};
+			return bool(id === "gimbals" ? ws.gimbals_locked : ws.staggered_fire);
+		}
 		case "doors_closed":
 			return doors ? enumPair(doors.open_state, "DOOR_OPEN_STATE_CLOSED", "DOOR_OPEN_STATE_OPENED") : "unavailable";
 		case "doors_locked":

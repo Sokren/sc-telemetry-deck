@@ -53,7 +53,9 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 - **Boucliers en détail** : un arc par face (une bulle, avant et arrière, ou quatre faces), la face la plus faible, boucliers tombés, recharge ; styles anneau ou segments, une case de vue par face. Voir [Vues](#vues).
 - **Nouvel Instrument de bord** : la section Vaisseau avec l'anneau de bouclier, puis une carte **Navigation** (où tu es, saut quantique, un bouton pour ouvrir la carte stellaire), les tuiles de fonctions, le perso, la mission suivie, les performances. Nouveau thème **Cyan (HUD)**. Voir [Onglets](#onglets).
 - **Mission suivie** : l'objectif et la progression ne disparaissent plus entre deux mises à jour du jeu.
-- Groupe et droit **Minage** (modules, type de laser), et les **191 actions** du build 5.0.205.26720 PTU.
+- Groupe, droit et modèle de vue **Minage** (modules, type de laser), et les **191 actions** du build 5.0.205.26720 PTU.
+- **Nouveaux interrupteurs vaisseau** lus dans le jeu : limiteur de vitesse, compensation de gravité, stabilité, compensation du vent, IFCS principal, cardans des armes, tir décalé. **Larguer la cargaison volatile** devient une action dangereuse (rester appuyé ou glisser, comme l'éjection).
+- **Cap** dans Instrument de bord : boussole autour des boucliers, arc ou pastille dans le titre (⚙ Options › Affichage).
 - **VoiceAttack** : casque, boucliers par face, mission suivie, « où suis-je », minage, nouvelles alertes de boucliers. Voir [VoiceAttack](#voiceattack).
 - Contrat d'API **1.20.0**. Voir [API publique](#api-publique).
 

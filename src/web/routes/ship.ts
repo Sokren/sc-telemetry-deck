@@ -30,7 +30,7 @@ const isId = (x: string): x is ShipFunctionId => (SHIP_FUNCTION_IDS as readonly 
 const MODES: readonly ShipMode[] = ["toggle", "on", "off"];
 
 export function shipStateOf(id: ShipFunctionId, hub: Pick<TelemetryHub, "section">, lang: Lang): ShipFunctionState {
-	const state = readShipState(id, hub.section("vehicle"), hub.section("actor"));
+	const state = readShipState(id, hub.section("vehicle"), hub.section("actor"), hub.section("weapons"));
 	const view = toShipView(id, state, lang);
 	const words = { on: toShipView(id, "on", lang).word, off: toShipView(id, "off", lang).word };
 	const base = { id, name: shipFunctionName(id, lang), label: view.label, state, word: view.word, words };
@@ -72,7 +72,7 @@ export async function pressShipFunction(
 	},
 ): Promise<PressOutcome> {
 	const fn = shipFunction(id);
-	const state = readShipState(id, deps.hub.section("vehicle"), deps.hub.section("actor"));
+	const state = readShipState(id, deps.hub.section("vehicle"), deps.hub.section("actor"), deps.hub.section("weapons"));
 	const decision = decidePress(fn, state, mode);
 	if (decision.kind === "noop") return { status: 200, json: { decision: "noop" } };
 	if (decision.kind === "refuse") {

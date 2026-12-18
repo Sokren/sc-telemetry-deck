@@ -56,7 +56,7 @@ export function uniqueName(base, names) {
 	}
 }
 /** Actions toujours en rouge (autodestruction, éjection), quel que soit leur style. */
-const RED_ACTIONS = new Set(["v_self_destruct", "v_eject"]);
+const RED_ACTIONS = new Set(["v_self_destruct", "v_eject", "v_jettison_volatile_cargo"]);
 /** Section haute ou non, clés dans l'ordre de l'appli (id, title, width, tall, items) : copies comparables. */
 export function setTall(section, on) {
 	const { id, title, width, items } = section;
