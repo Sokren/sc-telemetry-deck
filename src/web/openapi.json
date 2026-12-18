@@ -5801,6 +5801,10 @@
 					"amount": {
 						"type": "string",
 						"description": "balance only: raw amount in digits (text is compact, e.g. 12.3k) — FR : solde seulement : montant brut en chiffres (text est compact, ex. 12,3 k)"
+					},
+					"value": {
+						"type": "boolean",
+						"description": "yes / no values only (breathable): the raw value, text being a word in the requested language — FR : valeurs oui / non seulement (breathable) : la valeur brute, text étant un mot dans la langue demandée"
 					}
 				}
 			},

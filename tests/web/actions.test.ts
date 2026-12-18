@@ -108,6 +108,10 @@ describe("constantes et télémétrie brute", () => {
 		expect(ox.body).toEqual({ id: "oxygen", label: "Oxygène", available: true, text: "100", unit: "%", percent: 100, level: "ok" });
 		const th = await s.call("GET", "/api/v1/vitals/thirst");
 		expect(th.body).toMatchObject({ percent: 40, level: "warn" });
+		// Yes / no value: the raw boolean too (the text is a word in the requested language).
+		const air = await s.call("GET", "/api/v1/vitals/breathable?lang=en");
+		validateResponse("/api/v1/vitals/{id}", "GET", 200, air.body);
+		expect(air.body).toMatchObject({ available: true, text: "Yes", value: true });
 		const hr = await s.call("GET", "/api/v1/vitals/heart_rate?lang=en");
 		expect(hr.body).toMatchObject({ label: "Heart rate", text: "70", unit: "bpm", level: "none" });
 		expect(hr.body).not.toHaveProperty("percent");

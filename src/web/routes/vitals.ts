@@ -14,6 +14,8 @@ export type Vital = {
 	percent?: number;
 	/** Solde seulement : montant brut en chiffres (le texte est compact : 12,3 k), mis en forme par la page. */
 	amount?: string;
+	/** Yes / no values only (breathable air): the raw value, `text` being a word in the page's language. */
+	value?: boolean;
 	level: "ok" | "warn" | "bad" | "none";
 };
 
@@ -25,6 +27,7 @@ export function vitalOf(id: DisplayValueId, actor: Record<string, unknown> | und
 	if (reading.available && reading.kind === "percent") vital.percent = Math.round(reading.percent * 10) / 10;
 	if (reading.available && (reading.kind === "percent" || reading.kind === "number")) vital.level = reading.level;
 	if (reading.available && reading.kind === "money") vital.amount = reading.value;
+	if (reading.available && reading.kind === "bool") vital.value = reading.value;
 	return vital;
 }
 
