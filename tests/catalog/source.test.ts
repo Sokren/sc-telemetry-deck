@@ -91,7 +91,7 @@ describe("ActionSource — liste du jeu vide ou périmée", () => {
 describe("readSnapshot", () => {
 	test("lit schema/actions.json", () => {
 		const actions = readSnapshot(fileURLToPath(new URL("../../schema/actions.json", import.meta.url)));
-		expect(actions.length).toBe(112);
+		expect(actions.length).toBe(191);
 		expect(actions).toContainEqual({ name: "emote_wave", category: "player_emotes", holdable: false });
 		expect(actions).toContainEqual({ name: "v_invoke_ping", category: "spaceship_radar", holdable: true });
 	});

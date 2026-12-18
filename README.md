@@ -431,7 +431,7 @@ Service `sc.game.telemetry.v1.GameTelemetryService`:
 | RPC | Role |
 |---|---|
 | `TelemetryStream` | Continuous stream (about 17 frames/s): character, ship, weapons, events, force feedback, turret. |
-| `ListTriggerableActions` | List of triggerable actions (112 in 5.0 PTU, see [schema/actions.json](schema/actions.json)). |
+| `ListTriggerableActions` | List of triggerable actions (191 in 5.0 PTU, see [schema/actions.json](schema/actions.json)). |
 | `TriggerGameAction` | Triggers an action by name (`action_name`, optional `hold_ms`). |
 
 The server does not support gRPC reflection: you need the schema (`.proto` or `.desc`). The schema is embedded in `StarCitizen.exe`; `tools/sc_extract_proto.py` rebuilds it (see [schema/](schema/README.md)).

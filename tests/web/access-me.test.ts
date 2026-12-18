@@ -47,10 +47,10 @@ describe("GET /api/v1/access/me", () => {
 		for (const k of ["\"id\"", "hash", "last4", "created", "stopped"]) expect(text).not.toContain(k);
 	});
 
-	test("jeu injoignable : les 11 catégories de l'instantané", async () => {
+	test("jeu injoignable : les 17 catégories de l'instantané", async () => {
 		const r = await asToken(secrets.read, "GET", ME);
 		const cats = Object.keys(r.body.can).filter((k) => k.startsWith("actions.") && !["actions.unknown", "actions.dangerous", "actions.protected"].includes(k));
-		expect(cats).toHaveLength(11);
+		expect(cats).toHaveLength(17);
 		expect(cats.every((k) => r.body.can[k] === false)).toBe(true);
 	});
 

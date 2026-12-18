@@ -4,7 +4,7 @@
 
 CIG does not publish the `.proto`. It is rebuilt from the protobuf descriptors embedded in `StarCitizen.exe`.
 
-**Current version: Star Citizen 5.0.202.35026 PTU (build 13273298)**, extracted on 2026-11-25. Additions only (56 fields: `game` section, `header`, quantum travel, operator mode, location, tracked contract, CrimeStat; `quantum_fuel`, `altitude` and `health` become `optional`); 948 command names identical to build 13260598. `actions.json` is still the build 13260598 one: this build does not open the local API (port 2942 closed), so the action list and the new fields could not be checked in game.
+**Current version: Star Citizen 5.0.202.35026 PTU (build 13273298)**, extracted on 2026-11-25. Additions only (56 fields: `game` section, `header`, quantum travel, operator mode, location, tracked contract, CrimeStat; `quantum_fuel`, `altitude` and `health` become `optional`); 948 command names identical to build 13260598. `actions.json` comes from build 5.0.205.26720 (13461600, December 18, 2026), the first build that opens the local API again: 191 actions (79 new, none removed), 5 of them holdable.
 
 ## Files
 
@@ -12,7 +12,7 @@ CIG does not publish the `.proto`. It is rebuilt from the protobuf descriptors e
 |---|---|
 | `sc_extrait.desc` | **Reference.** Binary `FileDescriptorSet` (`types.proto` + `api.proto`): loaded by the plugin, the `tools/` scripts and `grpcurl -protoset` |
 | `sc_extrait.proto` | Readable version, for reference (both files concatenated: not compilable as is by `protoc`) |
-| `actions.json` | Snapshot of `ListTriggerableActions` (112 actions): documentation and fallback list when the game is closed; the plugin always asks the game first |
+| `actions.json` | Snapshot of `ListTriggerableActions` (191 actions): documentation and fallback list when the game is closed; the plugin always asks the game first |
 | `command_names.json` | Command name table read from `StarCitizen.exe` (948 names, triggerable or not): reference to spot commands added by a patch |
 
 - Package: `sc.game.telemetry.v1`
