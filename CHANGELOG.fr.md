@@ -43,6 +43,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 - Appli web : l'encart **Saut quantique** devient partout l'encart **Navigation** (onglet Vaisseau, vues, Instrument de bord) : où tu es en haut, puis le saut quantique. Les vues déjà enregistrées le gardent.
 - Appli web : l'animation de recharge des boucliers et le clignotement de la face la plus faible ne sautent plus.
 - Appli web : **santé, faim et soif** avec une décimale (97,5 %, 97.5 % en anglais) dans les vues, Instrument de bord et les cartes ; l'API garde des nombres entiers.
+- Appli web : la case du train d'atterrissage d'Instrument de bord reprend l'icône de la touche Stream Deck (flèche vers le sol).
 - Appli web : nouveau thème de couleurs **Cyan (HUD)** (⚙ Options), bleu nuit et instruments cyan.
 - Appli web : le **cap** dans l'onglet Instrument de bord, au choix dans ⚙ Options › Affichage : une boussole autour de l'anneau de bouclier qui tourne avec le vaisseau sous un repère fixe et sa valeur (« 024° NNE », par défaut), un arc au-dessus de l'anneau comme le HUD du jeu, ou une pastille dans le titre de la carte Vaisseau. « Aucun » le masque. Chiffres discrets, N / E / S / O dans la couleur d'accent, rien ne chevauche les chiffres des boucliers.
 - Doc : l'ordre des faces des boucliers est connu (avant, arrière, gauche, droite, d'après le proto du SDK de CIG) ; ce que l'API ne donne pas pour le minage (roche, tête laser, modules, mode du laser).

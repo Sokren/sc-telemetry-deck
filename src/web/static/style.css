@@ -4990,7 +4990,8 @@ dialog .opt-back {
 	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%203c3%204%206%207.5%206%2011a6%206%200%200%201-12%200c0-3.5%203-7%206-11z'%2F%3E%3Cpath%20d%3D'M9%2014a3%203%200%200%200%203%203'%2F%3E%3C%2Fsvg%3E");
 }
 :is(#myview, #instrument-view).instrument .vitem[data-ref="gear"] {
-	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'7'%20cy%3D'17'%20r%3D'3'%2F%3E%3Ccircle%20cx%3D'17'%20cy%3D'17'%20r%3D'3'%2F%3E%3Cpath%20d%3D'M7%2014V8l10-3v9'%2F%3E%3C%2Fsvg%3E");
+	/* Same glyph as the Stream Deck key and the app's key tiles (src/ship/icons.ts, BASE_ICONS.gear). */
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%204v11M7%2010l5%205%205-5M5%2020h14'%2F%3E%3C%2Fsvg%3E");
 }
 :is(#myview, #instrument-view).instrument .vitem[data-ref="lights"] {
 	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M10%206a6%206%200%201%200%200%2012z'%2F%3E%3Cpath%20d%3D'M14%208h7M14%2012h7M14%2016h7'%2F%3E%3C%2Fsvg%3E");

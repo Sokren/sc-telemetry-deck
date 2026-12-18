@@ -43,6 +43,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Web app: the **Quantum travel** card is now the **Navigation** card everywhere (Ship tab, views, Instrument panel): where you are on top, then the quantum drive. Views already saved keep it.
 - Web app: the shield recharge sweep and the weak-face blink no longer jump.
 - Web app: **health, hunger and thirst** show one decimal (97.5 %, 97,5 % in French) in the views, the Instrument panel and the cards; the API keeps whole numbers.
+- Web app: the landing gear tile of the Instrument panel uses the Stream Deck key's icon (arrow down to the ground).
 - Web app: new **Cyan (HUD)** colour theme (⚙ Options), night blue with cyan instruments.
 - Web app: the **heading** on the Instrument panel tab, three ways to pick from in ⚙ Options › Display: a compass around the shield ring that turns with the ship under a fixed marker and its value (« 024° NNE », the default), an arc over the ring like the game's HUD, or a pill in the title of the Ship card. « None » hides it. Quiet numbers, N / E / S / W in the accent colour, nothing overlaps the shield numbers.
 - Docs: the order of the shield faces is known (front, back, left, right, from CIG's SDK proto); what the API does not give for mining (rock, laser head, modules, laser mode).
