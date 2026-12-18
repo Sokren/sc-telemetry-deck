@@ -5,6 +5,10 @@
 	"masterMode": { "nav": "NAV", "scm": "SCM", "stealth": "Stealth" },
 	"instruments": {
 		"shields": "Shields",
+		"shield_front": "Front shield",
+		"shield_back": "Back shield",
+		"shield_left": "Left shield",
+		"shield_right": "Right shield",
 		"hull": "Hull",
 		"decoys": "Decoys",
 		"noise": "Noise",

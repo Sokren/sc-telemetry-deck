@@ -1332,7 +1332,9 @@ function renderShip(status, functions) {
 		const parts = [status.name, status.landed === null ? null : status.landed ? t("landed") : t("flying"), status.masterModeLabel];
 		$("ship-head").textContent = parts.filter((x) => x && x !== "—").join(" · ");
 	} else $("ship-head").textContent = t("notInShip");
-	$("ship-instruments").replaceChildren(...status.instruments.map((i) => (i.id === "shields" && status.shields ? shieldsCard(i, status.shields) : card(i))));
+	// The faces already sit under the Shields card: their own items are for views only.
+	const cards = status.instruments.filter((i) => !i.id.startsWith("shield_"));
+	$("ship-instruments").replaceChildren(...cards.map((i) => (i.id === "shields" && status.shields ? shieldsCard(i, status.shields) : card(i))));
 	$("ship-lights").replaceChildren(
 		...status.annunciators.map((a) => {
 			const el = document.createElement("span");

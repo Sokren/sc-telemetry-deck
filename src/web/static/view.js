@@ -217,7 +217,7 @@ const RAW_KIND_KEYS = { gauge: "rawKindGauge", number: "rawKindNumber", text: "r
 /** 📡 Ghost signal option of this device (⚙ Options › System › Advanced): raw field items in « Add ». */
 const GHOST_KEY = "sctd-ghost";
 const KEY_KINDS = ["ship_function", "vital", "action", "morse"];
-const GAUGES = ["health", "oxygen", "hunger", "thirst", "body_temperature", "shields", "hull", "decoys", "noise", "weapons_ready", "hydrogen", "quantum"];
+const GAUGES = ["health", "oxygen", "hunger", "thirst", "body_temperature", "shields", "shield_front", "shield_back", "shield_left", "shield_right", "hull", "decoys", "noise", "weapons_ready", "hydrogen", "quantum"];
 
 const el = (tag, cls, text) => {
 	const e = document.createElement(tag);

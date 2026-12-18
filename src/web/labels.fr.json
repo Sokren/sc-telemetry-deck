@@ -5,6 +5,10 @@
 	"masterMode": { "nav": "NAV", "scm": "SCM", "stealth": "Furtif" },
 	"instruments": {
 		"shields": "Boucliers",
+		"shield_front": "Bouclier avant",
+		"shield_back": "Bouclier arrière",
+		"shield_left": "Bouclier gauche",
+		"shield_right": "Bouclier droit",
 		"hull": "Coque",
 		"decoys": "Leurres",
 		"noise": "Brouilleurs",

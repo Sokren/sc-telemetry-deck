@@ -65,6 +65,10 @@ describe("shipStatusOf", () => {
 		expect(by.heading).toMatchObject({ text: "0", unit: "°" });
 		expect(s.instruments.map((i) => i.id)).toEqual([
 			"shields",
+			"shield_front",
+			"shield_back",
+			"shield_left",
+			"shield_right",
 			"hull",
 			"decoys",
 			"noise",
@@ -228,6 +232,15 @@ describe("shipStatusOf: shields in detail", () => {
 		expect(s.shields?.faces.map((f) => f.label)).toEqual(["Avant", "Arrière", "Gauche", "Droite"]);
 		expect(s.instruments.find((i) => i.id === "shields")).toMatchObject({ text: "75", level: "warn" });
 		expect(shipStatusOf(withVehicle((st) => (st.shields = { level: 1, faces: [1, 1] })), titan.actor, "en").shields?.faces.map((f) => f.label)).toEqual(["Front", "Back"]);
+	});
+
+	test("one view item per face: « — » for a face the ship does not have", () => {
+		const s = shipStatusOf(withVehicle((st) => (st.shields = { level: 0.75, faces: [1, 0.1] })), titan.actor, "fr");
+		const by = Object.fromEntries(s.instruments.map((i) => [i.id, i]));
+		expect(by.shield_front).toMatchObject({ label: "Bouclier avant", text: "100", unit: "%", level: "ok" });
+		expect(by.shield_back).toMatchObject({ text: "10", level: "bad" });
+		expect(by.shield_left).toMatchObject({ text: "—", level: "none" });
+		expect(shipStatusOf(undefined, titan.actor, "en").instruments.find((i) => i.id === "shield_right")).toMatchObject({ label: "Right shield", text: "—" });
 	});
 
 	test("down → red; without shields or outside a ship → null", () => {

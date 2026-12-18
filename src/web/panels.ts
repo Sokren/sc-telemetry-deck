@@ -8,7 +8,7 @@ import { seatLabel } from "../display/seat.js";
 import { readGame, readQuantum, readWhereabouts, type GameInfo, type Quantum, type Whereabouts } from "../display/situation.js";
 import { gimbalsWord, groupText } from "../display/ship-values.js";
 import { DISPLAY_VALUES } from "../display/values.js";
-import { readShields, type ShieldFaceId, type ShieldTracker } from "../display/shields.js";
+import { readShields, SHIELD_FACES, type ShieldFaceId, type ShieldTracker } from "../display/shields.js";
 import { readWeapons } from "../display/weapons.js";
 import en from "./labels.en.json" with { type: "json" };
 import fr from "./labels.fr.json" with { type: "json" };
@@ -76,7 +76,7 @@ export function gameOf(game: Obj | undefined, lang: Lang): Game {
 	return g ? { available: true, ...g } : { available: false, state: "unknown", label: "—", menuOpen: false, mode: null, perf: null, channel: null };
 }
 
-export type InstrumentId = "shields" | "hull" | "decoys" | "noise" | "weapons_ready" | "weapon_group" | "gimbals" | "hydrogen" | "quantum" | "speed" | "vertical_speed" | "radar_altitude" | "heading" | "g_force" | "boost";
+export type InstrumentId = "shields" | "shield_front" | "shield_back" | "shield_left" | "shield_right" | "hull" | "decoys" | "noise" | "weapons_ready" | "weapon_group" | "gimbals" | "hydrogen" | "quantum" | "speed" | "vertical_speed" | "radar_altitude" | "heading" | "g_force" | "boost";
 export type Instrument = { id: InstrumentId; label: string; text: string; unit: string; percent?: number; level: Level };
 export type AnnunciatorId = "pwr" | "wpn" | "thr" | "shld" | "cool" | "qdrv" | "radr" | "prox" | "hit" | "misl";
 export type Annunciator = {
@@ -116,7 +116,7 @@ export type ShipStatus = {
 	annunciators: Annunciator[];
 };
 
-export const INSTRUMENTS: readonly InstrumentId[] = ["shields", "hull", "decoys", "noise", "weapons_ready", "weapon_group", "gimbals", "hydrogen", "quantum", "speed", "vertical_speed", "radar_altitude", "heading", "g_force", "boost"];
+export const INSTRUMENTS: readonly InstrumentId[] = ["shields", "shield_front", "shield_back", "shield_left", "shield_right", "hull", "decoys", "noise", "weapons_ready", "weapon_group", "gimbals", "hydrogen", "quantum", "speed", "vertical_speed", "radar_altitude", "heading", "g_force", "boost"];
 const ANNUNCIATORS: readonly AnnunciatorId[] = ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
 const MASTER: Record<string, "nav" | "scm" | "stealth"> = {
 	VEHICLE_MASTER_MODE_NAVIGATION: "nav",
@@ -215,6 +215,11 @@ export function shipStatusOf(vehicle: Obj | undefined, actor: Obj | undefined, l
 	const plain = (id: InstrumentId, value: number | undefined, unit: string): Instrument =>
 		value === undefined ? none(id) : { id, label: t.instruments[id], text: fmt(value, lang), unit, level: "none" };
 	const shieldReading = readShields(state);
+	const shieldFaceInstrument = (f: ShieldFaceId): Instrument => {
+		const id: InstrumentId = `shield_${f}`;
+		const face = shieldReading?.faces.find((x) => x.id === f);
+		return face ? { ...gauge(id, face.percent / 100), level: face.level } : none(id);
+	};
 	const shields: ShipShields | null = shieldReading
 		? {
 				percent: shieldReading.percent,
@@ -235,6 +240,8 @@ export function shipStatusOf(vehicle: Obj | undefined, actor: Obj | undefined, l
 	const instruments: Instrument[] = [
 		// Down → red « 0 % »; a face under 25 % → orange even when the total is high.
 		shields ? { ...gauge("shields", shields.percent / 100), level: shields.level } : none("shields"),
+		// One item per face, to place in a view: « — » when the ship does not have that face.
+		...SHIELD_FACES.map((f) => shieldFaceInstrument(f)),
 		// Absente sur les versions du jeu qui ne l'envoient pas → « — » plutôt qu'un faux 0 % rouge.
 		gauge("hull", typeof state.health === "number" ? num(state.health) : undefined),
 		countermeasure("decoys"),

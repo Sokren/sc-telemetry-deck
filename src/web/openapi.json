@@ -6192,6 +6192,10 @@
 					"id": {
 						"enum": [
 							"shields",
+							"shield_front",
+							"shield_back",
+							"shield_left",
+							"shield_right",
 							"hull",
 							"decoys",
 							"noise",
