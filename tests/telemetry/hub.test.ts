@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { TelemetryFrame } from "../../src/game/types.js";
-import { TelemetryHub } from "../../src/telemetry/hub.js";
+import { keepContractDetails, TelemetryHub } from "../../src/telemetry/hub.js";
 
 /** Faux jeu : chaque ouverture de flux est enregistrée et pilotable. */
 class FakeStreams {
@@ -179,5 +179,24 @@ describe("TelemetryHub — mode debug", () => {
 		off();
 		game.last.onFrame({ actor: { a: 3 } });
 		expect(seen).toHaveLength(2);
+	});
+});
+
+describe("TelemetryHub — tracked contract details sent once per revision", () => {
+	const details = { title: "Deliver boxes", objectives_total: 3 };
+	const actor = (contract: unknown) => ({ state: { player_name: "x", tracked_contract: contract } });
+
+	test("a later frame of the same revision without details keeps the last details", () => {
+		hub.subscribe(() => {});
+		game.last.onFrame({ actor: actor({ revision: 4, details }) } as unknown as TelemetryFrame);
+		game.last.onFrame({ actor: actor({ revision: 4 }) } as unknown as TelemetryFrame);
+		expect((hub.section("actor")?.state as any).tracked_contract).toEqual({ revision: 4, details });
+	});
+
+	test("a new revision, or no tracked contract, drops them", () => {
+		expect(keepContractDetails(actor({ revision: 4, details }), actor({ revision: 5 }))).toEqual(actor({ revision: 5 }));
+		expect(keepContractDetails(actor({ revision: 4, details }), { state: {} })).toEqual({ state: {} });
+		// Revision 0 is not sent by proto3.
+		expect(keepContractDetails(actor({ details }), actor({}))).toEqual(actor({ details }));
 	});
 });

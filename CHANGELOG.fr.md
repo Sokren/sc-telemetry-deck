@@ -39,6 +39,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 - Écran des droits : `actions.spaceship_general` devient « Prêt au vol, autodestruction » et `actions.seat_general` « Siège (… portes et verrous) » : le build 13461600 range les portes et verrous sous le siège.
 - Mise à jour depuis la 0.4.0 avec des appareils appairés, ou un jeton externe autorisé sur le réseau local : **HTTP reste ouvert** en plus de HTTPS, pour que ces appareils et outils marchent toujours ; les nouveaux appareils arrivent en HTTPS. Décoche HTTP quand tous les appareils et outils sont passés. Les outils sur le PC lui-même (`127.0.0.1`) ne sont pas concernés.
 
+### Corrigé
+- **Mission suivie** qui disparaissait après la première frame : le jeu n'envoie le détail du contrat qu'une fois par révision, puis l'omet. L'appli garde maintenant le dernier détail reçu (appli web et plugin Stream Deck).
+
 ## [0.4.0] — 2026-12-03
 
 ### Ajouté

@@ -118,7 +118,10 @@ export class TelemetryHub {
 		const at = this.#now();
 		this.#lastActivity = at;
 		for (const [name, value] of Object.entries(frame)) {
-			if (value && typeof value === "object") this.#sections.set(name, { value: value as Record<string, unknown>, at, stale: false });
+			if (!value || typeof value !== "object") continue;
+			const prev = this.#sections.get(name)?.value;
+			const kept = name === "actor" ? keepContractDetails(prev, value as Record<string, unknown>) : (value as Record<string, unknown>);
+			this.#sections.set(name, { value: kept, at, stale: false });
 		}
 		for (const l of this.#frameListeners) l(frame, at);
 		this.#notify();
@@ -151,4 +154,23 @@ export class TelemetryHub {
 	#notify(): void {
 		for (const l of [...this.#listeners]) l();
 	}
+}
+
+type Obj = Record<string, unknown>;
+const objOf = (x: unknown): Obj | undefined => (x && typeof x === "object" && !Array.isArray(x) ? (x as Obj) : undefined);
+
+/**
+ * The game sends `actor.state.tracked_contract.details` once per `revision` (first frame of that revision, or shortly
+ * after), then leaves it unset: « keep the last details received » (CIG SDK proto). Puts the last details back into a
+ * frame of the same revision that has none. A new revision without details, or no tracked contract, drops them.
+ */
+export function keepContractDetails(prev: Obj | undefined, next: Obj): Obj {
+	const state = objOf(next.state);
+	const contract = objOf(state?.tracked_contract);
+	if (!state || !contract || contract.details !== undefined) return next;
+	const before = objOf(objOf(prev?.state)?.tracked_contract);
+	// proto3 does not send 0: a missing revision is revision 0.
+	const rev = (c: Obj | undefined) => (typeof c?.revision === "number" ? c.revision : 0);
+	if (!before || before.details === undefined || rev(before) !== rev(contract)) return next;
+	return { ...next, state: { ...state, tracked_contract: { ...contract, details: before.details } } };
 }

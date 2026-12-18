@@ -39,6 +39,9 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Rights screen: `actions.spaceship_general` now reads « Flight ready, self-destruct » and `actions.seat_general` « Seat (… doors and locks) »: build 13461600 files the doors and locks under the seat.
 - Updating from 0.4.0 with paired devices, or an external token allowed on the local network: **HTTP stays open** besides HTTPS, so these devices and tools keep working; new devices arrive over HTTPS. Untick HTTP once every device and tool has moved. Tools on the PC itself (`127.0.0.1`) are not affected.
 
+### Fixed
+- **Tracked mission** missing after the first frame: the game sends the contract details once per revision, then leaves them out. The app now keeps the last details received (web app and Stream Deck plugin).
+
 ## [0.4.0] — 2026-12-03
 
 ### Added
