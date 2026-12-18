@@ -90,6 +90,32 @@ describe("GameClient with a passphrase", () => {
 		expect(auth.status().state).toBe("refused");
 	});
 
+	test("blocked a moment after a wrong passphrase (RESOURCE_EXHAUSTED): waits, then the right one passes", async () => {
+		const seen: (string | undefined)[] = [];
+		const { client, auth } = await clientFor({ passphrase: "P1", throttleMs: 800, seenAuth: seen }, { live: "L1", ptu: "P1", mode: "auto" });
+		const start = Date.now();
+		expect(await client.trigger("x", 2000)).toEqual({ ok: true });
+		expect(Date.now() - start).toBeGreaterThanOrEqual(1000);
+		expect(seen).toEqual(["Bearer L1", "Bearer P1", "Bearer P1"]);
+		expect(auth.status()).toEqual({ state: "ok", channel: "ptu" });
+	});
+
+	test("no time left to wait: the action fails with RESOURCE_EXHAUSTED, the state does not change", async () => {
+		const { client, auth } = await clientFor({ passphrase: "P1", throttleMs: 800 }, { live: "L1", ptu: "P1", mode: "auto" });
+		expect(await client.trigger("x", 500)).toMatchObject({ ok: false, reason: "RESOURCE_EXHAUSTED" });
+		expect(auth.status().state).toBe("unknown");
+	});
+
+	test("stream blocked after a wrong passphrase: waits, then opens with the right one", async () => {
+		const seen: (string | undefined)[] = [];
+		const { client, auth } = await clientFor({ passphrase: "P1", frames: [FRAME], throttleMs: 800, seenAuth: seen }, { live: "L1", ptu: "P1", mode: "auto" });
+		const { frames, ends } = await readStream(client);
+		expect(seen).toEqual(["Bearer L1", "Bearer P1", "Bearer P1"]);
+		expect(frames).toHaveLength(1);
+		expect(ends).toEqual([undefined]);
+		expect(auth.status()).toEqual({ state: "ok", channel: "ptu" });
+	});
+
 	test("a slow action does not mark the game unreachable", async () => {
 		const { client, auth } = await clientFor({ passphrase: "P1", frames: [FRAME], holdOpen: true, triggerDelayMs: 600 }, { ptu: "P1", mode: "auto" });
 		const sub = client.openStream(() => {}, () => {});

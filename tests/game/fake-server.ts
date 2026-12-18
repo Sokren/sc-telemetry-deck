@@ -26,6 +26,11 @@ export type FakeHandlers = {
 	legacy?: boolean;
 	/** Passphrase required as `authorization: Bearer <passphrase>`; otherwise UNAUTHENTICATED (stream and calls). */
 	passphrase?: string;
+	/**
+	 * Like the game: after a wrong passphrase, every call fails with RESOURCE_EXHAUSTED for this long (ms), even with
+	 * the right one.
+	 */
+	throttleMs?: number;
 	/** Records the `authorization` header of every request (undefined when absent). */
 	seenAuth?: (string | undefined)[];
 	/** Answer TriggerGameAction only after this delay (slow game). */
@@ -55,17 +60,22 @@ export async function startFakeGame(h: FakeHandlers): Promise<{ port: number; st
 	const definition: Record<string, ReturnType<typeof method>> = {
 		TelemetryStream: method("TelemetryStream", "TelemetryStreamRequest", "TelemetryStreamResponse", true),
 	};
-	const authorized = (md: grpc.Metadata): boolean => {
+	let throttledUntil = 0;
+	/** `null` when accepted, else the gRPC error to answer. */
+	const refusal = (md: grpc.Metadata): { code: grpc.status; details: string } | null => {
 		const v = md.get("authorization")[0];
 		const header = typeof v === "string" ? v : undefined;
 		h.seenAuth?.push(header);
-		return h.passphrase === undefined || header === `Bearer ${h.passphrase}`;
+		if (Date.now() < throttledUntil) return { code: grpc.status.RESOURCE_EXHAUSTED, details: "too many wrong passphrases" };
+		if (h.passphrase === undefined || header === `Bearer ${h.passphrase}`) return null;
+		if (h.throttleMs) throttledUntil = Date.now() + h.throttleMs;
+		return { code: grpc.status.UNAUTHENTICATED, details: "bad passphrase" };
 	};
-	const denied = { code: grpc.status.UNAUTHENTICATED, details: "bad passphrase" };
 	const implementation: grpc.UntypedServiceImplementation = {
 		TelemetryStream: (call: grpc.ServerWritableStream<object, object>) => {
-			if (!authorized(call.metadata)) {
-				call.emit("error", denied);
+			const err = refusal(call.metadata);
+			if (err) {
+				call.emit("error", err);
 				return;
 			}
 			for (const f of h.frames ?? []) call.write(f);
@@ -82,12 +92,16 @@ export async function startFakeGame(h: FakeHandlers): Promise<{ port: number; st
 	if (!h.legacy) {
 		definition.ListTriggerableActions = method("ListTriggerableActions", "ListTriggerableActionsRequest", "ListTriggerableActionsResponse");
 		definition.TriggerGameAction = method("TriggerGameAction", "TriggerGameActionRequest", "TriggerGameActionResponse");
-		implementation.ListTriggerableActions = (call: grpc.ServerUnaryCall<object, object>, cb: grpc.sendUnaryData<object>) =>
-			authorized(call.metadata) ? cb(null, { actions: h.actions ?? [] }) : cb(denied);
-		implementation.TriggerGameAction = (call: grpc.ServerUnaryCall<TriggerRequest, object>, cb: grpc.sendUnaryData<object>) =>
-			authorized(call.metadata)
-				? setTimeout(() => cb(null, h.trigger?.(call.request) ?? { status: 1 }), h.triggerDelayMs ?? 0)
-				: cb(denied);
+		implementation.ListTriggerableActions = (call: grpc.ServerUnaryCall<object, object>, cb: grpc.sendUnaryData<object>) => {
+			const err = refusal(call.metadata);
+			if (err) cb(err);
+			else cb(null, { actions: h.actions ?? [] });
+		};
+		implementation.TriggerGameAction = (call: grpc.ServerUnaryCall<TriggerRequest, object>, cb: grpc.sendUnaryData<object>) => {
+			const err = refusal(call.metadata);
+			if (err) cb(err);
+			else setTimeout(() => cb(null, h.trigger?.(call.request) ?? { status: 1 }), h.triggerDelayMs ?? 0);
+		};
 	}
 	server.addService(definition as grpc.ServiceDefinition, implementation);
 	const port = await new Promise<number>((resolve, reject) =>

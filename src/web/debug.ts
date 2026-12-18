@@ -2,8 +2,11 @@
 import type { TelemetryFrame } from "../game/types.js";
 import type { TelemetryHub } from "../telemetry/hub.js";
 
-/** Plafond d'un enregistrement (~10 min à 17 trames/s) : au-delà il s'arrête seul et garde ce qu'il a. */
-export const MAX_RECORDED_FRAMES = 10_000;
+/**
+ * Plafond d'un enregistrement (~10 min à 20 trames/s, la cadence par défaut du jeu d'après la doc de CIG) : au-delà
+ * il s'arrête seul et garde ce qu'il a.
+ */
+export const MAX_RECORDED_FRAMES = 12_000;
 /** Événements du jeu gardés pour l'onglet Debug. */
 export const KEPT_EVENTS = 100;
 

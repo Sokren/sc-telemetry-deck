@@ -50,6 +50,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 
 ### Corrigé
 - **Mission suivie** qui disparaissait après la première frame : le jeu n'envoie le détail du contrat qu'une fois par révision, puis l'omet. L'appli garde maintenant le dernier détail reçu (appli web et plugin Stream Deck).
+- **Passphrase du jeu**, comme le décrit la doc de télémétrie de CIG : après une rafale de mauvaises passphrases, le jeu bloque tous les appels jusqu'à 1 s, même avec la bonne (`RESOURCE_EXHAUSTED`). L'appli attend maintenant une seconde et renvoie la même passphrase une fois : en **Automatique**, la bonne n'échoue plus juste après une mauvaise ; une action bloquée à ce moment affiche « Le jeu bloque une seconde après une passphrase refusée ». « Jeu injoignable » explique aussi que le jeu refuse toute connexion tant qu'aucune passphrase n'y est créée (`UNAVAILABLE`).
+- Refus d'action plus clairs : « Même action trop rapprochée (moins de 0,2 s) ou encore maintenue » (`RATE_LIMITED`), « Pas permise maintenant (cinématique, menu…) » (`FILTERED`).
+- Le jeu envoie **20 trames/s** par défaut, pas environ 17 : l'enregistrement 🐞 Debug garde jusqu'à 12 000 trames (toujours environ 10 min).
 
 ## [0.4.0] — 2026-12-03
 

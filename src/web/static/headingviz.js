@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Heading on the Instrument panel tab, three looks the player picks in ⚙ Options: « compass », a graduated ring turning
 // around the shield ring under a fixed marker; « arc », a slice of the same scale curved over the ring, like the
-// game's HUD; « title », a small pill in the title bar of the Ship card. The heading received (≈ 17 times a second) is
+// game's HUD; « title », a small pill in the title bar of the Ship card. The heading received (≈ 20 times a second) is
 // followed smoothly frame by frame. Colours from theme variables (style.css): no colour here.
 
 export const HEADING_LOOKS = ["compass", "arc", "title", "none"];

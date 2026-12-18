@@ -98,6 +98,7 @@ const FAILURES = [
 	[/HOLD_NOT_ALLOWED$/, "Hold"],
 	[/^DEADLINE_EXCEEDED$/, "Timeout"],
 	[/^UNAVAILABLE$/, "Unavailable"],
+	[/^RESOURCE_EXHAUSTED$/, "Throttled"],
 ];
 
 /**

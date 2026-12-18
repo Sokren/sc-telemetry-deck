@@ -50,6 +50,9 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ### Fixed
 - **Tracked mission** missing after the first frame: the game sends the contract details once per revision, then leaves them out. The app now keeps the last details received (web app and Stream Deck plugin).
+- **Game passphrase**, as CIG's telemetry docs describe it: after a burst of wrong passphrases the game blocks every call for up to 1 s, even with the right one (`RESOURCE_EXHAUSTED`). The app now waits a second and sends the same passphrase once more, so in **Automatic** the right one no longer fails just after a wrong one; an action blocked there reads « The game blocks for a second after a refused passphrase ». « Game unreachable » now explains that the game also refuses every connection until a passphrase is created in it (`UNAVAILABLE`).
+- Clearer action refusals: « Same action too soon (under 0.2 s) or still held » (`RATE_LIMITED`), « Not allowed right now (cutscene, menu…) » (`FILTERED`).
+- The game sends **20 frames/s** by default, not about 17: the 🐞 Debug recording keeps up to 12,000 frames (still about 10 min).
 
 ## [0.4.0] — 2026-12-03
 

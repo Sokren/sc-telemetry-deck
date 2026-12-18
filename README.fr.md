@@ -321,7 +321,7 @@ L'onglet Debug affiche tout ce que le jeu envoie. Sers-t'en pour vérifier ce qu
 
 - Chaque section se met à jour en direct et affiche son âge (vert à jour, orange périmée, gris jamais reçue).
 - L'arbre complet montre en gris les champs du schéma que le jeu n'envoie pas.
-- **⏺ Enregistrer** garde jusqu'à 10 000 trames brutes (environ 10 min) dans un fichier `.json`. Ce fichier contient tes données de jeu (pseudo, lieu, solde, mission).
+- **⏺ Enregistrer** garde jusqu'à 12 000 trames brutes (environ 10 min) dans un fichier `.json`. Ce fichier contient tes données de jeu (pseudo, lieu, solde, mission).
 - Le journal liste les 200 dernières actions envoyées, avec la réponse du jeu et le temps de réponse.
 
 <p align="center"><img src="docs/images/debug.png" width="800" alt="Onglet Debug : arbre brut de la télémétrie et journal des actions envoyées"></p>
@@ -464,7 +464,7 @@ Service `sc.game.telemetry.v1.GameTelemetryService` :
 
 | RPC | Rôle |
 |---|---|
-| `TelemetryStream` | Flux continu (environ 17 trames/s) : personnage, vaisseau, armes, événements, retour de force, tourelle. |
+| `TelemetryStream` | Flux continu (20 trames/s par défaut) : personnage, vaisseau, armes, événements, retour de force, tourelle. |
 | `ListTriggerableActions` | Liste des actions déclenchables (191 au build 5.0.205.26720 PTU, voir [schema/actions.json](schema/actions.json)). |
 | `TriggerGameAction` | Déclenche une action par son nom (`action_name`, `hold_ms` optionnel). |
 

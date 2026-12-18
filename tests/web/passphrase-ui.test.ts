@@ -22,8 +22,11 @@ describe("Options: game passphrase section", () => {
 		expect(statusView({ state: "unknown" }, "auto", fr).cls).toBe("unknown");
 	});
 
-	test("error box only when refused", () => {
+	test("error box when refused, hint when the game does not answer (also: no passphrase created yet)", () => {
 		expect(errorText({ state: "ok", channel: "ptu" }, "auto", fr)).toBe("");
+		expect(errorText({ state: "unknown" }, "auto", fr)).toBe("");
+		expect(errorText({ state: "unreachable" }, "auto", fr)).toContain("tant qu'il n'a pas de passphrase");
+		expect(errorText({ state: "unreachable" }, "auto", en)).toContain("until it has a passphrase");
 		expect(errorText({ state: "refused", channel: "none" }, "auto", fr)).toContain("Regenerate");
 		expect(errorText({ state: "refused", channel: "live" }, "live", fr)).toContain("Automatique");
 	});

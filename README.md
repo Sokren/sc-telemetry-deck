@@ -319,7 +319,7 @@ The Debug tab shows everything the game sends. Use it to check what your ship re
 
 - Each section updates live and shows its age (green up to date, orange stale, grey never received).
 - The full tree shows in grey the schema fields the game does not send.
-- **⏺ Record** keeps up to 10,000 raw frames (about 10 min) in a `.json` file. This file contains your game data (player name, location, balance, mission).
+- **⏺ Record** keeps up to 12,000 raw frames (about 10 min) in a `.json` file. This file contains your game data (player name, location, balance, mission).
 - The log lists the last 200 actions sent, with the game's answer and the response time.
 
 <p align="center"><img src="docs/images/debug.png" width="800" alt="Debug tab: raw telemetry tree and log of the actions sent"></p>
@@ -462,7 +462,7 @@ Service `sc.game.telemetry.v1.GameTelemetryService`:
 
 | RPC | Role |
 |---|---|
-| `TelemetryStream` | Continuous stream (about 17 frames/s): character, ship, weapons, events, force feedback, turret. |
+| `TelemetryStream` | Continuous stream (20 frames/s by default): character, ship, weapons, events, force feedback, turret. |
 | `ListTriggerableActions` | List of triggerable actions (191 in build 5.0.205.26720 PTU, see [schema/actions.json](schema/actions.json)). |
 | `TriggerGameAction` | Triggers an action by name (`action_name`, optional `hold_ms`). |
 

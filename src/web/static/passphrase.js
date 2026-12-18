@@ -32,6 +32,7 @@ export const PASS_KEYS = [
 	"passErrForced",
 	"passErrBad",
 	"passErrPaste",
+	"passErrUnreachable",
 	"passHelp",
 	"passChoose",
 	"passChooseOpt",
@@ -67,8 +68,12 @@ export function statusView(status, mode, t, remote = false) {
 	}
 }
 
-/** Red box under the state: only when the game refuses the passphrase. */
+/**
+ * Box under the state: red when the game refuses the passphrase; amber when it does not answer (not running, Game
+ * Telemetry off, or no passphrase created in the game yet: the game then answers UNAVAILABLE).
+ */
 export function errorText(status, mode, t, remote = false) {
+	if (status?.state === "unreachable") return t("passErrUnreachable");
 	if (status?.state !== "refused" || (remote && mode === "auto")) return "";
 	return mode !== "auto" && CHANNEL_KEY[status.channel] ? t("passErrForced").replace("{channel}", channelName(status.channel, t)) : t("passErrRefused");
 }
@@ -276,6 +281,7 @@ export function createPassphrase(ctx) {
 		const err = notice || errorText(state.status, state.mode, t, remote);
 		error.hidden = !err;
 		error.textContent = err;
+		error.classList.toggle("warn", !notice && state.status?.state === "unreachable");
 		help.textContent = t(remote ? "passHelpRemote" : "passHelp");
 		remoteWarn.hidden = !remote;
 		remoteWarn.textContent = remote ? t("passRemoteWarn") : "";

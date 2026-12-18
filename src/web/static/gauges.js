@@ -47,7 +47,7 @@ export { unwrapHeading };
 
 /**
  * Règle de cap : bande graduée (5°, chiffres tous les 45°, N / E / S / W) qui défile sans fin, cap encadré au
- * centre. Le cap reçu (≈ 17 fois par seconde) est suivi en douceur image par image ; la bande couvre un tour et
+ * centre. Le cap reçu (≈ 20 fois par seconde) est suivi en douceur image par image ; la bande couvre un tour et
  * demi de chaque côté et se recentre d'un tour entier (invisible, elle se répète) quand on s'en éloigne.
  */
 function renderTape(data, size) {

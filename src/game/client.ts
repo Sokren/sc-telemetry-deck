@@ -8,6 +8,11 @@ import type { GameAction, GameApi, StreamSubscription, TelemetryFrame, TriggerRe
 const STATUS_OK = "TRIGGER_GAME_ACTION_STATUS_OK";
 const REFUSED = new Set<number>([grpc.status.UNAUTHENTICATED, grpc.status.PERMISSION_DENIED]);
 const UNREACHABLE = new Set<number>([grpc.status.UNAVAILABLE, grpc.status.DEADLINE_EXCEEDED]);
+/**
+ * After a burst of wrong passphrases the game answers RESOURCE_EXHAUSTED to every call for up to 1 s, even with the
+ * right one (CIG telemetry docs). The same passphrase is sent again once, after this wait.
+ */
+export const THROTTLE_WAIT_MS = 1100;
 
 const codeOf = (err: unknown): number | undefined => (err as grpc.ServiceError | undefined)?.code;
 
@@ -53,6 +58,9 @@ export class GameClient implements GameApi {
 		const res = this.#schema.type("TelemetryStreamResponse");
 		let finished = false;
 		let call: grpc.ClientReadableStream<TelemetryFrame>;
+		let waitTimer: ReturnType<typeof setTimeout> | undefined;
+		// One wait per passphrase tried: the right one, sent just after a wrong one, can land in the game's blocked second.
+		let waited = false;
 		const finish = (err?: Error) => {
 			if (finished) return;
 			finished = true;
@@ -84,7 +92,12 @@ export class GameClient implements GameApi {
 				done = true;
 				const code = codeOf(err);
 				if (code !== undefined && REFUSED.has(code)) {
+					waited = false;
 					if (this.#auth?.refused(ticket)) return attempt();
+				} else if (code === grpc.status.RESOURCE_EXHAUSTED && !waited) {
+					waited = true;
+					waitTimer = setTimeout(() => !finished && attempt(), THROTTLE_WAIT_MS);
+					return;
 				} else if (code !== undefined && UNREACHABLE.has(code)) this.#auth?.unreachable(ticket);
 				finish(err);
 			};
@@ -95,6 +108,7 @@ export class GameClient implements GameApi {
 		return {
 			cancel: () => {
 				finished = true;
+				clearTimeout(waitTimer);
 				call.cancel();
 			},
 		};
@@ -115,6 +129,7 @@ export class GameClient implements GameApi {
 	/** Unary call; on refusal, tries the next passphrase until one passes or none is left. */
 	async #call(rpc: string, request: object, timeoutMs: number): Promise<Record<string, unknown>> {
 		const deadline = Date.now() + timeoutMs;
+		let waited = false;
 		for (;;) {
 			const ticket = this.#auth?.ticket();
 			try {
@@ -124,7 +139,14 @@ export class GameClient implements GameApi {
 			} catch (err) {
 				const code = codeOf(err);
 				if (code !== undefined && REFUSED.has(code)) {
+					waited = false;
 					if (this.#auth?.refused(ticket)) continue;
+				}
+				// Blocked for a moment after wrong passphrases: wait, then the same passphrase once more, if time allows.
+				else if (code === grpc.status.RESOURCE_EXHAUSTED && !waited && deadline - Date.now() > THROTTLE_WAIT_MS + 200) {
+					waited = true;
+					await new Promise((r) => setTimeout(r, THROTTLE_WAIT_MS));
+					continue;
 				}
 				// Only « no game here »: a slow answer (deadline) says nothing about the connection.
 				else if (code === grpc.status.UNAVAILABLE) this.#auth?.unreachable(ticket);

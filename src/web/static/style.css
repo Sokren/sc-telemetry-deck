@@ -6096,6 +6096,10 @@ dialog .opt-back {
 	font-size: 13px;
 	line-height: 1.45;
 }
+.pass-error.warn {
+	border-left-color: var(--warn);
+	background: color-mix(in srgb, var(--warn) 10%, transparent);
+}
 .pass-help {
 	font-size: 12px;
 	color: var(--muted);

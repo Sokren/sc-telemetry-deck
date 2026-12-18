@@ -71,6 +71,7 @@ describe("onglet Debug : raison d'un refus", () => {
 		expect(failureText("TRIGGER_GAME_ACTION_STATUS_FAILED", "nope", t)).toEqual(["failFailed", "FAILED — nope", "failFailedShort"]);
 		expect(failureText("DEADLINE_EXCEEDED", undefined, t)[0]).toBe("failTimeout");
 		expect(failureText("UNAVAILABLE", undefined, t)[0]).toBe("failUnavailable");
+		expect(failureText("RESOURCE_EXHAUSTED", undefined, t)).toEqual(["failThrottled", "RESOURCE_EXHAUSTED", "failThrottledShort"]);
 		expect(failureText("TRIGGER_GAME_ACTION_STATUS_UNKNOWN_ACTION", undefined, t)).toEqual(["failUnknown", "UNKNOWN_ACTION", "failUnknownShort"]);
 		expect(failureText("TRIGGER_GAME_ACTION_STATUS_MAP_INACTIVE", undefined, t)).toEqual(["failMapInactive", "MAP_INACTIVE", "failMapInactiveShort"]);
 		expect(failureText("TRIGGER_GAME_ACTION_STATUS_RATE_LIMITED", undefined, t)[0]).toBe("failRateLimited");
