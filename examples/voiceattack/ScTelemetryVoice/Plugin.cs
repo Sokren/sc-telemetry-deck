@@ -82,7 +82,21 @@ public static class Plugin
 					Reply(vaProxy, trig.Outcome.ToString().ToLowerInvariant(), trig.Reply);
 					break;
 				case SayOrder s:
-					Reply(vaProxy, State.Percent(s.Id) is null ? "error" : "sent", Replies.ForSay(lang, State, s.Id));
+					var said = Replies.Say(lang, State, s.Id);
+					Reply(vaProxy, said.Outcome.ToString().ToLowerInvariant(), said.Reply);
+					break;
+				case HelmetOrder h:
+					// One toggle in the game, no helmet state: taking it off only checks the air first.
+					if (h.Mode == "off" && !h.Confirm && State.Breathable == false)
+					{
+						var warn = Replies.HelmetWarning(lang);
+						Reply(vaProxy, warn.Outcome.ToString().ToLowerInvariant(), warn.Reply);
+						break;
+					}
+					var helmet = _client.TriggerAsync("toggleEquipHelmet").GetAwaiter().GetResult();
+					LogRefused(helmet);
+					var hr = Replies.ForHelmet(lang, helmet);
+					Reply(vaProxy, hr.Outcome.ToString().ToLowerInvariant(), hr.Reply);
 					break;
 				default:
 					Log($"SC Telemetry Deck – Voice : contexte inconnu / unknown context « {context} »", "orange");
@@ -166,6 +180,9 @@ public static class Plugin
 			p.SetInt("SCTD_oxygen", State.Percent("oxygen"));
 			p.SetInt("SCTD_thirst", State.Percent("thirst"));
 			p.SetText("SCTD_gear", State.Function("gear")?.Word);
+			p.SetBoolean("SCTD_breathable", State.Breathable);
+			p.SetText("SCTD_place", State.Where?.Levels[^1]);
+			p.SetText("SCTD_mission", State.Mission?.Title);
 		});
 	}
 

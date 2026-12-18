@@ -13,6 +13,12 @@ public sealed record ActionOrder(string Name) : Order;
 /// <summary><c>say:&lt;clé&gt;</c> — valeur à dire (hydrogen, shields, oxygen, thirst…).</summary>
 public sealed record SayOrder(string Id) : Order;
 
+/// <summary>
+/// <c>helmet:on|off|toggle[:confirm]</c> — the helmet. The game has one toggle (<c>toggleEquipHelmet</c>) and does
+/// not say whether the helmet is on: <c>off</c> only checks the air first, <c>confirm</c> skips that check.
+/// </summary>
+public sealed record HelmetOrder(string Mode, bool Confirm) : Order;
+
 public static class ContextParser
 {
 	/// <summary>Décode le contexte ; <c>null</c> s'il est vide ou mal formé.</summary>
@@ -32,6 +38,11 @@ public static class ContextParser
 				return new ActionOrder(arg);
 			case "say" when parts.Length == 2:
 				return new SayOrder(arg.ToLowerInvariant());
+			case "helmet" when parts.Length <= 3:
+				var helmet = arg.ToLowerInvariant();
+				var confirm = parts.Length == 3 && parts[2].Trim().ToLowerInvariant() == "confirm";
+				if (parts.Length == 3 && !confirm) return null;
+				return helmet is "on" or "off" or "toggle" ? new HelmetOrder(helmet, confirm) : null;
 			default:
 				return null;
 		}

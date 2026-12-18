@@ -28,6 +28,25 @@ public static class Replies
 		["error"] = ("Erreur.", "Error."),
 		["no_data"] = ("Pas de donnée.", "No data."),
 		["unknown"] = ("Commande inconnue.", "Unknown command."),
+		["shields"] = ("Boucliers", "Shields"),
+		["shields_down"] = ("Boucliers tombés.", "Shields down."),
+		["recharging"] = ("En recharge.", "Recharging."),
+		["weakest"] = ("Le plus faible", "Weakest"),
+		["no_mission"] = ("Aucune mission suivie.", "No tracked mission."),
+		["objectives"] = ("Objectifs {0} sur {1}.", "Objectives {0} of {1}."),
+		["system"] = ("Système", "System"),
+		["armistice"] = ("Zone d'armistice.", "Armistice zone."),
+		["helmet"] = ("Casque.", "Helmet."),
+		["not_breathable"] = ("Attention, l'air n'est pas respirable. Dis « enlève le casque, confirme » pour l'enlever quand même.",
+			"Warning, the air is not breathable. Say \"take off helmet, confirm\" to remove it anyway."),
+	};
+
+	private static readonly Dictionary<string, (string Fr, string En)> Faces = new()
+	{
+		["front"] = ("avant", "front"),
+		["back"] = ("arrière", "back"),
+		["left"] = ("gauche", "left"),
+		["right"] = ("droite", "right"),
 	};
 
 	// Codes gRPC qui veulent dire « le jeu ne répond pas » (cf. src/game/client.ts) ; tout autre motif d'un
@@ -70,7 +89,77 @@ public static class Replies
 		return lang == "en" ? $"{label}: {pct} percent." : $"{label} : {pct} %.";
 	}
 
+	/// <summary>
+	/// Answer to a <c>say:</c> order: shields in detail (faces), tracked mission, where the player is, otherwise a
+	/// percentage (<see cref="ForSay"/>). <c>Sent</c> when there is something to say, <c>Error</c> otherwise.
+	/// </summary>
+	public static OrderResult Say(string lang, GameState s, string key)
+	{
+		var text = key switch
+		{
+			"shields" when s.Shields is { } sh => ForShields(lang, sh),
+			"mission" => ForMission(lang, s.Mission),
+			"where" => s.Where is { } w ? ForWhere(lang, w) : null,
+			_ => s.Percent(key) is null ? null : ForSay(lang, s, key),
+		};
+		return text is null ? new(OrderOutcome.Error, T(lang, "no_data")) : new(OrderOutcome.Sent, text);
+	}
+
+	/// <summary>
+	/// « Boucliers : 80 %. » for one face (a bubble), « Boucliers : avant 100, arrière 30. » for two, the four values
+	/// and the weakest face for four; « Boucliers tombés. » when every face is at 0.
+	/// </summary>
+	public static string ForShields(string lang, ShieldInfo sh)
+	{
+		if (sh.Down) return T(lang, "shields_down");
+		var recharging = sh.Recharging ? $" {T(lang, "recharging")}" : "";
+		if (sh.Faces.Count < 2)
+		{
+			var pct = sh.Faces.Count == 1 ? sh.Faces[0].Percent : sh.Percent;
+			return (lang == "en" ? $"{T(lang, "shields")}: {pct} percent." : $"{T(lang, "shields")} : {pct} %.") + recharging;
+		}
+		var list = string.Join(", ", sh.Faces.Select(f => $"{FaceName(lang, f.Id)} {f.Percent}"));
+		var text = lang == "en" ? $"{T(lang, "shields")}: {list}." : $"{T(lang, "shields")} : {list}.";
+		if (sh.Faces.Count > 2 && sh.Weakest is { } weak && sh.Faces.Any(f => f.Percent != sh.Faces[0].Percent))
+			text += lang == "en" ? $" {T(lang, "weakest")}: {FaceName(lang, weak)}." : $" {T(lang, "weakest")} : {FaceName(lang, weak)}.";
+		return text + recharging;
+	}
+
+	/// <summary>« Titre. Objectif. Objectifs 0 sur 2. » ; « Aucune mission suivie. » without one.</summary>
+	public static string ForMission(string lang, MissionInfo? m)
+	{
+		if (m is null) return T(lang, "no_mission");
+		var parts = new List<string> { End(m.Title) };
+		if (m.Objective is { Length: > 0 } o) parts.Add(End(o));
+		if (m.Total > 0) parts.Add(string.Format(T(lang, "objectives"), m.Done, m.Total));
+		return string.Join(" ", parts);
+	}
+
+	/// <summary>
+	/// « People's Service Station Delta, Nyx System. » (the place, then the system); the system alone when the game
+	/// sends only that (seated in a ship): « Système : Nyx System. »; then « Zone d'armistice. » if so.
+	/// </summary>
+	public static string ForWhere(string lang, WhereInfo w)
+	{
+		var text = w.Levels.Count == 1
+			? Sentence(lang, T(lang, "system"), w.Levels[0])
+			: $"{w.Levels[^1]}, {w.Levels[0]}.";
+		return w.Armistice ? $"{text} {T(lang, "armistice")}" : text;
+	}
+
+	/// <summary>Helmet order: « Casque. » (the game does not say whether it is on), or the warning about the air.</summary>
+	public static OrderResult ForHelmet(string lang, ApiResponse r) =>
+		Failure(lang, r) ?? new(OrderOutcome.Sent, T(lang, "helmet"));
+
+	/// <summary>Taking the helmet off where the air is not breathable: nothing sent, a warning.</summary>
+	public static OrderResult HelmetWarning(string lang) => new(OrderOutcome.Refused, T(lang, "not_breathable"));
+
 	public static string Unknown(string lang) => T(lang, "unknown");
+
+	private static string FaceName(string lang, string id) =>
+		Faces.TryGetValue(id, out var n) ? (lang == "en" ? n.En : n.Fr) : id;
+
+	private static string End(string s) => s.TrimEnd().EndsWith('.') ? s.TrimEnd() : $"{s.TrimEnd()}.";
 
 	private static OrderResult? Failure(string lang, ApiResponse r)
 	{

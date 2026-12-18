@@ -40,7 +40,8 @@ même zip que la release dans `dist\`.
 Dans l'appli web : ⚙ Options → **Accès externes** → nouveau jeton, nom `VoiceAttack`, niveau **Pilotage**.
 Copie-le : il n'est montré qu'une fois. Le niveau Pilotage refuse l'éjection, l'autodestruction et le
 déverrouillage du vaisseau : une phrase mal comprise ne peut pas les déclencher.
-**N'utilise pas « Pilotage complet » pour VoiceAttack.**
+**N'utilise pas « Pilotage complet » pour VoiceAttack.** Le niveau Pilotage permet le casque (catégorie Personnage) et
+le minage. Si tu as choisi les droits un par un, coche aussi **Personnage** et **Minage (modules, type de laser)**.
 
 ### 3. Régler le plugin
 
@@ -66,7 +67,7 @@ Dans `%APPDATA%\VoiceAttack2\Apps\ScTelemetryVoice\`, copie `sctd-voice.example.
 
 | Fichier | Contenu |
 |---|---|
-| `SC-Telemetry-Voice-FR.vap` / `-EN.vap` | **complet** : 61 commandes en français / en anglais (version payante de VoiceAttack) |
+| `SC-Telemetry-Voice-FR.vap` / `-EN.vap` | **complet** : 78 commandes en français / en anglais (version payante de VoiceAttack) |
 | `SC-Telemetry-Voice-FR-demo.vap` / `-EN-demo.vap` | **pour la démo** : une sélection de 20 commandes (★ ci-dessous) |
 
 La **démo** de VoiceAttack garde 20 commandes au maximum : au-delà, les dernières disparaissent. Supprime d'abord
@@ -83,7 +84,7 @@ cochant celles que tu veux dans le profil complet.
 |---|---|---|
 | ★ sors le train | gear down / deploy landing gear | sort le train (rien s'il est déjà sorti) |
 | ★ rentre le train | gear up / retract landing gear | rentre le train |
-| ★ VTOL | VTOL | bascule le VTOL |
+| VTOL | VTOL | bascule le VTOL |
 | ★ découplé | decoupled | bascule le mode découplé |
 | G safe | G safe | bascule le G-safe |
 | assistance de proximité | proximity assist | bascule l'assistance de proximité |
@@ -130,8 +131,25 @@ cochant celles que tu veux dans le profil complet.
 | mobiGlas | mobiGlas | ouvre le mobiGlas |
 | carte stellaire | star map | ouvre la carte stellaire |
 | essuie la visière | wipe visor | essuie la visière |
+| ★ mets le casque / mets ton casque | put on helmet / helmet on | met le casque (« Casque. ») |
+| ★ enlève le casque / enlève ton casque | take off helmet / helmet off | enlève le casque ; si l'air n'est pas respirable : avertissement, rien n'est fait |
+| enlève le casque confirme | take off helmet confirm | enlève le casque même si l'air n'est pas respirable |
+| casque | helmet | bascule le casque |
 | salue, fais coucou, danse, applaudis | salute, wave, dance, clap | émote |
 | rigole, hourra, montre du doigt, assieds-toi | laugh, cheer, point, sit down | émote |
+
+Le jeu n'a qu'une bascule pour le casque et n'envoie pas s'il est porté : « mets » et « enlève » font la même chose,
+la réponse dit seulement « Casque. ». Seul « enlève » regarde d'abord si l'air est respirable.
+
+**Minage** (droit « Minage »)
+
+| Tu dis | In English | Effet |
+|---|---|---|
+| module un / deux / trois | module one / two / three | active le module consommable 1, 2 ou 3 |
+| module permanent | permanent module | active le module permanent |
+| type de laser | laser mode / laser type | laser fracture / extraction |
+
+Pas de « larguer la cargaison volatile » : c'est irréversible.
 
 **Questions** (VoiceAttack dit la valeur, ex. « Soif : 35 %. »)
 
@@ -139,12 +157,14 @@ cochant celles que tu veux dans le profil complet.
 |---|---|---|
 | ★ carburant | fuel | hydrogène en % |
 | carburant quantique | quantum fuel | carburant quantique en % |
-| ★ boucliers | shields | boucliers en % |
+| ★ boucliers / état des boucliers | shields / shield status | une face : « Boucliers : 80 %. » ; deux : « avant 100, arrière 30 » ; quatre : les quatre et la plus faible ; « Boucliers tombés. » ; « En recharge. » |
 | coque | hull | coque en % |
 | ★ santé | health | santé en % |
 | oxygène | oxygen | oxygène en % |
-| ★ soif | thirst | soif en % |
+| soif | thirst | soif en % |
 | ★ état du vaisseau | ship status | nom du vaisseau, boucliers et coque |
+| quelle mission / état de la mission | mission status / which mission | titre, objectif en cours, « Objectifs 0 sur 2. » |
+| où suis-je / où je suis | where am I | le lieu puis le système, « Zone d'armistice. » ; assis dans un vaisseau, le jeu ne donne que le système |
 
 **Portes**
 
@@ -163,7 +183,10 @@ Sans rien dire, VoiceAttack prévient quand une valeur passe sous son seuil. Les
 
 | Alerte | Clé | Seuil par défaut | Démo |
 |---|---|---|---|
-| Boucliers | `shields` | 25 % | ★ |
+| Boucliers (une face) | `shields` | 25 % | ★ |
+| Bouclier avant / arrière / gauche / droit faible (deux ou quatre faces) | `shields` | 25 % | |
+| Boucliers tombés | — | quand toutes les faces passent à 0 | |
+| Boucliers rechargés | — | à la fin d'une recharge, à 95 % ou plus | |
 | Coque | `hull` | 50 % | ★ |
 | Carburant (hydrogène) | `hydrogen` | 20 % | ★ |
 | Oxygène | `oxygen` | 25 % | |
@@ -195,7 +218,8 @@ case *Wait for the plugin function to finish* cochée) avec un **contexte** :
 | `function:<id>` | bascule une fonction vaisseau (`toggle`) |
 | `function:<id>:on` / `:off` | l'allume / l'éteint (rien si c'est déjà fait) |
 | `action:<nom>` | n'importe quelle action du jeu, ex. `action:v_lights_on` (liste : ⚙ Options → Debug, ou `GET /api/v1/actions`) |
-| `say:<clé>` | met la valeur dans `SCTD_reply` : `shields`, `hull`, `hydrogen`, `quantum`, `health`, `oxygen`, `thirst` |
+| `say:<clé>` | met la valeur dans `SCTD_reply` : `shields` (par face), `hull`, `hydrogen`, `quantum`, `health`, `oxygen`, `thirst`, `mission`, `where` |
+| `helmet:on` / `:off` / `:toggle` | casque (bascule `toggleEquipHelmet`) ; `helmet:off` ne fait rien si l'air n'est pas respirable, `helmet:off:confirm` enlève quand même |
 
 Fonctions vaisseau (`<id>`) : `gear`, `lights`, `vtol`, `decoupled`, `gsafe`, `cruise`, `proximity`, `esp`,
 `advanced_hud`, `night_vision`, `master_nav`, `power_engines`, `power_weapons`, `power_shields`, `power_main`,
@@ -214,8 +238,11 @@ Variables mises à jour par le plugin :
 | `{INT:SCTD_shields}`, `{INT:SCTD_hull}`, `{INT:SCTD_hydrogen}`, `{INT:SCTD_quantum}` | % (vide si inconnu) |
 | `{INT:SCTD_health}`, `{INT:SCTD_oxygen}`, `{INT:SCTD_thirst}` | % du personnage (santé, oxygène, soif) |
 | `{TXT:SCTD_gear}` | mot d'état du train (SORTI, RENTRÉ…) |
+| `{BOOL:SCTD_breathable}` | air respirable sans casque (vide si inconnu) |
+| `{TXT:SCTD_place}`, `{TXT:SCTD_mission}` | lieu le plus précis envoyé par le jeu, titre de la mission suivie |
 
-Les alertes lancent les commandes `((SCTD alert shields))`, `((SCTD alert hull))`,
+Les alertes lancent les commandes `((SCTD alert shields))`, `((SCTD alert shield front))` (`back`, `left`, `right`),
+`((SCTD alert shields down))`, `((SCTD alert shields recharged))`, `((SCTD alert hull))`,
 `((SCTD alert fuel))`, `((SCTD alert oxygen))`, `((SCTD alert health))`, `((SCTD alert thirst))`, `((SCTD connected))` et
 `((SCTD game lost))` **si elles existent** dans le profil (mêmes noms dans toutes les langues) : change le texte
 qu'elles disent, ou supprime celles que tu ne veux pas, mais garde leur nom.

@@ -39,7 +39,8 @@ same zip as the release in `dist\`.
 
 In the web app: ⚙ Options → **External access** → new token, name `VoiceAttack`, level **Pilot**. Copy it: it is
 shown only once. The Pilot level refuses eject, self destruct and unlocking the ship: a misheard phrase cannot
-trigger them. **Do not use "Full pilot" for VoiceAttack.**
+trigger them. **Do not use "Full pilot" for VoiceAttack.** The Pilot level allows the helmet (Character category) and
+mining. If you chose the rights one by one, also tick **Character** and **Mining (modules, laser type)**.
 
 ### 3. Configure the plugin
 
@@ -65,7 +66,7 @@ Edit your profile → **Import Commands** → a file from the `profiles` folder.
 
 | File | Content |
 |---|---|
-| `SC-Telemetry-Voice-EN.vap` / `-FR.vap` | **full**: 61 commands in English / French (paid VoiceAttack) |
+| `SC-Telemetry-Voice-EN.vap` / `-FR.vap` | **full**: 78 commands in English / French (paid VoiceAttack) |
 | `SC-Telemetry-Voice-EN-demo.vap` / `-FR-demo.vap` | **for the demo**: a selection of 20 commands (★ below) |
 
 The VoiceAttack **demo** keeps 20 commands at most: past that, the last ones drop off. Delete your profile's
@@ -81,7 +82,7 @@ sample commands first, then import the demo file, or pick your own 20 by checkin
 |---|---|---|
 | ★ gear down / deploy landing gear | sors le train | deploys the gear (nothing if already deployed) |
 | ★ gear up / retract landing gear | rentre le train | retracts the gear |
-| ★ VTOL | VTOL | toggles VTOL |
+| VTOL | VTOL | toggles VTOL |
 | ★ decoupled | découplé | toggles decoupled mode |
 | G safe | G safe | toggles G-safe |
 | proximity assist | assistance de proximité | toggles proximity assist |
@@ -128,8 +129,25 @@ sample commands first, then import the demo file, or pick your own 20 by checkin
 | mobiGlas | mobiGlas | opens the mobiGlas |
 | star map | carte stellaire | opens the star map |
 | wipe visor | essuie la visière | wipes the visor |
+| ★ put on helmet / helmet on | mets le casque / mets ton casque | puts the helmet on ("Helmet.") |
+| ★ take off helmet / helmet off | enlève le casque / enlève ton casque | takes the helmet off; if the air is not breathable: a warning, nothing is done |
+| take off helmet confirm | enlève le casque confirme | takes the helmet off even if the air is not breathable |
+| helmet | casque | toggles the helmet |
 | salute, wave, dance, clap | salue, fais coucou, danse, applaudis | emote |
 | laugh, cheer, point, sit down | rigole, hourra, montre du doigt, assieds-toi | emote |
+
+The game has a single helmet toggle and does not send whether the helmet is on: "put on" and "take off" do the
+same thing, and the reply only says "Helmet.". Only "take off" checks first whether the air is breathable.
+
+**Mining** ("Mining" right)
+
+| You say | En français | Effect |
+|---|---|---|
+| module one / two / three | module un / deux / trois | uses consumable module 1, 2 or 3 |
+| permanent module | module permanent | uses the permanent module |
+| laser mode / laser type | type de laser | fracture / extraction laser |
+
+No "jettison volatile cargo": it cannot be undone.
 
 **Questions** (VoiceAttack says the value, e.g. "Thirst: 35 percent.")
 
@@ -137,12 +155,14 @@ sample commands first, then import the demo file, or pick your own 20 by checkin
 |---|---|---|
 | ★ fuel | carburant | hydrogen in % |
 | quantum fuel | carburant quantique | quantum fuel in % |
-| ★ shields | boucliers | shields in % |
+| ★ shields / shield status | boucliers / état des boucliers | one face: "Shields: 80 percent."; two: "front 100, back 30"; four: all four and the weakest; "Shields down."; "Recharging." |
 | hull | coque | hull in % |
 | ★ health | santé | health in % |
 | oxygen | oxygène | oxygen in % |
-| ★ thirst | soif | thirst in % |
+| thirst | soif | thirst in % |
 | ★ ship status | état du vaisseau | ship name, shields and hull |
+| mission status / which mission | quelle mission / état de la mission | title, current objective, "Objectives 0 of 2." |
+| where am I | où suis-je / où je suis | the place then the system, "Armistice zone."; seated in a ship, the game only gives the system |
 
 **Doors**
 
@@ -160,7 +180,10 @@ Without a word, VoiceAttack warns when a value drops below its threshold. Set th
 
 | Alert | Key | Default threshold | Demo |
 |---|---|---|---|
-| Shields | `shields` | 25 % | ★ |
+| Shields (one face) | `shields` | 25 % | ★ |
+| Front / rear / left / right shield low (two or four faces) | `shields` | 25 % | |
+| Shields down | — | when every face drops to 0 | |
+| Shields recharged | — | when a recharge ends, at 95 % or more | |
 | Hull | `hull` | 50 % | ★ |
 | Fuel (hydrogen) | `hydrogen` | 20 % | ★ |
 | Oxygen | `oxygen` | 25 % | |
@@ -191,7 +214,8 @@ A command adds the **Execute an External Plugin Function** action (plugin *SC Te
 | `function:<id>` | toggles a ship function |
 | `function:<id>:on` / `:off` | turns it on / off (nothing if already done) |
 | `action:<name>` | any game action, e.g. `action:v_lights_on` (list: ⚙ Options → Debug, or `GET /api/v1/actions`) |
-| `say:<key>` | puts the value in `SCTD_reply`: `shields`, `hull`, `hydrogen`, `quantum`, `health`, `oxygen`, `thirst` |
+| `say:<key>` | puts the value in `SCTD_reply`: `shields` (by face), `hull`, `hydrogen`, `quantum`, `health`, `oxygen`, `thirst`, `mission`, `where` |
+| `helmet:on` / `:off` / `:toggle` | helmet (the `toggleEquipHelmet` toggle); `helmet:off` does nothing if the air is not breathable, `helmet:off:confirm` takes it off anyway |
 
 Ship functions (`<id>`): `gear`, `lights`, `vtol`, `decoupled`, `gsafe`, `cruise`, `proximity`, `esp`,
 `advanced_hud`, `night_vision`, `master_nav`, `power_engines`, `power_weapons`, `power_shields`, `power_main`,
@@ -210,8 +234,11 @@ Variables kept up to date by the plugin:
 | `{INT:SCTD_shields}`, `{INT:SCTD_hull}`, `{INT:SCTD_hydrogen}`, `{INT:SCTD_quantum}` | shields, hull, hydrogen, quantum fuel in % (empty if unknown) |
 | `{INT:SCTD_health}`, `{INT:SCTD_oxygen}`, `{INT:SCTD_thirst}` | character health, oxygen and thirst in % |
 | `{TXT:SCTD_gear}` | landing gear state word |
+| `{BOOL:SCTD_breathable}` | breathable air without a helmet (empty if unknown) |
+| `{TXT:SCTD_place}`, `{TXT:SCTD_mission}` | most precise place the game sends, tracked mission title |
 
-Alerts run the commands `((SCTD alert shields))`, `((SCTD alert hull))`, `((SCTD alert fuel))`,
+Alerts run the commands `((SCTD alert shields))`, `((SCTD alert shield front))` (`back`, `left`, `right`),
+`((SCTD alert shields down))`, `((SCTD alert shields recharged))`, `((SCTD alert hull))`, `((SCTD alert fuel))`,
 `((SCTD alert oxygen))`, `((SCTD alert health))`, `((SCTD alert thirst))`, `((SCTD connected))` and `((SCTD game lost))` **if they
 exist** in the profile (same names in every language): change what they say, or delete the ones you don't
 want, but keep their names.

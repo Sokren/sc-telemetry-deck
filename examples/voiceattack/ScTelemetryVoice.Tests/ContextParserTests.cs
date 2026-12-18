@@ -18,6 +18,20 @@ public sealed class ContextParserTests
 	public void Parse_say() => Assert.Equal(new SayOrder("hydrogen"), ContextParser.Parse("say:hydrogen"));
 
 	[Theory]
+	[InlineData("helmet:on", "on", false)]
+	[InlineData("helmet:off", "off", false)]
+	[InlineData(" HELMET:Off:Confirm ", "off", true)]
+	[InlineData("helmet:toggle", "toggle", false)]
+	public void Parse_helmet(string ctx, string mode, bool confirm) =>
+		Assert.Equal(new HelmetOrder(mode, confirm), ContextParser.Parse(ctx));
+
+	[Theory]
+	[InlineData("helmet:")]
+	[InlineData("helmet:maybe")]
+	[InlineData("helmet:off:now")]
+	public void Parse_helmet_invalid(string ctx) => Assert.Null(ContextParser.Parse(ctx));
+
+	[Theory]
 	[InlineData(null)]
 	[InlineData("")]
 	[InlineData("function:")]
