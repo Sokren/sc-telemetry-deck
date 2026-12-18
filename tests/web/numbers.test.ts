@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error module JS de la page, sans types
-import { localizeNumber, moneyText } from "../../src/web/static/numbers.js";
+import { localizeNumber, moneyText, withVitalDecimals } from "../../src/web/static/numbers.js";
 
 const NN = " "; // espace fine insécable (milliers en français)
 
@@ -37,5 +37,20 @@ describe("solde : échelle au choix, tronqué", () => {
 		expect(moneyText("15029736", "m", "fr")).toBe("15,02 M");
 		expect(moneyText("15029736", "m", "en")).toBe("15.02M");
 		expect(moneyText("abc", "full", "fr")).toBeNull();
+	});
+});
+
+describe("health, hunger and thirst with one decimal", () => {
+	const list = () => [
+		{ id: "health", available: true, percent: 97.5, text: "97" },
+		{ id: "hunger", available: true, percent: 100, text: "100" },
+		{ id: "thirst", available: true, percent: 42.04, text: "42" },
+		{ id: "oxygen", available: true, percent: 88.8, text: "88" },
+		{ id: "health", available: false, text: "—" },
+	];
+	test("French: comma; English: point; oxygen and unavailable values unchanged", () => {
+		expect(withVitalDecimals(list(), "fr").map((v: { text: string }) => v.text)).toEqual(["97,5", "100,0", "42,0", "88", "—"]);
+		expect(withVitalDecimals(list(), "en").map((v: { text: string }) => v.text)).toEqual(["97.5", "100.0", "42.0", "88", "—"]);
+		expect(withVitalDecimals(undefined, "fr")).toBeUndefined();
 	});
 });

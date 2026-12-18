@@ -54,3 +54,21 @@ export function setNumberFormat(lang, chosen) {
 export const num = (text) => localizeNumber(text, pageLang, format);
 /** Langue de la page (les textes de nombres sont d'abord mis en forme dans cette langue, puis passés à `num`). */
 export const pageLanguage = () => pageLang;
+
+/** Vitals the page shows with one decimal (97,5 %); the API keeps whole numbers in `text`. */
+export const DECIMAL_VITALS = new Set(["health", "hunger", "thirst"]);
+
+/**
+ * Rewrites `text` of health, hunger and thirst from `percent` (already rounded to 0.1 by the app) with one decimal,
+ * written in the page's language (`97,5` in French, `97.5` in English). Changes the list in place.
+ * @param {{id: string, available?: boolean, percent?: number, text: string}[] | undefined} vitals
+ * @param {"fr" | "en"} lang
+ */
+export function withVitalDecimals(vitals, lang) {
+	for (const v of vitals ?? []) {
+		if (!DECIMAL_VITALS.has(v.id) || v.available === false || typeof v.percent !== "number" || !Number.isFinite(v.percent)) continue;
+		const text = (Math.floor(v.percent * 10 + 1e-6) / 10).toFixed(1);
+		v.text = lang === "fr" ? text.replace(".", ",") : text;
+	}
+	return vitals;
+}

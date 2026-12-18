@@ -20,7 +20,7 @@ import { shipCard } from "./shipcard.js";
 import { shieldDrawing } from "./shieldviz.js";
 import { HEADING_LOOKS } from "./headingviz.js";
 import { createView } from "./view.js";
-import { num, setNumberFormat } from "./numbers.js";
+import { num, setNumberFormat, withVitalDecimals } from "./numbers.js";
 import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
 import { partsFor } from "./tab-parts.js";
 import { quickCommandsFor } from "./grid-migration.js";
@@ -1466,6 +1466,9 @@ function connect() {
 	});
 	source.addEventListener("state", (e) => {
 		lastState = JSON.parse(e.data);
+		// Health, hunger, thirst with one decimal on the page (the API keeps whole numbers).
+		withVitalDecimals(lastState.vitals, lang);
+		withVitalDecimals(lastState.character?.vitals, lang);
 		renderState(lastState);
 		if (instrumentLang !== lang) loadInstrument();
 		// Onglet Debug : on y reste, la vue automatique ne s'applique pas. Mode du perso prioritaire s'il a sa vue.
