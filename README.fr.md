@@ -13,7 +13,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 > [!NOTE]
 > **5.0 PTU : l'API locale du jeu est de retour** au build 5.0.205.26720 (18 décembre 2026), avec une **passphrase** : copie-la dans les options du jeu et colle-la dans l'appli (voir [Installation](#star-citizen-50-ptu--usercfg)). Du build 5.0.202.35026 au 5.0.205.24958, le jeu n'ouvrait pas son API. **4.10.3 (LIVE) fonctionne**, en affichage seulement.
 
-> ⚠️ Projet communautaire non officiel, sans lien avec Cloud Imperium Games ni Elgato. L'API du jeu n'est pas documentée par CIG et peut changer à chaque patch. Problèmes ou idées : [Issues](../../issues).
+> ⚠️ Projet communautaire non officiel, sans lien avec Cloud Imperium Games ni Elgato. CIG documente l'API de télémétrie du jeu depuis le 18 décembre 2026, sans garantie qu'elle reste la même : elle peut changer à chaque patch. Problèmes ou idées : [Issues](../../issues).
 >
 > Ceci est un site de fans de Star Citizen non officiel, sans lien avec le groupe de sociétés Cloud Imperium. Tout contenu de ce site qui n'est pas écrit par son hébergeur ou ses utilisateurs appartient à ses propriétaires respectifs. Site officiel : [robertsspaceindustries.com](https://robertsspaceindustries.com).
 >

@@ -6,10 +6,12 @@ Les changements notables de SC Telemetry Deck (plugin Stream Deck et appli web a
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les notes complètes sont dans
 [`docs/releases/`](docs/releases/) et sur la [page des versions GitHub](https://github.com/Sokren/sc-telemetry-deck/releases).
 
-> **Bêta** — l'API de télémétrie du jeu est récente, non documentée par CIG et peut changer à chaque patch.
+> **Bêta** — l'API de télémétrie du jeu est récente ; CIG la documente depuis le 18 décembre 2026, mais elle peut changer à chaque patch.
 > 4.10.3 (LIVE) = affichage seulement, 5.0 (PTU) = affichage + actions.
 
 ## [Non publié]
+
+## [0.5.0] — 2026-12-19
 
 ### Ajouté
 - **Groupe Minage** (`spaceship_mining`) : un groupe « Minage » dans la liste des actions et un droit « Minage (modules, type de laser) » pour les plugins : modules 1 à 3 (consommables), module permanent, laser fracture / extraction, larguer la cargaison volatile. Nouveau modèle de vue **Minage** (type de laser, consommables, module permanent, scan, largage, limiteur de vitesse, train, phares, mode, vision nocturne).
@@ -336,6 +338,7 @@ Première version.
 ### Problèmes connus
 - En 5.0 PTU, le jeu accepte l'action `mobiglas` mais n'ouvre pas le mobiGlas.
 
+[0.5.0]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.4.0
 [0.3.15]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.15
 [0.3.14]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.14
