@@ -1,0 +1,41 @@
+import { describe, expect, test } from "vitest";
+// @ts-expect-error page JS module, no types
+import { arcPath, fillHalf, notches, shieldLayout, SHIELD_STYLES } from "../../src/web/static/shieldviz.js";
+
+const face = (id: string, percent: number) => ({ id, percent, level: percent >= 50 ? "ok" : percent >= 25 ? "warn" : "bad" });
+
+describe("shield drawing: where the faces sit", () => {
+	test("two styles: ring and notches", () => expect(SHIELD_STYLES).toEqual(["shield_ring", "shield_segments"]));
+
+	test("one face, or none sent: a bubble all around, from the overall level", () => {
+		expect(shieldLayout([face("front", 82)], 82, "ok")).toEqual([{ id: "front", percent: 82, level: "ok", centre: 0, half: 180, gap: 0 }]);
+		expect(shieldLayout([], 40, "warn")).toEqual([{ id: "bubble", percent: 40, level: "warn", centre: 0, half: 180, gap: 0 }]);
+	});
+
+	test("two faces: front on top, back below, halves", () => {
+		const l = shieldLayout([face("front", 100), face("back", 38)], 69, "ok");
+		expect(l.map((f: { id: string; centre: number; half: number }) => [f.id, f.centre, f.half])).toEqual([["front", 0, 90], ["back", 180, 90]]);
+	});
+
+	test("four faces: front, right, back, left at their quarter", () => {
+		const l = shieldLayout([face("front", 1), face("back", 1), face("left", 1), face("right", 1)], 1, "bad");
+		expect(Object.fromEntries(l.map((f: { id: string; centre: number }) => [f.id, f.centre]))).toEqual({ front: 0, back: 180, left: 270, right: 90 });
+		expect(l.every((f: { half: number }) => f.half === 45)).toBe(true);
+	});
+
+	test("fill from the centre of the face, gap left out; notches lit in the middle", () => {
+		const [front] = shieldLayout([face("front", 50), face("back", 0)], 25, "warn");
+		expect(fillHalf(front)).toBe(43);
+		expect(fillHalf({ ...front, percent: 150 })).toBe(86);
+		const n = notches(front);
+		expect(n).toEqual({ count: 19, from: 4, lit: 10 });
+		expect(notches({ ...front, percent: 0 }).lit).toBe(0);
+		// A face above 0 always shows one notch.
+		expect(notches({ ...front, percent: 1 }).lit).toBe(1);
+	});
+
+	test("arc paths: a full turn is a circle, a quarter an arc", () => {
+		expect(arcPath(38, 0, 360)).toMatch(/^M 60 22 a 38 38/);
+		expect(arcPath(38, -45, 45)).toBe("M 33.13 33.13 A 38 38 0 0 1 86.87 33.13");
+	});
+});

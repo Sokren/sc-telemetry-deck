@@ -47,5 +47,6 @@ describe("thèmes de la page", () => {
 			expect(boot).toContain(`"${id}"`);
 		}
 		expect(themeAccent("light")).toBe("#0b6bcb");
+		expect(themeAccent("cyan")).toBe("#3fd0ff");
 	});
 });

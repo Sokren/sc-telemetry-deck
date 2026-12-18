@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Thèmes de couleurs de la page, par appareil (localStorage) : 5 thèmes tout faits + une couleur d'accent au choix.
+// Thèmes de couleurs de la page, par appareil (localStorage) : 6 thèmes tout faits + une couleur d'accent au choix.
 // Les palettes sont dans style.css (`:root[data-theme="…"]`) ; theme-boot.js applique le choix avant l'affichage.
 // Les couleurs OK / attention / danger ne sont pas réglables : chaque thème les ajuste seulement pour rester lisible.
 
@@ -11,6 +11,7 @@ export const THEMES = [
 	{ id: "green", accent: "#3ddc84" },
 	{ id: "amber", accent: "#ffb238" },
 	{ id: "blue", accent: "#5aa9ff" },
+	{ id: "cyan", accent: "#3fd0ff" },
 	{ id: "light", accent: "#0b6bcb" },
 ];
 const IDS = THEMES.map((t) => t.id);

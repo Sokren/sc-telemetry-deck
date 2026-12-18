@@ -84,15 +84,44 @@ function qtRing(percent, center, caption) {
 const QT_PILL = { off: "", idle: "", aligning: "warn", traveling: "qt", cooldown: "" };
 
 /**
- * Encart « Saut quantique ». Même structure dans tous les états (en-tête, une ligne de destination ou d'état, anneau,
+ * Where the player is, one line per level of the game's place, in the game's order (top of the Navigation card). The
+ * game gives no type for a level: the first is the system, the last the place, the ones between are only « near ».
+ * In some places (inside a station, 18/12) the game sends the system alone: the place then shows « — ».
+ */
+export function placeBlock(c, t) {
+	const levels = c?.location ?? [];
+	if (!levels.length && !c?.jurisdiction) return null;
+	const box = el("div", "qt-place");
+	const row = (cls, label, value) => {
+		const r = el("div", `qt-lvl ${cls}`);
+		r.append(el("span", "sc-l", label), el("b", "", value));
+		box.append(r);
+	};
+	levels.forEach((name, i) => {
+		if (i === 0) row("lvl-system", t("placeSystem"), name);
+		else if (i === levels.length - 1) row("lvl-place", t("placePlace"), name);
+		else row("lvl-near", t("placeNear"), name);
+	});
+	if (levels.length === 1) row("lvl-place lvl-none", t("placePlace"), "—");
+	const foot = el("div", "qt-jur");
+	if (c.jurisdiction) foot.append(el("span", "sc-l", `${t("jurisdiction")} ${c.jurisdiction}`));
+	if (c.armistice) foot.append(el("span", "sc-pill ok", t("placeArmistice")));
+	if (foot.childElementCount) box.append(foot);
+	return box;
+}
+
+/**
+ * Encart « Navigation » (id `quantum_card`, gardé pour les vues enregistrées) : où est le joueur, puis le saut quantique. Même structure dans tous les états (en-tête, une ligne de destination ou d'état, anneau,
  * deux cases avec barre) : la taille de l'encart ne bouge pas entre charge, saut et refroidissement.
  */
 export function quantumCard(state, t) {
 	const q = state?.shipStatus?.quantum;
 	const box = el("div", "shipcard qtcard");
 	const head = el("div", "qt-head");
-	head.append(el("b", "", `🌀 ${t("qtTitle")}`));
+	head.append(el("b", "", `🗺 ${t("navTitle")}`));
 	box.append(head);
+	const place = placeBlock(state?.character, t);
+	if (place) box.append(place);
 	if (!q) {
 		travelProgress(null);
 		box.append(el("p", "hint", t("qtNone")));
@@ -110,6 +139,8 @@ export function quantumCard(state, t) {
 		: el("div", "qt-dest", `→ ${q.destination}${!traveling && q.distanceM !== null ? ` · ${num(q.distanceText)}` : ""}`);
 	dest.title = dest.textContent;
 	box.append(dest);
+	// The API cannot choose a destination: where to choose it (Instrument panel look only).
+	if (!q.destination && q.state !== "off" && q.state !== "cooldown") box.append(el("div", "qt-help", t("qtHelp")));
 
 	if (traveling) box.append(qtRing(progress ?? 0, q.etaSeconds != null ? ringClock(q.etaSeconds) : "—", t("qtEta")));
 	else if (q.state === "aligning") box.append(qtRing(q.calibration, pct(q.calibration), t("qtCalibration")));
@@ -190,7 +221,11 @@ export function missionCard(state, t) {
 		box.append(el("div", "sc-l", `📜 ${t("missionTitle")}`), el("p", "hint", t("missionNone")));
 		return box;
 	}
-	box.append(el("div", "sc-l", `📜 ${t("missionTitle")}${m.giver ? ` · ${m.giver}` : ""}`), el("div", "mission-title", m.title));
+	// Two parts: the Instrument panel tab shows the giver alone, in the section title.
+	const head = el("div", "sc-l mission-head");
+	head.append(el("span", "mission-kind", `📜 ${t("missionTitle")}${m.giver ? " · " : ""}`));
+	if (m.giver) head.append(el("span", "mission-giver", m.giver));
+	box.append(head, el("div", "mission-title", m.title));
 	if (m.objective) box.append(el("div", "mission-obj", `🎯 ${m.objective}`));
 	if (m.total > 0) {
 		box.append(el("div", "sc-l", `${t("missionObjectives")} ${m.done} / ${m.total}`), bar((m.done / m.total) * 100, "ok"));

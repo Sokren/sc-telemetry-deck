@@ -112,6 +112,35 @@
 	--bad-strong: #a3303a;
 	--bad-text: #f8a0a4;
 }
+/* Cyan HUD: night blue, cyan instruments (Instrument panel mockup, 18/12). */
+:root[data-theme="cyan"] {
+	color-scheme: dark;
+	--bg: #070c14;
+	--panel: #0d1622;
+	--card: #111c2a;
+	--field: #070c14;
+	--inset: #0a121c;
+	--line: #1d2c3d;
+	--line-strong: #2f4760;
+	--raised: #13202f;
+	--raised-line: #2a4058;
+	--hover: #182a3c;
+	--active: #1f344a;
+	--text: #e3f2fb;
+	--muted: #8aa3b8;
+	--faint: #52677a;
+	--faint-2: #6f879b;
+	--accent: #3fd0ff;
+	--link: #7fdcff;
+	--ok: #1fb58a;
+	--ok-text: #5fd9b1;
+	--ok-line: #12704f;
+	--warn: #f0b23a;
+	--warn-line: #85600e;
+	--bad: #f2545b;
+	--bad-strong: #a3303a;
+	--bad-text: #f8a0a4;
+}
 :root[data-theme="light"] {
 	color-scheme: light;
 	--bg: #eef1f4;
@@ -318,54 +347,169 @@ h2 {
 .card.level-bad .value {
 	color: var(--bad);
 }
-/* Shield faces under the Shields card: label, percentage, small bar. */
-.shield-faces {
+/* Shields card of the Ship tab: the faces drawn around the ship (static/shieldviz.js). */
+.shield-ring {
+	display: flex;
+	justify-content: center;
+	margin-top: 6px;
+}
+.shield-ring .sv {
+	width: 100%;
+	max-width: 96px;
+}
+/* Shield drawing (static/shieldviz.js): theme colours only, like the gauges. */
+.sv {
+	display: block;
+	overflow: visible;
+}
+.sv-ticks line {
+	stroke: var(--line-strong);
+	stroke-width: 1;
+}
+.sv-track,
+.sv-fill,
+.sv-notch {
+	fill: none;
+	stroke-width: 4;
+}
+.sv-track,
+.sv-notch {
+	stroke: var(--line);
+}
+.sv-segments .sv-notch {
+	stroke-width: 6;
+}
+.sv-fill,
+.sv-notch.on {
+	stroke: var(--muted);
+}
+.sv-fill.level-ok,
+.sv-notch.on.level-ok {
+	stroke: var(--ok);
+}
+.sv-fill.level-warn,
+.sv-notch.on.level-warn {
+	stroke: var(--warn);
+}
+.sv-fill.level-bad,
+.sv-notch.on.level-bad {
+	stroke: var(--bad);
+}
+.sv-num {
+	fill: var(--text);
+	font: 600 10px ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+.sv-num.level-bad {
+	fill: var(--bad-text);
+}
+.sv-down {
+	fill: var(--bad);
+	font: 700 11px ui-monospace, "Cascadia Mono", Consolas, monospace;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+.sv-none .sv-ship,
+.sv-is-down .sv-ship {
+	opacity: 0.45;
+}
+.sv-rch {
+	fill: none;
+	stroke: var(--accent);
+	stroke-width: 1;
+	stroke-dasharray: 2 8;
+	visibility: hidden;
+}
+.sv-recharging .sv-rch {
+	visibility: visible;
+	animation: sv-sweep 1.6s linear infinite;
+	animation-delay: var(--sv-phase, 0ms);
+}
+/* The weakest face, when low. */
+.sv-weak {
+	animation: sv-blink 1.2s steps(2, start) infinite;
+	animation-delay: var(--sv-phase, 0ms);
+}
+@keyframes sv-blink {
+	to {
+		opacity: 0.35;
+	}
+}
+@keyframes sv-sweep {
+	to {
+		stroke-dashoffset: -40;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.sv-weak,
+	.sv-recharging .sv-rch {
+		animation: none;
+	}
+}
+/* View item in a shield style: the drawing alone; from 2× wide, the faces in bars beside it. */
+:is(.g-shield_ring, .g-shield_segments) .sv-draw {
+	width: 100%;
+	max-width: 120px;
+}
+.gs2:is(.g-shield_ring, .g-shield_segments) {
+	flex-direction: row;
+	gap: 14px;
+}
+.gs2:is(.g-shield_ring, .g-shield_segments) .sv-draw {
+	flex: 0 0 auto;
+	width: 136px;
+	max-width: 136px;
+}
+.sv-faces {
+	flex: 1 1 auto;
+	min-width: 0;
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
-	gap: 4px 10px;
-	margin-top: 8px;
-	font-size: 12px;
+	gap: 7px;
+	font: 11px ui-monospace, "Cascadia Mono", Consolas, monospace;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
 	color: var(--muted);
 }
-.shield-face {
+.sv-faces[hidden] {
+	display: none;
+}
+.sv-face {
 	display: grid;
-	grid-template-columns: 1fr auto;
-	align-items: baseline;
+	grid-template-columns: 4.5em 1fr 2.2em;
+	align-items: center;
+	gap: 6px;
 }
-.shield-face b {
+.sv-face b {
+	text-align: right;
 	font-weight: 600;
 	color: var(--text);
 }
-.shield-face.weakest span {
+.sv-face.weakest span {
 	color: var(--text);
 	font-weight: 600;
 }
-.shield-face i {
-	grid-column: 1 / -1;
-	height: 3px;
-	border-radius: 2px;
+.sv-face i {
+	height: 6px;
 	background: var(--line);
+	/* Notched like an on-board gauge. */
+	-webkit-mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 10px);
+	mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 10px);
 }
-.shield-face u {
+.sv-face u {
 	display: block;
 	height: 100%;
-	border-radius: 2px;
 	background: var(--muted);
 }
-.shield-face.level-ok u {
+.sv-face.level-ok u {
 	background: var(--ok);
 }
-.shield-face.level-warn u {
+.sv-face.level-warn u {
 	background: var(--warn);
 }
-.shield-face.level-warn b {
-	color: var(--warn);
-}
-.shield-face.level-bad u {
+.sv-face.level-bad u {
 	background: var(--bad);
 }
-.shield-face.level-bad b {
-	color: var(--bad);
+.sv-face.level-bad b {
+	color: var(--bad-text);
 }
 .function {
 	cursor: pointer;
@@ -4820,6 +4964,458 @@ dialog .opt-back {
 	}
 }
 
+/* ---------- Instrument panel (18/12 mockup): thin home-made icons, larger text, tiles with a state bar ---------- */
+:is(#myview, #instrument-view).instrument .vitem[data-ref="hull"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%203l8%203v6c0%205-3.5%208-8%209-4.5-1-8-4-8-9V6z'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="hydrogen"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%203c3%204%206%207.5%206%2011a6%206%200%200%201-12%200c0-3.5%203-7%206-11z'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="quantum"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'12'%20cy%3D'12'%20r%3D'8'%2F%3E%3Cpath%20d%3D'M12%204a8%208%200%200%201%200%2016M8%2012h8'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="boost"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M3%2013h4l2-7%203%2012%202-5h7'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="health"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%2020s-7-4.5-7-10a4%204%200%200%201%207-2.5A4%204%200%200%201%2019%2010c0%205.5-7%2010-7%2010z'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="oxygen"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'9'%20cy%3D'14'%20r%3D'5'%2F%3E%3Ccircle%20cx%3D'17'%20cy%3D'7'%20r%3D'3'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="hunger"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M7%203v8a2%202%200%200%200%204%200V3M9%2011v10M16%203c-2%202-2%206%200%208v10'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="thirst"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%203c3%204%206%207.5%206%2011a6%206%200%200%201-12%200c0-3.5%203-7%206-11z'%2F%3E%3Cpath%20d%3D'M9%2014a3%203%200%200%200%203%203'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="gear"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'7'%20cy%3D'17'%20r%3D'3'%2F%3E%3Ccircle%20cx%3D'17'%20cy%3D'17'%20r%3D'3'%2F%3E%3Cpath%20d%3D'M7%2014V8l10-3v9'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="lights"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M10%206a6%206%200%201%200%200%2012z'%2F%3E%3Cpath%20d%3D'M14%208h7M14%2012h7M14%2016h7'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="vtol"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%204v16M6%208l6-4%206%204M6%2016l6%204%206-4'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="decoupled"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M4%2012h16M12%204l3%208-3%208-3-8z'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="power_engines"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M4%209h4l2-3h4l2%203h4v6h-4l-2%203h-4l-2-3H4z'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="power_main"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%203v8M6.5%206.5a8%208%200%201%200%2011%200'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_eject"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%203l9%2016H3z'%2F%3E%3Cpath%20d%3D'M12%2010v4M12%2017v.5'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'12'%20cy%3D'12'%20r%3D'9'%2F%3E%3Cpath%20d%3D'M12%207l1.5%203.5L17%2012l-3.5%201.5L12%2017l-1.5-3.5L7%2012l3.5-1.5z'%2F%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="hull"] .gauge::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="hydrogen"] .gauge::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="quantum"] .gauge::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="boost"] .gauge::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="health"] .gauge::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="oxygen"] .gauge::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="hunger"] .gauge::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="thirst"] .gauge::before {
+	content: "";
+	grid-area: icon;
+	width: 18px;
+	height: 18px;
+	align-self: center;
+	background: var(--gc);
+	-webkit-mask: var(--ico) center / contain no-repeat;
+	mask: var(--ico) center / contain no-repeat;
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="hull"] .g-segments:not(:has(.gsegsv)),
+:is(#myview, #instrument-view).instrument .vitem[data-ref="hydrogen"] .g-segments:not(:has(.gsegsv)),
+:is(#myview, #instrument-view).instrument .vitem[data-ref="quantum"] .g-segments:not(:has(.gsegsv)),
+:is(#myview, #instrument-view).instrument .vitem[data-ref="boost"] .g-segments:not(:has(.gsegsv)),
+:is(#myview, #instrument-view).instrument .vitem[data-ref="health"] .g-segments:not(:has(.gsegsv)),
+:is(#myview, #instrument-view).instrument .vitem[data-ref="oxygen"] .g-segments:not(:has(.gsegsv)),
+:is(#myview, #instrument-view).instrument .vitem[data-ref="hunger"] .g-segments:not(:has(.gsegsv)),
+:is(#myview, #instrument-view).instrument .vitem[data-ref="thirst"] .g-segments:not(:has(.gsegsv)) {
+	grid-template-columns: 18px 1fr auto;
+	grid-template-areas: "icon label value" "segs segs segs";
+	column-gap: 10px;
+	align-items: center;
+}
+/* Text never under 14 px on a 1280 × 800 tablet. */
+:is(#myview, #instrument-view).instrument .vtitle {
+	font-size: 14px;
+}
+:is(#myview, #instrument-view).instrument :is(.glabel, .card .label, .sc-l) {
+	font-size: 14px;
+	letter-spacing: 0.1em;
+}
+:is(#myview, #instrument-view).instrument :is(.sc-pill, .vswitch, .hint, .qt-help, .vhold-hint) {
+	font-size: 14px;
+}
+:is(#myview, #instrument-view).instrument .qt-dest {
+	font-size: 16px;
+}
+:is(#myview, #instrument-view).instrument .card.function .value {
+	font-size: 18px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+}
+/* Function tiles: icon on the left, state bar at the bottom (accent when on). */
+:is(#myview, #instrument-view).instrument .vitem[data-ref="gear"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="lights"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="vtol"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="decoupled"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="power_engines"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="power_main"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_eject"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] .card.function {
+	position: relative;
+	min-height: 84px;
+	padding: 12px 12px 14px 50px;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: flex-start;
+	box-shadow: none;
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="gear"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="lights"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="vtol"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="decoupled"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="power_engines"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="power_main"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_eject"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] .card.function::before {
+	content: "";
+	position: absolute;
+	left: 14px;
+	top: 50%;
+	width: 24px;
+	height: 24px;
+	transform: translateY(-50%);
+	background: var(--muted);
+	-webkit-mask: var(--ico) center / contain no-repeat;
+	mask: var(--ico) center / contain no-repeat;
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="gear"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="lights"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="vtol"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="decoupled"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="power_engines"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="power_main"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_eject"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] .card.function::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 3px;
+	background: var(--line);
+}
+:is(#myview, #instrument-view).instrument .card.function[data-state="on"]::before {
+	background: var(--accent);
+}
+:is(#myview, #instrument-view).instrument .card.function[data-state="on"]::after {
+	background: var(--accent);
+	box-shadow: 0 0 8px var(--accent);
+}
+:is(#myview, #instrument-view).instrument .card.function[data-state="on"] {
+	box-shadow: none;
+}
+:is(#myview, #instrument-view).instrument .card.function.hold-action {
+	background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bad) 14%, transparent) 0 8px, transparent 8px 16px);
+}
+:is(#myview, #instrument-view).instrument .card.function:is(.hold-action, .danger)::before,
+:is(#myview, #instrument-view).instrument .card.function:is(.hold-action, .danger)::after {
+	background: var(--bad);
+}
+/* Star map: a plain accent button. */
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] .card.function {
+	min-height: 48px;
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] .card.function::before {
+	background: var(--accent);
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] .card.function::after {
+	display: none;
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] .card.function .label {
+	color: var(--accent);
+}
+/* Shield ring: accent when fine, like the other gauges of this look. */
+:is(#myview, #instrument-view).instrument :is(.sv-fill.level-ok, .sv-notch.on.level-ok) {
+	stroke: var(--accent);
+	filter: drop-shadow(0 0 3px var(--accent));
+}
+:is(#myview, #instrument-view).instrument .sv-num {
+	font-family: var(--ins-mono);
+}
+.sv-cap,
+.qt-help {
+	display: none;
+}
+/* Navigation: where the player is, one line per level with a thin icon. */
+.qt-place {
+	display: grid;
+	gap: 8px;
+	padding-bottom: 12px;
+	margin-bottom: 4px;
+	border-bottom: 1px solid var(--line);
+}
+.qt-lvl {
+	display: grid;
+	grid-template-columns: 22px 92px 1fr;
+	align-items: baseline;
+	column-gap: 10px;
+}
+.qt-lvl::before {
+	content: "";
+	width: 18px;
+	height: 18px;
+	align-self: center;
+	background: var(--accent);
+	-webkit-mask: var(--ico) center / contain no-repeat;
+	mask: var(--ico) center / contain no-repeat;
+}
+:is(#myview, #instrument-view).instrument .qt-lvl b {
+	min-width: 0;
+	font-size: 18px;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+:is(#myview, #instrument-view).instrument .qt-lvl.lvl-place b {
+	font-size: 24px;
+	font-weight: 700;
+	line-height: 1.15;
+}
+.lvl-system {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'12'%20cy%3D'12'%20r%3D'2.5'%2F%3E%3Cellipse%20cx%3D'12'%20cy%3D'12'%20rx%3D'9'%20ry%3D'4'%2F%3E%3Ccircle%20cx%3D'20'%20cy%3D'10.5'%20r%3D'1'%2F%3E%3C%2Fsvg%3E");
+}
+.lvl-near {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'12'%20cy%3D'12'%20r%3D'6'%2F%3E%3Cpath%20d%3D'M3%2014c3%201%2015-3%2018-6'%2F%3E%3C%2Fsvg%3E");
+}
+.lvl-place {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%2021s-6-5.5-6-11a6%206%200%200%201%2012%200c0%205.5-6%2011-6%2011z'%2F%3E%3Ccircle%20cx%3D'12'%20cy%3D'10'%20r%3D'2'%2F%3E%3C%2Fsvg%3E");
+}
+.qt-jur {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	padding-left: 32px;
+}
+.qt-jur .sc-l,
+:is(#myview, #instrument-view).instrument .qt-jur .sc-l {
+	text-transform: none;
+	letter-spacing: 0.02em;
+}
+:is(#myview, #instrument-view).instrument .qt-help {
+	display: block;
+	color: var(--muted);
+}
+/* Navigation card outside the Instrument panel look: same lines, smaller. */
+.qt-lvl b {
+	min-width: 0;
+	font-size: 15px;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+.qt-lvl.lvl-place b {
+	font-size: 18px;
+}
+.qt-lvl .sc-l {
+	text-transform: uppercase;
+}
+.qt-lvl.lvl-none b {
+	color: var(--muted);
+}
+/* Quantum card at rest: no ring (it only shows the progress while aligning or travelling), title already above. */
+:is(#myview, #instrument-view).instrument .qtcard > .qt-head > b {
+	display: none;
+}
+:is(#myview, #instrument-view).instrument .qtcard > .qt-head {
+	position: absolute;
+	top: -40px;
+	right: 0;
+}
+:is(#myview, #instrument-view).instrument .qtcard {
+	position: relative;
+	display: grid;
+	gap: 8px;
+}
+:is(#myview, #instrument-view).instrument .qtcard:not([data-state="traveling"], [data-state="aligning"]) .qt-ring {
+	display: none;
+}
+:is(#myview, #instrument-view).instrument .qtcard:not([data-state="traveling"], [data-state="aligning"]):has(.qt-ring) {
+	grid-template-columns: 1fr;
+	grid-template-areas: none;
+}
+:is(#myview, #instrument-view).instrument .qtcard:not([data-state="traveling"], [data-state="aligning"]) > * {
+	grid-area: auto;
+	grid-column: auto;
+}
+
+/* ---------- Instrument panel tab: Ship section in two columns (ring on the left) ---------- */
+#instrument-view .vsec[data-id="ship"] .vgrid {
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	grid-auto-rows: auto;
+	row-gap: 6px;
+}
+#instrument-view .vsec[data-id="ship"] .vitem[data-id="shields"] {
+	grid-column: 1 / span 4;
+	grid-row: 1 / span 5;
+	align-self: center;
+}
+#instrument-view .vsec[data-id="ship"] .vitem[data-id="speed"] {
+	grid-column: 5 / span 2;
+	grid-row: 1;
+}
+#instrument-view .vsec[data-id="ship"] .vitem[data-id="radar_altitude"] {
+	grid-column: 7 / span 2;
+	grid-row: 1;
+}
+#instrument-view .vsec[data-id="ship"] .vitem:is([data-id="hull"], [data-id="hydrogen"], [data-id="quantum"], [data-id="boost"]) {
+	grid-column: 5 / span 4;
+}
+#instrument-view .vsec[data-id="ship"] .vitem[data-id="shields"] .gauge {
+	flex-direction: column;
+	gap: 6px;
+	padding: 0;
+}
+#instrument-view .vsec[data-id="ship"] .vitem[data-id="shields"] .sv-draw {
+	max-width: 230px;
+}
+#instrument-view .vsec[data-id="ship"] .sv-cap {
+	display: block;
+	font: 600 14px var(--ins-mono);
+	letter-spacing: 0.2em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+#instrument-view .vsec[data-id="ship"] .g-number {
+	align-items: flex-start;
+	padding: 2px 0 8px;
+	border-bottom: 1px solid var(--line);
+	flex-direction: column-reverse;
+}
+#instrument-view .vsec[data-id="ship"] .g-number .gvalue {
+	font-size: 36px;
+	font-weight: 700;
+}
+/* Gauges as lines: icon, name, notched bar, value. */
+#instrument-view .vsec[data-id="ship"] .g-segments:not(:has(.gsegsv)) {
+	grid-template-columns: 18px 120px 1fr 70px;
+	grid-template-areas: "icon label segs value";
+	padding: 4px 0;
+}
+#instrument-view .vsec[data-id="ship"] .g-segments:not(:has(.gsegsv)) .gsegs {
+	margin-top: 0;
+}
+#instrument-view .vsec[data-id="ship"] .g-segments:not(:has(.gsegsv)) .gvalue {
+	font-size: 18px;
+	text-align: right;
+}
+/* Functions: six equal tiles, the eject tile a little wider (the mockup's grid, not whole slots). */
+#instrument-view .vsec[data-id="functions"] .vgrid {
+	grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.4fr);
+}
+#instrument-view .vsec[data-id="functions"] .vitem {
+	grid-column: auto / span 1;
+}
+#instrument-view .vsec[data-id="functions"] .card.function {
+	padding-left: 42px;
+	padding-right: 8px;
+}
+#instrument-view .vsec[data-id="functions"] .card.function::before {
+	left: 12px;
+}
+#instrument-view .vsec[data-id="functions"] .card.function .label {
+	letter-spacing: 0.01em;
+	white-space: nowrap;
+}
+/* Star map button: one line. */
+#instrument-view .vsec[data-id="quantum"] .vitem[data-ref="v_starmap"] {
+	grid-column: 1 / span 5;
+}
+#instrument-view .vsec[data-id="quantum"] .vitem[data-ref="v_starmap"] .label {
+	white-space: nowrap;
+}
+/* Performance: one row, each value as wide as it needs. */
+#instrument-view .vsec[data-id="perf"] .vgrid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 34px;
+}
+#instrument-view .vsec[data-id="perf"] .vitem {
+	flex: 0 0 auto;
+}
+#instrument-view .vsec[data-id="perf"] .vitem[data-ref="shard"] {
+	flex: 1 1 auto;
+}
+#instrument-view .vsec[data-id="perf"] .gauge.g-line {
+	justify-content: flex-start;
+	gap: 14px;
+	padding: 4px 0;
+}
+#instrument-view .vsec[data-id="perf"] .g-line .gvalue {
+	font-size: 18px;
+}
+/* Tracked mission: the giver on the right of the section title, the title of the card already says « mission ». */
+#instrument-view .vsec[data-id="mission"] .missioncard {
+	position: relative;
+	display: grid;
+	gap: 10px;
+}
+#instrument-view .vsec[data-id="mission"] .mission-head .mission-kind {
+	display: none;
+}
+#instrument-view .vsec[data-id="mission"] .mission-head {
+	position: absolute;
+	top: -40px;
+	right: 0;
+	color: var(--accent);
+}
+#instrument-view .vsec[data-id="mission"] .mission-title {
+	font-size: 20px;
+}
+#instrument-view .vsec[data-id="mission"] .mission-obj {
+	font-size: 16px;
+}
+/* Character: CrimeStat on the right of the section title, like NAV / SCM for the ship. */
+#instrument-view .vsec[data-id="character"] .vhead {
+	padding-right: 170px;
+}
+#instrument-view .vsec[data-id="character"] .vitem[data-id="crime_stat"] {
+	position: absolute;
+	top: 8px;
+	right: 14px;
+	width: 160px;
+}
+#instrument-view .vsec[data-id="character"] .vitem[data-id="crime_stat"] .card {
+	display: flex;
+	justify-content: flex-end;
+	align-items: baseline;
+	gap: 10px;
+	min-height: 0;
+	padding: 4px 0;
+	border: 0;
+}
+#instrument-view .vsec[data-id="character"] .vitem[data-id="crime_stat"] .value {
+	font-size: 18px;
+}
+#instrument-view .vsec[data-id="character"] .vgrid {
+	row-gap: 18px;
+	column-gap: 28px;
+}
+#instrument-view .vsec[data-id="character"] .g-segments .gvalue {
+	font-size: 28px;
+}
+
 /* ---------- Fenêtre Journaux ---------- */
 .log-dlg {
 	display: grid;
@@ -5664,4 +6260,8 @@ dialog .opt-back {
 .addr-launched select.need,
 .pass-mode select.need {
 	border-color: var(--warn);
+}
+/* Instrument panel tab, no tracked mission: the section title already says it. */
+#instrument-view .vsec[data-id="mission"] .missioncard > .sc-l:first-child:not(.mission-head) {
+	display: none;
 }

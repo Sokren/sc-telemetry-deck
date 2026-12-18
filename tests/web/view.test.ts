@@ -354,6 +354,8 @@ describe("styles par type (cap, interrupteur, glisser, maintenir)", () => {
 	const it = (kind: string, ref: string, style: string) => ({ id: "x", kind, ref, size: 1, display: { style } });
 	test.each([
 		["instrument", "heading", "tape"],
+		["instrument", "shields", "shield_ring"],
+		["instrument", "shields", "shield_segments"],
 		["ship_function", "master_nav", "switch"],
 		["ship_function", "lights", "switch"],
 		["action", "v_self_destruct", "slide"],
@@ -363,6 +365,8 @@ describe("styles par type (cap, interrupteur, glisser, maintenir)", () => {
 	])("%s %s + %s → gardé", (kind, ref, style) => expect(one(it(kind, ref, style))?.display).toEqual({ style }));
 	test.each([
 		["instrument", "speed", "tape"],
+		["instrument", "hull", "shield_ring"],
+		["instrument", "shield_front", "shield_segments"],
 		["ship_function", "gear", "ring"],
 		["action", "v_eject", "tape"],
 		["action", "v_eject", "card"],

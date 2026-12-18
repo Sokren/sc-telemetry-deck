@@ -41,7 +41,7 @@ export type ItemKind = (typeof ITEM_KINDS)[number];
 export type MorseItemSettings = { text?: string; light: MorseLight; unitMs: number; repeat: number };
 
 /** Styles d'affichage d'une case de valeur (`card` = carte, le défaut, jamais enregistré). */
-export const ITEM_STYLES = ["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line", "tape", "switch", "slide", "hold", "key"] as const;
+export const ITEM_STYLES = ["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line", "tape", "shield_ring", "shield_segments", "switch", "slide", "hold", "key"] as const;
 export type ItemStyle = (typeof ITEM_STYLES)[number];
 /** Habillages d'une vue (`standard` = le défaut, jamais enregistré). */
 export const VIEW_LOOKS = ["standard", "hud", "cockpit", "instrument", "rpg"] as const;
@@ -62,6 +62,8 @@ export function stylesAllowed(kind: ItemKind, ref?: unknown): readonly Exclude<I
 		case "vital":
 			return [...GAUGE_STYLES, "key"];
 		case "instrument":
+			// Shields: the faces drawn around the ship (ring or notches).
+			if (ref === "shields") return [...GAUGE_STYLES, "shield_ring", "shield_segments"];
 			return ref === "heading" ? [...GAUGE_STYLES, "tape"] : GAUGE_STYLES;
 		case "character_info":
 		case "game_info":

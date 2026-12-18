@@ -4,7 +4,7 @@
 (function () {
 	try {
 		var o = JSON.parse(localStorage.getItem("sctd-theme") || "{}") || {};
-		var ids = ["green", "amber", "blue", "light"];
+		var ids = ["green", "amber", "blue", "cyan", "light"];
 		if (ids.indexOf(o.id) >= 0) document.documentElement.dataset.theme = o.id;
 		if (/^#[0-9a-f]{6}$/i.test(o.accent || "")) document.documentElement.style.setProperty("--accent", o.accent);
 	} catch (e) {

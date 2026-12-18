@@ -17,6 +17,8 @@ describe("jauges : styles permis", () => {
 	test("règle seulement sur le cap ; glisser / maintenir sur une action ; rien sur le voyant boost", () => {
 		expect(stylesFor("instrument", true, "heading")).toContain("tape");
 		expect(stylesFor("instrument", true, "speed")).not.toContain("tape");
+		expect(stylesFor("instrument", true, "shields")).toEqual(expect.arrayContaining(["shield_ring", "shield_segments"]));
+		expect(stylesFor("instrument", true, "hull")).not.toContain("shield_ring");
 		expect(stylesFor("action", null)).toEqual(["card", "slide", "hold", "key"]);
 		expect(stylesFor("ship_info", false, "boost")).toEqual(["card"]);
 	});

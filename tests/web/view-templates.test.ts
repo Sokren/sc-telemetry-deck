@@ -41,13 +41,18 @@ describe("modèles de vues", () => {
 		expect(fr.name).toBe("Instrument de bord");
 		expect(en.name).toBe("Instrument panel");
 		expect(fr.sections.map((s) => s.id)).toEqual(["ship", "quantum", "functions", "character", "mission", "perf"]);
-		expect(en.sections.map((s) => s.title)).toEqual(["Ship", "Quantum travel", "Functions", "Character", "Tracked mission", "Performance"]);
-		expect(fr.sections.map((s) => s.title)).toEqual(["Vaisseau", "Saut quantique", "Fonctions", "Personnage", "Mission suivie", "Performances"]);
+		expect(en.sections.map((s) => s.title)).toEqual(["Ship", "Navigation", "Functions", "Character", "Tracked mission", "Performance"]);
+		expect(fr.sections.map((s) => s.title)).toEqual(["Vaisseau", "Navigation", "Fonctions", "Personnage", "Mission suivie", "Performances"]);
 		const all = fr.sections.flatMap((s) => s.items);
 		expect(all.some((i) => i.ref?.startsWith("doors"))).toBe(false);
 		expect(all.find((i) => i.ref === "v_eject")?.display?.style).toBe("hold");
 		// Mode maître : interrupteur NAV / SCM dans la section Vaisseau (plus l'info en lecture seule).
 		const ship = fr.sections.find((s) => s.id === "ship")!.items;
+		// Shields first, as the ring (the fixed tab sets it on the left of the section).
+		expect(ship[0]).toMatchObject({ ref: "shields", size: 1, display: { style: "shield_ring" } });
+		// No destination choice in the API: a button opens the game's star map.
+		expect(fr.sections.find((s) => s.id === "quantum")!.items.map((i) => i.ref ?? i.kind)).toEqual(["quantum_card", "v_starmap"]);
+		expect(fr.sections.find((s) => s.id === "quantum")!.items[1].label).toBe("Ouvrir carte stellaire");
 		expect(ship.find((i) => i.ref === "master_nav")).toMatchObject({ kind: "ship_function", display: { style: "switch" } });
 		expect(all.some((i) => i.kind === "ship_info" && i.ref === "master_mode")).toBe(false);
 		expect(templateSummary(templateById("instrument_panel")!, "fr")).toMatchObject({ name: "Instrument de bord", size: { width: 1280, height: 800 } });

@@ -17,6 +17,7 @@ import { createSetup } from "./setup.js";
 import { createDebug, failureText } from "./debug.js";
 import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.js";
 import { shipCard } from "./shipcard.js";
+import { shieldDrawing } from "./shieldviz.js";
 import { createView } from "./view.js";
 import { num, setNumberFormat } from "./numbers.js";
 import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
@@ -1098,20 +1099,13 @@ function card(item) {
 function shieldsCard(item, sh) {
 	const el = card(sh.down ? { ...item, text: t("shieldsDown"), unit: "" } : item);
 	if (sh.recharging) el.querySelector(".label").textContent = `${item.label} ▲ ${t("shieldsRecharging")}`;
-	if (sh.faces.length > 1) {
-		const faces = document.createElement("div");
-		faces.className = "shield-faces";
-		for (const f of sh.faces) {
-			const face = document.createElement("div");
-			face.className = `shield-face level-${f.level}${f.id === sh.weakest ? " weakest" : ""}`;
-			face.innerHTML = "<span></span><b></b><i><u></u></i>";
-			face.querySelector("span").textContent = f.label;
-			face.querySelector("b").textContent = `${num(String(Math.round(f.percent)))} %`;
-			face.querySelector("u").style.width = `${Math.round(f.percent)}%`;
-			faces.append(face);
-		}
-		el.append(faces);
-	}
+	// The faces around the ship of the app icon: a bubble for one face, front / back for two, four quarters for four.
+	const ring = document.createElement("div");
+	ring.className = "shield-ring";
+	const drawing = shieldDrawing("shield_ring");
+	drawing.set(sh, { down: t("shieldsDown") });
+	ring.append(drawing.node);
+	el.append(ring);
 	return el;
 }
 
@@ -1137,7 +1131,7 @@ function renderSituation(s, parts) {
 		$("char-where").textContent = who.where;
 		fillSection($("char-mission"), missionSection(s, t));
 	}
-	// Saut quantique : encart à côté de « Mon vaisseau », même style.
+	// Navigation (where the player is, quantum travel): card next to « My ship », same style.
 	if (parts.has("ship")) {
 		const q = s.shipStatus.quantum;
 		$("ship-qt").hidden = !q;

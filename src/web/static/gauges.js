@@ -4,6 +4,7 @@
 // `level-*` et variables du thème (style.css) : aucune couleur ici.
 
 import { num } from "./numbers.js";
+import { renderShield, SHIELD_STYLES } from "./shieldviz.js";
 
 export const STYLES = ["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line"];
 const STYLED_KINDS = ["vital", "instrument", "character_info", "ship_info", "game_info", "ship_function", "action"];
@@ -28,6 +29,7 @@ export function stylesFor(kind, isGauge, ref) {
 	if (kind === "ship_info" && ref === "boost") return ["card"];
 	const base = isGauge === false ? ["card", "number", "line"] : [...STYLES];
 	if (kind === "vital") return [...base, "key"];
+	if (kind === "instrument" && ref === "shields" && isGauge !== false) return [...base, ...SHIELD_STYLES];
 	return kind === "instrument" && ref === "heading" ? [...base, "tape"] : base;
 }
 
@@ -206,6 +208,7 @@ function segments(vertical) {
  */
 export function renderGauge(style, data, size = 1) {
 	if (style === "tape") return renderTape(data, size);
+	if (SHIELD_STYLES.includes(style)) return renderShield(style, data, size);
 	let part;
 	switch (style) {
 		case "ring":

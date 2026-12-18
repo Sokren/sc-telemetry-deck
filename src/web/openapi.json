@@ -6609,7 +6609,7 @@
 					"display": {
 						"type": "object",
 						"additionalProperties": false,
-						"description": "Display settings: style — gauges for vital and instrument (plus tape on heading), number or line for character_info, ship_info and game_info (none on boost), switch for ship_function, slide or hold (confirm before sending) for action, key (drawn like the Stream Deck key) for vital, ship_function, action and morse; unknown or unsuitable values are dropped, absent = card — FR : réglages d’affichage : style — jauges pour vital et instrument (plus tape, règle, sur le cap), number ou line pour character_info, ship_info et game_info (aucun sur boost), switch (interrupteur) pour ship_function, slide ou hold (glisser / maintenir pour confirmer) pour action, key (dessinée comme la touche Stream Deck) pour vital, ship_function, action et morse ; valeur inconnue ou inadaptée retirée, absent = carte",
+						"description": "Display settings: style — gauges for vital and instrument (plus tape on heading, and shield_ring or shield_segments on shields: the faces drawn around the ship), number or line for character_info, ship_info and game_info (none on boost), switch for ship_function, slide or hold (confirm before sending) for action, key (drawn like the Stream Deck key) for vital, ship_function, action and morse; unknown or unsuitable values are dropped, absent = card — FR : réglages d’affichage : style — jauges pour vital et instrument (plus tape, règle, sur le cap, et shield_ring ou shield_segments sur shields : les faces dessinées autour du vaisseau), number ou line pour character_info, ship_info et game_info (aucun sur boost), switch (interrupteur) pour ship_function, slide ou hold (glisser / maintenir pour confirmer) pour action, key (dessinée comme la touche Stream Deck) pour vital, ship_function, action et morse ; valeur inconnue ou inadaptée retirée, absent = carte",
 						"properties": {
 							"style": {
 								"enum": [
@@ -6622,6 +6622,8 @@
 									"number",
 									"line",
 									"tape",
+									"shield_ring",
+									"shield_segments",
 									"switch",
 									"slide",
 									"hold",

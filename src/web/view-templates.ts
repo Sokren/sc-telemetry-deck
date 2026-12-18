@@ -126,7 +126,8 @@ const INSTRUMENT_TEXT = {
 		fr: "Vue intégrée « Instrument de bord » pour tablette : vaisseau, saut quantique, fonctions, personnage, mission et performances.",
 		en: "Built-in « Instrument panel » view for a tablet: ship, quantum travel, functions, character, mission and performance.",
 	},
-	quantum: { fr: "Saut quantique", en: "Quantum travel" },
+	quantum: { fr: "Navigation", en: "Navigation" },
+	starmap: { fr: "Ouvrir carte stellaire", en: "Open the star map" },
 	ship: { fr: "Vaisseau", en: "Ship" },
 	functions: { fr: "Fonctions", en: "Functions" },
 	character: { fr: "Personnage", en: "Character" },
@@ -144,17 +145,19 @@ function instrumentPanel(lang: Lang): ViewInput {
 		name: t("name"),
 		look: "instrument",
 		sections: [
+			// Fixed tab: the shield ring on the left, speed / altitude and four gauges on the right (style.css).
 			section("ship", t("ship"), "half", [
-				item("shields", "instrument", "shields", 1, "segments"),
+				item("shields", "instrument", "shields", 1, "shield_ring"),
+				item("speed", "instrument", "speed", 0.5, "number"),
+				item("radar_altitude", "instrument", "radar_altitude", 0.5, "number"),
 				item("hull", "instrument", "hull", 1, "segments"),
 				item("hydrogen", "instrument", "hydrogen", 1, "segments"),
 				item("quantum", "instrument", "quantum", 1, "segments"),
-				item("speed", "instrument", "speed", 0.5, "number"),
-				item("radar_altitude", "instrument", "radar_altitude", 0.5, "number"),
 				item("boost", "instrument", "boost", 1, "segments"),
 				item("master_nav", "ship_function", "master_nav", 0.5, "switch"),
 			]),
-			section("quantum", t("quantum"), "half", [item("quantum_card", "quantum_card", undefined, 2)]),
+			// The API cannot choose a destination: the star map opens in the game, where it is chosen.
+			section("quantum", t("quantum"), "half", [item("quantum_card", "quantum_card", undefined, 2), { ...item("starmap", "action", "v_starmap", 1), label: t("starmap") }]),
 			section("functions", t("functions"), "full", [
 				item("gear", "ship_function", "gear", 0.5),
 				item("lights", "ship_function", "lights", 0.5),
@@ -169,8 +172,8 @@ function instrumentPanel(lang: Lang): ViewInput {
 				item("oxygen", "vital", "oxygen", 1, "segments"),
 				item("hunger", "vital", "hunger", 1, "segments"),
 				item("thirst", "vital", "thirst", 1, "segments"),
+				// Fixed tab: in the section title, on the right (style.css). The place is in the quantum card.
 				item("crime_stat", "character_info", "crime_stat", 0.5),
-				item("location", "character_info", "location", 1.5),
 			]),
 			section("mission", t("mission"), "half", [item("mission_card", "mission_card", undefined, 2)]),
 			section("perf", t("perf"), "full", [

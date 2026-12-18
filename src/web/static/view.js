@@ -312,7 +312,7 @@ export function createView(ctx) {
 			shard: "perfShard",
 		},
 	};
-	const CARD_TITLES = { ship_card: "shipCard", quantum_card: "qtTitle", who_card: "whoCard", mission_card: "missionTitle", perf_card: "perfTitle", effects_card: "fxTitle" };
+	const CARD_TITLES = { ship_card: "shipCard", quantum_card: "navTitle", who_card: "whoCard", mission_card: "missionTitle", perf_card: "perfTitle", effects_card: "fxTitle" };
 	function actionLabel(name) {
 		for (const g of actionGroups) for (const a of g.actions) if (a.name === name) return a.label;
 		return name;
@@ -446,7 +446,9 @@ export function createView(ctx) {
 		// Solde : échelle choisie (tous les chiffres, milliers, millions), sinon le texte compact de l'appli. Mis en forme
 		// dans la langue de la page, comme les textes de l'appli : le format des nombres choisi s'applique ensuite.
 		const text = (found.amount !== undefined && moneyText(found.amount, item.display?.length, ctx.lang())) || found.text;
-		return { ...found, text, label: item.label ?? found.label };
+		// Shields: the faces too, for the shield styles (ring, notches).
+		const shields = item.kind === "instrument" && item.ref === "shields" ? { shields: state.shipStatus.shields ?? null, downText: t("shieldsDown") } : {};
+		return { ...found, text, label: item.label ?? found.label, ...shields };
 	}
 
 	/** Case de valeur dans son style (jauge construite une fois puis mise à jour sur place), sinon carte. */
@@ -1448,7 +1450,7 @@ export function createView(ctx) {
 						type: kindText(GAUGES.includes(i.id) ? "kindGauge" : "kindValue"),
 					})),
 					{ kind: "ship_card", label: t("shipCard"), type: kindText("kindCard") },
-					{ kind: "quantum_card", label: t("qtTitle"), type: kindText("kindCard") },
+					{ kind: "quantum_card", label: t("navTitle"), type: kindText("kindCard") },
 					{ kind: "annunciators", label: t("warningLights"), type: kindText("kindLights") },
 					...Object.keys(INFO.ship_info).map((ref) => ({ kind: "ship_info", ref, label: t(INFO.ship_info[ref]), type: kindText("kindState") })),
 					...state.ship.map((f) => ({ kind: "ship_function", ref: f.id, label: f.label, type: kindText("kindButton") })),
