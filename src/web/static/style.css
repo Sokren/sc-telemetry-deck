@@ -5297,6 +5297,130 @@ dialog .opt-back {
 	text-transform: uppercase;
 	color: var(--muted);
 }
+/* Heading (headingviz.js), the look chosen in ⚙ Options. Quiet numbers, N / E / S / W in the accent colour: the
+   shield numbers stay the brightest. Sizes in SVG units (the drawing is scaled): at least 14 px on screen. */
+#instrument-view .vsec[data-id="ship"] .vitem[data-id="shields"] .sv-draw.hd-with-compass {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	max-width: 300px;
+}
+.hd-ring .hd-base {
+	fill: none;
+	stroke: color-mix(in srgb, var(--accent) 30%, transparent);
+	stroke-width: 0.8;
+}
+/* The ticks turn around their own centre (the ring is symmetric: its box is centred on the ship). */
+.hd-ring .hd-turn {
+	transform-box: fill-box;
+	transform-origin: center;
+	will-change: transform;
+}
+.hd-ring line {
+	stroke: color-mix(in srgb, var(--muted) 70%, transparent);
+	stroke-width: 0.8;
+}
+.hd-ring line.maj {
+	stroke: var(--muted);
+	stroke-width: 1.2;
+}
+.hd-ring text,
+.hd-arc text {
+	fill: var(--muted);
+	font: 600 9px var(--ins-mono, ui-monospace, monospace);
+}
+.hd-ring text.card,
+.hd-arc text.card {
+	fill: var(--accent);
+	font-weight: 700;
+	font-size: 10px;
+}
+.hd-ring .hd-mark,
+.hd-arc .hd-mark {
+	fill: var(--accent);
+}
+.hd-ring.hd-unknown line,
+.hd-ring.hd-unknown .hd-mark {
+	opacity: 0.4;
+}
+/* The value: « 024° NNE ». */
+.hd-pill {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 8px;
+	padding: 2px 10px;
+	border: 1px solid var(--accent);
+	border-radius: 4px;
+	background: var(--panel);
+	color: var(--accent);
+	font: 700 16px/1.2 var(--ins-mono, ui-monospace, monospace);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.hd-pill span {
+	font-size: 14px;
+	color: var(--text);
+}
+.hd-pill.hd-unknown {
+	border-color: var(--line);
+	color: var(--muted);
+}
+/* Compass: the value just over the fixed marker. */
+.hd-compass-val {
+	position: relative;
+	z-index: 1;
+	margin-bottom: -6px;
+}
+/* Arc: over the ring, the value under the marker. */
+.hd-arc {
+	position: relative;
+	width: 100%;
+	margin-bottom: 4px;
+}
+.hd-arc svg {
+	display: block;
+	width: 100%;
+	overflow: visible;
+}
+.hd-arc .hd-base {
+	fill: none;
+	stroke: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.hd-arc line {
+	stroke: var(--muted);
+	stroke-width: 0.8;
+}
+.hd-arc line.maj {
+	stroke-width: 1.2;
+}
+.hd-arc text {
+	font-size: 10px;
+}
+.hd-arc text.card {
+	font-size: 11px;
+}
+.hd-arc-val {
+	position: absolute;
+	left: 50%;
+	top: 42%;
+	transform: translateX(-50%);
+}
+/* Title: on the right of the title, before NAV / SCM. */
+.vhead .hd-title {
+	flex: none;
+	margin-left: auto;
+	padding: 1px 8px;
+	font-size: 14px;
+}
+.vhead .hd-title span {
+	font-size: 14px;
+}
+.hd-pill i {
+	font: 600 14px var(--ins-mono, ui-monospace, monospace);
+	font-style: normal;
+	letter-spacing: 0.1em;
+	color: var(--muted);
+}
 #instrument-view .vsec[data-id="ship"] .g-number {
 	align-items: flex-start;
 	padding: 2px 0 8px;

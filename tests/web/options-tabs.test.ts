@@ -21,7 +21,7 @@ describe("Options in tabs", () => {
 	});
 
 	test("ship summary and red outline are display choices", () => {
-		expect(TABS[0].sections).toEqual(["opt-s-look", "opt-s-lang", "opt-s-numbers", "opt-s-recap", "opt-s-danger", "opt-s-auto"]);
+		expect(TABS[0].sections).toEqual(["opt-s-look", "opt-s-lang", "opt-s-numbers", "opt-s-recap", "opt-s-heading", "opt-s-danger", "opt-s-auto"]);
 		for (const lang of ["fr", "en"] as const) expect(I18N[lang].optRecap).toBeTruthy();
 	});
 

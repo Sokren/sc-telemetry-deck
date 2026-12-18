@@ -4,6 +4,7 @@
 // `level-*` et variables du thème (style.css) : aucune couleur ici.
 
 import { num } from "./numbers.js";
+import { unwrapHeading } from "./headingviz.js";
 import { renderShield, SHIELD_STYLES } from "./shieldviz.js";
 
 export const STYLES = ["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line"];
@@ -41,15 +42,8 @@ export function tapeOffset(heading, pxPerDeg) {
 const TAPE_PX = 6;
 const CARDINAL = { 0: "N", 90: "E", 180: "S", 270: "W" };
 
-/**
- * Cap « déroulé » : nouveau cap `raw` (0–359) ramené au plus près de `prev` (sans borne), pour que la règle passe
- * 359 → 0 en continuant dans le même sens au lieu de faire tout le tour en arrière. `prev` absent → `raw`.
- */
-export function unwrapHeading(prev, raw) {
-	if (prev === null || prev === undefined || !Number.isFinite(prev)) return raw;
-	const delta = ((((raw - prev) % 360) + 540) % 360) - 180;
-	return prev + delta;
-}
+/** Heading moved by whole turns to stay closest to the previous one (headingviz.js, shared with the Instrument panel). */
+export { unwrapHeading };
 
 /**
  * Règle de cap : bande graduée (5°, chiffres tous les 45°, N / E / S / W) qui défile sans fin, cap encadré au

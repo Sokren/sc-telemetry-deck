@@ -4,6 +4,7 @@
 // back; four = front, back, left, right. Built once per set of faces, then updated in place (the weakest face keeps
 // blinking). Colours from `level-*` classes and theme variables (style.css): no colour here.
 
+import { compassRing, headingArc, headingFollower, headingOf, headingPill } from "./headingviz.js";
 import { num } from "./numbers.js";
 
 export const SHIELD_STYLES = ["shield_ring", "shield_segments"];
@@ -16,6 +17,8 @@ const R = 38;
 const NOTCH = 9;
 /** The icon's ship fills the top 68 % of `logo.svg` (48.037 wide), above its pulse line. */
 const LOGO = { w: 48.037, h: 32.7 };
+/** Heading compass around the ring: clear of the side numbers (up to r 66), labels outside, room for them. */
+const COMPASS = { r: 69, labelR: 82, pad: 28 };
 
 const svgEl = (tag, attrs = {}) => {
 	const e = document.createElementNS(SVG, tag);
@@ -84,10 +87,13 @@ function ship(size) {
 /**
  * The drawing alone (ring, faces, icon), for a view item or the Shields card of the Ship tab.
  * `set(shields, texts)` with `shields` as in `/api/v1/ship/status` (or `null`: no shields) and `texts.down`.
+ * `compass`: room around the ring for the heading compass (headingviz.js), added by the caller.
  * @param {"shield_ring" | "shield_segments"} style
+ * @param {{compass?: boolean}} [opts]
  */
-export function shieldDrawing(style) {
-	const svg = svgEl("svg", { viewBox: "0 0 120 120", class: `sv sv-${style.slice(7)}`, "aria-hidden": "true" });
+export function shieldDrawing(style, opts = {}) {
+	const pad = opts.compass ? COMPASS.pad : 0;
+	const svg = svgEl("svg", { viewBox: `${-pad} ${-pad} ${120 + 2 * pad} ${120 + 2 * pad}`, class: `sv sv-${style.slice(7)}`, "aria-hidden": "true" });
 	const ticks = svgEl("g", { class: "sv-ticks" });
 	for (let a = 0; a < 360; a += 15) {
 		const [x0, y0] = point(R + 6, a).map(round);
@@ -171,7 +177,8 @@ export function shieldDrawing(style) {
 /**
  * A view item in a shield style: the drawing alone (no total, no name: the ring says it); from 2× wide with more than
  * one face, one bar per face beside it. Same shape as `renderGauge` (gauges.js).
- * `data` = the Shields instrument plus `shields` (status block) and `downText`.
+ * `data` = the Shields instrument plus `shields` (status block) and `downText`; on the Instrument panel tab also
+ * `headingLook` (« compass » or « arc »: the heading drawn with the ring), `heading` (instrument text) and `west`.
  * @param {"shield_ring" | "shield_segments"} style
  * @param {number} size width in 1× slots
  */
@@ -179,9 +186,27 @@ export function renderShield(style, data, size = 1) {
 	const wide = size >= 2;
 	const root = el("div");
 	root.setAttribute("role", "img");
-	const drawing = shieldDrawing(style);
+	const look = data.headingLook;
+	const drawing = shieldDrawing(style, { compass: look === "compass" });
 	const draw = el("div", "sv-draw");
 	draw.append(drawing.node);
+	// Heading: the compass turns around the ring under its value, or the arc sits over it.
+	let heading = null;
+	if (look === "compass") {
+		const ring = compassRing({ ...COMPASS, west: data.west ?? "W" });
+		drawing.node.prepend(ring.node);
+		const pill = headingPill("hd-compass-val");
+		draw.prepend(pill.el);
+		draw.classList.add("hd-with-compass");
+		heading = headingFollower((h) => {
+			ring.set(h);
+			pill.set(h, data.west ?? "W");
+		});
+	} else if (look === "arc") {
+		const arc = headingArc(data.west ?? "W");
+		draw.prepend(arc.el);
+		heading = headingFollower((h) => arc.set(h));
+	}
 	const list = el("div", "sv-faces");
 	// Name under the drawing: hidden, except where a look shows it (Instrument panel tab).
 	const cap = el("div", "sv-cap");
@@ -193,6 +218,7 @@ export function renderShield(style, data, size = 1) {
 		const level = sh?.down ? "bad" : (d.level ?? "none");
 		root.className = `gauge g-${style} ${wide ? "gs2" : size <= 0.5 ? "gss" : "gs1"} level-${level}`;
 		drawing.set(sh, { down: d.downText });
+		heading?.set(headingOf(d.heading));
 		cap.textContent = d.label ?? "";
 		// One face: the bubble says it all, no list.
 		const faces = wide && sh?.faces?.length > 1 ? sh.faces : [];

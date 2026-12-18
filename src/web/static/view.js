@@ -6,6 +6,7 @@
 import { tokenRefused } from "./connection-guard.js";
 import { I18N } from "./i18n.js";
 import { renderGauge, stylesFor } from "./gauges.js";
+import { headingFollower, headingOf, headingPill } from "./headingviz.js";
 import { moneyText } from "./numbers.js";
 import { openExport, openImport, openNewView } from "./share.js";
 import { shipCard } from "./shipcard.js";
@@ -437,6 +438,17 @@ export function createView(ctx) {
 		return "none";
 	}
 
+	/**
+	 * Heading drawn with another item on the Instrument panel tab, when the look chosen in ⚙ Options is one of the looks given:
+	 * the look, the heading (instrument text) and the letter for west.
+	 */
+	function headingData(...looks) {
+		const look = view?.look === "instrument" ? ctx.headingLook?.() : undefined;
+		if (!looks.includes(look)) return {};
+		const h = state?.shipStatus?.instruments.find((x) => x.id === "heading");
+		return { headingLook: look, heading: h?.text ?? "—", west: t("compassWest") };
+	}
+
 	/** Donnée affichée par une case de valeur (constante, instrument, info perso / vaisseau). */
 	function itemData(item) {
 		if (INFO_KINDS.includes(item.kind)) return { label: shownLabel(item), text: infoText(item), unit: "", level: infoLevel(item) };
@@ -447,7 +459,7 @@ export function createView(ctx) {
 		// dans la langue de la page, comme les textes de l'appli : le format des nombres choisi s'applique ensuite.
 		const text = (found.amount !== undefined && moneyText(found.amount, item.display?.length, ctx.lang())) || found.text;
 		// Shields: the faces too, for the shield styles (ring, notches).
-		const shields = item.kind === "instrument" && item.ref === "shields" ? { shields: state.shipStatus.shields ?? null, downText: t("shieldsDown") } : {};
+		const shields = item.kind === "instrument" && item.ref === "shields" ? { shields: state.shipStatus.shields ?? null, downText: t("shieldsDown"), ...headingData("compass", "arc") } : {};
 		return { ...found, text, label: item.label ?? found.label, ...shields };
 	}
 
@@ -1184,9 +1196,15 @@ export function createView(ctx) {
 			if (section.id === "ship") {
 				const ship = el("span", "vtitle-ship");
 				title.append(ship);
+				// Heading in the title bar, when chosen in ⚙ Options (Instrument panel tab).
+				const hd = headingData("title");
+				const pill = hd.headingLook ? headingPill("hd-title", t("headingShort")) : null;
+				const follow = pill && headingFollower((h) => pill.set(h, hd.west));
+				if (pill) head.append(pill.el);
 				const update = () => {
 					const m = state?.shipStatus?.model;
 					ship.textContent = m ? ` — ${[m.manufacturerShort, m.name].filter(Boolean).join(" ")}` : "";
+					follow?.set(headingOf(headingData("title").heading));
 				};
 				update();
 				updaters.set(`section:${section.id}`, update);

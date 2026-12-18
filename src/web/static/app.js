@@ -18,6 +18,7 @@ import { createDebug, failureText } from "./debug.js";
 import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.js";
 import { shipCard } from "./shipcard.js";
 import { shieldDrawing } from "./shieldviz.js";
+import { HEADING_LOOKS } from "./headingviz.js";
 import { createView } from "./view.js";
 import { num, setNumberFormat } from "./numbers.js";
 import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
@@ -294,6 +295,34 @@ $("opt-danger").addEventListener("change", (e) => {
 });
 document.documentElement.classList.toggle("no-danger-alert", !dangerAlert);
 
+// Heading on the Instrument panel tab (per device): compass around the shields (default), arc over them, pill in the
+// title of the Ship card, or none.
+const HEADING_KEY = "sctd-heading-look";
+let headingLook = HEADING_LOOKS.includes(storageGet(HEADING_KEY)) ? storageGet(HEADING_KEY) : "compass";
+function renderHeadingOption() {
+	$("opt-h-heading").textContent = t("optHeading");
+	$("opt-heading-hint").textContent = t("optHeadingHint");
+	$("opt-heading").replaceChildren(
+		...HEADING_LOOKS.map((id) => {
+			const b = document.createElement("button");
+			b.type = "button";
+			b.className = "opt-theme";
+			b.setAttribute("role", "radio");
+			b.setAttribute("aria-checked", String(headingLook === id));
+			b.textContent = t(`heading_${id}`);
+			b.addEventListener("click", () => {
+				if (id === headingLook) return;
+				headingLook = id;
+				storageSet(HEADING_KEY, id);
+				renderHeadingOption();
+				// Built again with the new look.
+				instrumentView.applyTexts();
+			});
+			return b;
+		}),
+	);
+}
+
 // Résumé du perso en tête de l'onglet Vaisseau (par appareil) ; activé par défaut.
 const RECAP_KEY = "sctd-pilot-recap";
 let pilotRecap = storageGet(RECAP_KEY) !== "0";
@@ -455,6 +484,7 @@ function renderOptions() {
 	$("opt-h-lang").textContent = t("optLang");
 	$("opt-h-numbers").textContent = t("optNumbers");
 	renderNumbersOption();
+	renderHeadingOption();
 	$("opt-h-danger").textContent = t("optDanger");
 	$("opt-danger-label").textContent = t("optDangerLabel");
 	$("opt-danger").checked = dangerAlert;
@@ -1575,7 +1605,7 @@ const myView = createView({
 });
 
 // ---------- Onglet « Instrument de bord » : vue intégrée (modèle instrument_panel), toujours verrouillée ----------
-const instrumentView = createView({ ...viewCtx, root: $("instrument-view"), fixed: true, onViewsChanged() {}, openView() {}, onMissing() {} });
+const instrumentView = createView({ ...viewCtx, headingLook: () => headingLook, root: $("instrument-view"), fixed: true, onViewsChanged() {}, openView() {}, onMissing() {} });
 /** Langue du modèle affiché (relu au changement de langue) ; `null` tant qu'il n'est pas chargé. */
 let instrumentLang = null;
 let instrumentLoading = false;

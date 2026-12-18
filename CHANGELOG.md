@@ -41,6 +41,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Web app: the **Quantum travel** card is now the **Navigation** card everywhere (Ship tab, views, Instrument panel): where you are on top, then the quantum drive. Views already saved keep it.
 - Web app: the shield recharge sweep and the weak-face blink no longer jump.
 - Web app: new **Cyan (HUD)** colour theme (⚙ Options), night blue with cyan instruments.
+- Web app: the **heading** on the Instrument panel tab, three ways to pick from in ⚙ Options › Display: a compass around the shield ring that turns with the ship under a fixed marker and its value (« 024° NNE », the default), an arc over the ring like the game's HUD, or a pill in the title of the Ship card. « None » hides it. Quiet numbers, N / E / S / W in the accent colour, nothing overlaps the shield numbers.
 - Docs: the order of the shield faces is known (front, back, left, right, from CIG's SDK proto); what the API does not give for mining (rock, laser head, modules, laser mode).
 - Rights screen: `actions.spaceship_general` now reads « Flight ready, self-destruct » and `actions.seat_general` « Seat (… doors and locks) »: build 13461600 files the doors and locks under the seat.
 - Updating from 0.4.0 with paired devices, or an external token allowed on the local network: **HTTP stays open** besides HTTPS, so these devices and tools keep working; new devices arrive over HTTPS. Untick HTTP once every device and tool has moved. Tools on the PC itself (`127.0.0.1`) are not affected.
