@@ -31,7 +31,7 @@ describe("Navigation: where the player is", () => {
 			["qt-lvl lvl-place", "Place", "People's Service Station Delta"],
 		]);
 		const foot = b.children.at(-1)!;
-		expect(foot.children.map((c) => c.textContent)).toEqual(["Jurisdiction: Ungoverned"]);
+		expect(foot.children.map((c: Node) => c.textContent)).toEqual(["Jurisdiction: Ungoverned"]);
 	});
 
 	test("the system alone (inside a station): the place is « — »; armistice adds the green badge; nothing known → no block", () => {
@@ -40,7 +40,7 @@ describe("Navigation: where the player is", () => {
 			["qt-lvl lvl-system", "System", "Nyx System"],
 			["qt-lvl lvl-place lvl-none", "Place", "—"],
 		]);
-		expect(b.children.at(-1)!.children.map((c) => [c.className, c.textContent])).toEqual([["sc-pill ok", "Armistice zone"]]);
+		expect(b.children.at(-1)!.children.map((c: Node) => [c.className, c.textContent])).toEqual([["sc-pill ok", "Armistice zone"]]);
 		expect(placeBlock({ location: [], jurisdiction: null }, t)).toBeNull();
 		expect(placeBlock(undefined, t)).toBeNull();
 	});

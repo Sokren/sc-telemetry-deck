@@ -3,7 +3,7 @@
  * Actions sensibles : autodestruction, éjection, coupure totale, ouverture ou déverrouillage des portes et des sas,
  * largage de la cargaison volatile.
  * Les touches Stream Deck et l'appli web les envoient en un appui (décision du
- * 22/11/2026) ; l'éjection demande d'appui maintenu (`HOLD_ACTIONS`).
+ * 22/11/2026) ; l'éjection et le largage de la cargaison volatile demandent un appui maintenu (`HOLD_ACTIONS`, 18/12/2026).
  */
 export const DANGEROUS_ACTIONS: ReadonlySet<string> = new Set([
 	"v_self_destruct",
@@ -38,6 +38,6 @@ export const PROTECTED_ACTIONS: ReadonlySet<string> = new Set([
 ]);
 
 /** Actions qui demandent de rester appuyé (touche, case de l'appli web) avant d'être envoyées. */
-export const HOLD_ACTIONS: ReadonlySet<string> = new Set(["v_eject"]);
+export const HOLD_ACTIONS: ReadonlySet<string> = new Set(["v_eject", "v_jettison_volatile_cargo"]);
 /** Durée d'appui maintenu (ms). */
 export const HOLD_MS = 1500;

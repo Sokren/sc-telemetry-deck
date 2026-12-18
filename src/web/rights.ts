@@ -148,7 +148,7 @@ export const confirmRequired = (action: string) => ({ status: 428 as const, json
 
 /**
  * Une action du jeu peut-elle partir ? Sa catégorie d'abord (`level` sinon), puis les droits « dangereuses » ou
- * « protégées » pour les 11 actions risquées (`dangerous_action` sinon). Une catégorie absente de `can` suit
+ * « protégées » pour les actions risquées (`DANGEROUS_ACTIONS`) (`dangerous_action` sinon). Une catégorie absente de `can` suit
  * `actions.unknown`.
  */
 export function mayTrigger(can: Can, action: { name: string; category: string }): TriggerCheck {

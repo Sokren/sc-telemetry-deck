@@ -3,7 +3,7 @@
 // relâcher (ou glisser hors du bouton) avant la fin annule. Même règle que les touches du plugin (src/game/dangerous.ts).
 
 /** Actions à appui maintenu (copie de HOLD_ACTIONS côté serveur). */
-export const HOLD_ACTIONS = new Set(["v_eject"]);
+export const HOLD_ACTIONS = new Set(["v_eject", "v_jettison_volatile_cargo"]);
 export const HOLD_MS = 1500;
 
 /**

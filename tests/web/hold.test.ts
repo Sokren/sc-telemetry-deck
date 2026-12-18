@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 // @ts-expect-error module JS de la page, sans types
-import { holdToPress, HOLD_MS } from "../../src/web/static/hold.js";
+import { HOLD_ACTIONS as PAGE_HOLD, holdToPress, HOLD_MS } from "../../src/web/static/hold.js";
+import { HOLD_ACTIONS as SERVER_HOLD } from "../../src/game/dangerous.js";
 
 /** Élément minimal : écouteurs, classes, variables CSS (pas de DOM dans les tests). */
 function fakeElement() {
@@ -59,5 +60,15 @@ describe("appui maintenu", () => {
 		vi.advanceTimersByTime(HOLD_MS);
 		expect(done).not.toHaveBeenCalled();
 		expect(el.vars.has("--hold")).toBe(false);
+	});
+});
+
+describe("actions to hold", () => {
+	test("page and server lists agree: eject and jettison volatile cargo", () => {
+		const page = PAGE_HOLD as Set<string>;
+		const server = SERVER_HOLD;
+		expect([...page].sort()).toEqual([...server].sort());
+		expect(page.has("v_jettison_volatile_cargo")).toBe(true);
+		expect(page.has("v_eject")).toBe(true);
 	});
 });
