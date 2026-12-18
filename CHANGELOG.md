@@ -35,6 +35,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - API contract **1.18.0**: `https`, `http` and `caValidTo` in `GET /api/v1/lan`; `https` / `http` in `PUT /api/v1/lan` (`400 scheme_required` if both closed); `?scheme=http` for `/api/v1/lan/qr` (`409 http_closed`); `scheme` for each connected device; journal events `lan_https_on` / `off`, `lan_http_on` / `off`.
 
 ### Changed
+- Web app: in the **Instrument panel** tab, the Ship section now comes before Quantum travel.
 - Docs: the order of the shield faces is known (front, back, left, right, from CIG's SDK proto); what the API does not give for mining (rock, laser head, modules, laser mode).
 - Rights screen: `actions.spaceship_general` now reads « Flight ready, self-destruct » and `actions.seat_general` « Seat (… doors and locks) »: build 13461600 files the doors and locks under the seat.
 - Updating from 0.4.0 with paired devices, or an external token allowed on the local network: **HTTP stays open** besides HTTPS, so these devices and tools keep working; new devices arrive over HTTPS. Untick HTTP once every device and tool has moved. Tools on the PC itself (`127.0.0.1`) are not affected.

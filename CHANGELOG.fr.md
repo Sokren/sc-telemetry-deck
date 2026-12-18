@@ -35,6 +35,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 - Contrat d'API **1.18.0** : `https`, `http` et `caValidTo` dans `GET /api/v1/lan` ; `https` / `http` dans `PUT /api/v1/lan` (`400 scheme_required` si les deux sont fermés) ; `?scheme=http` pour `/api/v1/lan/qr` (`409 http_closed`) ; `scheme` pour chaque appareil connecté ; événements de l'historique `lan_https_on` / `off`, `lan_http_on` / `off`.
 
 ### Modifié
+- Appli web : dans l'onglet **Instrument de bord**, la section Vaisseau passe avant Saut quantique.
 - Doc : l'ordre des faces des boucliers est connu (avant, arrière, gauche, droite, d'après le proto du SDK de CIG) ; ce que l'API ne donne pas pour le minage (roche, tête laser, modules, mode du laser).
 - Écran des droits : `actions.spaceship_general` devient « Prêt au vol, autodestruction » et `actions.seat_general` « Siège (… portes et verrous) » : le build 13461600 range les portes et verrous sous le siège.
 - Mise à jour depuis la 0.4.0 avec des appareils appairés, ou un jeton externe autorisé sur le réseau local : **HTTP reste ouvert** en plus de HTTPS, pour que ces appareils et outils marchent toujours ; les nouveaux appareils arrivent en HTTPS. Décoche HTTP quand tous les appareils et outils sont passés. Les outils sur le PC lui-même (`127.0.0.1`) ne sont pas concernés.

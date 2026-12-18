@@ -40,9 +40,9 @@ describe("modèles de vues", () => {
 		expect(fr.look).toBe("instrument");
 		expect(fr.name).toBe("Instrument de bord");
 		expect(en.name).toBe("Instrument panel");
-		expect(fr.sections.map((s) => s.id)).toEqual(["quantum", "ship", "functions", "character", "mission", "perf"]);
-		expect(en.sections.map((s) => s.title)).toEqual(["Quantum travel", "Ship", "Functions", "Character", "Tracked mission", "Performance"]);
-		expect(fr.sections.map((s) => s.title)).toEqual(["Saut quantique", "Vaisseau", "Fonctions", "Personnage", "Mission suivie", "Performances"]);
+		expect(fr.sections.map((s) => s.id)).toEqual(["ship", "quantum", "functions", "character", "mission", "perf"]);
+		expect(en.sections.map((s) => s.title)).toEqual(["Ship", "Quantum travel", "Functions", "Character", "Tracked mission", "Performance"]);
+		expect(fr.sections.map((s) => s.title)).toEqual(["Vaisseau", "Saut quantique", "Fonctions", "Personnage", "Mission suivie", "Performances"]);
 		const all = fr.sections.flatMap((s) => s.items);
 		expect(all.some((i) => i.ref?.startsWith("doors"))).toBe(false);
 		expect(all.find((i) => i.ref === "v_eject")?.display?.style).toBe("hold");

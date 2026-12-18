@@ -123,8 +123,8 @@ function xeneonPilot(lang: Lang): ViewInput {
 const INSTRUMENT_TEXT = {
 	name: { fr: "Instrument de bord", en: "Instrument panel" },
 	description: {
-		fr: "Vue intégrée « Instrument de bord » pour tablette : saut quantique, vaisseau, fonctions, personnage, mission et performances.",
-		en: "Built-in « Instrument panel » view for a tablet: quantum travel, ship, functions, character, mission and performance.",
+		fr: "Vue intégrée « Instrument de bord » pour tablette : vaisseau, saut quantique, fonctions, personnage, mission et performances.",
+		en: "Built-in « Instrument panel » view for a tablet: ship, quantum travel, functions, character, mission and performance.",
 	},
 	quantum: { fr: "Saut quantique", en: "Quantum travel" },
 	ship: { fr: "Vaisseau", en: "Ship" },
@@ -144,7 +144,6 @@ function instrumentPanel(lang: Lang): ViewInput {
 		name: t("name"),
 		look: "instrument",
 		sections: [
-			section("quantum", t("quantum"), "half", [item("quantum_card", "quantum_card", undefined, 2)]),
 			section("ship", t("ship"), "half", [
 				item("shields", "instrument", "shields", 1, "segments"),
 				item("hull", "instrument", "hull", 1, "segments"),
@@ -155,6 +154,7 @@ function instrumentPanel(lang: Lang): ViewInput {
 				item("boost", "instrument", "boost", 1, "segments"),
 				item("master_nav", "ship_function", "master_nav", 0.5, "switch"),
 			]),
+			section("quantum", t("quantum"), "half", [item("quantum_card", "quantum_card", undefined, 2)]),
 			section("functions", t("functions"), "full", [
 				item("gear", "ship_function", "gear", 0.5),
 				item("lights", "ship_function", "lights", 0.5),
