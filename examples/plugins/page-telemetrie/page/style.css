@@ -1,0 +1,41 @@
+/* Couleurs de l'appli (sct.host) : valeurs par défaut sombres, remplacées à l'arrivée du message.
+   App colors (sct.host): dark defaults, replaced when the message arrives. */
+:root {
+	color-scheme: dark;
+	--bg: #0a0d11;
+	--panel: #151a20;
+	--card: #1b2330;
+	--line: #2a3340;
+	--text: #e8ecf1;
+	--muted: #8a94a3;
+	--accent: #e2b84a;
+	--ok: #4caf7a;
+	--warn: #e0a03a;
+	--bad: #e05a5a;
+}
+body {
+	margin: 1rem;
+	font-family: system-ui, sans-serif;
+	background: var(--bg);
+	color: var(--text);
+}
+h1 { color: var(--accent); font-size: 1.3rem; }
+button {
+	font: inherit;
+	padding: 0.4rem 0.8rem;
+	background: var(--card);
+	color: var(--text);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	cursor: pointer;
+}
+button:hover, button:focus-visible { border-color: var(--accent); outline: none; }
+pre {
+	white-space: pre-wrap;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	padding: 0.75rem;
+	color: var(--text);
+}
+.status { color: var(--muted); font-size: 0.9rem; }
