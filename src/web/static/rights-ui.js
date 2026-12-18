@@ -18,6 +18,7 @@ export const RIGHT_GROUPS = [
 			"actions.spaceship_docking",
 			"actions.spaceship_radar",
 			"actions.spaceship_target_hailing",
+			"actions.spaceship_mining",
 		],
 		open: true,
 	},

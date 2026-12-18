@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les note
 ## [Non publié]
 
 ### Ajouté
+- **Groupe Minage** (`spaceship_mining`) : un groupe « Minage » dans la liste des actions et un droit « Minage (modules, type de laser) » pour les plugins : modules 1 à 3 (consommables), module permanent, laser fracture / extraction, larguer la cargaison volatile.
 - **Boucliers en détail**, à partir de ce que le jeu envoie déjà (`vehicle.state.shields.faces`) :
   - Appli web : la carte Boucliers de l'onglet **Vaisseau** montre une petite barre par face, la face la plus faible, « Tombés » et « ▲ en recharge ».
   - Contrat d'API **1.20.0** : `shields` dans `/api/v1/ship/status` (`percent`, `level`, `down`, `recharging`, `faces[]`, `weakest`). Le jeu n'envoie pas la recharge : l'appli la déduit de la hausse du niveau.

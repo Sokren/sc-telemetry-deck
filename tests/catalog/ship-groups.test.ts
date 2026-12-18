@@ -13,16 +13,16 @@ const values = (items: DataSourceItem[]): string[] =>
 	items.flatMap((i) => ("children" in i ? values(i.children) : [i.value]));
 
 describe("groupes de Ship Action", () => {
-	test("9 groupes dans l'ordre de la spec", () => {
+	test("10 groupes dans l'ordre de la spec", () => {
 		expect(shipCategories).toEqual([
 			"spaceship_general", "spaceship_movement", "spaceship_power", "spaceship_quantum", "spaceship_radar",
-			"spaceship_target_hailing", "spaceship_docking", "seat_general", "lights_controller",
+			"spaceship_target_hailing", "spaceship_docking", "spaceship_mining", "seat_general", "lights_controller",
 		]);
 	});
 
 	test("libellés des groupes en français et en anglais", () => {
 		const items = buildDropdown(snapshot, SHIP_GROUPS, "fr");
-		expect(items.map((g) => g.label)).toEqual(["Vaisseau", "Vol", "Puissance", "Quantum", "Radar", "Communication", "Amarrage", "Siège", "Phares"]);
+		expect(items.map((g) => g.label)).toEqual(["Vaisseau", "Vol", "Puissance", "Quantum", "Radar", "Communication", "Amarrage", "Minage", "Siège", "Phares"]);
 		expect(buildDropdown(snapshot, SHIP_GROUPS, "en")[0].label).toBe("Ship");
 	});
 

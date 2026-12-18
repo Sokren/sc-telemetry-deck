@@ -12,6 +12,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 ## [Unreleased]
 
 ### Added
+- **Mining group** (`spaceship_mining`): a « Mining » group in the action list and a « Mining (modules, laser type) » right for plugins: modules 1 to 3 (consumables), permanent module, laser fracture / extraction, jettison volatile cargo.
 - **Shields in detail**, from data the game already sends (`vehicle.state.shields.faces`):
   - Web app: the Shields card of the **Ship** tab shows a small bar per face, the weakest face, « Down » and « ▲ recharging ».
   - API contract **1.20.0**: `shields` in `/api/v1/ship/status` (`percent`, `level`, `down`, `recharging`, `faces[]`, `weakest`). The game does not send the recharge: the app deduces it from the rising level.

@@ -19,6 +19,8 @@ export const SHIP_GROUPS: ActionGroup[] = [
 	{ category: "spaceship_radar" },
 	{ category: "spaceship_target_hailing" },
 	{ category: "spaceship_docking" },
+	// Mining laser consumables and modules (game build 13461600).
+	{ category: "spaceship_mining" },
 	{ category: "seat_general" },
 	{ category: "lights_controller" },
 ];
