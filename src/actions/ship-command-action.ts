@@ -194,7 +194,7 @@ export class ShipCommandAction extends CategoryAction {
 	}
 
 	#read(id: ShipFunctionId): ShipState {
-		return readShipState(id, this.#hub.section("vehicle"), this.#hub.section("actor"));
+		return readShipState(id, this.#hub.section("vehicle"), this.#hub.section("actor"), this.#hub.section("weapons"));
 	}
 
 	/** Applique les réglages : image d'état, ou titre + icône fixe. `clearTitle` : effacer un ancien titre. */

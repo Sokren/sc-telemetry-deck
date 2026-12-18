@@ -9,6 +9,11 @@
 		"cruise": { "name": "Croisière (lecture seule)", "label": "Croisière", "on": "ON", "off": "OFF" },
 		"proximity": { "name": "Assistance de proximité", "label": "Proximité", "on": "ON", "off": "OFF" },
 		"esp": { "name": "ESP", "label": "ESP", "on": "ON", "off": "OFF" },
+		"speed_limiter": { "name": "Limiteur de vitesse", "label": "Limiteur", "on": "ON", "off": "OFF" },
+		"gravity_comp": { "name": "Compensation de gravité", "label": "Gravité", "on": "ON", "off": "OFF" },
+		"stability": { "name": "Stabilité", "label": "Stabilité", "on": "ON", "off": "OFF" },
+		"wind_comp": { "name": "Compensation du vent", "label": "Vent", "on": "ON", "off": "OFF" },
+		"ifcs_core": { "name": "IFCS principal", "label": "IFCS", "on": "ON", "off": "OFF" },
 		"advanced_hud": { "name": "HUD avancé", "label": "HUD avancé", "on": "ON", "off": "OFF" },
 		"night_vision": { "name": "Vision nocturne", "label": "Vision noct.", "on": "ON", "off": "OFF" },
 		"master_nav": { "name": "Mode NAV / SCM", "label": "Mode", "on": "NAV", "off": "SCM" },
@@ -16,6 +21,8 @@
 		"power_weapons": { "name": "Puissance armes", "label": "Armes", "on": "ON", "off": "OFF" },
 		"power_shields": { "name": "Puissance boucliers", "label": "Boucliers", "on": "ON", "off": "OFF" },
 		"power_main": { "name": "Puissance générale", "label": "Puissance", "on": "ON", "off": "OFF" },
+		"gimbals": { "name": "Cardan des armes", "label": "Cardan", "on": "VERROUILLÉ", "off": "LIBRE" },
+		"staggered_fire": { "name": "Tir décalé", "label": "Tir décalé", "on": "ON", "off": "OFF" },
 		"doors_closed": { "name": "Portes (fermer / ouvrir)", "label": "Portes", "on": "FERMÉES", "off": "OUVERTES" },
 		"doors_locked": { "name": "Verrous des portes (verrouiller / déverrouiller)", "label": "Verrous", "on": "FERMÉS", "off": "OUVERTS" }
 	}

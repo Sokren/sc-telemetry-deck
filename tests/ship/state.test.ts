@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, test } from "vitest";
 import { DANGEROUS_ACTIONS } from "../../src/game/dangerous.js";
-import { isReadOnly, SHIP_FUNCTIONS, shipFunction, type ShipFunctionId } from "../../src/ship/functions.js";
+import { isDangerState, isReadOnly, SHIP_FUNCTIONS, shipFunction, type ShipFunctionId } from "../../src/ship/functions.js";
 import { readShipState } from "../../src/ship/state.js";
 
 type Obj = Record<string, unknown>;
@@ -21,10 +21,11 @@ const read = (id: ShipFunctionId, vehicle: Obj | null = titan.vehicle, actor: Ob
 	readShipState(id, vehicle ?? undefined, actor ?? undefined);
 
 describe("table des fonctions", () => {
-	test("18 fonctions dans l'ordre de la spec", () => {
+	test("25 fonctions dans l'ordre de la spec", () => {
 		expect(SHIP_FUNCTIONS.map((f) => f.id)).toEqual([
-			"gear", "lights", "vtol", "transform", "decoupled", "gsafe", "cruise", "proximity", "esp", "advanced_hud",
-			"night_vision", "master_nav", "power_engines", "power_weapons", "power_shields", "power_main", "doors_closed", "doors_locked",
+			"gear", "lights", "vtol", "transform", "decoupled", "gsafe", "cruise", "proximity", "esp", "speed_limiter", "gravity_comp",
+			"stability", "wind_comp", "ifcs_core", "advanced_hud", "night_vision", "master_nav", "power_engines", "power_weapons",
+			"power_shields", "power_main", "gimbals", "staggered_fire", "doors_closed", "doors_locked",
 		]);
 	});
 
@@ -50,11 +51,12 @@ describe("table des fonctions", () => {
 		expect(shipFunction(undefined).id).toBe("gear");
 	});
 
-	test("liste des actions dangereuses complétée (11 noms)", () => {
+	test("liste des actions dangereuses complétée (12 noms)", () => {
 		expect([...DANGEROUS_ACTIONS].sort()).toEqual(
 			[
 				"v_self_destruct", "v_eject", "v_emergency_exit", "v_power_set_off", "v_power_toggle", "v_open_all_doors",
 				"v_toggle_all_doors", "v_unlock_all_doors", "v_unlock_all_ports", "v_toggle_all_doorlocks", "v_toggle_all_portlocks",
+				"v_jettison_volatile_cargo",
 			].sort(),
 		);
 	});
@@ -193,5 +195,50 @@ describe("puissance et portes", () => {
 		expect(read("doors_locked", doors(undefined, "DOOR_LOCK_STATE_LOCKED"))).toBe("on");
 		expect(read("doors_locked", doors(undefined, "DOOR_LOCK_STATE_UNLOCKED"))).toBe("off");
 		expect(read("doors_locked", doors(undefined, undefined))).toBe("unknown"); // UNSPECIFIED non transmis
+	});
+});
+
+describe("nouvelles fonctions IFCS (PTU 5.0.205.26720, 18/12/2026)", () => {
+	const ids = ["speed_limiter", "gravity_comp", "stability", "wind_comp", "ifcs_core"] as const;
+	const fields = ["ifcs_speed_limiter", "ifcs_gravity_compensation", "ifcs_stability", "ifcs_wind_compensation", "ifcs_core"];
+
+	test("Availability : actif → on, activé seul → off, absent → indisponible", () => {
+		ids.forEach((id, i) => {
+			expect(read(id, withState((s) => (flight(s).settings[fields[i]] = { enabled: true, active: true })))).toBe("on");
+			expect(read(id, withState((s) => (flight(s).settings[fields[i]] = { enabled: true })))).toBe("off");
+			expect(read(id, withState((s) => delete flight(s).settings[fields[i]]))).toBe("unavailable");
+		});
+	});
+
+	test("IFCS principal coupé = alerte rouge ; allumé, rien", () => {
+		expect(isDangerState("ifcs_core", "off")).toBe(true);
+		expect(isDangerState("ifcs_core", "on")).toBe(false);
+		expect(isDangerState("speed_limiter", "off")).toBe(false);
+	});
+});
+
+describe("réglages des armes (section weapons)", () => {
+	const weapons = (settings: Obj | undefined, list: unknown[] = [{ name: "KLWE_LaserRepeater_S1" }]): Obj => ({
+		weapons: list,
+		...(settings ? { settings } : {}),
+	});
+	const readW = (id: ShipFunctionId, w: Obj | undefined) => readShipState(id, titan.vehicle, titan.actor, w);
+
+	test("cardan : verrouillé → on, champ absent (false) → off", () => {
+		expect(readW("gimbals", weapons({ gimbals_locked: true }))).toBe("on");
+		expect(readW("gimbals", weapons({}))).toBe("off");
+		expect(readW("gimbals", weapons(undefined))).toBe("off");
+	});
+
+	test("tir décalé : lu dans settings.staggered_fire", () => {
+		expect(readW("staggered_fire", weapons({ staggered_fire: true }))).toBe("on");
+		expect(readW("staggered_fire", weapons({ gimbals_locked: true }))).toBe("off");
+	});
+
+	test("section absente → inconnu ; aucune arme → indisponible ; perso debout → inconnu", () => {
+		expect(readW("gimbals", undefined)).toBe("unknown");
+		expect(readW("gimbals", weapons({ gimbals_locked: true }, []))).toBe("unavailable");
+		const standing = { state: { locomotion: "ACTOR_LOCOMOTION_STATE_ON_FOOT" } };
+		expect(readShipState("gimbals", titan.vehicle, standing, weapons({ gimbals_locked: true }))).toBe("unknown");
 	});
 });

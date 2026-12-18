@@ -10,6 +10,11 @@ export const SHIP_FUNCTION_IDS = [
 	"cruise",
 	"proximity",
 	"esp",
+	"speed_limiter",
+	"gravity_comp",
+	"stability",
+	"wind_comp",
+	"ifcs_core",
 	"advanced_hud",
 	"night_vision",
 	"master_nav",
@@ -17,6 +22,8 @@ export const SHIP_FUNCTION_IDS = [
 	"power_weapons",
 	"power_shields",
 	"power_main",
+	"gimbals",
+	"staggered_fire",
 	"doors_closed",
 	"doors_locked",
 ] as const;
@@ -48,6 +55,11 @@ export const SHIP_FUNCTIONS: readonly ShipFunction[] = [
 	fn("cruise", undefined, undefined, undefined),
 	fn("proximity", "v_ifcs_proximity_assist_on", "v_ifcs_proximity_assist_off", "v_ifcs_proximity_assist_toggle"),
 	fn("esp", undefined, undefined, "v_ifcs_toggle_esp"),
+	fn("speed_limiter", "v_ifcs_speed_limiter_on", "v_ifcs_speed_limiter_off", "v_ifcs_speed_limiter_toggle"),
+	fn("gravity_comp", "v_ifcs_gravity_compensation_on", "v_ifcs_gravity_compensation_off", "v_ifcs_gravity_compensation_toggle"),
+	fn("stability", "v_ifcs_stability_on", "v_ifcs_stability_off", "v_ifcs_stability_toggle"),
+	fn("wind_comp", "v_ifcs_wind_compensation_on", "v_ifcs_wind_compensation_off", "v_ifcs_wind_compensation_toggle"),
+	fn("ifcs_core", "v_ifcs_core_on", "v_ifcs_core_off", "v_ifcs_core_toggle"),
 	fn("advanced_hud", "v_flight_advanced_hud_on", "v_flight_advanced_hud_off", "v_flight_advanced_hud_toggle"),
 	fn("night_vision", "v_light_amplification_on", "v_light_amplification_off", "v_light_amplification_toggle"),
 	fn("master_nav", "v_master_mode_set_nav", "v_master_mode_set_scm", "v_master_mode_cycle"),
@@ -55,16 +67,18 @@ export const SHIP_FUNCTIONS: readonly ShipFunction[] = [
 	fn("power_weapons", "v_power_set_weapons_on", "v_power_set_weapons_off", "v_power_toggle_weapons"),
 	fn("power_shields", "v_power_set_shields_on", "v_power_set_shields_off", "v_power_toggle_shields"),
 	fn("power_main", "v_power_set_on", "v_power_set_off", "v_power_toggle"),
+	fn("gimbals", "v_weapon_gimbals_state_set_locked", "v_weapon_gimbals_state_set_unlocked", "v_weapon_gimbals_state_toggle"),
+	fn("staggered_fire", "v_weapon_staggered_fire_on", "v_weapon_staggered_fire_off", "v_weapon_staggered_fire_toggle"),
 	fn("doors_closed", "v_close_all_doors", "v_open_all_doors", "v_toggle_all_doors"),
 	fn("doors_locked", "v_lock_all_doors", "v_unlock_all_doors", "v_toggle_all_doorlocks"),
 ];
 
 /**
- * État dangereux d'une fonction (alerte rouge, désactivable) : portes ouvertes, verrous ouverts.
- * Rien quand c'est fermé ou verrouillé.
+ * État dangereux d'une fonction (alerte rouge, désactivable) : portes ouvertes, verrous ouverts, IFCS principal coupé.
+ * Rien quand c'est fermé, verrouillé ou allumé.
  */
 export function isDangerState(id: ShipFunctionId, state: string): boolean {
-	return (id === "doors_closed" || id === "doors_locked") && (state === "off" || state === "moving-off");
+	return (id === "doors_closed" || id === "doors_locked" || id === "ifcs_core") && (state === "off" || state === "moving-off");
 }
 
 /** Fonction sans aucune commande du jeu : l'état se lit, mais un appui ne peut rien envoyer. */

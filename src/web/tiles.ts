@@ -64,7 +64,7 @@ export function renderTile(tile: Tile, ctx: TileContext): string {
 		case "ship-toggle": {
 			const id = shipId(tile.settings.function);
 			const style = STYLES.includes(tile.settings.style as ShipStyle) ? (tile.settings.style as ShipStyle) : "text";
-			const state = readShipState(id, ctx.hub.section("vehicle"), ctx.hub.section("actor"));
+			const state = readShipState(id, ctx.hub.section("vehicle"), ctx.hub.section("actor"), ctx.hub.section("weapons"));
 			const danger = tile.settings.dangerAlert !== false && isDangerState(id, state);
 			const mode = modeOf(tile.settings.mode);
 			return renderShipKey(toShipView(id, state, ctx.lang), style, danger, mode === "toggle" ? undefined : mode);
