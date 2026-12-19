@@ -11,6 +11,12 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Added
+- **Writing a plugin**: a guide (`examples/plugins/GUIDE.en.md`, French in `GUIDE.fr.md`), a small kit (`examples/plugins/kit/sct-plugin-kit.mjs`, MIT, with its tests) and a second example, `page-telemetrie`, a plugin with its own page.
+
+### Changed
+- The `bonjour-telemetrie` example writes its messages in English only, like the other technical logs.
+
 ## [0.5.1] — 2026-12-19
 
 ### Added

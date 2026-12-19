@@ -1,0 +1,11 @@
+{
+	"name": "Page télémétrie / Telemetry page",
+	"version": "1.0.0",
+	"author": "SC Telemetry Deck",
+	"description": "Exemple avec page : un bouton lit l'état du jeu. / Example with a page: a button reads the game state.",
+	"run": { "exec": "node", "args": ["main.mjs"] },
+	"access": "read",
+	"contract": "1.17.0",
+	"page": {},
+	"commands": { "status": { "args": {} } }
+}
