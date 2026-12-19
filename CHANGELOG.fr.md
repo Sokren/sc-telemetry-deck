@@ -11,6 +11,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Corrigé
+- Appli web : sur téléphone, le solde de la Fiche RPG s’affiche en entier (par exemple « 6,1 M aUEC » et non plus « 6,1 M… »). Une valeur trop longue pour sa case est écrite plus petit au lieu d’être coupée.
+
 ## [0.5.2] — 2026-12-19
 
 ### Ajouté

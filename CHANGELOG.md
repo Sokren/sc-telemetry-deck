@@ -11,6 +11,9 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Fixed
+- Web app: on a phone, the RPG sheet shows the whole balance (for example "6,1 M aUEC", no longer "6,1 M…"). A value too long for its box is written smaller instead of being cut.
+
 ## [0.5.2] — 2026-12-19
 
 ### Added
