@@ -175,7 +175,7 @@ The service asks for the passphrase but does not encrypt the connection. With **
 Official references from CIG:
 
 - [RSI Developers](https://developers.robertsspaceindustries.com/): the [Telemetry API](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/), the [API reference](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/) and the [SDK downloads](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/).
-- [StarDeck](https://github.com/cig-oss/sc-stardeck-plugin): CIG's own Stream Deck plugin, free and open source, a reference implementation of the API.
+- [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/): CIG's official Stream Deck plugin, free and open source ([download on the Elgato Marketplace](https://marketplace.elgato.com/), [source code](https://github.com/cig-oss/sc-stardeck-plugin)), a reference implementation of the API.
 
 #### Linux (Wine / LUG)
 
@@ -187,12 +187,11 @@ Get the files from the latest [release](../../releases/latest):
 
 | File | For whom | Installation |
 |---|---|---|
-| `com.sokren.sc-telemetry.streamDeckPlugin` | You have a Stream Deck | Double-click it: the Stream Deck software installs it. The actions appear in the **SC Telemetry Deck** category. |
 | `sc-telemetry-web.exe` | Browser, tablet, phone, other tools | One file, nothing to install: double-click it and the page opens. The first time, Windows SmartScreen can warn you (unsigned file): **More info > Run anyway**. |
 | `sc-telemetry-web-<version>-portable.zip` | PCs where **Smart App Control** blocks the exe (a "potentially dangerous app" window with only **OK**) | Right-click the zip > **Properties** > tick **Unblock**, then **Extract all** and double-click `SC Telemetry Web.cmd`. Same app, started with the official signed `node.exe`. Details in the zip's `README.txt`. |
 | `sc-telemetry-voiceattack-<version>.zip` | You use VoiceAttack 2 | See [VoiceAttack](#voiceattack). |
 
-The Stream Deck plugin and the web app are independent: install one, the other, or both.
+**You have a Stream Deck?** Use [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), CIG's official plugin, from the [Elgato Marketplace](https://marketplace.elgato.com/). The SC Telemetry Deck Stream Deck plugin is no longer attached to the releases; its last version, [0.5.0](../../releases/tag/v0.5.0), keeps working with the web app.
 
 To check a downloaded file, compare its SHA-256 fingerprint with the one in the release notes or in the attached `SHA256SUMS.txt` file:
 
@@ -207,6 +206,8 @@ After a game patch, you can put an updated `sc_extrait.desc` and `actions.json` 
 ## Plugins
 
 ### Stream Deck plugin
+
+> For a Stream Deck, use [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), CIG's official plugin ([Elgato Marketplace](https://marketplace.elgato.com/)). The plugin described below is no longer attached to the releases: its last version is [0.5.0](../../releases/tag/v0.5.0).
 
 | Action | Role |
 |---|---|
