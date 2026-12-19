@@ -11,8 +11,22 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Ajouté
+- Appli web : les **voyants** du vaisseau (puissance, armes, propulseurs, boucliers, refroidissement, quantum, radar, proximité, impact, missile) dans l’onglet **Instrument de bord**. Ils sont en haut de l’onglet par défaut. On peut les mettre dans la carte Vaisseau, ou les enlever, dans ⚙ Options > Affichage (choix gardé sur chaque appareil).
+- Appli web : dans l’Instrument de bord, une carte Commandes sous Fonctions, avec ATC, ATC cargo, Prêt au vol et Éjection. Fonctions gagne Portes, Verrous et Vision nocturne : Fonctions regroupe ce qui a un état, Commandes ce qui se déclenche une fois.
+- Appli web : sur téléphone et tablette, un appui sur le titre d’une carte de l’Instrument de bord la replie ou l’ouvre. Chaque appareil retient ses cartes repliées. Une carte repliée affiche un résumé à droite de son titre, par exemple les alertes des voyants, la coque, le temps de saut, les objectifs de la mission suivie ou les FPS.
+- **Écrire un plugin** : un guide (`examples/plugins/GUIDE.fr.md`, en anglais dans `GUIDE.en.md`), un petit kit (`examples/plugins/kit/sct-plugin-kit.mjs`, MIT, avec ses tests) et un deuxième exemple, `page-telemetrie`, un plugin avec sa propre page.
+
 ### Modifié
 - Appli web : l'intoxication affiche le niveau du jeu, Sobre, Légère, Intoxiqué ou Overdose, et non plus un nombre. Légère est en orange, Intoxiqué et Overdose en rouge, et la Fiche RPG montre l'effet Overdose. Contrat d'API **1.22.0** : `step` (0 à 3) sur la constante `intoxication` de `/api/v1/vitals`.
+- Instrument de bord sur téléphone : en portrait, une seule colonne lisible (anneau en haut, jauges sur toute la largeur, voyants et fonctions sur 2 colonnes, une valeur de performance par ligne) ; en paysage et sur tablette, les fonctions passent sur 3 colonnes et les commandes tiennent sur une ligne. Plus aucun nom ni valeur coupés, même sur un écran de 360 px.
+- Instrument de bord : pendant un saut quantique, le temps restant n’est plus affiché deux fois dans la carte Navigation : il reste dans le cercle.
+- L'exemple `bonjour-telemetrie` écrit ses messages en anglais seulement, comme les autres journaux techniques.
+
+### Corrigé
+- Appli web : quand le jeu est au menu principal (ou en chargement), la barre du haut affiche « Jeu connecté » et non plus « En attente du jeu » ; le bouton d'aide à l'activation de la télémétrie disparaît.
+- Ouvrir ou fermer les portes n’est plus une action dangereuse : plus de demande de confirmation sur le téléphone, et un plugin qui a le droit de piloter peut le faire. Le déverrouillage des portes reste protégé.
+- ⚙ Options > Affichage : le texte d’aide sous les boutons du Cap ne touche plus les boutons.
 
 ## [0.5.1] — 2026-12-19
 

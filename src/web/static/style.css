@@ -2860,6 +2860,10 @@ dialog.options {
 	align-items: center;
 	gap: 8px;
 }
+/* Hint under a row of buttons: room between them, also when the buttons wrap. */
+.opt-row + .hint {
+	margin: 8px 0 0;
+}
 .opt-row a {
 	color: var(--text);
 	border: 1px solid var(--line);
@@ -4928,6 +4932,10 @@ dialog .opt-back {
 :is(#myview, #instrument-view).instrument .qtcard > .qt-dest {
 	grid-area: dest;
 }
+/* During a jump the ring already shows the time left: no second « Arrival in » box. */
+:is(#myview, #instrument-view).instrument .qtcard:has(.qt-ring) .qt-eta {
+	display: none;
+}
 :is(#myview, #instrument-view).instrument .qtcard > .sc-grid {
 	grid-area: grid;
 	grid-template-columns: 1fr;
@@ -5021,6 +5029,25 @@ dialog .opt-back {
 :is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] {
 	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'12'%20cy%3D'12'%20r%3D'9'%2F%3E%3Cpath%20d%3D'M12%207l1.5%203.5L17%2012l-3.5%201.5L12%2017l-1.5-3.5L7%2012l3.5-1.5z'%2F%3E%3C%2Fsvg%3E");
 }
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_atc_request"] {
+	/* Quick Commands glyphs (deck.js NAV_ACTIONS / READY): radio-tower, rocket. The others are Lucide too: package, door-closed, lock-keyhole, rectangle-goggles. */
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M4.9%2016.1C1%2012.2%201%205.8%204.9%201.9'%3E%3C%2Fpath%3E%3Cpath%20d%3D'M7.8%204.7a6.14%206.14%200%200%200-.8%207.5'%3E%3C%2Fpath%3E%3Ccircle%20cx%3D'12'%20cy%3D'9'%20r%3D'2'%3E%3C%2Fcircle%3E%3Cpath%20d%3D'M16.2%204.8c2%202%202.26%205.11.8%207.47'%3E%3C%2Fpath%3E%3Cpath%20d%3D'M19.1%201.9a9.96%209.96%200%200%201%200%2014.1'%3E%3C%2Fpath%3E%3Cpath%20d%3D'M9.5%2018h5'%3E%3C%2Fpath%3E%3Cpath%20d%3D'm8%2022%204-11%204%2011'%3E%3C%2Fpath%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_atc_loading_area_request"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M11%2021.73a2%202%200%200%200%202%200l7-4A2%202%200%200%200%2021%2016V8a2%202%200%200%200-1-1.73l-7-4a2%202%200%200%200-2%200l-7%204A2%202%200%200%200%203%208v8a2%202%200%200%200%201%201.73z'%3E%3C%2Fpath%3E%3Cpath%20d%3D'M12%2022V12'%3E%3C%2Fpath%3E%3Cpath%20d%3D'm3.3%207%207.703%204.734a2%202%200%200%200%201.994%200L20.7%207'%3E%3C%2Fpath%3E%3Cpath%20d%3D'm7.5%204.27%209%205.15'%3E%3C%2Fpath%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_flightready"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%2015v5s3.03-.55%204-2c1.08-1.62%200-5%200-5'%3E%3C%2Fpath%3E%3Cpath%20d%3D'M4.5%2016.5c-1.5%201.26-2%205-2%205s3.74-.5%205-2c.71-.84.7-2.13-.09-2.91a2.18%202.18%200%200%200-2.91-.09'%3E%3C%2Fpath%3E%3Cpath%20d%3D'M9%2012a22%2022%200%200%201%202-3.95A12.88%2012.88%200%200%201%2022%202c0%202.72-.78%207.5-6%2011a22.4%2022.4%200%200%201-4%202z'%3E%3C%2Fpath%3E%3Cpath%20d%3D'M9%2012H4s.55-3.03%202-4c1.62-1.08%205%20.05%205%20.05'%3E%3C%2Fpath%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="doors_closed"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M10%2012h.01'%3E%3C%2Fpath%3E%3Cpath%20d%3D'M18%2020V6a2%202%200%200%200-2-2H8a2%202%200%200%200-2%202v14'%3E%3C%2Fpath%3E%3Cpath%20d%3D'M2%2020h20'%3E%3C%2Fpath%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="doors_locked"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'12'%20cy%3D'16'%20r%3D'1'%3E%3C%2Fcircle%3E%3Crect%20x%3D'3'%20y%3D'10'%20width%3D'18'%20height%3D'12'%20rx%3D'2'%3E%3C%2Frect%3E%3Cpath%20d%3D'M7%2010V7a5%205%200%200%201%2010%200v3'%3E%3C%2Fpath%3E%3C%2Fsvg%3E");
+}
+:is(#myview, #instrument-view).instrument .vitem[data-ref="night_vision"] {
+	--ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.7'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M20%206a2%202%200%200%201%202%202v8a2%202%200%200%201-2%202h-4a2%202%200%200%201-1.6-.8l-1.6-2.13a1%201%200%200%200-1.6%200L9.6%2017.2A2%202%200%200%201%208%2018H4a2%202%200%200%201-2-2V8a2%202%200%200%201%202-2z'%3E%3C%2Fpath%3E%3C%2Fsvg%3E");
+}
 :is(#myview, #instrument-view).instrument .vitem[data-ref="hull"] .gauge::before,
 :is(#myview, #instrument-view).instrument .vitem[data-ref="hydrogen"] .gauge::before,
 :is(#myview, #instrument-view).instrument .vitem[data-ref="quantum"] .gauge::before,
@@ -5078,6 +5105,12 @@ dialog .opt-back {
 :is(#myview, #instrument-view).instrument .vitem[data-ref="power_engines"] .card.function,
 :is(#myview, #instrument-view).instrument .vitem[data-ref="power_main"] .card.function,
 :is(#myview, #instrument-view).instrument .vitem[data-ref="v_eject"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_atc_request"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_atc_loading_area_request"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_flightready"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="doors_closed"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="doors_locked"] .card.function,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="night_vision"] .card.function,
 :is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] .card.function {
 	position: relative;
 	min-height: 84px;
@@ -5095,6 +5128,12 @@ dialog .opt-back {
 :is(#myview, #instrument-view).instrument .vitem[data-ref="power_engines"] .card.function::before,
 :is(#myview, #instrument-view).instrument .vitem[data-ref="power_main"] .card.function::before,
 :is(#myview, #instrument-view).instrument .vitem[data-ref="v_eject"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_atc_request"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_atc_loading_area_request"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_flightready"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="doors_closed"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="doors_locked"] .card.function::before,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="night_vision"] .card.function::before,
 :is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] .card.function::before {
 	content: "";
 	position: absolute;
@@ -5114,6 +5153,12 @@ dialog .opt-back {
 :is(#myview, #instrument-view).instrument .vitem[data-ref="power_engines"] .card.function::after,
 :is(#myview, #instrument-view).instrument .vitem[data-ref="power_main"] .card.function::after,
 :is(#myview, #instrument-view).instrument .vitem[data-ref="v_eject"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_atc_request"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_atc_loading_area_request"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="v_flightready"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="doors_closed"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="doors_locked"] .card.function::after,
+:is(#myview, #instrument-view).instrument .vitem[data-ref="night_vision"] .card.function::after,
 :is(#myview, #instrument-view).instrument .vitem[data-ref="v_starmap"] .card.function::after {
 	content: "";
 	position: absolute;
@@ -5290,6 +5335,87 @@ dialog .opt-back {
 #instrument-view .vsec[data-id="ship"] .vitem:is([data-id="hull"], [data-id="hydrogen"], [data-id="quantum"], [data-id="boost"]) {
 	grid-column: 5 / span 4;
 }
+/* Warning lights (instrument-lights.js), where ⚙ Options puts them: a strip at the top of the tab, or under the
+   gauges of the Ship card. At the top: one line when it fits, more lines on narrow screens. Never under 14 px. */
+#instrument-view .vsec[data-id="ship"] .vitem[data-id="annunciators"] {
+	grid-column: 1 / -1;
+	grid-row: 6;
+	margin-top: 10px;
+}
+#instrument-view .vitem[data-id="annunciators"] .card {
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+#instrument-view .vsec[data-id="lights"] .vitem[data-id="annunciators"] .card > .label {
+	display: none;
+}
+#instrument-view .vsec[data-id="ship"] .vitem[data-id="annunciators"] .card > .label {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 8px;
+}
+#instrument-view .vsec[data-id="ship"] .vitem[data-id="annunciators"] .card > .label::after {
+	content: "";
+	flex: 1;
+	height: 1px;
+	background: var(--line);
+}
+#instrument-view .vitem[data-id="annunciators"] .lights {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	max-width: none;
+}
+#instrument-view .vitem[data-id="annunciators"] .light {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 38px;
+	padding: 0 10px;
+	border-radius: 0;
+	font: 500 14px var(--ins-mono);
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	background: color-mix(in srgb, var(--card) 50%, transparent);
+}
+/* Small lamp before the name: dim when off or unknown, lit (with a glow) otherwise. */
+#instrument-view .vitem[data-id="annunciators"] .light::before {
+	content: "";
+	flex: none;
+	width: 7px;
+	height: 7px;
+	background: currentColor;
+	opacity: 0.35;
+}
+#instrument-view .vitem[data-id="annunciators"] .light:is(.light-nominal, .light-minor, .light-major)::before {
+	opacity: 1;
+	box-shadow: 0 0 6px currentColor;
+}
+/* In the Ship card: two rows of five, columns as wide as their names. */
+#instrument-view .vsec[data-id="ship"] .vitem[data-id="annunciators"] .lights {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, auto));
+}
+#instrument-view .vsec[data-id="ship"] .vitem[data-id="annunciators"] .light {
+	gap: 7px;
+	padding: 0 6px;
+	letter-spacing: 0;
+}
+#instrument-view .vitem[data-id="annunciators"] .light-minor {
+	background: color-mix(in srgb, var(--warn) 10%, transparent);
+}
+#instrument-view .vitem[data-id="annunciators"] .light-major {
+	background: var(--bad-strong);
+}
 #instrument-view .vsec[data-id="ship"] .vitem[data-id="shields"] .gauge {
 	flex-direction: column;
 	gap: 6px;
@@ -5452,21 +5578,29 @@ dialog .opt-back {
 	font-size: 18px;
 	text-align: right;
 }
-/* Functions: six equal tiles, the eject tile a little wider (the mockup's grid, not whole slots). */
-#instrument-view .vsec[data-id="functions"] .vgrid {
-	grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.4fr);
+/* Eject's hold hint on one line, also in a narrow tile. */
+#instrument-view .vsec[data-id="commands"] .vitem[data-ref="v_eject"] .vhold-hint {
+	white-space: nowrap;
+	letter-spacing: 0;
 }
-#instrument-view .vsec[data-id="functions"] .vitem {
+/* Functions (with a state) in rows of five; Commands (one-shot, Eject included) in one row of four. */
+#instrument-view .vsec[data-id="functions"] .vgrid {
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#instrument-view .vsec[data-id="commands"] .vgrid {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#instrument-view .vsec:is([data-id="functions"], [data-id="commands"]) .vitem {
 	grid-column: auto / span 1;
 }
-#instrument-view .vsec[data-id="functions"] .card.function {
+#instrument-view .vsec:is([data-id="functions"], [data-id="commands"]) .card.function {
 	padding-left: 42px;
 	padding-right: 8px;
 }
-#instrument-view .vsec[data-id="functions"] .card.function::before {
+#instrument-view .vsec:is([data-id="functions"], [data-id="commands"]) .card.function::before {
 	left: 12px;
 }
-#instrument-view .vsec[data-id="functions"] .card.function .label {
+#instrument-view .vsec:is([data-id="functions"], [data-id="commands"]) .card.function .label {
 	letter-spacing: 0.01em;
 	white-space: nowrap;
 }
@@ -5546,6 +5680,223 @@ dialog .opt-back {
 }
 #instrument-view .vsec[data-id="character"] .g-segments .gvalue {
 	font-size: 28px;
+}
+
+/* ---------- Instrument panel tab on a phone or a small tablet ---------- */
+/* Under 1000 px (tablet, phone held sideways): functions in rows of three, commands on one row. */
+@media (max-width: 999px) {
+	#instrument-view .vsec:is([data-id="functions"], [data-id="commands"]) .vgrid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	/* Commands stay on one row of four. */
+	#instrument-view .vsec[data-id="commands"] .vgrid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+/* Summary of a folded card (view.js): only on a phone or a tablet, where cards fold. */
+#instrument-view .vhead .vsum {
+	display: none;
+}
+/* Under 1000 px: a tap on a card's title folds it (view.js, kept on the device); a chevron shows which way. */
+@media (max-width: 999px) {
+	#instrument-view .vhead.vfold {
+		cursor: pointer;
+		user-select: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+	#instrument-view .vhead.vfold .vtitle {
+		flex: 1;
+		min-width: 0;
+	}
+	#instrument-view .vhead.vfold::after {
+		content: "";
+		flex: none;
+		margin-left: auto;
+		width: 9px;
+		height: 9px;
+		border: solid var(--accent);
+		border-width: 0 2px 2px 0;
+		transform: rotate(45deg) translateY(-3px);
+		transition: transform 0.15s;
+	}
+	#instrument-view .vsec.folded .vhead.vfold::after {
+		transform: rotate(-45deg);
+	}
+	#instrument-view .vsec.folded > :not(.vhead) {
+		display: none !important;
+	}
+	#instrument-view .vsec.folded {
+		min-height: 0 !important;
+		padding-bottom: 10px;
+	}
+	#instrument-view .vsec.folded .vhead {
+		margin-bottom: 0;
+	}
+	/* Folded card: a short summary on the right of the title (view.js); the title gives way if there is no room. */
+	#instrument-view .vsec.folded .vhead .vsum:not(:empty) {
+		display: block;
+		flex: none;
+		margin-left: auto;
+		padding-left: 10px;
+		font: 500 13px var(--ins-mono);
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		color: var(--muted);
+		white-space: nowrap;
+	}
+	#instrument-view .vsec.folded .vhead .vsum b {
+		font-weight: 600;
+		color: var(--text);
+	}
+	#instrument-view .vsec.folded .vhead .vsum.lvl-warn,
+	#instrument-view .vsec.folded .vhead .vsum.lvl-warn b {
+		color: var(--warn);
+	}
+	#instrument-view .vsec.folded .vhead .vsum.lvl-bad,
+	#instrument-view .vsec.folded .vhead .vsum.lvl-bad b {
+		color: var(--bad);
+	}
+	#instrument-view .vsec.folded .vhead.vfold .vtitle {
+		flex: 0 1 auto;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	#instrument-view .vsec.folded .vhead.vfold:has(.vsum:not(:empty))::after {
+		margin-left: 10px;
+	}
+	#instrument-view .vsec.folded .vtitle-ship {
+		display: none;
+	}
+	/* Ship card: the chevron on the far right, the NAV / SCM switch just before it. Folded, the switch is hidden
+	   and the title takes its room. */
+	#instrument-view .vsec[data-id="ship"] .vhead.vfold {
+		padding-right: 0;
+	}
+	#instrument-view .vsec[data-id="ship"]:not(.folded) .vhead.vfold .vtitle {
+		margin-right: 128px;
+	}
+	#instrument-view .vsec[data-id="ship"] .vitem[data-id="master_nav"] {
+		right: 40px;
+	}
+	/* Character: the chevron on the far right, CrimeStat just before it. */
+	#instrument-view .vsec[data-id="character"] .vhead.vfold {
+		padding-right: 0;
+	}
+	#instrument-view .vsec[data-id="character"] .vitem[data-id="crime_stat"] {
+		right: 40px;
+	}
+}
+/* Under 600 px (phone held upright): one column of readable blocks, nothing cut. Grids have 8 columns there and
+   items cannot pick their start column (style.css), so they span instead. */
+@media (max-width: 599px) {
+	/* Ship: ring on top, speed and altitude side by side, then the four gauges, each on the full width. */
+	#instrument-view .vsec[data-id="ship"] .vitem[data-id="shields"] {
+		grid-column: auto / span 8;
+		grid-row: auto;
+		justify-self: center;
+		width: min(100%, 280px);
+	}
+	#instrument-view .vsec[data-id="ship"] .vitem[data-id="speed"] {
+		grid-column: auto / span 4;
+		grid-row: auto;
+	}
+	#instrument-view .vsec[data-id="ship"] .vitem[data-id="radar_altitude"] {
+		grid-column: auto / span 4;
+		grid-row: auto;
+	}
+	#instrument-view .vsec[data-id="ship"] .vitem:is([data-id="hull"], [data-id="hydrogen"], [data-id="quantum"], [data-id="boost"]) {
+		grid-column: auto / span 8;
+	}
+	#instrument-view .vsec[data-id="ship"] .vitem[data-id="annunciators"] {
+		grid-column: auto / span 8;
+		grid-row: auto;
+	}
+	/* Warning lights: two columns, the same width each. */
+	#instrument-view .vitem[data-id="annunciators"] .lights,
+	#instrument-view .vsec[data-id="ship"] .vitem[data-id="annunciators"] .lights {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	/* Star map: the full width, the name on two lines if needed. */
+	#instrument-view .vsec[data-id="quantum"] .vitem[data-ref="v_starmap"] {
+		grid-column: auto / span 8;
+	}
+	#instrument-view .vsec[data-id="quantum"] .vitem[data-ref="v_starmap"] .label {
+		white-space: normal;
+	}
+	/* Functions and commands: two columns (flight ready and Eject side by side); night vision on the full width. */
+	#instrument-view .vsec:is([data-id="functions"], [data-id="commands"]) .vgrid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	#instrument-view .vsec[data-id="functions"] .vitem[data-ref="night_vision"] {
+		grid-column: auto / span 2;
+	}
+	#instrument-view .vsec.folded .vhead .vsum:not(:empty) {
+		font-size: 12px;
+		letter-spacing: 0;
+	}
+	#instrument-view .vsec[data-id="commands"] .vitem[data-ref="v_eject"] .vhold-hint {
+		font-size: 11px;
+	}
+	/* Character: one gauge per line. */
+	#instrument-view .vsec[data-id="character"] .vitem:not([data-id="crime_stat"]) {
+		grid-column: auto / span 8;
+	}
+	#instrument-view .vsec[data-id="character"] .g-segments .gvalue {
+		font-size: 24px;
+	}
+	/* Performance: name on the left, value on the right, one per line; the shard id may wrap. */
+	#instrument-view .vsec[data-id="perf"] .vgrid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2px;
+	}
+	#instrument-view .vsec[data-id="perf"] .vitem {
+		grid-column: auto / span 1;
+	}
+	#instrument-view .vsec[data-id="perf"] .gauge.g-line {
+		justify-content: space-between;
+	}
+	#instrument-view .vsec[data-id="perf"] .g-line .gvalue {
+		font-size: 16px;
+		text-align: right;
+		overflow-wrap: anywhere;
+		white-space: normal;
+		line-height: 1.35;
+	}
+}
+/* Narrow phones (360 px, such as a Samsung Galaxy S24): tighter letters so that no name is cut. */
+@media (max-width: 400px) {
+	#instrument-view .vitem[data-id="annunciators"] .light {
+		gap: 6px;
+		padding: 0 4px;
+		font-size: 13px;
+		letter-spacing: 0;
+	}
+	#instrument-view .vsec:is([data-id="functions"], [data-id="commands"]) .vitem .card.function {
+		padding-left: 34px;
+		padding-right: 4px;
+	}
+	#instrument-view .vsec:is([data-id="functions"], [data-id="commands"]) .vitem .card.function::before {
+		left: 8px;
+		width: 20px;
+		height: 20px;
+	}
+	#instrument-view .vsec:is([data-id="functions"], [data-id="commands"]) .card.function .label {
+		letter-spacing: 0;
+		font-size: 13px;
+	}
+	#instrument-view .vsec[data-id="perf"] .g-line .glabel {
+		letter-spacing: 0.02em;
+		white-space: nowrap;
+	}
+	#instrument-view .vsec[data-id="perf"] .g-line .gvalue {
+		font-size: 15px;
+	}
+	#instrument-view .vsec[data-id="perf"] .gauge.g-line {
+		gap: 10px;
+	}
 }
 
 /* ---------- Fenêtre Journaux ---------- */

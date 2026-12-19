@@ -178,7 +178,7 @@ Get the files from the latest [release](../../releases/latest):
 | `com.sokren.sc-telemetry.streamDeckPlugin` | You have a Stream Deck | Double-click it: the Stream Deck software installs it. The actions appear in the **SC Telemetry Deck** category. |
 | `sc-telemetry-web.exe` | Browser, tablet, phone, other tools | One file, nothing to install: double-click it and the page opens. The first time, Windows SmartScreen can warn you (unsigned file): **More info > Run anyway**. |
 | `sc-telemetry-web-<version>-portable.zip` | PCs where **Smart App Control** blocks the exe (a "potentially dangerous app" window with only **OK**) | Right-click the zip > **Properties** > tick **Unblock**, then **Extract all** and double-click `SC Telemetry Web.cmd`. Same app, started with the official signed `node.exe`. Details in the zip's `README.txt`. |
-| `sc-telemetry-voice-<version>.zip` | You use VoiceAttack 2 | See [VoiceAttack](#voiceattack). |
+| `sc-telemetry-voiceattack-<version>.zip` | You use VoiceAttack 2 | See [VoiceAttack](#voiceattack). |
 
 The Stream Deck plugin and the web app are independent: install one, the other, or both.
 
@@ -238,7 +238,7 @@ These tools come from the author of SC Telemetry Deck. They work **with the web 
 
 | Plugin | What it does | Status |
 |---|---|---|
-| **VoiceAttack 2** | Fly the ship by voice: orders, spoken answers, values on demand and threshold alerts. Included in the release (`sc-telemetry-voice-<version>.zip`). | Available, see [VoiceAttack](#voiceattack) |
+| **VoiceAttack 2** | Fly the ship by voice: orders, spoken answers, values on demand and threshold alerts. Included in the release (`sc-telemetry-voiceattack-<version>.zip`). | Available, see [VoiceAttack](#voiceattack) |
 | [**WingRock**](https://github.com/Sokren/wingrock) | Mining companion: tells you if a rock breaks with your ship alone, with a gadget, or with several ships. Data from api.star-citizen.wiki. | Available |
 | [**WingPulse**](https://github.com/Sokren/wingpulse) | Share your own vitals (health, condition) with your group through a relay your org hosts. | Public beta |
 | **WingCrew** | Twitch bot: viewers spend channel points to trigger the game actions the streamer ticked. Dangerous actions stay off unless the streamer enables them. | In development |
@@ -422,7 +422,7 @@ Every endpoint, with examples: [web app API reference](docs/api/web-app-api.md).
 
 ### VoiceAttack
 
-The `sc-telemetry-voice-<version>.zip` file contains a **VoiceAttack 2** plugin (C# DLL, open source) and **French and English** profiles to fly the ship by voice with a **Pilot** token:
+The `sc-telemetry-voiceattack-<version>.zip` file contains a **VoiceAttack 2** plugin (C# DLL, open source) and **French and English** profiles to fly the ship by voice with a **Pilot** token:
 
 - orders: "gear down", lights, VTOL, quantum travel, modes, emotes, helmet ("put on helmet", "take off helmet": a warning first if the air is not breathable), mining modules…;
 - answers spoken by VoiceAttack: "Gear: down.", "Protected action.", "Game unreachable.";
@@ -491,7 +491,7 @@ grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.ga
 - The **flashlight** state is not exposed: only the `toggle_flashlight` action exists.
 - Death and respawn events are irregular: the app also relies on health.
 - A frame can contain only some sections, and zero values (`0`, `false`) are not sent (proto3).
-- Some game actions are **dangerous** (`v_self_destruct`, `v_eject`, `v_power_set_off`, opening or unlocking doors…) and the game runs them without confirmation. The keys and the web app send them on one press, except eject (1.5 s hold). The scripts in `tools/` do not filter them.
+- Some game actions are **dangerous** (`v_self_destruct`, `v_eject`, `v_power_set_off`, unlocking doors…) and the game runs them without confirmation. The keys and the web app send them on one press, except eject (1.5 s hold). The scripts in `tools/` do not filter them.
 
 ## Development
 
@@ -508,7 +508,7 @@ npm run build:web
 npm run start:web        # opens the page (add -- --no-open to not open it)
 npm run build:exe        # makes dist\sc-telemetry-web.exe (one file, Node SEA)
 npm run build:portable   # makes dist\sc-telemetry-web-<version>-portable.zip
-npm run build:voiceattack  # makes dist\sc-telemetry-voice-<version>.zip (.NET 8 SDK)
+npm run build:voiceattack  # makes dist\sc-telemetry-voiceattack-<version>.zip (.NET 8 SDK)
 ```
 
 ### Publish a release

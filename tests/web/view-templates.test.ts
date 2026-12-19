@@ -34,17 +34,21 @@ describe("modèles de vues", () => {
 		expect(fr.sections.flatMap((s) => s.items).some((i) => (i.kind as string) === "spacer")).toBe(false);
 	});
 
-	test("Instrument de bord : habillage, sections, pas de portes, éjection maintenue", () => {
+	test("Instrument de bord : habillage, sections, portes dans Fonctions, éjection maintenue dans Commandes", () => {
 		const fr = templateById("instrument_panel")!.build("fr");
 		const en = templateById("instrument_panel")!.build("en");
 		expect(fr.look).toBe("instrument");
 		expect(fr.name).toBe("Instrument de bord");
 		expect(en.name).toBe("Instrument panel");
-		expect(fr.sections.map((s) => s.id)).toEqual(["ship", "quantum", "functions", "character", "mission", "perf"]);
-		expect(en.sections.map((s) => s.title)).toEqual(["Ship", "Navigation", "Functions", "Character", "Tracked mission", "Performance"]);
-		expect(fr.sections.map((s) => s.title)).toEqual(["Vaisseau", "Navigation", "Fonctions", "Personnage", "Mission suivie", "Performances"]);
+		expect(fr.sections.map((s) => s.id)).toEqual(["ship", "quantum", "functions", "commands", "character", "mission", "perf"]);
+		expect(en.sections.map((s) => s.title)).toEqual(["Ship", "Navigation", "Functions", "Commands", "Character", "Tracked mission", "Performance"]);
+		expect(fr.sections.map((s) => s.title)).toEqual(["Vaisseau", "Navigation", "Fonctions", "Commandes", "Personnage", "Mission suivie", "Performances"]);
 		const all = fr.sections.flatMap((s) => s.items);
-		expect(all.some((i) => i.ref?.startsWith("doors"))).toBe(false);
+		const refs = (id: string) => fr.sections.find((s) => s.id === id)!.items.map((i) => i.ref);
+		// Functions keep a state (ON / OFF); Commands are one-shot game actions, Eject held.
+		expect(refs("functions")).toEqual(["gear", "lights", "vtol", "decoupled", "power_engines", "power_main", "doors_closed", "doors_locked", "night_vision"]);
+		expect(refs("commands")).toEqual(["v_atc_request", "v_atc_loading_area_request", "v_flightready", "v_eject"]);
+		expect(fr.sections.find((s) => s.id === "commands")!.items.slice(0, 2).map((i) => i.label)).toEqual(["ATC", "ATC cargo"]);
 		expect(all.find((i) => i.ref === "v_eject")?.display?.style).toBe("hold");
 		// Mode maître : interrupteur NAV / SCM dans la section Vaisseau (plus l'info en lecture seule).
 		const ship = fr.sections.find((s) => s.id === "ship")!.items;

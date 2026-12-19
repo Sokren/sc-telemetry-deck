@@ -127,7 +127,7 @@ describe("appui sur la touche", () => {
 });
 
 describe("actions sensibles (refusées seulement à l'IA, 22/11/2026)", () => {
-	test.each(["v_self_destruct", "v_emergency_exit", "v_power_set_off", "v_power_toggle", "v_open_all_doors", "v_toggle_all_doors", "v_unlock_all_doors", "v_unlock_all_ports"])(
+	test.each(["v_self_destruct", "v_emergency_exit", "v_power_set_off", "v_power_toggle", "v_unlock_all_doors", "v_unlock_all_ports"])(
 		"%s → envoyée en un appui",
 		async (name) => {
 			const key = new FakeKey({ action: name });

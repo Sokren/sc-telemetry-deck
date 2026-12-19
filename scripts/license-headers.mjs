@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const CODE = /\.(ts|js|mjs|cjs|py|cs)$/;
 const SKIP = new Set(["node_modules", "bin", "obj", "__pycache__"]);
-const EXAMPLES = ["examples/plugins/bonjour-telemetrie", "examples/voiceattack"];
+const EXAMPLES = ["examples/plugins/bonjour-telemetrie", "examples/plugins/kit", "examples/plugins/page-telemetrie", "examples/voiceattack"];
 const DELIVERABLES = [
 	{ bundle: "com.sokren.sc-telemetry.sdPlugin/bin/plugin.js", notices: "com.sokren.sc-telemetry.sdPlugin/bin/THIRD_PARTY_NOTICES.txt" },
 	{ bundle: "dist-web/server.mjs", notices: "dist-web/THIRD_PARTY_NOTICES.txt" },
