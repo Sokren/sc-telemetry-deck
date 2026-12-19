@@ -20,7 +20,7 @@ C'est un **exemple** : lis le code (une centaine de lignes par fichier), adapte
 
 ### 1. Récupérer le plugin
 
-**Depuis une release** (le plus simple) : télécharge `sc-telemetry-voice-<version>.zip` dans les
+**Depuis une release** (le plus simple) : télécharge `sc-telemetry-voiceattack-<version>.zip` dans les
 [releases](https://github.com/Sokren/sc-telemetry-deck/releases). Avant d'extraire : clic droit sur le zip →
 Propriétés → coche **Débloquer** → OK. Copie le dossier `ScTelemetryVoice` du zip dans
 `%APPDATA%\VoiceAttack2\Apps\`. Le zip contient aussi les profils (`profiles`) et un `README.txt` FR / EN.
