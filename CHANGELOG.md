@@ -23,6 +23,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - The `bonjour-telemetrie` example writes its messages in English only, like the other technical logs.
 
 ### Fixed
+- Web app: when the game is at the main menu (or loading), the top bar shows “Game connected” instead of “Waiting for the game”, and the telemetry setup help button is hidden.
 - Opening or closing the doors is no longer a dangerous action: no confirmation on the phone any more, and a plugin allowed to fly can do it. Unlocking the doors stays protected.
 - ⚙ Options > Display: the hint under the Heading buttons no longer touches the buttons.
 

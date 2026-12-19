@@ -23,6 +23,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - L'exemple `bonjour-telemetrie` écrit ses messages en anglais seulement, comme les autres journaux techniques.
 
 ### Corrigé
+- Appli web : quand le jeu est au menu principal (ou en chargement), la barre du haut affiche « Jeu connecté » et non plus « En attente du jeu » ; le bouton d'aide à l'activation de la télémétrie disparaît.
 - Ouvrir ou fermer les portes n’est plus une action dangereuse : plus de demande de confirmation sur le téléphone, et un plugin qui a le droit de piloter peut le faire. Le déverrouillage des portes reste protégé.
 - ⚙ Options > Affichage : le texte d’aide sous les boutons du Cap ne touche plus les boutons.
 

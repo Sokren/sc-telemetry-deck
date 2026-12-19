@@ -90,6 +90,21 @@ describe("données du build 13273298 (trame encodée avec le schéma, de bout en
 		expect(g.body.perf).toMatchObject({ fps: 58, pingMs: 38, vramUsedMb: null });
 	});
 
+	test("menu principal (section game seule) : jeu connecté, perso inconnu", async () => {
+		const menu = { game: { state: "GAME_STATE_FRONT_END", debug: { shard_id: "pub_euw1b_13461600_010" } } };
+		const s = await startTestServer({ game: { frames: [menu], holdOpen: true } });
+		servers.push(s);
+		let st = await s.call("GET", "/api/v1/status");
+		for (let i = 0; i < 40 && st.body.telemetry !== "live"; i++) {
+			await new Promise((r) => setTimeout(r, 50));
+			st = await s.call("GET", "/api/v1/status");
+		}
+		validateResponse("/api/v1/status", "GET", 200, st.body);
+		expect(st.body).toMatchObject({ telemetry: "live", character: "unknown" });
+		const g = await s.call("GET", "/api/v1/game?lang=fr");
+		expect(g.body).toMatchObject({ available: true, state: "front_end", label: "Menu principal" });
+	});
+
 	test("jeu fermé : état du jeu indisponible, conforme au contrat", async () => {
 		const s = await startTestServer({ game: null });
 		servers.push(s);

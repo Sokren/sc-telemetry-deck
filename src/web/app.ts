@@ -238,7 +238,8 @@ export function createApp(deps: AppDeps): App {
 	const capability = deps.capability ?? new ActionCapability(deps.game);
 	const status = () => {
 		const actor = deps.hub.section("actor");
-		const live = actor !== undefined || deps.hub.section("vehicle") !== undefined;
+		// Game state alone (main menu, loading) counts too: the game is connected before the character spawns.
+		const live = actor !== undefined || deps.hub.section("vehicle") !== undefined || deps.hub.section("game") !== undefined;
 		return {
 			app: "sc-telemetry-web",
 			version: deps.version,
