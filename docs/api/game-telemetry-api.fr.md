@@ -1,6 +1,6 @@
 # API de télémétrie locale de Star Citizen (observée)
 
-🇫🇷 Français · **EN** [English](game-telemetry-api.md) · API de l'appli web : [web-app-api.fr.md](web-app-api.fr.md)
+🇫🇷 Français · **EN** [English](game-telemetry-api.md) · API de l'appli web : [web-app-api.fr.md](web-app-api.fr.md)
 
 Cette page décrit l'API de télémétrie locale du client Star Citizen, telle que SC Telemetry Deck l'a observée.
 Cloud Imperium Games (CIG) ne la documente pas.
@@ -34,7 +34,7 @@ server.game.telemetry.trigger.actions.enabled=1
 La deuxième ligne existe depuis le build 13273298.
 Les builds précédents acceptent les actions sans elle.
 
-Vérifie `Game.log` après le lancement :
+Vérifie `Game.log` après le lancement :
 
 ```text
 [User CFG ] server.game.telemetry.enabled=true
@@ -46,7 +46,7 @@ Vérifie `Game.log` après le lancement :
 - La ligne `Register Service` indique que le serveur tourne. Elle manque sur les builds 13273298 et 13284307.
 - La ligne `Initializing Game Telemetry` apparaît quand ton personnage est apparu. Le flux n'envoie des données qu'après elle.
 
-Autres réglages présents dans l'exécutable depuis le build 13273298 (non testés) :
+Autres réglages présents dans l'exécutable depuis le build 13273298 (non testés) :
 
 | Réglage | Rôle probable |
 |---|---|
@@ -63,13 +63,13 @@ Autres réglages présents dans l'exécutable depuis le build 13273298 (non test
 | Adresse | `127.0.0.1:2942` (ce PC seulement) |
 | Protocole | gRPC sur HTTP/2, **en clair** (sans TLS) |
 | Authentification | Aucune |
-| Réflexion gRPC | **Non prise en charge** : il faut le schéma (`.proto` ou `.desc`) |
+| Réflexion gRPC | **Non prise en charge** : il faut le schéma (`.proto` ou `.desc`) |
 | Package | `sc.game.telemetry.v1` |
 | Service | `GameTelemetryService` |
 
-Le schéma est dans ce dépôt : [`schema/sc_extrait.desc`](../../schema/sc_extrait.desc) (`FileDescriptorSet` binaire) et [`schema/sc_extrait.proto`](../../schema/sc_extrait.proto) (lisible).
+Le schéma est dans ce dépôt : [`schema/sc_extrait.desc`](../../schema/sc_extrait.desc) (`FileDescriptorSet` binaire) et [`schema/sc_extrait.proto`](../../schema/sc_extrait.proto) (lisible).
 Voir [schema/README.fr.md](../../schema/README.fr.md) pour l'extraire de nouveau après un patch.
-L'appli web peut aussi le lire dans le jeu installé : **⚙ Options › Jeu › Scanner le jeu…**.
+L'appli web peut aussi le lire dans le jeu installé : **⚙ Options › Jeu › Scanner le jeu…**.
 
 ## Appels (RPC)
 
@@ -84,13 +84,13 @@ L'appli web peut aussi le lire dans le jeu installé : **⚙ Options › Jeu ›
 [grpcurl](https://github.com/fullstorydev/grpcurl) a besoin du fichier de schéma, car le serveur n'a pas de réflexion.
 Lance ces commandes depuis la racine du dépôt, ton personnage apparu.
 
-Lister les actions :
+Lister les actions :
 
 ```bash
 grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/ListTriggerableActions
 ```
 
-Résultat (premières entrées) :
+Résultat (premières entrées) :
 
 ```json
 {
@@ -108,13 +108,13 @@ Résultat (premières entrées) :
 }
 ```
 
-Allumer les phares du vaisseau :
+Allumer les phares du vaisseau :
 
 ```bash
 grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{\"action_name\": \"v_lights_on\"}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/TriggerGameAction
 ```
 
-Lire le flux (Ctrl+C pour arrêter) :
+Lire le flux (Ctrl+C pour arrêter) :
 
 ```bash
 grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/TelemetryStream
@@ -138,7 +138,7 @@ grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.ga
 
 ## Trames du flux
 
-Chaque `TelemetryStreamResponse` contient une ou plusieurs sections :
+Chaque `TelemetryStreamResponse` contient une ou plusieurs sections :
 
 | Champ | Numéro | Type | Contenu |
 |---|---|---|---|
@@ -146,7 +146,7 @@ Chaque `TelemetryStreamResponse` contient une ou plusieurs sections :
 | `vehicle` | 3 | `VehicleFrame` | Vaisseau ou véhicule où tu es assis |
 | `weapons` | 4 | `WeaponsFrame` | Armes, groupe d'armes, contre-mesures |
 | `events` | 5 | `EventsFrame` | Événements du jeu |
-| `actor` | 6 | `ActorFrame` | Ton personnage : constantes, état, environnement |
+| `actor` | 6 | `ActorFrame` | Ton personnage : constantes, état, environnement |
 | `force_feedback` | 7 | `ForceFeedbackFrame` | Retour de force pour les manches |
 | `turret` | 8 | `TurretFrame` | Vision nocturne de la tourelle |
 | `game` | 9 | `GameFrame` | État du jeu, menu, performances (depuis 13273298) |
@@ -205,7 +205,7 @@ La capture complète est dans [`docs/captures/2026-11-21-prospector-5.0-ptu.json
 }
 ```
 
-Dans cette trame, `power.engines` est absent : la puissance des moteurs est coupée.
+Dans cette trame, `power.engines` est absent : la puissance des moteurs est coupée.
 `altitude` vaut `3.4028235e+38` (le plus grand flottant 32 bits) quand le vaisseau est posé.
 
 ### Chemins utiles
@@ -240,9 +240,9 @@ Dans cette trame, `power.engines` est absent : la puissance des moteurs est coup
 
 ## Actions
 
-`ListTriggerableActions` a renvoyé 112 actions sur les builds 13248297 et 13260598, et 191 sur le build 13461600 (aucune retirée ; les portes et verrous passent de `spaceship_general` à `seat_general`).
+`ListTriggerableActions` a renvoyé 112 actions sur les builds 13248297 et 13260598, et 191 sur le build 13461600 (aucune retirée ; les portes et verrous passent de `spaceship_general` à `seat_general`).
 L'instantané est dans [`schema/actions.json`](../../schema/actions.json).
-Lis toujours la liste depuis le jeu : un patch peut ajouter ou retirer des actions.
+Lis toujours la liste depuis le jeu : un patch peut ajouter ou retirer des actions.
 
 | Catégorie | Actions | Exemples |
 |---|---|---|
@@ -264,25 +264,25 @@ Lis toujours la liste depuis le jeu : un patch peut ajouter ou retirer des actio
 | `spaceship_target_hailing` | 1 | `v_target_hail` |
 | `spaceship_weapons` | 21 | `v_weapon_gimbals_state_toggle`, `v_weapon_pip_set_lead` |
 
-- Actions `holdable` (elles acceptent `hold_ms`) : `foip_viewownplayer`, `v_ifcs_speed_limiter_down`, `v_ifcs_speed_limiter_up`, `v_invoke_ping`, `v_scanning_trigger_scan`.
+- Actions `holdable` (elles acceptent `hold_ms`) : `foip_viewownplayer`, `v_ifcs_speed_limiter_down`, `v_ifcs_speed_limiter_up`, `v_invoke_ping`, `v_scanning_trigger_scan`.
 - Préfère les actions `*_on` / `*_off` aux bascules quand le flux donne l'état. Une bascule envoyée sur un état mal lu inverse le résultat.
-- Certaines actions ont des effets graves : `v_self_destruct`, `v_eject`, `v_emergency_exit`, `v_power_set_off`, `v_power_toggle`, `v_open_all_doors`, `v_toggle_all_doors`, `v_unlock_all_doors`, `v_unlock_all_ports`.
+- Certaines actions ont des effets graves : `v_self_destruct`, `v_eject`, `v_emergency_exit`, `v_power_set_off`, `v_power_toggle`, `v_open_all_doors`, `v_toggle_all_doors`, `v_unlock_all_doors`, `v_unlock_all_ports`.
 
 ## Comportement et limites
 
-- **Trames partielles** : une trame peut ne contenir qu'une section. Fusionne les trames section par section et garde la dernière valeur de chacune. Considère une section comme périmée après environ 3 secondes sans elle.
-- **Absent n'est pas faux quand le parent est absent** : si la section `vehicle` manque, tu ne sais rien des phares.
-- **Valeurs par défaut proto3** : `0`, `false` et `""` ne sont pas envoyés. Exemple : `lights_enabled` est envoyé à `true` quand les phares sont allumés, et absent quand ils sont éteints.
-- **Champs optional** : seuls les champs marqués `optional` (`gear`, `vtol`, `doors`, `flight`, `power`…) distinguent « absent » de « valeur par défaut ». Un `gear` absent veut dire que le vaisseau n'a pas de train.
-- **Altitude** : `altitude` vaut `3.4e38` (FLT_MAX) au sol ou loin d'une surface.
-- **Événements** : seuls `ACTOR_ENTER_SEAT` et `ACTOR_LEAVE_SEAT` sont arrivés pendant les tests, et pas à chaque fois. Aucun événement de mort ou de réapparition n'est arrivé. Détecte la mort avec `actor.vitals.health` (0, puis 100 % à la réapparition).
-- **À terre** : non détectable.
-- **Portes** : `vehicle.state.doors` n'a jamais été envoyé (Titan, Corsair), et les actions portes renvoient `FAILED`. Les touches du jeu marchent toujours.
-- **Boucliers** : `faces` contient 1 (bulle), 2 (avant / arrière) ou 4 valeurs, dans l'ordre avant, arrière, gauche, droite (commentaire du proto du SDK de CIG). Chacune est un ratio du maximum avec tous les générateurs allumés. Une face que le vaisseau n'a pas est absente, pas à 0. Le jeu ne dit pas si les boucliers se rechargent.
-- **Minage** : l'API ne dit rien de la roche, de la tête laser, de ses modules ni du gadget, ni du mode du laser (fracture ou extraction). Seulement le mode du siège (`actor.state.operator_mode`, `ACTOR_OPERATOR_MODE_MINING`) et les actions `spaceship_mining`.
-- **Ailes du Corsair** : commande séparée du train, sans champ (`transformation` n'a jamais été envoyé).
-- **Torche** : aucun champ d'état. Seule l'action `toggle_flashlight` existe.
-- **Enums** : un patch peut ajouter des valeurs. Accepte les valeurs inconnues.
+- **Trames partielles** : une trame peut ne contenir qu'une section. Fusionne les trames section par section et garde la dernière valeur de chacune. Considère une section comme périmée après environ 3 secondes sans elle.
+- **Absent n'est pas faux quand le parent est absent** : si la section `vehicle` manque, tu ne sais rien des phares.
+- **Valeurs par défaut proto3** : `0`, `false` et `""` ne sont pas envoyés. Exemple : `lights_enabled` est envoyé à `true` quand les phares sont allumés, et absent quand ils sont éteints.
+- **Champs optional** : seuls les champs marqués `optional` (`gear`, `vtol`, `doors`, `flight`, `power`…) distinguent « absent » de « valeur par défaut ». Un `gear` absent veut dire que le vaisseau n'a pas de train.
+- **Altitude** : `altitude` vaut `3.4e38` (FLT_MAX) au sol ou loin d'une surface.
+- **Événements** : seuls `ACTOR_ENTER_SEAT` et `ACTOR_LEAVE_SEAT` sont arrivés pendant les tests, et pas à chaque fois. Aucun événement de mort ou de réapparition n'est arrivé. Détecte la mort avec `actor.vitals.health` (0, puis 100 % à la réapparition).
+- **À terre** : non détectable.
+- **Portes** : `vehicle.state.doors` n'a jamais été envoyé (Titan, Corsair), et les actions portes renvoient `FAILED`. Les touches du jeu marchent toujours.
+- **Boucliers** : `faces` contient 1 (bulle), 2 (avant / arrière) ou 4 valeurs, dans l'ordre avant, arrière, gauche, droite (commentaire du proto du SDK de CIG). Chacune est un ratio du maximum avec tous les générateurs allumés. Une face que le vaisseau n'a pas est absente, pas à 0. Le jeu ne dit pas si les boucliers se rechargent.
+- **Minage** : l'API ne dit rien de la roche, de la tête laser, de ses modules ni du gadget, ni du mode du laser (fracture ou extraction). Seulement le mode du siège (`actor.state.operator_mode`, `ACTOR_OPERATOR_MODE_MINING`) et les actions `spaceship_mining`.
+- **Ailes du Corsair** : commande séparée du train, sans champ (`transformation` n'a jamais été envoyé).
+- **Torche** : aucun champ d'état. Seule l'action `toggle_flashlight` existe.
+- **Enums** : un patch peut ajouter des valeurs. Accepte les valeurs inconnues.
 
 ## Historique du schéma
 
@@ -290,7 +290,7 @@ Lis toujours la liste depuis le jeu : un patch peut ajouter ou retirer des actio
 |---|---|
 | Schéma communautaire pour le jeu 4.10.2 | 4.10.2 |
 | `ListTriggerableActions`, `TriggerGameAction` ; `VehicleState.shields` (10), `health` (11), `master_mode` (12) | 5.0 PTU, premiers builds |
-| `header` (1), `game` (9), `VehicleState.quantum_travel` (13) ; côté perso `operator_mode`, `location`, `tracked_contract`, `crime_stat`, `player_name` ; `quantum_fuel`, `altitude` et `health` deviennent `optional` | 13273298 |
+| `header` (1), `game` (9), `VehicleState.quantum_travel` (13) ; côté perso `operator_mode`, `location`, `tracked_contract`, `crime_stat`, `player_name` ; `quantum_fuel`, `altitude` et `health` deviennent `optional` | 13273298 |
 | Aucun changement | 13284307 |
 
 SC Telemetry Deck ne lit que cette API locale.

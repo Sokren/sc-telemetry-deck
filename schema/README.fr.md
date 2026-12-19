@@ -4,19 +4,19 @@
 
 CIG ne publie pas le `.proto`. Il est reconstruit à partir des descripteurs protobuf embarqués dans `StarCitizen.exe`.
 
-**Version actuelle : Star Citizen 5.0.202.35026 PTU (build 13273298)**, extraite le 2026-11-25. Ajouts seulement (56 champs : section `game`, `header`, saut quantique, mode, lieu, contrat suivi, CrimeStat ; `quantum_fuel`, `altitude` et `health` deviennent `optional`) ; 948 noms de commandes identiques au build 13260598. `actions.json` vient du build 5.0.205.26720 (13461600, 18 décembre 2026), le premier qui rouvre l'API locale : 191 actions (79 nouvelles, aucune retirée), dont 5 à maintenir.
+**Version actuelle : Star Citizen 5.0.202.35026 PTU (build 13273298)**, extraite le 2026-11-25. Ajouts seulement (56 champs : section `game`, `header`, saut quantique, mode, lieu, contrat suivi, CrimeStat ; `quantum_fuel`, `altitude` et `health` deviennent `optional`) ; 948 noms de commandes identiques au build 13260598. `actions.json` vient du build 5.0.205.26720 (13461600, 18 décembre 2026), le premier qui rouvre l'API locale : 191 actions (79 nouvelles, aucune retirée), dont 5 à maintenir.
 
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `sc_extrait.desc` | **Référence.** `FileDescriptorSet` binaire (`types.proto` + `api.proto`) : chargé par le plugin, les scripts de `tools/` et `grpcurl -protoset` |
-| `sc_extrait.proto` | Version lisible, pour consultation (les deux fichiers concaténés : non compilable tel quel par `protoc`) |
-| `actions.json` | Instantané de `ListTriggerableActions` (191 actions) : documentation et liste de secours quand le jeu est fermé ; le plugin interroge toujours le jeu d'abord |
-| `command_names.json` | Table des noms de commandes lue dans `StarCitizen.exe` (948 noms, déclenchables ou non) : référence pour repérer les commandes ajoutées par un patch |
+| `sc_extrait.desc` | **Référence.** `FileDescriptorSet` binaire (`types.proto` + `api.proto`) : chargé par le plugin, les scripts de `tools/` et `grpcurl -protoset` |
+| `sc_extrait.proto` | Version lisible, pour consultation (les deux fichiers concaténés : non compilable tel quel par `protoc`) |
+| `actions.json` | Instantané de `ListTriggerableActions` (191 actions) : documentation et liste de secours quand le jeu est fermé ; le plugin interroge toujours le jeu d'abord |
+| `command_names.json` | Table des noms de commandes lue dans `StarCitizen.exe` (948 noms, déclenchables ou non) : référence pour repérer les commandes ajoutées par un patch |
 
-- Package : `sc.game.telemetry.v1`
-- Service : `GameTelemetryService` (`TelemetryStream`, `ListTriggerableActions`, `TriggerGameAction`)
+- Package : `sc.game.telemetry.v1`
+- Service : `GameTelemetryService` (`TelemetryStream`, `ListTriggerableActions`, `TriggerGameAction`)
 
 Les scripts de `tools/` cherchent `sc_extrait.desc` à côté d'eux, puis dans `schema/`.
 Le plugin copie `sc_extrait.desc` et `actions.json` dans son dossier `data/` à chaque construction.
@@ -32,14 +32,14 @@ python ..\tools\sc_extract_proto.py $exe --compare ancien.desc
 Remove-Item ancien.desc
 ```
 
-Repérer les nouvelles commandes (sans le jeu), puis enregistrer la nouvelle référence :
+Repérer les nouvelles commandes (sans le jeu), puis enregistrer la nouvelle référence :
 
 ```powershell
 python ..\tools\sc_actions_diff.py exe $exe --compare command_names.json
 python ..\tools\sc_actions_diff.py exe $exe --save command_names.json --version "5.0 PTU build XXXXX"
 ```
 
-Puis, jeu lancé et perso spawné :
+Puis, jeu lancé et perso spawné :
 
 ```powershell
 python ..\tools\sc_champs_inconnus.py   # doit ne rien afficher si le schéma est complet
@@ -47,7 +47,7 @@ python ..\tools\sc_actions_diff.py live  # actions déclenchables ajoutées / re
 python ..\tools\sc_actions_diff.py live --update --version "5.0 PTU build XXXXX"   # met à jour actions.json
 ```
 
-Les nouvelles actions apparaissent seules dans le plugin (la liste vient du jeu) ; ajouter leurs libellés FR / EN dans `src/catalog/labels.*.json`.
+Les nouvelles actions apparaissent seules dans le plugin (la liste vient du jeu) ; ajouter leurs libellés FR / EN dans `src/catalog/labels.*.json`.
 
 La version du jeu est dans `Game.log` (`FileVersion:` et `Build(…)`).
 Vérifier les différences avec `git diff`, et nommer le commit avec la version du jeu, par ex. `schema: 5.0 PTU build 13273298`.

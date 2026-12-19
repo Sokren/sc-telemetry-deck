@@ -42,7 +42,7 @@ const section = (id: string, title: string, width: ViewSection["width"], items: 
 const XENEON_TEXT = {
 	name: { fr: "Xeneon Edge – pilote", en: "Xeneon Edge – pilot" },
 	description: {
-		fr: "Poste de pilotage pour écran tactile large (Corsair Xeneon Edge) : vol, énergie, quantique, atterrissage et personnage.",
+		fr: "Poste de pilotage pour écran tactile large (Corsair Xeneon Edge) : vol, énergie, quantique, atterrissage et personnage.",
 		en: "Pilot station for a wide touch screen (Corsair Xeneon Edge): flight, power, quantum, landing and character.",
 	},
 	ship: { fr: "Vaisseau", en: "Ship" },
@@ -123,7 +123,7 @@ function xeneonPilot(lang: Lang): ViewInput {
 const INSTRUMENT_TEXT = {
 	name: { fr: "Instrument de bord", en: "Instrument panel" },
 	description: {
-		fr: "Vue intégrée « Instrument de bord » pour tablette : vaisseau, saut quantique, fonctions, personnage, mission et performances.",
+		fr: "Vue intégrée « Instrument de bord » pour tablette : vaisseau, saut quantique, fonctions, personnage, mission et performances.",
 		en: "Built-in « Instrument panel » view for a tablet: ship, quantum travel, functions, character, mission and performance.",
 	},
 	quantum: { fr: "Navigation", en: "Navigation" },
@@ -190,7 +190,7 @@ function instrumentPanel(lang: Lang): ViewInput {
 const SHEET_TEXT = {
 	name: { fr: "Fiche RPG", en: "RPG sheet" },
 	description: {
-		fr: "Fiche de personnage façon jeu de rôle pour tablette : ressources, caractéristiques, effets, recherché, quête et environnement. Le vaisseau n'y est pas (la vue automatique passe au cockpit) ; l'encart « Mon vaisseau » s'ajoute au besoin.",
+		fr: "Fiche de personnage façon jeu de rôle pour tablette : ressources, caractéristiques, effets, recherché, quête et environnement. Le vaisseau n'y est pas (la vue automatique passe au cockpit) ; l'encart « Mon vaisseau » s'ajoute au besoin.",
 		en: "Role-playing character sheet for a tablet: resources, stats, effects, wanted level, quest and environment. No ship (the automatic view switches to the cockpit); the « My ship » card can be added if needed.",
 	},
 	hero: { fr: "Personnage", en: "Character" },
@@ -236,7 +236,7 @@ function characterSheet(lang: Lang): ViewInput {
 const QUICK_TEXT = {
 	name: { fr: "Commandes rapides", en: "Quick commands" },
 	description: {
-		fr: "Les boutons de l'ancien onglet Grille et d'autres commandes courantes : prêt au vol, train, phares, VTOL, mode, énergie, quantique, contrôle aérien, appontage, vision nocturne ; constantes, torche, visière, mobiGlas, salut et SOS en morse.",
+		fr: "Les boutons de l'ancien onglet Grille et d'autres commandes courantes : prêt au vol, train, phares, VTOL, mode, énergie, quantique, contrôle aérien, appontage, vision nocturne ; constantes, torche, visière, mobiGlas, salut et SOS en morse.",
 		en: "The buttons of the former Grid tab and other common commands: flight ready, gear, lights, VTOL, mode, power, quantum, ATC, docking, night vision; vitals, flashlight, visor, mobiGlas, wave and SOS in Morse.",
 	},
 	ship: { fr: "Vaisseau", en: "Ship" },
@@ -282,7 +282,7 @@ function quickCommands(lang: Lang): ViewInput {
 const MINING_TEXT = {
 	name: { fr: "Minage", en: "Mining" },
 	description: {
-		fr: "Vaisseau de minage (Prospector, MOLE…) : type de laser, consommables, module, scan, larguer la cargaison volatile ; limiteur de vitesse, train, phares, mode.",
+		fr: "Vaisseau de minage (Prospector, MOLE…) : type de laser, consommables, module, scan, larguer la cargaison volatile ; limiteur de vitesse, train, phares, mode.",
 		en: "Mining ship (Prospector, MOLE…): laser type, consumables, module, scan, jettison volatile cargo; speed limiter, gear, lights, mode.",
 	},
 	mining: { fr: "Minage", en: "Mining" },

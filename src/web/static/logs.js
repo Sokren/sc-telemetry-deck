@@ -44,7 +44,7 @@ export function sentenceOf(line, t, names) {
 		const [fr, en] = line.msg.split(" / ");
 		return (t("logLangEn") === "1" ? (en ?? fr) : fr) + repeat;
 	}
-	const token = (id) => (names.tokens[id] ? `« ${names.tokens[id]} »` : String(id));
+	const token = (id) => (names.tokens[id] ? `« ${names.tokens[id]} »` : String(id));
 	// "custom": rights chosen one by one (an unknown level name is shown as is, never an error).
 	const level = (l) => (!l ? "" : l === "custom" ? t("rightsCustom") : (t(`accessLevel_${l}`) ?? String(l)).replace(" ⚠", ""));
 	const pluginId = String(line.source).startsWith("plugin:") ? String(line.source).slice(7) : "";
@@ -53,7 +53,7 @@ export function sentenceOf(line, t, names) {
 		if (s === "api:admin") return t("logWhoAdmin");
 		if (s === "api:mobile") return t("logWhoMobile");
 		if (s.startsWith("api:ext:")) return token(s.slice(8));
-		if (s.startsWith("plugin:")) return fill(t("logWhoPlugin"), { name: names.plugins[pluginId] ? `« ${names.plugins[pluginId]} »` : pluginId });
+		if (s.startsWith("plugin:")) return fill(t("logWhoPlugin"), { name: names.plugins[pluginId] ? `« ${names.plugins[pluginId]} »` : pluginId });
 		return t("logWhoUnknown");
 	})();
 	const vars = {
@@ -62,7 +62,7 @@ export function sentenceOf(line, t, names) {
 		level: level(data.level),
 		from: level(data.from),
 		to: level(data.to),
-		plugin: names.plugins[pluginId] ? `« ${names.plugins[pluginId]} »` : pluginId,
+		plugin: names.plugins[pluginId] ? `« ${names.plugins[pluginId]} »` : pluginId,
 		code: data.code,
 		action: data.action,
 		// Rights a plugin asked for or was refused (keys of `can`, comma separated).

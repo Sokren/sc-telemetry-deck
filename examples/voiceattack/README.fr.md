@@ -3,29 +3,29 @@
 *[English](README.md)*
 
 Un plugin **VoiceAttack 2** (DLL C#, open source) et des **profils d'exemple** en français et en anglais qui passent par l'appli web
-SC Telemetry Deck pour :
+SC Telemetry Deck pour :
 
-- **donner des ordres** à la voix : « sors le train », « phares », « VTOL »… ;
-- **avoir une réponse** : VoiceAttack dit « Train : sorti. », « Train : déjà sorti. », « Ce vaisseau n'en a pas. » ;
-- **être prévenu** tout seul : « boucliers bas », « carburant faible », « oxygène faible », « soif »…
+- **donner des ordres** à la voix : « sors le train », « phares », « VTOL »… ;
+- **avoir une réponse** : VoiceAttack dit « Train : sorti. », « Train : déjà sorti. », « Ce vaisseau n'en a pas. » ;
+- **être prévenu** tout seul : « boucliers bas », « carburant faible », « oxygène faible », « soif »…
 
-C'est un **exemple** : lis le code (une centaine de lignes par fichier), adapte les phrases, ajoute tes commandes.
+C'est un **exemple** : lis le code (une centaine de lignes par fichier), adapte les phrases, ajoute tes commandes.
 
 ## Ce qu'il faut
 
-- **VoiceAttack 2** (la démo suffit : 1 profil, 20 commandes au maximum).
+- **VoiceAttack 2** (la démo suffit : 1 profil, 20 commandes au maximum).
 - L'**appli web SC Telemetry Deck** 0.4.0 ou plus, lancée sur le même PC, avec Star Citizen (5.0 ou plus) en jeu.
 
 ## Installation
 
 ### 1. Récupérer le plugin
 
-**Depuis une release** (le plus simple) : télécharge `sc-telemetry-voice-<version>.zip` dans les
-[releases](https://github.com/Sokren/sc-telemetry-deck/releases). Avant d'extraire : clic droit sur le zip →
+**Depuis une release** (le plus simple) : télécharge `sc-telemetry-voice-<version>.zip` dans les
+[releases](https://github.com/Sokren/sc-telemetry-deck/releases). Avant d'extraire : clic droit sur le zip →
 Propriétés → coche **Débloquer** → OK. Copie le dossier `ScTelemetryVoice` du zip dans
 `%APPDATA%\VoiceAttack2\Apps\`. Le zip contient aussi les profils (`profiles`) et un `README.txt` FR / EN.
 
-**Ou compile-le toi-même** (kit .NET 8 SDK : `winget install Microsoft.DotNet.SDK.8`) :
+**Ou compile-le toi-même** (kit .NET 8 SDK : `winget install Microsoft.DotNet.SDK.8`) :
 
 ```powershell
 dotnet build examples/voiceattack/ScTelemetryVoice/ScTelemetryVoice.csproj -c Release
@@ -37,16 +37,16 @@ même zip que la release dans `dist\`.
 
 ### 2. Créer un jeton
 
-Dans l'appli web : ⚙ Options → **Accès externes** → nouveau jeton, nom `VoiceAttack`, niveau **Pilotage**.
-Copie-le : il n'est montré qu'une fois. Le niveau Pilotage refuse l'éjection, l'autodestruction et le
-déverrouillage du vaisseau : une phrase mal comprise ne peut pas les déclencher.
-**N'utilise pas « Pilotage complet » pour VoiceAttack.** Le niveau Pilotage permet le casque (catégorie Personnage) et
+Dans l'appli web : ⚙ Options → **Accès externes** → nouveau jeton, nom `VoiceAttack`, niveau **Pilotage**.
+Copie-le : il n'est montré qu'une fois. Le niveau Pilotage refuse l'éjection, l'autodestruction et le
+déverrouillage du vaisseau : une phrase mal comprise ne peut pas les déclencher.
+**N'utilise pas « Pilotage complet » pour VoiceAttack.** Le niveau Pilotage permet le casque (catégorie Personnage) et
 le minage. Si tu as choisi les droits un par un, coche aussi **Personnage** et **Minage (modules, type de laser)**.
 
 ### 3. Régler le plugin
 
 Dans `%APPDATA%\VoiceAttack2\Apps\ScTelemetryVoice\`, copie `sctd-voice.example.json` sous le nom
-**`sctd-voice.json`** et ouvre-le :
+**`sctd-voice.json`** et ouvre-le :
 
 | Réglage | Valeur |
 |---|---|
@@ -62,15 +62,15 @@ Dans `%APPDATA%\VoiceAttack2\Apps\ScTelemetryVoice\`, copie `sctd-voice.example.
 
 ### 5. Importer les commandes
 
-Édite ton profil → **Import Commands** → un fichier du dossier `profiles`. VoiceAttack affiche la liste :
+Édite ton profil → **Import Commands** → un fichier du dossier `profiles`. VoiceAttack affiche la liste :
 **seules les commandes cochées sont importées**.
 
 | Fichier | Contenu |
 |---|---|
-| `SC-Telemetry-Voice-FR.vap` / `-EN.vap` | **complet** : 78 commandes en français / en anglais (version payante de VoiceAttack) |
-| `SC-Telemetry-Voice-FR-demo.vap` / `-EN-demo.vap` | **pour la démo** : une sélection de 20 commandes (★ ci-dessous) |
+| `SC-Telemetry-Voice-FR.vap` / `-EN.vap` | **complet** : 78 commandes en français / en anglais (version payante de VoiceAttack) |
+| `SC-Telemetry-Voice-FR-demo.vap` / `-EN-demo.vap` | **pour la démo** : une sélection de 20 commandes (★ ci-dessous) |
 
-La **démo** de VoiceAttack garde 20 commandes au maximum : au-delà, les dernières disparaissent. Supprime d'abord
+La **démo** de VoiceAttack garde 20 commandes au maximum : au-delà, les dernières disparaissent. Supprime d'abord
 les commandes d'exemple de ton profil, puis importe le fichier démo, ou choisis toi-même tes 20 commandes en
 cochant celles que tu veux dans le profil complet.
 
@@ -131,17 +131,17 @@ cochant celles que tu veux dans le profil complet.
 | mobiGlas | mobiGlas | ouvre le mobiGlas |
 | carte stellaire | star map | ouvre la carte stellaire |
 | essuie la visière | wipe visor | essuie la visière |
-| ★ mets le casque / mets ton casque | put on helmet / helmet on | met le casque (« Casque. ») |
-| ★ enlève le casque / enlève ton casque | take off helmet / helmet off | enlève le casque ; si l'air n'est pas respirable : avertissement, rien n'est fait |
+| ★ mets le casque / mets ton casque | put on helmet / helmet on | met le casque (« Casque. ») |
+| ★ enlève le casque / enlève ton casque | take off helmet / helmet off | enlève le casque ; si l'air n'est pas respirable : avertissement, rien n'est fait |
 | enlève le casque confirme | take off helmet confirm | enlève le casque même si l'air n'est pas respirable |
 | casque | helmet | bascule le casque |
 | salue, fais coucou, danse, applaudis | salute, wave, dance, clap | émote |
 | rigole, hourra, montre du doigt, assieds-toi | laugh, cheer, point, sit down | émote |
 
-Le jeu n'a qu'une bascule pour le casque et n'envoie pas s'il est porté : « mets » et « enlève » font la même chose,
-la réponse dit seulement « Casque. ». Seul « enlève » regarde d'abord si l'air est respirable.
+Le jeu n'a qu'une bascule pour le casque et n'envoie pas s'il est porté : « mets » et « enlève » font la même chose,
+la réponse dit seulement « Casque. ». Seul « enlève » regarde d'abord si l'air est respirable.
 
-**Minage** (droit « Minage »)
+**Minage** (droit « Minage »)
 
 | Tu dis | In English | Effet |
 |---|---|---|
@@ -149,37 +149,37 @@ la réponse dit seulement « Casque. ». Seul « enlève » regarde d'abord si l
 | module permanent | permanent module | active le module permanent |
 | type de laser | laser mode / laser type | laser fracture / extraction |
 
-Pas de « larguer la cargaison volatile » : c'est irréversible.
+Pas de « larguer la cargaison volatile » : c'est irréversible.
 
-**Questions** (VoiceAttack dit la valeur, ex. « Soif : 35 %. »)
+**Questions** (VoiceAttack dit la valeur, ex. « Soif : 35 %. »)
 
 | Tu dis | In English | Réponse |
 |---|---|---|
 | ★ carburant | fuel | hydrogène en % |
 | carburant quantique | quantum fuel | carburant quantique en % |
-| ★ boucliers / état des boucliers | shields / shield status | une face : « Boucliers : 80 %. » ; deux : « avant 100, arrière 30 » ; quatre : les quatre et la plus faible ; « Boucliers tombés. » ; « En recharge. » |
+| ★ boucliers / état des boucliers | shields / shield status | une face : « Boucliers : 80 %. » ; deux : « avant 100, arrière 30 » ; quatre : les quatre et la plus faible ; « Boucliers tombés. » ; « En recharge. » |
 | coque | hull | coque en % |
 | ★ santé | health | santé en % |
 | oxygène | oxygen | oxygène en % |
 | soif | thirst | soif en % |
 | ★ état du vaisseau | ship status | nom du vaisseau, boucliers et coque |
-| quelle mission / état de la mission | mission status / which mission | titre, objectif en cours, « Objectifs 0 sur 2. » |
-| où suis-je / où je suis | where am I | le lieu puis le système, « Zone d'armistice. » ; assis dans un vaisseau, le jeu ne donne que le système |
+| quelle mission / état de la mission | mission status / which mission | titre, objectif en cours, « Objectifs 0 sur 2. » |
+| où suis-je / où je suis | where am I | le lieu puis le système, « Zone d'armistice. » ; assis dans un vaisseau, le jeu ne donne que le système |
 
 **Portes**
 
 | Tu dis | In English | Effet |
 |---|---|---|
-| ferme les portes | close the doors | refusé par le jeu en 5.0 PTU (« Le jeu a refusé. ») ; marchera quand le jeu les branchera |
+| ferme les portes | close the doors | refusé par le jeu en 5.0 PTU (« Le jeu a refusé. ») ; marchera quand le jeu les branchera |
 | verrouille les portes | lock the doors | idem |
 
 Pas d'éjection, d'autodestruction, de sortie d'urgence, d'extinction ni d'ouverture ou de déverrouillage des
-portes : le niveau Pilotage les refuse.
+portes : le niveau Pilotage les refuse.
 
 ## Alertes
 
 Sans rien dire, VoiceAttack prévient quand une valeur passe sous son seuil. Les seuils se règlent dans
-`sctd-voice.json` (bloc `alerts`, en %), puis redémarre VoiceAttack ; une clé absente garde sa valeur par défaut.
+`sctd-voice.json` (bloc `alerts`, en %), puis redémarre VoiceAttack ; une clé absente garde sa valeur par défaut.
 
 | Alerte | Clé | Seuil par défaut | Démo |
 |---|---|---|---|
@@ -198,7 +198,7 @@ Sans rien dire, VoiceAttack prévient quand une valeur passe sous son seuil. Les
 "alerts": { "shields": 25, "hull": 50, "hydrogen": 20, "oxygen": 25, "health": 30, "thirst": 25 }
 ```
 
-Chaque alerte ne parle qu'une fois : elle se réarme quand la valeur remonte de 10 points au-dessus du seuil, et
+Chaque alerte ne parle qu'une fois : elle se réarme quand la valeur remonte de 10 points au-dessus du seuil, et
 jamais deux fois en 30 s. Les alertes vaisseau se taisent hors du vaisseau. Pour couper une alerte, supprime sa
 commande du profil.
 
@@ -208,26 +208,26 @@ ajouter une langue ou une commande, modifie ses tableaux `LANGS` et `COMMANDS`, 
 ## Écrire tes propres commandes
 
 Les noms techniques (contextes, variables, commandes d'alerte) sont en anglais et les mêmes dans toutes les
-langues : seuls les phrases à dire et les textes prononcés changent.
+langues : seuls les phrases à dire et les textes prononcés changent.
 
 Une commande ajoute l'action **Execute an External Plugin Function** (plugin *SC Telemetry Deck – Voice*,
-case *Wait for the plugin function to finish* cochée) avec un **contexte** :
+case *Wait for the plugin function to finish* cochée) avec un **contexte** :
 
 | Contexte | Effet |
 |---|---|
 | `function:<id>` | bascule une fonction vaisseau (`toggle`) |
 | `function:<id>:on` / `:off` | l'allume / l'éteint (rien si c'est déjà fait) |
-| `action:<nom>` | n'importe quelle action du jeu, ex. `action:v_lights_on` (liste : ⚙ Options → Debug, ou `GET /api/v1/actions`) |
+| `action:<nom>` | n'importe quelle action du jeu, ex. `action:v_lights_on` (liste : ⚙ Options → Debug, ou `GET /api/v1/actions`) |
 | `say:<clé>` | met la valeur dans `SCTD_reply` : `shields` (par face), `hull`, `hydrogen`, `quantum`, `health`, `oxygen`, `thirst`, `mission`, `where` |
-| `helmet:on` / `:off` / `:toggle` | casque (bascule `toggleEquipHelmet`) ; `helmet:off` ne fait rien si l'air n'est pas respirable, `helmet:off:confirm` enlève quand même |
+| `helmet:on` / `:off` / `:toggle` | casque (bascule `toggleEquipHelmet`) ; `helmet:off` ne fait rien si l'air n'est pas respirable, `helmet:off:confirm` enlève quand même |
 
-Fonctions vaisseau (`<id>`) : `gear`, `lights`, `vtol`, `decoupled`, `gsafe`, `cruise`, `proximity`, `esp`,
+Fonctions vaisseau (`<id>`) : `gear`, `lights`, `vtol`, `decoupled`, `gsafe`, `cruise`, `proximity`, `esp`,
 `advanced_hud`, `night_vision`, `master_nav`, `power_engines`, `power_weapons`, `power_shields`, `power_main`,
 `doors_closed`, `doors_locked`.
 
 Ensuite, une action **Say Something** avec `{TXT:SCTD_reply}` dit la réponse.
 
-Variables mises à jour par le plugin :
+Variables mises à jour par le plugin :
 
 | Variable | Contenu |
 |---|---|
@@ -244,23 +244,23 @@ Variables mises à jour par le plugin :
 Les alertes lancent les commandes `((SCTD alert shields))`, `((SCTD alert shield front))` (`back`, `left`, `right`),
 `((SCTD alert shields down))`, `((SCTD alert shields recharged))`, `((SCTD alert hull))`,
 `((SCTD alert fuel))`, `((SCTD alert oxygen))`, `((SCTD alert health))`, `((SCTD alert thirst))`, `((SCTD connected))` et
-`((SCTD game lost))` **si elles existent** dans le profil (mêmes noms dans toutes les langues) : change le texte
+`((SCTD game lost))` **si elles existent** dans le profil (mêmes noms dans toutes les langues) : change le texte
 qu'elles disent, ou supprime celles que tu ne veux pas, mais garde leur nom.
 
 ## Réponses
 
-La réponse dit la **commande envoyée** (« Train : sorti. »), pas l'état confirmé : le train met plusieurs
+La réponse dit la **commande envoyée** (« Train : sorti. »), pas l'état confirmé : le train met plusieurs
 secondes à sortir, attendre bloquerait VoiceAttack.
 
 | Réponse | Pourquoi |
 |---|---|
-| « déjà … » | l'état demandé est déjà atteint, rien n'est envoyé |
-| « Ce vaisseau n'en a pas. » | le vaisseau n'a pas cette fonction |
-| « Action protégée. » | refusée au niveau Pilotage (éjection, autodestruction, déverrouillage) |
-| « Jeton refusé. » | jeton faux, révoqué, stoppé, ou utilisé depuis un autre PC |
-| « Jeu injoignable. » | Star Citizen ne répond pas (fermé, perso pas apparu) |
-| « Le jeu a refusé. » | le jeu a reçu l'action mais ne l'a pas faite (ex. portes en 5.0 PTU) |
-| « Appli fermée. » | l'appli web SC Telemetry Deck n'est pas lancée |
+| « déjà … » | l'état demandé est déjà atteint, rien n'est envoyé |
+| « Ce vaisseau n'en a pas. » | le vaisseau n'a pas cette fonction |
+| « Action protégée. » | refusée au niveau Pilotage (éjection, autodestruction, déverrouillage) |
+| « Jeton refusé. » | jeton faux, révoqué, stoppé, ou utilisé depuis un autre PC |
+| « Jeu injoignable. » | Star Citizen ne répond pas (fermé, perso pas apparu) |
+| « Le jeu a refusé. » | le jeu a reçu l'action mais ne l'a pas faite (ex. portes en 5.0 PTU) |
+| « Appli fermée. » | l'appli web SC Telemetry Deck n'est pas lancée |
 
 ## Tests
 
@@ -270,5 +270,5 @@ dotnet test examples/voiceattack/ScTelemetryVoice.sln
 
 ## Licence
 
-Cet exemple (plugin, profils, tests) est sous [licence MIT](LICENSE) : copiez-le et adaptez-le librement, même pour
+Cet exemple (plugin, profils, tests) est sous [licence MIT](LICENSE) : copiez-le et adaptez-le librement, même pour
 un plugin fermé, en gardant l'avis de copyright. Le reste de SC Telemetry Deck est sous MPL 2.0.
