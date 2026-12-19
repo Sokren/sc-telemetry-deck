@@ -35,10 +35,10 @@ describe("fenêtre Journaux : phrases de l'aperçu", () => {
 
 	test("noms lisibles au lieu des identifiants ; répétitions ; raison traduite", () => {
 		const t = (k: string) => I18N.fr[k];
-		expect(sentenceOf({ ts: "", source: "api:admin", event: "token_created", data: { token: "tk_1", level: "pilot" } }, t, names)).toBe("Jeton « VoiceAttack » créé, niveau Pilotage");
-		expect(sentenceOf({ ts: "", source: "plugin:overlay", event: "plugin_crashed", data: { code: 3 } }, t, names)).toBe("Plugin « Overlay » arrêté en erreur (code 3)");
+		expect(sentenceOf({ ts: "", source: "api:admin", event: "token_created", data: { token: "tk_1", level: "pilot" } }, t, names)).toBe("Jeton « VoiceAttack » créé, niveau Pilotage");
+		expect(sentenceOf({ ts: "", source: "plugin:overlay", event: "plugin_crashed", data: { code: 3 } }, t, names)).toBe("Plugin « Overlay » arrêté en erreur (code 3)");
 		expect(sentenceOf({ ts: "", source: "api:ext:tk_1", event: "access_denied", reason: "lan", data: { route: "/api/v1/status", repeat: 411 } }, t, names)).toBe(
-			"« VoiceAttack » refusé : réseau local non autorisé (/api/v1/status) — répété 411 fois",
+			"« VoiceAttack » refusé : réseau local non autorisé (/api/v1/status) — répété 411 fois",
 		);
 		expect(sentenceOf({ ts: "", source: "api:ext:tk_gone", event: "token_revoked", data: { token: "tk_gone" } }, t, names)).toBe("Jeton tk_gone révoqué");
 	});

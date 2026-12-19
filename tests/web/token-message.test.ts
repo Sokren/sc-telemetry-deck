@@ -29,7 +29,7 @@ describe("message jeton manquant / refusé", () => {
 	test.each(["fr", "en"] as const)("tablet / phone (%s): the three messages point to « Add a device » and its QR code", (lang) => {
 		const add = I18N[lang].lanAddTitle;
 		for (const key of ["needTokenMobile", "mobileLinkInvalid", "pairInvalid"] as const) {
-			expect(I18N[lang][key], key).toContain(lang === "fr" ? `« ${add} »` : `“${add}”`);
+			expect(I18N[lang][key], key).toContain(lang === "fr" ? `« ${add} »` : `“${add}”`);
 			expect(I18N[lang][key], key).toMatch(/QR/);
 		}
 	});

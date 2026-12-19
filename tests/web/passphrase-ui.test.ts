@@ -13,7 +13,7 @@ describe("Options: game passphrase section", () => {
 	});
 
 	test("state colour and text", () => {
-		expect(statusView({ state: "ok", channel: "ptu" }, "auto", fr)).toEqual({ cls: "ok", text: "Connecté : PTU" });
+		expect(statusView({ state: "ok", channel: "ptu" }, "auto", fr)).toEqual({ cls: "ok", text: "Connecté : PTU" });
 		expect(statusView({ state: "ok", channel: "other" }, "auto", en)).toEqual({ cls: "ok", text: "Connected: Other" });
 		expect(statusView({ state: "ok", channel: "none" }, "auto", fr)).toEqual({ cls: "ok", text: "Connecté, sans passphrase" });
 		expect(statusView({ state: "unreachable" }, "auto", fr)).toEqual({ cls: "warn", text: "Jeu injoignable" });
@@ -52,7 +52,7 @@ describe("passphrase with the game on another PC", () => {
 	test("Automatic asks for the channel instead of a refusal", () => {
 		expect(statusView({ state: "refused", channel: "none" }, "auto", fr, true)).toEqual({ cls: "warn", text: fr("passChoose") });
 		expect(errorText({ state: "refused", channel: "none" }, "auto", fr, true)).toBe("");
-		expect(statusView({ state: "ok", channel: "ptu" }, "ptu", fr, true)).toEqual({ cls: "ok", text: "Connecté : PTU" });
+		expect(statusView({ state: "ok", channel: "ptu" }, "ptu", fr, true)).toEqual({ cls: "ok", text: "Connecté : PTU" });
 	});
 
 	test("the channel list has no Automatic on another PC", () => {

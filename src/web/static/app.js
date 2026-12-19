@@ -321,7 +321,7 @@ function renderAbout() {
 const setup = createSetup({
 	dialog: $("setup"),
 	t: (k) => t(k),
-	readme: () => (lang === "fr" ? `${REPO}/blob/main/README.fr.md#activer-la-télémétrie-dans-star-citizen` : `${REPO}#enabling-telemetry-in-star-citizen`),
+	readme: () => (lang === "fr" ? `${REPO}/blob/main/README.fr.md#star-citizen-50-ptu-options-du-jeu` : `${REPO}#star-citizen-50-ptu-game-options`),
 });
 $("setup-open").addEventListener("click", () => setup.open());
 
