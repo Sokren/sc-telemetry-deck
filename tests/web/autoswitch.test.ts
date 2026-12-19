@@ -181,6 +181,15 @@ describe("changement de vue automatique", () => {
 		expect(applied).toEqual(["ship", "mine", "ship"]);
 	});
 
+	test("only mining and salvage keep their own view; choices saved for the old modes are dropped", () => {
+		const s = parseAutoSettings(JSON.stringify({ enabled: true, seated: "ship", combat: "view:fight", mining: "view:rock", salvage: "view:scrap" }));
+		expect(s).not.toHaveProperty("combat");
+		expect(situationOf("seated", "combat", s)).toBe("seated");
+		expect(situationOf("seated", "mining", s)).toBe("mining");
+		expect(situationOf("seated", "salvage", s)).toBe("salvage");
+		expect(situationOf("eva", undefined, s)).toBe("eva");
+	});
+
 	test("onglet changé à la main pendant les 2 s d'attente : respecté", () => {
 		const a = make();
 		a.update("seated");

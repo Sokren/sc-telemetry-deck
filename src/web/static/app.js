@@ -2,7 +2,7 @@
 // Page de SC Telemetry Deck : grille de tuiles, onglets Personnage et Vaisseau, état en direct
 // (Server-Sent Events), appuis. Utilise uniquement l'API publique v1 (la même que n'importe quel autre logiciel).
 import { I18N } from "./i18n.js";
-import { createAutoSwitch, MODES, parseAutoSettings, POSITIONS, situationOf } from "./autoswitch.js";
+import { createAutoSwitch, MODES, parseAutoSettings, SITUATIONS, situationOf } from "./autoswitch.js";
 import { perfSection, quantumCard } from "./situation.js";
 import { createLan } from "./lan.js";
 import { createAccess } from "./access.js";
@@ -135,6 +135,22 @@ const deck = createDeck({
 			el,
 			mode === "off",
 		),
+	// Morse: a body starts a message, null stops the one playing (nothing to stop is not a failure).
+	morse: async (body, el) => {
+		const r = await fetch("/api/v1/morse", {
+			method: body ? "POST" : "DELETE",
+			headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) },
+			...(body ? { body: JSON.stringify(body) } : {}),
+		});
+		if (await tokenRefused(r)) {
+			showRefused();
+			return { ok: false, reason: t("deckRefused") };
+		}
+		if (r.ok || (!body && r.status === 404)) return { ok: true };
+		if (r.status === 409) return { ok: false, reason: t("deckSosBusy") };
+		if (r.status === 403) return { ok: false, reason: t("deckRefused") };
+		return { ok: false, reason: t("deckFailed") };
+	},
 });
 let source;
 let lastState;
@@ -821,11 +837,7 @@ function renderTabs() {
 	$("view-add").hidden = !viewTabs || viewTabs.length >= MAX_VIEWS;
 	renderPluginTabs();
 	const select = $("tab-select");
-	const options = [
-		...TABS.filter((tab) => tab !== "debug" || debugOn).map((tab) => [tab, t(TAB_TEXT[tab])]),
-		...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")]),
-		...pluginTabs(pluginPages ?? []).map((p) => [p.tab, p.label]),
-	];
+	const options = tabChoices();
 	if (viewTabs && viewTabs.length < MAX_VIEWS) options.push([ADD, `＋ ${t("addView")}`]);
 	select.replaceChildren(
 		...options.map(([value, text]) => {
@@ -838,6 +850,14 @@ function renderTabs() {
 	select.value = currentTab;
 }
 
+/** Every tab of the bar, as [target, label]: app tabs, the player's views, then plugin pages. */
+function tabChoices({ debug = debugOn } = {}) {
+	return [
+		...TABS.filter((tab) => tab !== "debug" || debug).map((tab) => [tab, t(TAB_TEXT[tab])]),
+		...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")]),
+		...pluginTabs(pluginPages ?? []).map((p) => [p.tab, p.label]),
+	];
+}
 function showTab(name) {
 	const id = viewId(name);
 	const plugin = pluginTabId(name);
@@ -1637,7 +1657,8 @@ let autoSettings = parseAutoSettings(storageGet(AUTO_KEY));
 const autoSwitch = createAutoSwitch({
 	getSettings: () => autoSettings,
 	// Cible : onglet Personnage / Vaisseau, ou une vue (`view:<id>`) qui existe encore.
-	viewExists: (target) => target === "character" || target === "ship" || !!viewTabs?.some((v) => `view:${v.id}` === target),
+	// Target: any tab of the bar (not the debug one). Plugin pages not listed yet: shown once known (showTab checks).
+	viewExists: (target) => tabChoices({ debug: false }).some(([value]) => value === target) || (pluginTabId(target) !== null && !pluginPages),
 	isEditing: () => !!myView?.isEditing(),
 	// Une vue laissée déverrouillée sur un autre onglet est reverrouillée : pas d'ouverture en mode édition.
 	apply: (target) => {
@@ -1687,47 +1708,25 @@ function renderAuto() {
 	sw.append(input, el("span", "lan-tog"), text);
 	box.append(sw);
 	const rows = el("div", "auto-rows");
-	const labels = { on_foot: "posOnFoot", seated: "posSeated", eva: "posEva" };
-	for (const pos of POSITIONS) {
+	const labels = { on_foot: "posOnFoot", eva: "posEva", seated: "posPilot", mining: "modeMining", salvage: "modeSalvage" };
+	for (const sit of SITUATIONS) {
 		const row = el("label", "auto-row");
-		row.append(el("span", "", t(labels[pos])));
+		row.append(el("span", "", t(labels[sit])));
 		const select = el("select");
-		const targets = [
-			["", t("autoNoChange")],
-			["character", t("tabCharacter")],
-			["quick", t("tabQuick")],
-			["rpg", t("tabRpg")],
-			["ship", t("tabShip")],
-			...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")]),
-		];
+		// Mining and salvage: « Same as Pilot » leaves the seated choice in charge.
+		const none = MODES.includes(sit) ? t("autoSameAsPilot") : t("autoNoChange");
+		const targets = [["", none], ...tabChoices({ debug: false })];
 		for (const [value, label] of targets) {
 			const o = el("option", "", label);
 			o.value = value;
 			select.append(o);
 		}
-		select.value = targets.some(([value]) => value === autoSettings[pos]) ? autoSettings[pos] : "";
-		select.addEventListener("change", () => saveAuto({ ...autoSettings, [pos]: select.value }));
+		select.value = targets.some(([value]) => value === autoSettings[sit]) ? autoSettings[sit] : "";
+		select.addEventListener("change", () => saveAuto({ ...autoSettings, [sit]: select.value }));
 		row.append(select);
 		rows.append(row);
 	}
-	// Modes du perso (build 13273298) : aucune vue par défaut, la position décide.
-	const modeRows = el("div", "auto-rows");
-	for (const mode of MODES) {
-		const row = el("label", "auto-row");
-		row.append(el("span", "", t(`mode${mode.charAt(0).toUpperCase()}${mode.slice(1)}`)));
-		const select = el("select");
-		const targets = [["", t("autoByPosition")], ["character", t("tabCharacter")], ["quick", t("tabQuick")], ["rpg", t("tabRpg")], ["ship", t("tabShip")], ...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")])];
-		for (const [value, label] of targets) {
-			const o = el("option", "", label);
-			o.value = value;
-			select.append(o);
-		}
-		select.value = targets.some(([value]) => value === autoSettings[mode]) ? autoSettings[mode] : "";
-		select.addEventListener("change", () => saveAuto({ ...autoSettings, [mode]: select.value }));
-		row.append(select);
-		modeRows.append(row);
-	}
-	box.append(rows, el("h3", "auto-sub", t("autoModes")), modeRows, el("p", "lan-off-note", t("autoNote")));
+	box.append(rows, el("p", "lan-off-note", t("autoNote")));
 	const foot = el("form", "lan-foot");
 	foot.method = "dialog";
 	const close = el("button", "", t("close"));

@@ -11,8 +11,14 @@ export const POSITIONS = ["on_foot", "seated", "eva"];
  */
 export const DEFAULTS = { on_foot: "character", seated: "ship", eva: "" };
 
-/** Modes du perso (`character.mode`) qui peuvent avoir leur vue ; prioritaires sur la position quand une vue est choisie. */
-export const MODES = ["flight", "combat", "turret", "missile", "scanning", "mining", "quantum_navigation", "refuel", "salvage"];
+/**
+ * Modes of the character (`character.mode`) that may have their own view, ahead of the position when one is chosen.
+ * Any other mode (combat, quantum, scanning…) follows the seated position (« Pilot »). Choices saved for the modes
+ * offered before are dropped when the settings are read.
+ */
+export const MODES = ["mining", "salvage"];
+/** The five situations offered, in the order shown. `seated` is shown as « Pilot ». */
+export const SITUATIONS = ["on_foot", "eva", "seated", "mining", "salvage"];
 
 /**
  * Situation à suivre : le mode du perso s'il a une vue choisie, sinon sa position.

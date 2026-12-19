@@ -19,6 +19,7 @@ import type { ExecFinder } from "./plugins/manifest.js";
 import { spawn } from "node:child_process";
 import { isLoopback, LanManager } from "./lan.js";
 import { MorseControl } from "./morse-control.js";
+import { openFolderInFront } from "./open-folder.js";
 import { ConditionTracker } from "../display/condition.js";
 import { CountermeasureTracker } from "../display/countermeasures.js";
 import { ShieldTracker } from "../display/shields.js";
@@ -296,10 +297,7 @@ export function createApp(deps: AppDeps): App {
 				updateOf: (repo) => pluginUpdates.get(repo),
 			})
 		: undefined;
-	const explorer = (dir: string) => {
-		fs.mkdirSync(dir, { recursive: true });
-		spawn("explorer.exe", [dir], { detached: true, stdio: "ignore", windowsHide: false }).unref();
-	};
+	const explorer = (dir: string) => openFolderInFront(dir);
 	const openFolder = deps.plugins?.openFolder ?? explorer;
 	// Page tickets bound to the token that asked (admin or a paired device): removing the device ends its tickets.
 	const pageTickets = new PageTickets({ alive: (k) => k === tokenKey(deps.settings.token) || (k.startsWith("device:") && devices.has(k.slice("device:".length))) });

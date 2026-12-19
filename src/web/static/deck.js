@@ -21,6 +21,7 @@ const PLAYER_ACTIONS = [
 	["toggle_flashlight", "flashlight"],
 	["toggleEquipHelmet", "hard-hat"],
 	["visor_wipe", "rectangle-goggles"],
+	["pc_pit_inventory", "backpack"],
 ];
 const HELMET = "toggleEquipHelmet";
 /** Ship functions of the Piloting group (`/api/v1/ship/functions`), with their icon. */
@@ -42,7 +43,14 @@ const NAV_ACTIONS = [
 	["v_toggle_qdrive_engagement", "orbit", "deckQuantum"],
 ];
 const READY = "v_flightready";
+/** Ship functions added to the Power group, so it lines up with Navigation (2 × 2). */
+const POWER_FUNCTIONS = [
+	["power_shields", "shield"],
+	["power_weapons", "swords"],
+];
 const POWER = "power_main";
+/** Morse SOS key (not a game action: it goes through the app's Morse player). */
+const SOS = "morse:sos";
 export const HOLD_MS = 1500;
 
 export const FAV_KEY = "sctd-emote-favorites";
@@ -323,11 +331,14 @@ export function createDeck(ctx) {
 	}
 	function favoritesBox() {
 		const list = favs.filter((n) => has(n));
-		const edit = `<button type="button" class="cursor-interaction dt-action dt-favedit" data-key="favedit" data-pick="open"${disabled(!emotes.length)}>${icon("star")}${esc(list.length ? t("deckFavEdit") : t("deckFavPick"))}</button>`;
+		const label = list.length ? t("deckFavEdit") : t("deckFavPick");
+		// Small icon button at the end of the caption line, so the favorites keep the whole row.
+		const edit = `<button type="button" class="cursor-interaction dt-favedit" data-key="favedit" data-pick="open" title="${esc(label)}" aria-label="${esc(label)}"${disabled(!emotes.length)}>${icon("sliders-horizontal")}</button>`;
+		const head = `<h2 class="dt-caption">${icon("star")}${esc(t("deckFavorites"))}<span aria-hidden="true" class="dt-dash"></span>${edit}</h2>`;
 		const body = list.length
-			? `<div class="dt-actions">${list.map((n) => actionButton(n, EMOTE_ICON.get(n) ?? "smile")).join("")}${edit}</div>`
-			: `<div class="dt-favempty"><span>${esc(t("deckFavEmpty"))}</span>${edit}</div>`;
-		return `<div class="dt-box dt-favbox">${caption("star", t("deckFavorites"))}${body}</div>`;
+			? `<div class="dt-actions">${list.map((n) => actionButton(n, EMOTE_ICON.get(n) ?? "smile")).join("")}</div>`
+			: `<div class="dt-favempty"><span>${esc(t("deckFavEmpty"))}</span></div>`;
+		return `<div class="dt-box dt-favbox">${head}${body}</div>`;
 	}
 	function actorPage() {
 		const player = PLAYER_ACTIONS.filter(([n]) => has(n));
@@ -341,7 +352,7 @@ export function createDeck(ctx) {
 			<div class="dt-box dt-env">${caption("scan", t("deckEnvironment"))}<div class="dt-rows">${airChip()}${environment()}</div></div>
 		</div>
 		${mission(true)}
-		<div class="dt-box dt-actbox">${caption("zap", t("deckActions"))}<div class="dt-actions">${player.map(([n, g]) => actionButton(n, g)).join("")}${picker(false)}</div></div>
+		<div class="dt-box dt-actbox">${caption("zap", t("deckActions"))}<div class="dt-actions">${player.map(([n, g]) => actionButton(n, g)).join("")}${sosKey(false)}${picker(false)}</div></div>
 		${favoritesBox()}`;
 	}
 
@@ -358,6 +369,27 @@ export function createDeck(ctx) {
 		if (!off && f.state === "off") return key({ key: "power", glyph: "power", name: t("deckPowerOn"), status: t("deckPowerOff"), off, kind: "fn", id: POWER, lit: false });
 		return key({ key: "power", glyph: "power", name: t("deckPowerCut"), status: off ? t("deckNotInShip") : held?.key === "power" ? t("deckHolding") : t("deckHold"), off, hold: true, id: POWER });
 	}
+	/** Letter being sent and its code, the sign being sent lit; nothing between messages. */
+	function morseCode(p) {
+		const signs = (code, lit) => [...code].map((c, i) => `<span class="${i === lit ? "lit" : ""}">${c === "." ? "·" : "−"}</span>`).join("");
+		if (p) return `<span class="dt-morse"><b>${esc(p.wordGap ? "␣" : p.letter)}</b><span class="dt-morse-code">${signs(p.code ?? "", p.sign)}</span>${p.rounds > 1 ? `<span class="dt-code">${p.round}/${p.rounds}</span>` : ""}</span>`;
+		return "";
+	}
+	/** SOS in Morse: ship lights when seated in a ship, flashlight otherwise. Pressing again stops it. */
+	function sosKey(quick = true) {
+		const m = state?.morse;
+		const playing = !!m?.playing;
+		const off = !spawned();
+		const light = inShip() ? t("deckSosShip") : t("deckSosTorch");
+		const status = playing ? t("deckSosPlaying") : off ? t("deckUnavailable") : marks.get(SOS) === "ok" ? t("deckAccepted") : light;
+		const cls = `cursor-interaction ${quick ? "dt-key" : "dt-action"} dt-sos${playing ? " dt-sos-on" : ""}${markOf(SOS)}`;
+		const code = morseCode(playing ? m.progress : null);
+		if (!quick)
+			return `<button type="button" class="${cls}" data-key="${SOS}" data-cmd="${SOS}"${disabled(off)}>${icon(playing ? "radio" : "lightbulb")}<span class="dt-hlabel">${esc(t("deckSos"))}${code}</span></button>`;
+		return `<button type="button" class="${cls}" data-key="${SOS}" data-cmd="${SOS}"${disabled(off)}>
+			<span class="dt-key-line">${icon(playing ? "radio" : "lightbulb")}${off ? icon("lock-keyhole") : icon("arrow-up-right")}</span>
+			<span class="dt-key-text"><span class="dt-klabel">${esc(t("deckSos"))}</span>${code}<span class="dt-kstate">${esc(status)}</span></span></button>`;
+	}
 	function keyPage() {
 		const ship = inShip();
 		const navOff = (n) => !has(n) || !ship;
@@ -372,8 +404,8 @@ export function createDeck(ctx) {
 			<div class="dt-box dt-keybox">${caption("compass", t("deckNavigation"))}<div class="dt-command half">${nav.join("")}</div></div>
 		</div>
 		<div class="dt-grid dt-tools">
-			<div class="dt-box dt-keybox dt-personal">${caption("user-round", t("deckPersonal"))}<div class="dt-command">${personal.join("")}${picker(true)}</div></div>
-			<div class="dt-box dt-keybox">${caption("zap", t("deckPower"))}<div class="dt-command half">${key({ key: READY, glyph: "rocket", name: label(READY, t("deckReady")), status: marks.get(READY) === "ok" ? t("deckAccepted") : readyOff ? t("deckNotInShip") : t("deckAction"), off: readyOff, id: READY })}${powerKey()}</div></div>
+			<div class="dt-box dt-keybox dt-personal">${caption("user-round", t("deckPersonal"))}<div class="dt-command">${personal.join("")}${sosKey()}${picker(true)}</div></div>
+			<div class="dt-box dt-keybox">${caption("zap", t("deckPower"))}<div class="dt-command half">${key({ key: READY, glyph: "rocket", name: label(READY, t("deckReady")), status: marks.get(READY) === "ok" ? t("deckAccepted") : readyOff ? t("deckNotInShip") : t("deckAction"), off: readyOff, id: READY })}${powerKey()}${POWER_FUNCTIONS.map(functionKey).join("")}</div></div>
 		</div>
 		${favKeys.length ? `<div class="dt-box dt-keybox dt-favkeys">${caption("star", t("deckFavorites"))}<div class="dt-command">${favKeys.map(emoteKey).join("")}</div></div>` : ""}
 		<div class="dt-inline dt-log">${inline("plane", ship ? (state.shipStatus.name ?? "—") : t("deckNoSeat"))}${inline(powerOn === "off" ? "circle-off" : "circle-check", power)}</div>`;
@@ -523,6 +555,10 @@ export function createDeck(ctx) {
 	}
 	function onCommand(el) {
 		const name = el.dataset.cmd;
+		if (name === SOS) {
+			const playing = !!state?.morse?.playing;
+			return run(SOS, t("deckSos"), () => ctx.morse(playing ? null : { text: "SOS", light: inShip() ? "ship_lights" : "flashlight" }, el));
+		}
 		if (name === HELMET && breathable() === false && helmetAsk <= now()) {
 			helmetAsk = now() + 4000;
 			setTimeout(draw, 4100);

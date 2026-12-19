@@ -2226,9 +2226,10 @@
 /* Émotes favorites */
 #sctd-deck .dt-favbox { margin-top: var(--g); }
 #sctd-deck .dt-favbox .dt-action .lucide { --icon-size: 20px; }
-#sctd-deck .dt-favedit { background: var(--soft); color: var(--cool); border-color: color-mix(in srgb,var(--cool) 55%,var(--edge)); }
+#sctd-deck .dt-favedit { order: 1; flex: none; width: 30px; height: 26px; margin: 0 2px 0 6px; display: grid; place-items: center; background: transparent; border: 1px solid var(--rail); border-radius: 4px; color: var(--sub); cursor: pointer; --icon-size: 16px; }
+#sctd-deck .dt-favedit:hover:not(:disabled), #sctd-deck .dt-favedit:focus-visible { color: var(--cool); border-color: color-mix(in srgb,var(--cool) 55%,var(--edge)); }
+#sctd-deck .dt-favedit:disabled { opacity: .4; cursor: default; }
 #sctd-deck .dt-favempty { display: flex; align-items: center; gap: 14px; color: var(--sub); }
-#sctd-deck .dt-favempty .dt-favedit { flex: none; min-width: 140px; }
 #sctd-deck .dt-favkeys { margin-top: var(--g); }
 #sctd-deck .dt-favkeys .dt-command { grid-template-columns: repeat(6,minmax(0,1fr)); }
 #sctd-deck .dt-erow { display: flex; gap: 6px; }
@@ -2262,3 +2263,14 @@
 #sctd-deck .dt-stars .on svg {
   fill: currentColor;
 }
+
+/* Morse SOS key: lit while the message is sent */
+#sctd-deck .dt-sos-on { border-color: color-mix(in srgb,var(--warn) 60%,var(--rail)); background: var(--warmbg); }
+#sctd-deck .dt-sos-on .dt-key-line .lucide:first-child { color: var(--warn); animation: dt-sos-blink 1s steps(2,start) infinite; }
+@keyframes dt-sos-blink { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { #sctd-deck .dt-sos-on .dt-key-line .lucide:first-child { animation: none; } }
+#sctd-deck .dt-morse { display: flex; align-items: baseline; gap: 4px; flex-wrap: nowrap; white-space: nowrap; margin: 2px 0; font: 400 12px/1 var(--m); color: var(--sub); }
+#sctd-deck .dt-morse b { font: 700 14px/1 var(--b); color: var(--ink); }
+#sctd-deck .dt-morse-code { display: inline-flex; letter-spacing: 0; margin-right: 4px; }
+#sctd-deck .dt-morse-code .lit { color: var(--warn); text-shadow: 0 0 6px var(--warn); }
+#sctd-deck .dt-action .dt-morse { display: inline-flex; margin: 0 0 0 8px; }
