@@ -98,7 +98,7 @@ A plugin is a program the player has read and accepted. Each update must stay **
    - `x.Y.0` (minor): a feature or command added, nothing removed.
    - `X.0.0` (major): a command removed, arguments changed, an incompatible data format.
 3. **Never add a right silently.** A right added to `rights` stops the plugin at update; the player sees the **new**
-   rights (a "New" badge, never ticked by default) and grants them again. Say so at the top of the release notes.
+   rights (an "Added in this version" badge, never ticked by default) and grants them again. Say so at the top of the release notes.
 4. **An honest minimum contract.** Raise `contract` only when you use a new route. Test with the oldest contract you
    claim (`node --test` with a fake server, as in `kit/test/`).
 5. **Never erase the player's data.** `data/` is not in the fingerprint; a format change must read the old format,
@@ -110,7 +110,7 @@ A plugin is a program the player has read and accepted. Each update must stay **
 8. **Public repository.** For the app to report updates (`updates.github`), the repository must be public. The app
    never downloads or installs anything: the player unzips the new version themselves.
 9. **Do not assume the player read the notes.** A clear message at start (version, rights change) is better than a
-   behaviour that changes without warning.
+   behavior that changes without warning.
 10. **Betas stay apart.** To test, publish a pre-release or a separate zip, never a stable `vX.Y.Z` tag.
 
 ## 6. The APIs available: assume nothing
@@ -219,7 +219,7 @@ refusal is written once to the app's log (see "Where the logs are" below).
 
 ### Where the logs are
 
-- **The plugin's log**: ⚙ Options → Plugins, « 📜 Log » button of the plugin. The "Program output" section shows what it
+- **The plugin's log**: ⚙ Options → Plugins, "📜 Log" button of the plugin. The "Program output" section shows what it
   writes (`console.log`, `console.error`) and the lines the app writes about it (start, refusal, stop).
 - **The app's log**: `%APPDATA%\SC Telemetry Deck\logs\app.jsonl`. Refusals are written there with the event
   `plugin_refused` and the source `plugin:<folder>`. The folder is the plugin's identifier, not its displayed name.
@@ -238,4 +238,4 @@ Never put personal information in a log.
 - `bonjour-telemetrie`: read only, no dependency, no page.
 - `page-telemetrie`: one page, one command, the kit.
 
-Licence of the examples and the kit: MIT. The app itself is under MPL 2.0.
+License of the examples and the kit: MIT. The app itself is under MPL 2.0.
