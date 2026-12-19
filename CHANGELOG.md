@@ -11,6 +11,9 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Fixed
+- Web app: when the game is at the main menu (or loading), the top bar shows “Game connected” instead of “Waiting for the game”, and the telemetry setup help button is hidden.
+
 ## [0.5.1] — 2026-12-19
 
 ### Added

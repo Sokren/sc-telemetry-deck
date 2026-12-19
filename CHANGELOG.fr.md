@@ -11,6 +11,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Corrigé
+- Appli web : quand le jeu est au menu principal (ou en chargement), la barre du haut affiche « Jeu connecté » et non plus « En attente du jeu » ; le bouton d'aide à l'activation de la télémétrie disparaît.
+
 ## [0.5.1] — 2026-12-19
 
 ### Ajouté
