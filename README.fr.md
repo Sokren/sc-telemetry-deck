@@ -11,7 +11,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 - Aucune modification du jeu, aucune lecture de sa mémoire : uniquement l'API locale fournie par le client.
 
 > [!NOTE]
-> **5.0 PTU : l'API locale du jeu est de retour** au build 5.0.205.26720 (18 décembre 2026), avec une **passphrase** : copie-la dans les options du jeu et colle-la dans l'appli (voir [Installation](#star-citizen-50-ptu--usercfg)). Du build 5.0.202.35026 au 5.0.205.24958, le jeu n'ouvrait pas son API. **4.10.3 (LIVE) fonctionne**, en affichage seulement.
+> **5.0 PTU : l'API locale du jeu est de retour** au build 5.0.205.26720 (18 décembre 2026), avec une **passphrase** : copie-la dans les options du jeu et colle-la dans l'appli (voir [Installation](#star-citizen-50-ptu--options-du-jeu)). Du build 5.0.202.35026 au 5.0.205.24958, le jeu n'ouvrait pas son API. **4.10.3 (LIVE) fonctionne**, en affichage seulement.
 
 > ⚠️ Projet communautaire non officiel, sans lien avec Cloud Imperium Games ni Elgato. CIG documente l'API de télémétrie du jeu depuis le 18 décembre 2026, sans garantie qu'elle reste la même : elle peut changer à chaque patch. Problèmes ou idées : [Issues](../../issues).
 >
@@ -46,7 +46,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 
 ## Nouveautés de la 0.5.0
 
-- **Passphrase du jeu** : la 5.0 PTU la demande, l'appli l'envoie (**⚙ Options › Jeu**). Voir [Installation](#star-citizen-50-ptu--usercfg).
+- **Passphrase du jeu** : la 5.0 PTU la demande, l'appli l'envoie (**⚙ Options › Jeu**). Voir [Installation](#star-citizen-50-ptu--options-du-jeu).
 - **HTTPS pour les tablettes et les téléphones**, HTTP gardé en option. Voir [Tablette et téléphone](#tablette-et-téléphone).
 - **Jeu sur un autre PC** ou un autre port. Voir [Jeu sur un autre PC](#jeu-sur-un-autre-pc).
 - **Scan du schéma du jeu** après un patch, et cases **📡 Signal fantôme** pour les champs que l'appli ne connaît pas encore. Voir [Schéma du jeu](#schéma-du-jeu).
@@ -102,7 +102,28 @@ Le serveur de télémétrie local est **désactivé par défaut**. La façon de 
 1. Lance le **RSI Launcher**, puis le jeu. Le launcher doit démarrer *après* la commande : c'est lui qui transmet la variable au jeu.
 1. Fais apparaître ton perso. Les touches et la page web affichent tes constantes et l'état de ton vaisseau. En 4.10.3, les actions ne peuvent pas être déclenchées : voir [Limites connues](#limites-connues).
 
-#### Star Citizen 5.0 (PTU) : `user.cfg`
+#### Star Citizen 5.0 (PTU) : options du jeu
+
+Ces étapes suivent le guide officiel de CIG, [Telemetry API › Enable the Service](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/#enable-the-service) (en anglais).
+
+1. Dans le jeu, ouvre **Options** et choisis l'onglet **Comms, FOIP, VR & Head Tracking**.
+1. Mets **Game Telemetry** sur **Yes**. Le service démarre aussitôt et écoute sur `127.0.0.1:2942`.
+1. Pour déclencher des actions depuis les touches et l'appli web, mets **Game Telemetry Actions** sur **Yes** (coupé par défaut).
+1. Facultatif : mets **Game Telemetry Debug Info** sur **Yes** pour ajouter les images par seconde, les temps des threads et du GPU, le ping et le shard (mis à jour une fois par seconde). Les affichages FPS et ping en ont besoin.
+1. Laisse **Local Services Access** sur **Local Only**, sauf si le jeu tourne sur un autre PC (voir [Jeu sur un autre PC](#jeu-sur-un-autre-pc)).
+1. Clique sur **Game Telemetry Passphrase** pour la copier, puis colle-la dans l'appli web (**⚙ Options › Jeu › Passphrase du jeu**) ou dans le plugin Stream Deck (**Connexion au jeu**, en bas des réglages d'une touche). **Regenerate** crée une nouvelle passphrase et le jeu ferme les connexions ouvertes : colle la nouvelle.
+1. Fais apparaître ton perso. Les valeurs du perso, du vaisseau et des armes arrivent dès qu'il existe. D'ici là, les touches et la page web affichent « — ».
+
+| Réglage | Effet |
+|---|---|
+| **Local Services Access** | **Local Only** n'accepte que les connexions de ce PC. |
+| **Game Telemetry** | Active le service. |
+| **Game Telemetry Actions** | Permet aux applis de déclencher des actions du jeu. Coupé par défaut. |
+| **Game Telemetry Debug Info** | Ajoute les statistiques de debug à chaque trame. Coupé par défaut. |
+| **Game Telemetry Passphrase** | La passphrase que les applis doivent envoyer. |
+| **New Game Telemetry Passphrase** | **Regenerate** crée une nouvelle passphrase et ferme les connexions ouvertes. |
+
+##### Ou avec `user.cfg`
 
 1. Ferme le jeu, puis ouvre le dossier du canal sur lequel tu joues, par exemple :
 
@@ -112,25 +133,39 @@ Le serveur de télémétrie local est **désactivé par défaut**. La façon de 
 
    Ton dossier d'installation peut être différent.
 1. Ouvre le fichier `user.cfg` de ce dossier. S'il n'existe pas, crée-le avec le Bloc-notes : **Fichier > Enregistrer sous**, nom `user.cfg`, type **Tous les fichiers** (pas `user.cfg.txt`).
-1. Ajoute cette ligne et enregistre :
+1. Ajoute ces lignes et enregistre. Chaque ligne correspond à une option ci-dessus : **Game Telemetry**, **Game Telemetry Actions** et **Game Telemetry Debug Info**.
 
    ```ini
-   server.game.telemetry.enabled=1
+   server.game.telemetry.enabled = 1
+   server.game.telemetry.trigger.actions.enabled = 1
+   server.game.telemetry.debug.displayinfo = 1
    ```
 
-1. Lance le jeu. Dans `Game.log` (même dossier), tu dois trouver :
+   Tu peux aussi choisir la passphrase avec `server.game.telemetry.passphrase = ...` (jusqu'à 128 caractères ASCII imprimables, sans espace au début ni à la fin). Laissée vide, le jeu en crée une et l'enregistre dans ton profil. Les mêmes lignes marchent dans la console du jeu, sans le `=`, par exemple `server.game.telemetry.enabled 1`.
+1. Lance le jeu, puis copie la passphrase comme à l'étape 6 ci-dessus.
 
-   ```
-   [User CFG ] server.game.telemetry.enabled=true
-   <Register Service> Service 'sc.game.telemetry.v1.GameTelemetryService' registered
-   <GameTelemetry> Local services server is running on 127.0.0.1:2942
-   ```
+##### Si l'appli ne se connecte pas
 
-   Si les deux dernières lignes manquent, ton build n'ouvre pas l'API (builds 5.0.202.35026 à 5.0.205.24958).
-1. Dans le jeu, **Options › Comms, FOIP, VR & Head Tracking** : active **Game Telemetry** et, pour déclencher des actions, **Game Telemetry Actions** (coupé par défaut). Clique sur **Game Telemetry Passphrase** pour la copier, puis colle-la dans l'appli web (**⚙ Options › Jeu › Passphrase du jeu**) ou dans le plugin Stream Deck (**Connexion au jeu**, en bas des réglages d'une touche). **Regenerate** dans le jeu déconnecte les applis : colle la nouvelle.
-1. Fais apparaître ton perso. Le flux ne démarre qu'à ce moment (ligne `Initializing game telemetry component of local player`). D'ici là, les touches et la page web affichent « — ».
+- Vérifie que **Game Telemetry** est sur **Yes** dans les options du jeu.
+- Si le jeu refuse la passphrase, copie-la de nouveau dans le jeu : une nouvelle passphrase remplace l'ancienne.
+- Vérifie qu'aucun pare-feu ne bloque `localhost`, port `2942`.
+- Dans `Game.log` (dans le dossier du canal), tu dois trouver ces lignes :
 
-Le serveur du jeu écoute seulement sur `127.0.0.1`, sans TLS ni authentification : il n'est pas joignable depuis le réseau.
+  ```
+  <Register Service> Service 'sc.game.telemetry.v1.GameTelemetryService' registered
+  <GameTelemetry> Local services server is running on 127.0.0.1:2942
+  ```
+
+  Si elles manquent, ton build n'ouvre pas l'API (builds 5.0.202.35026 à 5.0.205.24958).
+- Pour tester la connexion sans cette appli, utilise le **Telemetry Viewer** de CIG, dans le [SDK Star Citizen](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/).
+
+Le service demande la passphrase mais ne chiffre pas la connexion. Avec **Local Only**, seul ce PC peut se connecter. Ne passe sur **External** que sur un réseau de confiance.
+
+> [!TIP]
+> **Références officielles de CIG** (en anglais)
+>
+> - [RSI Developers](https://developers.robertsspaceindustries.com/) : l'[API de télémétrie](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/), la [référence de l'API](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/) et les [téléchargements du SDK](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/).
+> - [StarDeck](https://github.com/cig-oss/sc-stardeck-plugin) : le plugin Stream Deck de CIG, gratuit et open source, implémentation de référence de l'API.
 
 #### Linux (Wine / LUG)
 
@@ -194,7 +229,7 @@ Après un patch du jeu, tu peux poser un `sc_extrait.desc` et un `actions.json` 
 | Action | Rôle |
 |---|---|
 | **Actor Action** | Déclenche une action du personnage (mobiGlas, torche, carte stellaire, visière) ou une émote (34). La liste vient du jeu s'il tourne, sinon de l'instantané `schema/actions.json`. ✔ si le jeu accepte, ⚠ sinon (raison dans le journal du plugin). |
-| **Morse Code** | Fait clignoter la **torche** ou les **phares du vaisseau** en morse : texte, durée d'un point (100 à 2000 ms) et répétitions réglables. Pendant l'envoi, la touche affiche la lettre en cours et son code. Un appui arrête l'envoi et éteint la lumière. La torche doit être éteinte au départ, car le jeu n'expose pas son état. Phares : assis dans un vaisseau, allumés et éteints, éteints à la fin. A–Z, 0–9 et espaces ; accents retirés, autres caractères ignorés. |
+| **Morse Code** | Fait clignoter la **torche** ou les **phares du vaisseau** en morse : texte, durée d'un point (100 à 2000 ms) et répétitions réglables. Pendant l'envoi, la touche affiche la lettre en cours et son code. Un appui arrête l'envoi et éteint la lumière. La torche doit être éteinte au départ, car le jeu n'expose pas son état. Phares : assis dans un vaisseau, allumés et éteints, éteints à la fin. A–Z, 0–9 et espaces ; accents retirés, autres caractères ignorés. **C'est une macro pour le jeu de rôle** : un appui envoie une suite d'allumages et d'extinctions. Elle ne donne aucun avantage en jeu : elle ne fait qu'allumer et éteindre une lumière, comme tu pourrais le faire avec ta propre touche. |
 | **Actor Display** | Affiche une constante du personnage : santé, oxygène, faim, soif, températures, rythme cardiaque, gravité, pression, rayonnement, intoxication, air respirable, solde. Depuis la 5.0 PTU (build 13273298) : mode, lieu, CrimeStat, zone d'armistice, mission suivie, FPS et ping. |
 | **Ship Display** | Affiche une donnée du vaisseau : contre-mesures, armes prêtes, groupe d'armes, cardans, modèle, boucliers, coque, vitesse, vitesse verticale, altitude radar, G subis, réserve de boost, hydrogène. Depuis la 5.0 PTU (build 13273298) : saut quantique, distance restante et calibrage. |
 | **Ship Action** | Commandes du vaisseau et du siège (prêt au vol, ATC, ping, héler, quantum, modes…). Les fonctions avec état (train, phares, VTOL, découplage, G-safe, vision nocturne, alimentation, portes, verrous…) **affichent leur état réel** sur la touche. |
@@ -260,7 +295,7 @@ Une vue est ta propre disposition de cases. Tu peux en avoir 10, par exemple une
   - *Xeneon Edge – pilote* : un poste de pilotage pour écran tactile large 2560×720.
 - **Modifier** : ouvre le cadenas, puis ajoute des cases avec le menu **Ajouter** (constantes, instruments, voyants, fonctions du vaisseau, actions, émotes, morse) et déplace-les par glisser-déposer, à la souris ou au doigt. Range-les dans des sections nommées : pleine largeur, moitié ou tiers, hautes ou non. Ferme le cadenas pour utiliser la vue.
 - **Personnaliser** : choisis l'**habillage** de la vue (*Standard*, *HUD vaisseau*, *Cockpit*, *Instrument de bord*, *Fiche RPG*). Le bouton **⚙** d'une case change son nom affiché et son style : carte, anneau, arc, barre, segments, chiffre en gros, ligne, règle de cap, interrupteur, touche Stream Deck… Les boucliers ont leurs propres styles **anneau** et **segments** (un arc par face, la recharge est animée), et chaque face peut être une case à part. Les actions sensibles peuvent demander de **glisser** ou de **maintenir 1,5 s**. La largeur d'une case va de 1 à 16 emplacements (boutons **−** / **+**).
-- **Morse** : une case envoie un message enregistré (texte, torche ou phares, vitesse, répétitions, réglés avec ✏️), ou un message tapé sur le moment.
+- **Morse** (une macro pour le jeu de rôle, voir **Morse Code** dans [Plugin Stream Deck](#plugin-stream-deck)) : une case envoie un message enregistré (texte, torche ou phares, vitesse, répétitions, réglés avec ✏️), ou un message tapé sur le moment.
 - **📡 Signal fantôme** (⚙ Options › Système › Avancé, cet appareil) : l'onglet **📡 Fantôme** du menu **Ajouter** met n'importe quel champ du jeu dans une case, lu tel quel. Le jeu ne donne ni nom ni unité : c'est toi qui les choisis, avec un affichage texte ou jauge. Les nouveaux champs du dernier [scan du schéma](#schéma-du-jeu) viennent en premier. Une case brute a un bord en pointillés et une étiquette « brut ».
 - **Partager** : **⇪ Exporter** et **📥 Importer** une vue ou toutes tes vues, en fichier `.json` ou en code `SCTD1:…` à copier-coller (Discord, Reddit…). L'aperçu d'import liste les cases que ta version ne sait pas lire ; les vues importées s'ajoutent aux tiennes. Des vues prêtes à importer sont dans [`docs/vues/`](docs/vues/).
 - **🔁 Auto** (⚙ Options, par appareil) : ouvre tout seul la vue choisie quand ton perso est à pied, assis ou en EVA, ou selon son mode en 5.0 PTU (minage, combat…), après 2 s dans la même situation et jamais pendant que tu modifies une vue.

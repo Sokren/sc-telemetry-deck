@@ -11,7 +11,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 - No game modification, no memory reading: only the local API the client provides.
 
 > [!NOTE]
-> **5.0 PTU: the game's local API is back** in build 5.0.205.26720 (December 18, 2026), behind a **passphrase**: copy it from the game's options and paste it in the app (see [Installation](#star-citizen-50-ptu-usercfg)). From build 5.0.202.35026 to 5.0.205.24958, the game did not open its API. **4.10.3 (LIVE) works**, display only.
+> **5.0 PTU: the game's local API is back** in build 5.0.205.26720 (December 18, 2026), behind a **passphrase**: copy it from the game's options and paste it in the app (see [Installation](#star-citizen-50-ptu-game-options)). From build 5.0.202.35026 to 5.0.205.24958, the game did not open its API. **4.10.3 (LIVE) works**, display only.
 
 > ⚠️ Unofficial community project, not affiliated with Cloud Imperium Games or Elgato. CIG documents the game's telemetry API since December 18, 2026, without any guarantee that it stays the same: it can change with any patch. Problems or ideas: [Issues](../../issues).
 >
@@ -44,7 +44,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 
 ## What's new in 0.5.0
 
-- **Game passphrase**: the 5.0 PTU asks for it, the app sends it (**⚙ Options › Game**). See [Installation](#star-citizen-50-ptu-usercfg).
+- **Game passphrase**: the 5.0 PTU asks for it, the app sends it (**⚙ Options › Game**). See [Installation](#star-citizen-50-ptu-game-options).
 - **HTTPS for tablets and phones**, HTTP kept as an option. See [Tablet and phone](#tablet-and-phone).
 - **Game on another PC** or another port. See [Game on another PC](#game-on-another-pc).
 - **Game schema scan** after a patch, and **📡 Ghost signal** items for the fields the app does not know yet. See [Game schema](#game-schema).
@@ -100,7 +100,28 @@ The local telemetry server is **disabled by default**. How to enable it depends 
 1. Start the **RSI Launcher**, then the game. The launcher must start *after* the command: it passes the variable to the game.
 1. Spawn your character. The keys and the web page show your vitals and your ship state. In 4.10.3, actions cannot be triggered: see [Known limitations](#known-limitations).
 
-#### Star Citizen 5.0 (PTU): `user.cfg`
+#### Star Citizen 5.0 (PTU): game options
+
+These steps follow CIG's official guide, [Telemetry API › Enable the Service](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/#enable-the-service).
+
+1. In the game, open **Options** and select the **Comms, FOIP, VR & Head Tracking** tab.
+1. Set **Game Telemetry** to **Yes**. The service starts at once and listens on `127.0.0.1:2942`.
+1. To trigger actions from the keys and the web app, set **Game Telemetry Actions** to **Yes** (off by default).
+1. Optional: set **Game Telemetry Debug Info** to **Yes** to add the frame rate, the thread and GPU times, the ping and the shard (refreshed once per second). The FPS and ping displays need it.
+1. Leave **Local Services Access** on **Local Only**, unless the game runs on another PC (see [Game on another PC](#game-on-another-pc)).
+1. Click **Game Telemetry Passphrase** to copy it, then paste it in the web app (**⚙ Options › Game › Game passphrase**) or in the Stream Deck plugin (**Game connection**, at the bottom of a key's settings). **Regenerate** makes a new passphrase and the game closes the open connections: paste the new one.
+1. Spawn your character. The character, ship and weapon values arrive once it exists. Until then, the keys and the web page show "—".
+
+| Setting | Effect |
+|---|---|
+| **Local Services Access** | **Local Only** accepts connections from this PC only. |
+| **Game Telemetry** | Turns the service on. |
+| **Game Telemetry Actions** | Lets the apps trigger game actions. Off by default. |
+| **Game Telemetry Debug Info** | Adds the debug statistics to each frame. Off by default. |
+| **Game Telemetry Passphrase** | The passphrase the apps must send. |
+| **New Game Telemetry Passphrase** | **Regenerate** makes a new passphrase and closes the open connections. |
+
+##### Or with `user.cfg`
 
 1. Close the game, then open the folder of the channel you play on, for example:
 
@@ -110,25 +131,39 @@ The local telemetry server is **disabled by default**. How to enable it depends 
 
    Your install folder can be different.
 1. Open the `user.cfg` file in that folder. If it does not exist, create it with Notepad: **File > Save as**, name `user.cfg`, type **All files** (not `user.cfg.txt`).
-1. Add this line and save:
+1. Add these lines and save. Each line is one of the options above: **Game Telemetry**, **Game Telemetry Actions** and **Game Telemetry Debug Info**.
 
    ```ini
-   server.game.telemetry.enabled=1
+   server.game.telemetry.enabled = 1
+   server.game.telemetry.trigger.actions.enabled = 1
+   server.game.telemetry.debug.displayinfo = 1
    ```
 
-1. Start the game. In `Game.log` (same folder), you must find:
+   You can also choose the passphrase with `server.game.telemetry.passphrase = ...` (up to 128 printable ASCII characters, no space at either end). Left empty, the game makes one and saves it in your profile. The same lines work in the game console, without the `=`, for example `server.game.telemetry.enabled 1`.
+1. Start the game, then copy the passphrase as in step 6 above.
 
-   ```
-   [User CFG ] server.game.telemetry.enabled=true
-   <Register Service> Service 'sc.game.telemetry.v1.GameTelemetryService' registered
-   <GameTelemetry> Local services server is running on 127.0.0.1:2942
-   ```
+##### If the app does not connect
 
-   If the last two lines are missing, your build does not open the API (builds 5.0.202.35026 to 5.0.205.24958).
-1. In the game, **Options › Comms, FOIP, VR & Head Tracking**: turn on **Game Telemetry** and, to trigger actions, **Game Telemetry Actions** (off by default). Click **Game Telemetry Passphrase** to copy it, then paste it in the web app (**⚙ Options › Game › Game passphrase**) or in the Stream Deck plugin (**Game connection**, at the bottom of a key's settings). **Regenerate** in the game disconnects the apps: paste the new one.
-1. Spawn your character. The stream only starts then (line `Initializing game telemetry component of local player`). Until then, the keys and the web page show "—".
+- Check that **Game Telemetry** is set to **Yes** in the game options.
+- If the game refuses the passphrase, copy it from the game again: a new passphrase replaces the old one.
+- Check that no firewall blocks `localhost` port `2942`.
+- In `Game.log` (in the channel folder), you must find these lines:
 
-The game's server only listens on `127.0.0.1`, without TLS or authentication: it cannot be reached from the network.
+  ```
+  <Register Service> Service 'sc.game.telemetry.v1.GameTelemetryService' registered
+  <GameTelemetry> Local services server is running on 127.0.0.1:2942
+  ```
+
+  If they are missing, your build does not open the API (builds 5.0.202.35026 to 5.0.205.24958).
+- To test the connection without this app, use CIG's **Telemetry Viewer**, in the [Star Citizen SDK](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/).
+
+The service asks for the passphrase but does not encrypt the connection. With **Local Only**, only this PC can connect. Switch it to **External** only on a network you trust.
+
+> [!TIP]
+> **Official references from CIG**
+>
+> - [RSI Developers](https://developers.robertsspaceindustries.com/): the [Telemetry API](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/), the [API reference](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/) and the [SDK downloads](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/).
+> - [StarDeck](https://github.com/cig-oss/sc-stardeck-plugin): CIG's own Stream Deck plugin, free and open source, a reference implementation of the API.
 
 #### Linux (Wine / LUG)
 
@@ -192,7 +227,7 @@ After a game patch, you can put an updated `sc_extrait.desc` and `actions.json` 
 | Action | Role |
 |---|---|
 | **Actor Action** | Triggers a character action (mobiGlas, flashlight, star map, visor) or an emote (34). The list comes from the game if it runs, else from the `schema/actions.json` snapshot. ✔ if the game accepts, ⚠ otherwise (reason in the plugin log). |
-| **Morse Code** | Flashes the **flashlight** or the **ship's lights** in Morse code: text, dot length (100 to 2000 ms) and repeats are adjustable. While sending, the key shows the current letter and its code. A press stops sending and turns the light off. The flashlight must be off at the start, because the game does not expose its state. Ship lights: seated in a ship, switched on and off, off at the end. A–Z, 0–9 and spaces; accents are removed, other characters ignored. |
+| **Morse Code** | Flashes the **flashlight** or the **ship's lights** in Morse code: text, dot length (100 to 2000 ms) and repeats are adjustable. While sending, the key shows the current letter and its code. A press stops sending and turns the light off. The flashlight must be off at the start, because the game does not expose its state. Ship lights: seated in a ship, switched on and off, off at the end. A–Z, 0–9 and spaces; accents are removed, other characters ignored. **This is a macro for role-play**: one press sends a series of light toggles. It gives no advantage in game: it only turns a light on and off, as you could with your own key. |
 | **Actor Display** | Shows a character value: health, oxygen, hunger, thirst, temperatures, heart rate, gravity, pressure, radiation, intoxication, breathable air, balance. Since 5.0 PTU (build 13273298): mode, location, CrimeStat, armistice zone, tracked mission, FPS and ping. |
 | **Ship Display** | Shows a ship value: countermeasures, weapons ready, weapon group, gimbals, model, shields, hull, speed, vertical speed, radar altitude, G-force, boost reserve, hydrogen. Since 5.0 PTU (build 13273298): quantum travel, distance left and calibration. |
 | **Ship Action** | Ship and seat commands (flight ready, ATC, ping, hail, quantum, modes…). Functions with a state (landing gear, lights, VTOL, decoupled, G-safe, night vision, power, doors, locks…) **show their real state** on the key. |
@@ -258,7 +293,7 @@ A view is your own layout of items. You can have 10, for example one per screen 
   - *Xeneon Edge – pilot*: a cockpit for a wide 2560×720 touch screen.
 - **Edit**: open the padlock, then add items with the **Add** menu (vitals, instruments, indicators, ship functions, actions, emotes, Morse) and move them by drag and drop, with the mouse or a finger. Arrange them in named sections: full width, half or third, tall or not. Close the padlock to use the view.
 - **Customize**: pick the view's **look** (*Standard*, *Ship HUD*, *Cockpit*, *Instrument panel*, *RPG sheet*). The **⚙** button of an item changes its display name and its style: card, ring, arc, bar, segments, large number, line, heading tape, switch, Stream Deck key… Shields have their own **ring** and **segments** styles (one arc per face, the recharge animates), and each face can be its own item. Sensitive actions can require a **slide** or a **1.5 s hold**. An item's width goes from 1 to 16 slots (**−** / **+** buttons).
-- **Morse**: an item sends a saved message (text, flashlight or lights, speed, repeats, set with ✏️), or a message typed on the spot.
+- **Morse** (a role-play macro, see **Morse Code** in [Stream Deck plugin](#stream-deck-plugin)): an item sends a saved message (text, flashlight or lights, speed, repeats, set with ✏️), or a message typed on the spot.
 - **📡 Ghost signal** (⚙ Options › System › Advanced, this device): the **📡 Ghost** tab of the **Add** menu puts any game field in an item, read as is. The game gives no name or unit: you choose them, and a text or gauge display. The new fields of the last [schema scan](#game-schema) come first. A raw item has a dashed border and a « raw » tag.
 - **Share**: **⇪ Export** and **📥 Import** one view or all your views, as a `.json` file or as an `SCTD1:…` code to copy and paste (Discord, Reddit…). The import preview lists the items your version cannot read; imported views are added to yours. Views ready to import are in [`docs/vues/`](docs/vues/).
 - **🔁 Auto** (⚙ Options, per device): opens the chosen view by itself when your character is on foot, seated or in EVA, or by mode in 5.0 PTU (mining, combat…), after 2 s in the same situation and never while you edit a view.
