@@ -10,7 +10,7 @@ Le contrat complet est le fichier OpenAPI servi par l'appli.
 | Propriété | Valeur |
 |---|---|
 | URL de base | `http://127.0.0.1:8743` |
-| Contrat | OpenAPI 3, version **1.21.0** (0.5.1 ; 0.5.0 : 1.20.0 ; 0.4.0 : 1.17.0) |
+| Contrat | OpenAPI 3, version **1.22.0** (0.5.2 ; 0.5.1 : 1.21.0 ; 0.4.0 : 1.17.0) |
 | Fichier du contrat | `GET /api/v1/openapi.json` (sans jeton) |
 | Doc interactive | Swagger UI sur `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |

@@ -10,7 +10,7 @@ The full contract is the OpenAPI file that the app serves.
 | Property | Value |
 |---|---|
 | Base URL | `http://127.0.0.1:8743` |
-| Contract | OpenAPI 3, version **1.21.0** (0.5.1; 0.5.0: 1.20.0; 0.4.0: 1.17.0) |
+| Contract | OpenAPI 3, version **1.22.0** (0.5.2; 0.5.1: 1.21.0; 0.4.0: 1.17.0) |
 | Contract file | `GET /api/v1/openapi.json` (no token needed) |
 | Interactive docs | Swagger UI at `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |

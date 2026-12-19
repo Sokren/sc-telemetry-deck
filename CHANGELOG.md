@@ -18,6 +18,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - **Writing a plugin**: a guide (`examples/plugins/GUIDE.en.md`, French in `GUIDE.fr.md`), a small kit (`examples/plugins/kit/sct-plugin-kit.mjs`, MIT, with its tests) and a second example, `page-telemetrie`, a plugin with its own page.
 
 ### Changed
+- Web app: intoxication shows the game's level, Sober, Mild, Intoxicated or Overdose, instead of a number. Mild is orange, Intoxicated and Overdose are red, and the RPG sheet shows an Overdose effect. API contract **1.22.0**: `step` (0 to 3) on the `intoxication` vital in `/api/v1/vitals`.
 - Instrument panel on a phone: upright, one readable column (ring at the top, gauges on the full width, warning lights and functions in 2 columns, one performance value per line); sideways and on a tablet, functions go in 3 columns and commands fit on one row. No name or value is cut any more, even on a 360 px screen.
 - Instrument panel: during a quantum jump, the Navigation card no longer shows the time left twice: it stays in the ring.
 - The `bonjour-telemetrie` example writes its messages in English only, like the other technical logs.
