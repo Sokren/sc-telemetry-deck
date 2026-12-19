@@ -20,7 +20,7 @@ It is an **example**: read the code (about a hundred lines per file), change the
 
 ### 1. Get the plugin
 
-**From a release** (easiest): download `sc-telemetry-voice-<version>.zip` from the
+**From a release** (easiest): download `sc-telemetry-voiceattack-<version>.zip` from the
 [releases](https://github.com/Sokren/sc-telemetry-deck/releases). Before extracting: right-click the zip →
 Properties → tick **Unblock** → OK. Copy the zip's `ScTelemetryVoice` folder into `%APPDATA%\VoiceAttack2\Apps\`.
 The zip also holds the profiles (`profiles`) and an EN / FR `README.txt`.

@@ -180,7 +180,7 @@ Prends les fichiers de la dernière [release](../../releases/latest) :
 | `com.sokren.sc-telemetry.streamDeckPlugin` | Tu as un Stream Deck | Double-clique dessus : le logiciel Stream Deck l'installe. Les actions apparaissent dans la catégorie **Star Citizen**. |
 | `sc-telemetry-web.exe` | Navigateur, tablette, téléphone, autres outils | Un seul fichier, rien à installer : double-clique dessus et la page s'ouvre. La première fois, Windows SmartScreen peut avertir (fichier non signé) : **Informations complémentaires > Exécuter quand même**. |
 | `sc-telemetry-web-<version>-portable.zip` | PC où **Smart App Control** bloque l'exe (fenêtre « application potentiellement dangereuse » avec seulement **OK**) | Clic droit sur le zip > **Propriétés** > coche **Débloquer**, puis **Extraire tout** et double-clique sur `SC Telemetry Web.cmd`. Même appli, lancée avec le `node.exe` officiel signé. Détails dans le `README.txt` du zip. |
-| `sc-telemetry-voice-<version>.zip` | Tu utilises VoiceAttack 2 | Voir [VoiceAttack](#voiceattack). |
+| `sc-telemetry-voiceattack-<version>.zip` | Tu utilises VoiceAttack 2 | Voir [VoiceAttack](#voiceattack). |
 
 Le plugin Stream Deck et l'appli web sont indépendants : installe l'un, l'autre ou les deux.
 
@@ -240,7 +240,7 @@ Ces outils viennent de l'auteur de SC Telemetry Deck. Ils marchent **avec l'appl
 
 | Plugin | Ce qu'il fait | État |
 |---|---|---|
-| **VoiceAttack 2** | Piloter le vaisseau à la voix : ordres, réponses parlées, valeurs à la demande et alertes de seuil. Fourni avec la version (`sc-telemetry-voice-<version>.zip`). | Disponible, voir [VoiceAttack](#voiceattack) |
+| **VoiceAttack 2** | Piloter le vaisseau à la voix : ordres, réponses parlées, valeurs à la demande et alertes de seuil. Fourni avec la version (`sc-telemetry-voiceattack-<version>.zip`). | Disponible, voir [VoiceAttack](#voiceattack) |
 | [**WingRock**](https://github.com/Sokren/wingrock) | Compagnon de minage : te dit si une roche se casse avec ton vaisseau seul, avec un gadget ou à plusieurs. Données de api.star-citizen.wiki. | Disponible |
 | [**WingPulse**](https://github.com/Sokren/wingpulse) | Partager tes propres constantes (santé, état) avec ton groupe via un relais hébergé par ton org. | Bêta publique |
 | **WingCrew** | Bot Twitch : les viewers dépensent des points de chaîne pour déclencher les actions du jeu que le streamer a cochées. Les actions dangereuses restent coupées sauf si le streamer les active. | En développement |
@@ -424,7 +424,7 @@ Tous les points d'accès, avec des exemples : [référence de l'API de l'appli 
 
 ### VoiceAttack
 
-Le zip `sc-telemetry-voice-<version>.zip` contient un plugin **VoiceAttack 2** (DLL C#, open source) et des profils **français et anglais** pour piloter le vaisseau à la voix avec un jeton **Pilotage** :
+Le zip `sc-telemetry-voiceattack-<version>.zip` contient un plugin **VoiceAttack 2** (DLL C#, open source) et des profils **français et anglais** pour piloter le vaisseau à la voix avec un jeton **Pilotage** :
 
 - des ordres : « sors le train », phares, VTOL, saut quantique, modes, émotes, casque (« mets le casque », « enlève le casque » : un avertissement d'abord si l'air n'est pas respirable), modules de minage… ;
 - des réponses dites par VoiceAttack : « Train : sorti. », « Action protégée. », « Jeu injoignable. » ;
@@ -510,7 +510,7 @@ npm run build:web
 npm run start:web        # ouvre la page (ajoute -- --no-open pour ne pas l'ouvrir)
 npm run build:exe        # fabrique dist\sc-telemetry-web.exe (un seul fichier, Node SEA)
 npm run build:portable   # fabrique dist\sc-telemetry-web-<version>-portable.zip
-npm run build:voiceattack  # fabrique dist\sc-telemetry-voice-<version>.zip (SDK .NET 8)
+npm run build:voiceattack  # fabrique dist\sc-telemetry-voiceattack-<version>.zip (SDK .NET 8)
 ```
 
 ### Publier une release
