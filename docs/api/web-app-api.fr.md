@@ -369,7 +369,7 @@ Les journaux ne gardent jamais les arguments ni la réponse : celui de l'appela
 
 ## Actions sensibles
 
-L'API envoie les actions sensibles comme les autres, sans confirmation : autodestruction, éjection, sortie d'urgence, coupure de la puissance générale, ouverture ou déverrouillage des portes.
+L'API envoie les actions sensibles comme les autres, sans confirmation : autodestruction, éjection, sortie d'urgence, coupure de la puissance générale, déverrouillage des portes.
 Vérifie le nom de l'action avant de l'appeler.
 
 ## Versions

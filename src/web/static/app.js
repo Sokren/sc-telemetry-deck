@@ -19,6 +19,7 @@ import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.
 import { shipCard } from "./shipcard.js";
 import { shieldDrawing } from "./shieldviz.js";
 import { HEADING_LOOKS } from "./headingviz.js";
+import { FOLDED_KEY, LIGHTS_PLACES, foldSummary, readFolded, toggleFolded, withWarningLights } from "./instrument-lights.js";
 import { createView } from "./view.js";
 import { num, setNumberFormat, withVitalDecimals } from "./numbers.js";
 import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
@@ -367,6 +368,35 @@ function renderHeadingOption() {
 	);
 }
 
+// Warning lights on the Instrument panel tab (per device): a strip at the top of the tab (default), inside the Ship
+// card under the gauges, or none. Added to the instrument_panel template here, on this device only.
+const LIGHTS_KEY = "sctd-instrument-lights";
+let lightsPlace = LIGHTS_PLACES.includes(storageGet(LIGHTS_KEY)) ? storageGet(LIGHTS_KEY) : "top";
+/** instrument_panel template as the app sent it (without the warning lights); `null` until loaded. */
+let instrumentTemplate = null;
+function renderLightsOption() {
+	$("opt-h-lights").textContent = t("optLights");
+	$("opt-lights-hint").textContent = t("optLightsHint");
+	$("opt-lights").replaceChildren(
+		...LIGHTS_PLACES.map((id) => {
+			const b = document.createElement("button");
+			b.type = "button";
+			b.className = "opt-theme";
+			b.setAttribute("role", "radio");
+			b.setAttribute("aria-checked", String(lightsPlace === id));
+			b.textContent = t(`lights_${id}`);
+			b.addEventListener("click", () => {
+				if (id === lightsPlace) return;
+				lightsPlace = id;
+				storageSet(LIGHTS_KEY, id);
+				renderLightsOption();
+				showInstrument();
+			});
+			return b;
+		}),
+	);
+}
+
 // Résumé du perso en tête de l'onglet Vaisseau (par appareil) ; activé par défaut.
 const RECAP_KEY = "sctd-pilot-recap";
 let pilotRecap = storageGet(RECAP_KEY) !== "0";
@@ -529,6 +559,7 @@ function renderOptions() {
 	$("opt-h-numbers").textContent = t("optNumbers");
 	renderNumbersOption();
 	renderHeadingOption();
+	renderLightsOption();
 	$("opt-h-danger").textContent = t("optDanger");
 	$("opt-danger-label").textContent = t("optDangerLabel");
 	$("opt-danger").checked = dangerAlert;
@@ -1625,7 +1656,18 @@ const myView = createView({
 });
 
 // ---------- Onglet « Instrument de bord » : vue intégrée (modèle instrument_panel), toujours verrouillée ----------
-const instrumentView = createView({ ...viewCtx, headingLook: () => headingLook, root: $("instrument-view"), fixed: true, onViewsChanged() {}, openView() {}, onMissing() {} });
+/** Cards folded on a phone or a tablet (Instrument panel tab), kept on this device. */
+let foldedCards = readFolded(storageGet(FOLDED_KEY));
+const foldable = {
+	isFolded: (id) => foldedCards.includes(id),
+	toggle(id) {
+		foldedCards = toggleFolded(foldedCards, id);
+		storageSet(FOLDED_KEY, JSON.stringify(foldedCards));
+		return foldedCards.includes(id);
+	},
+	summary: (section, state, wide) => foldSummary(section, state, t, wide),
+};
+const instrumentView = createView({ ...viewCtx, headingLook: () => headingLook, root: $("instrument-view"), fixed: true, foldable, onViewsChanged() {}, openView() {}, onMissing() {} });
 /** Langue du modèle affiché (relu au changement de langue) ; `null` tant qu'il n'est pas chargé. */
 let instrumentLang = null;
 let instrumentLoading = false;
@@ -1638,8 +1680,8 @@ async function loadInstrument() {
 		const tpl = r.ok ? (await r.json()).templates.find((x) => x.id === "instrument_panel") : undefined;
 		if (tpl) {
 			instrumentLang = wanted;
-			instrumentView.setFixedView(tpl.view);
-			if (lastState) instrumentView.setState(lastState);
+			instrumentTemplate = tpl.view;
+			showInstrument();
 		}
 	} catch {
 		/* appli injoignable : nouvel essai à la prochaine trame */
@@ -1650,6 +1692,13 @@ async function loadInstrument() {
 	if (wanted !== lang) loadInstrument();
 }
 loadInstrument();
+
+/** Shows the template with the warning lights where the player put them (⚙ Options). */
+function showInstrument() {
+	if (!instrumentTemplate) return;
+	instrumentView.setFixedView(withWarningLights(instrumentTemplate, lightsPlace, t("warningLights")));
+	if (lastState) instrumentView.setState(lastState);
+}
 
 // ---------- Changement de vue automatique (réglage propre à cet appareil) ----------
 const AUTO_KEY = "sctd-autoswitch";

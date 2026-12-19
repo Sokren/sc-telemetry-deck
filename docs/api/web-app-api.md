@@ -369,7 +369,7 @@ Logs never hold the arguments nor the answer: the caller's log shows the route a
 
 ## Sensitive actions
 
-The API sends sensitive actions like any other, with no confirmation: self-destruct, eject, emergency exit, main power off, opening or unlocking doors.
+The API sends sensitive actions like any other, with no confirmation: self-destruct, eject, emergency exit, main power off, unlocking doors.
 Check the action name before you call it.
 
 ## Versioning

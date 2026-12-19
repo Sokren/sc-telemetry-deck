@@ -493,7 +493,7 @@ grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.ga
 - L'état de la **torche** n'est pas exposé : seule l'action `toggle_flashlight` existe.
 - Les événements de mort et de réapparition sont irréguliers : l'appli se base aussi sur la santé.
 - Une trame peut ne contenir qu'une partie des sections, et les valeurs nulles (`0`, `false`) ne sont pas envoyées (proto3).
-- Certaines actions du jeu sont **dangereuses** (`v_self_destruct`, `v_eject`, `v_power_set_off`, ouverture ou déverrouillage des portes…) et le jeu les exécute sans confirmation. Les touches et l'appli web les envoient en un appui, sauf l'éjection (rester appuyé 1,5 s). Les scripts de `tools/` ne les filtrent pas.
+- Certaines actions du jeu sont **dangereuses** (`v_self_destruct`, `v_eject`, `v_power_set_off`, déverrouillage des portes…) et le jeu les exécute sans confirmation. Les touches et l'appli web les envoient en un appui, sauf l'éjection (rester appuyé 1,5 s). Les scripts de `tools/` ne les filtrent pas.
 
 ## Développement
 

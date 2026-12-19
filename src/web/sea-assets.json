@@ -28,6 +28,7 @@
 	"static/gauges.js",
 	"static/shieldviz.js",
 	"static/headingviz.js",
+	"static/instrument-lights.js",
 	"static/numbers.js",
 	"static/themes.js",
 	"static/theme-boot.js",

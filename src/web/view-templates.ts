@@ -130,6 +130,9 @@ const INSTRUMENT_TEXT = {
 	starmap: { fr: "Ouvrir carte stellaire", en: "Open the star map" },
 	ship: { fr: "Vaisseau", en: "Ship" },
 	functions: { fr: "Fonctions", en: "Functions" },
+	commands: { fr: "Commandes", en: "Commands" },
+	atc: { fr: "ATC", en: "ATC" },
+	atcCargo: { fr: "ATC cargo", en: "ATC cargo" },
 	character: { fr: "Personnage", en: "Character" },
 	mission: { fr: "Mission suivie", en: "Tracked mission" },
 	perf: { fr: "Performances", en: "Performance" },
@@ -137,7 +140,7 @@ const INSTRUMENT_TEXT = {
 
 /**
  * Vue de l'onglet fixe « Instrument de bord » (tablette 1280×800), habillage `instrument`. Une demi-section = 8
- * emplacements (taille 2), une pleine = 16 (taille 4). Pas de portes : le jeu n'envoie pas leur état.
+ * emplacements (taille 2), une pleine = 16 (taille 4).
  */
 function instrumentPanel(lang: Lang): ViewInput {
 	const t = (k: keyof typeof INSTRUMENT_TEXT) => INSTRUMENT_TEXT[k][lang];
@@ -165,6 +168,15 @@ function instrumentPanel(lang: Lang): ViewInput {
 				item("decoupled", "ship_function", "decoupled", 0.5),
 				item("power_engines", "ship_function", "power_engines", 0.5),
 				item("power_main", "ship_function", "power_main", 0.5),
+				item("doors_closed", "ship_function", "doors_closed", 0.5),
+				item("doors_locked", "ship_function", "doors_locked", 0.5),
+				item("night_vision", "ship_function", "night_vision", 0.5),
+			]),
+			// One-shot game commands (no state), Eject included; ship functions with a state stay above.
+			section("commands", t("commands"), "full", [
+				{ ...item("atc", "action", "v_atc_request", 0.5), label: t("atc") },
+				{ ...item("atc_cargo", "action", "v_atc_loading_area_request", 0.5), label: t("atcCargo") },
+				item("flight_ready", "action", "v_flightready", 0.5),
 				item("eject", "action", "v_eject", 1, "hold"),
 			]),
 			section("character", t("character"), "half", [

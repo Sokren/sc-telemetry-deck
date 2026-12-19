@@ -11,6 +11,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Ajouté
+- Appli web : les **voyants** du vaisseau (puissance, armes, propulseurs, boucliers, refroidissement, quantum, radar, proximité, impact, missile) dans l’onglet **Instrument de bord**. Ils sont en haut de l’onglet par défaut. On peut les mettre dans la carte Vaisseau, ou les enlever, dans ⚙ Options > Affichage (choix gardé sur chaque appareil).
+- Appli web : dans l’Instrument de bord, une carte Commandes sous Fonctions, avec ATC, ATC cargo, Prêt au vol et Éjection. Fonctions gagne Portes, Verrous et Vision nocturne : Fonctions regroupe ce qui a un état, Commandes ce qui se déclenche une fois.
+- Appli web : sur téléphone et tablette, un appui sur le titre d’une carte de l’Instrument de bord la replie ou l’ouvre. Chaque appareil retient ses cartes repliées. Une carte repliée affiche un résumé à droite de son titre, par exemple les alertes des voyants, la coque, le temps de saut, les objectifs de la mission suivie ou les FPS.
+
+### Modifié
+- Instrument de bord sur téléphone : en portrait, une seule colonne lisible (anneau en haut, jauges sur toute la largeur, voyants et fonctions sur 2 colonnes, une valeur de performance par ligne) ; en paysage et sur tablette, les fonctions passent sur 3 colonnes et les commandes tiennent sur une ligne. Plus aucun nom ni valeur coupés, même sur un écran de 360 px.
+- Instrument de bord : pendant un saut quantique, le temps restant n’est plus affiché deux fois dans la carte Navigation : il reste dans le cercle.
+
+### Corrigé
+- Ouvrir ou fermer les portes n’est plus une action dangereuse : plus de demande de confirmation sur le téléphone, et un plugin qui a le droit de piloter peut le faire. Le déverrouillage des portes reste protégé.
+- ⚙ Options > Affichage : le texte d’aide sous les boutons du Cap ne touche plus les boutons.
+
 ## [0.5.1] — 2026-12-19
 
 ### Ajouté

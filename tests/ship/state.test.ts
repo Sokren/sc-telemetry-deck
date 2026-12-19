@@ -51,11 +51,11 @@ describe("table des fonctions", () => {
 		expect(shipFunction(undefined).id).toBe("gear");
 	});
 
-	test("liste des actions dangereuses complétée (12 noms)", () => {
+	test("liste des actions dangereuses complétée (10 noms, sans l'ouverture des portes)", () => {
 		expect([...DANGEROUS_ACTIONS].sort()).toEqual(
 			[
-				"v_self_destruct", "v_eject", "v_emergency_exit", "v_power_set_off", "v_power_toggle", "v_open_all_doors",
-				"v_toggle_all_doors", "v_unlock_all_doors", "v_unlock_all_ports", "v_toggle_all_doorlocks", "v_toggle_all_portlocks",
+				"v_self_destruct", "v_eject", "v_emergency_exit", "v_power_set_off", "v_power_toggle",
+				"v_unlock_all_doors", "v_unlock_all_ports", "v_toggle_all_doorlocks", "v_toggle_all_portlocks",
 				"v_jettison_volatile_cargo",
 			].sort(),
 		);
