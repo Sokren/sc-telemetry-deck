@@ -11,8 +11,21 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Added
+- Web app: the ship's **warning lights** (power, weapons, thrusters, shields, cooling, quantum, radar, proximity, impact, missile) on the **Instrument panel** tab. They are at the top of the tab by default. ⚙ Options > Display moves them into the Ship card or removes them (kept on each device).
+- Web app: on the Instrument panel, a Commands card under Functions, with ATC, ATC cargo, Flight ready and Eject. Functions gains Doors, Locks and Night vision: Functions holds what has a state, Commands what you trigger once.
+- Web app: on a phone or a tablet, a tap on an Instrument panel card's title folds or opens it. Each device keeps its folded cards. A folded card shows a summary on the right of its title, for example the warning light alerts, the hull, the jump time, the tracked mission's objectives or the FPS.
+- **Writing a plugin**: a guide (`examples/plugins/GUIDE.en.md`, French in `GUIDE.fr.md`), a small kit (`examples/plugins/kit/sct-plugin-kit.mjs`, MIT, with its tests) and a second example, `page-telemetrie`, a plugin with its own page.
+
+### Changed
+- Instrument panel on a phone: upright, one readable column (ring at the top, gauges on the full width, warning lights and functions in 2 columns, one performance value per line); sideways and on a tablet, functions go in 3 columns and commands fit on one row. No name or value is cut any more, even on a 360 px screen.
+- Instrument panel: during a quantum jump, the Navigation card no longer shows the time left twice: it stays in the ring.
+- The `bonjour-telemetrie` example writes its messages in English only, like the other technical logs.
+
 ### Fixed
 - Web app: when the game is at the main menu (or loading), the top bar shows “Game connected” instead of “Waiting for the game”, and the telemetry setup help button is hidden.
+- Opening or closing the doors is no longer a dangerous action: no confirmation on the phone any more, and a plugin allowed to fly can do it. Unlocking the doors stays protected.
+- ⚙ Options > Display: the hint under the Heading buttons no longer touches the buttons.
 
 ## [0.5.1] — 2026-12-19
 

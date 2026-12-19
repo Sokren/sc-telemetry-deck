@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 /**
- * Actions sensibles : autodestruction, éjection, coupure totale, ouverture ou déverrouillage des portes et des sas,
- * largage de la cargaison volatile.
+ * Actions sensibles : autodestruction, éjection, coupure totale, déverrouillage des portes et des sas, largage de la
+ * cargaison volatile. Ouvrir ou fermer les portes n'en fait pas partie (décision du 19/12/2026) : c'est une action normale.
  * Les touches Stream Deck et l'appli web les envoient en un appui (décision du
  * 22/11/2026) ; l'éjection et le largage de la cargaison volatile demandent un appui maintenu (`HOLD_ACTIONS`, 18/12/2026).
  */
@@ -11,8 +11,6 @@ export const DANGEROUS_ACTIONS: ReadonlySet<string> = new Set([
 	"v_emergency_exit",
 	"v_power_set_off",
 	"v_power_toggle",
-	"v_open_all_doors",
-	"v_toggle_all_doors",
 	"v_unlock_all_doors",
 	"v_unlock_all_ports",
 	// Bascules de verrouillage : peuvent déverrouiller.
@@ -25,7 +23,7 @@ export const DANGEROUS_ACTIONS: ReadonlySet<string> = new Set([
 /**
  * Actions protégées pour les jetons externes (outils, plugins) : éjection, autodestruction et déverrouillage du
  * vaisseau (les bascules de verrous peuvent déverrouiller). Réservées au jeton principal et au niveau
- * « Pilotage complet » ; le reste (sortie d'urgence, coupure de puissance, ouverture des portes) est normal
+ * « Pilotage complet » ; le reste (sortie d'urgence, coupure de puissance) est normal
  * (décision du 24/11/2026). Distincte de `DANGEROUS_ACTIONS`.
  */
 export const PROTECTED_ACTIONS: ReadonlySet<string> = new Set([
