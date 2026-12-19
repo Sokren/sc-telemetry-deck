@@ -491,7 +491,7 @@ grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.ga
 - The **flashlight** state is not exposed: only the `toggle_flashlight` action exists.
 - Death and respawn events are irregular: the app also relies on health.
 - A frame can contain only some sections, and zero values (`0`, `false`) are not sent (proto3).
-- Some game actions are **dangerous** (`v_self_destruct`, `v_eject`, `v_power_set_off`, opening or unlocking doors…) and the game runs them without confirmation. The keys and the web app send them on one press, except eject (1.5 s hold). The scripts in `tools/` do not filter them.
+- Some game actions are **dangerous** (`v_self_destruct`, `v_eject`, `v_power_set_off`, unlocking doors…) and the game runs them without confirmation. The keys and the web app send them on one press, except eject (1.5 s hold). The scripts in `tools/` do not filter them.
 
 ## Development
 

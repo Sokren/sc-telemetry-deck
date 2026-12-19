@@ -151,7 +151,10 @@ export function quantumCard(state, t) {
 		// Barre vide et invisible sous « Arrivée dans » : même hauteur que les cases avec barre.
 		const spacer = bar(0);
 		spacer.style.visibility = "hidden";
-		grid.append(mini(t("qtEta"), q.etaText, spacer), mini(t("qtDistance"), num(q.distanceText), bar(progress ?? 0, "ok")));
+		// Instrument panel look: the ring already shows the time left, so this box is hidden there (style.css).
+		const eta = mini(t("qtEta"), q.etaText, spacer);
+		eta.classList.add("qt-eta");
+		grid.append(eta, mini(t("qtDistance"), num(q.distanceText), bar(progress ?? 0, "ok")));
 	} else if (q.state === "off") {
 		grid.append(mini(t("qtSpool"), "—", bar(0)), mini(t("qtCalibration"), "—", bar(0)));
 	} else {
