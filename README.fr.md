@@ -11,7 +11,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 - Aucune modification du jeu, aucune lecture de sa mémoire : uniquement l'API locale fournie par le client.
 
 > [!NOTE]
-> **5.0 PTU : l'API locale du jeu est de retour** au build 5.0.205.26720 (18 décembre 2026), avec une **passphrase** : copie-la dans les options du jeu et colle-la dans l'appli (voir [Installation](#star-citizen-50-ptu-options-du-jeu)). Du build 5.0.202.35026 au 5.0.205.24958, le jeu n'ouvrait pas son API. **4.10.3 (LIVE) fonctionne**, en affichage seulement.
+> **Star Citizen 5.0 est en LIVE.** L'API locale du jeu demande une **passphrase** : copie-la dans les options du jeu et colle-la dans l'appli (voir [Installation](#star-citizen-50-live-options-du-jeu)).
 
 > ⚠️ Projet communautaire non officiel, sans lien avec Cloud Imperium Games ni Elgato. CIG documente l'API de télémétrie du jeu depuis le 18 décembre 2026, sans garantie qu'elle reste la même : elle peut changer à chaque patch. Problèmes ou idées : [Issues](../../issues).
 >
@@ -58,7 +58,7 @@ Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
 
 ## Nouveautés de la 0.5.0
 
-- **Passphrase du jeu** : la 5.0 PTU la demande, l'appli l'envoie (**⚙ Options › Jeu**). Voir [Installation](#star-citizen-50-ptu-options-du-jeu).
+- **Passphrase du jeu** : la 5.0 PTU la demande, l'appli l'envoie (**⚙ Options › Jeu**). Voir [Installation](#star-citizen-50-live-options-du-jeu).
 - **HTTPS pour les tablettes et les téléphones**, HTTP gardé en option. Voir [Tablette et téléphone](#tablette-et-téléphone).
 - **Jeu sur un autre PC** ou un autre port. Voir [Jeu sur un autre PC](#jeu-sur-un-autre-pc).
 - **Scan du schéma du jeu** après un patch, et cases **📡 Signal fantôme** pour les champs que l'appli ne connaît pas encore. Voir [Schéma du jeu](#schéma-du-jeu).
@@ -90,7 +90,7 @@ Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
 
 | | Version minimale |
 |---|---|
-| Star Citizen | **4.10.3 (LIVE)** : affichage des informations seulement · **5.0 (PTU)** : affichage et actions (`TriggerGameAction` n'existe qu'en 5.0) |
+| Star Citizen | **5.0 (LIVE)** : affichage et actions |
 | Logiciel Stream Deck | 7.1 (pour le plugin seulement) |
 | Windows | 10 ou 11 (l'appli web marche aussi sous Linux avec Wine) |
 | Node.js | 24 (développement seulement) |
@@ -99,22 +99,9 @@ Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
 
 ### 1. Activer la télémétrie dans Star Citizen
 
-Le serveur de télémétrie local est **désactivé par défaut**. La façon de l'activer dépend de la version du jeu. L'appli web rappelle ces étapes avec le bouton **❓ Activer la télémétrie**, affiché tant que le jeu n'envoie rien.
+Le serveur de télémétrie local est **désactivé par défaut**. Active-le dans les options du jeu ou dans `user.cfg`. L'appli web rappelle ces étapes avec le bouton **❓ Activer la télémétrie**, affiché tant que le jeu n'envoie rien.
 
-#### Star Citizen 4.10.3 (LIVE) : variable d'environnement
-
-1. Ferme complètement le jeu **et le RSI Launcher**, y compris son icône à côté de l'horloge.
-1. Ouvre **PowerShell** (menu Démarrer, tape `PowerShell`) et lance :
-
-   ```powershell
-   setx GRPC_CLIENT_SERVER_ENABLED true
-   ```
-
-   Il répond `Opération réussie : la valeur spécifiée a été enregistrée.` La variable est enregistrée pour ton compte Windows : une fois suffit.
-1. Lance le **RSI Launcher**, puis le jeu. Le launcher doit démarrer *après* la commande : c'est lui qui transmet la variable au jeu.
-1. Fais apparaître ton perso. Les touches et la page web affichent tes constantes et l'état de ton vaisseau. En 4.10.3, les actions ne peuvent pas être déclenchées : voir [Limites connues](#limites-connues).
-
-#### Star Citizen 5.0 (PTU) : options du jeu
+#### Star Citizen 5.0 (LIVE) : options du jeu
 
 Ces étapes suivent le guide officiel de CIG, [Telemetry API › Enable the Service](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/#enable-the-service) (en anglais).
 
@@ -140,7 +127,7 @@ Ces étapes suivent le guide officiel de CIG, [Telemetry API › Enable the Serv
 1. Ferme le jeu, puis ouvre le dossier du canal sur lequel tu joues, par exemple :
 
    ```text
-   C:\Program Files\Roberts Space Industries\StarCitizen\PTU\
+   C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\
    ```
 
    Ton dossier d'installation peut être différent.
@@ -182,35 +169,7 @@ Références officielles de CIG (en anglais) :
 
 #### Linux (Wine / LUG)
 
-Merci à [u173487](https://github.com/u173487) pour ces étapes ([issue n°1](../../issues/1)). En 4.10.3 LIVE, la variable d'environnement se met dans le préfixe Wine du jeu au lieu de `setx` :
-
-1. Indique le préfixe de Star Citizen (la ligne `exec` de ton fichier de lancement, sans `sc-launch.sh` à la fin) :
-
-   ```bash
-   export WINEPREFIX="/chemin/vers/ton/prefixe/star-citizen"
-   ```
-
-1. Ajoute la variable :
-
-   ```bash
-   wine reg add "HKCU\\Environment" /v GRPC_CLIENT_SERVER_ENABLED /t REG_SZ /d true /f
-   ```
-
-   La réponse est `reg: The operation completed successfully`.
-1. Vérifie :
-
-   ```bash
-   wine reg query "HKCU\\Environment" /v GRPC_CLIENT_SERVER_ENABLED
-   ```
-
-   Attendu : `GRPC_CLIENT_SERVER_ENABLED    REG_SZ    true`.
-1. Redémarre le serveur Wine pour que le jeu voie la variable, puis lance le jeu :
-
-   ```bash
-   wineserver -k
-   ```
-
-En 5.0 PTU, la ligne de `user.cfg` devrait suffire, puisque le fichier est dans le dossier du jeu, à l'intérieur du préfixe (pas encore testé sous Linux). Le plugin Stream Deck est réservé à Windows. Sous Linux, utilise l'appli web : lance `sc-telemetry-web.exe` avec Wine, dans le même préfixe.
+Merci à [u173487](https://github.com/u173487) pour les premières étapes sous Linux ([issue n°1](../../issues/1)). Les options du jeu ou les lignes de `user.cfg` ci-dessus devraient suffire, puisque le fichier est dans le dossier du jeu, à l'intérieur du préfixe Wine (pas encore testé sous Linux). Le plugin Stream Deck est réservé à Windows. Sous Linux, utilise l'appli web : lance `sc-telemetry-web.exe` avec Wine, dans le même préfixe.
 
 ### 2. Télécharger le plugin ou l'appli web
 
@@ -243,8 +202,8 @@ Après un patch du jeu, tu peux poser un `sc_extrait.desc` et un `actions.json` 
 |---|---|
 | **Actor Action** | Déclenche une action du personnage (mobiGlas, torche, carte stellaire, visière) ou une émote (34). La liste vient du jeu s'il tourne, sinon de l'instantané `schema/actions.json`. ✔ si le jeu accepte, ⚠ sinon (raison dans le journal du plugin). |
 | **Morse Code** | Fait clignoter la **torche** ou les **phares du vaisseau** en morse : texte, durée d'un point (100 à 2000 ms) et répétitions réglables. Pendant l'envoi, la touche affiche la lettre en cours et son code. Un appui arrête l'envoi et éteint la lumière. La torche doit être éteinte au départ, car le jeu n'expose pas son état. Phares : assis dans un vaisseau, allumés et éteints, éteints à la fin. A–Z, 0–9 et espaces ; accents retirés, autres caractères ignorés. **C'est une macro pour le jeu de rôle** : un appui envoie une suite d'allumages et d'extinctions. Elle ne donne aucun avantage en jeu : elle ne fait qu'allumer et éteindre une lumière, comme tu pourrais le faire avec ta propre touche. Si CIG le demande, le projet la retire. |
-| **Actor Display** | Affiche une constante du personnage : santé, oxygène, faim, soif, températures, rythme cardiaque, gravité, pression, rayonnement, intoxication, air respirable, solde. Depuis la 5.0 PTU (build 13273298) : mode, lieu, CrimeStat, zone d'armistice, mission suivie, FPS et ping. |
-| **Ship Display** | Affiche une donnée du vaisseau : contre-mesures, armes prêtes, groupe d'armes, cardans, modèle, boucliers, coque, vitesse, vitesse verticale, altitude radar, G subis, réserve de boost, hydrogène. Depuis la 5.0 PTU (build 13273298) : saut quantique, distance restante et calibrage. |
+| **Actor Display** | Affiche une constante du personnage : santé, oxygène, faim, soif, températures, rythme cardiaque, gravité, pression, rayonnement, intoxication, air respirable, solde. Depuis la 5.0 : mode, lieu, CrimeStat, zone d'armistice, mission suivie, FPS et ping. |
+| **Ship Display** | Affiche une donnée du vaisseau : contre-mesures, armes prêtes, groupe d'armes, cardans, modèle, boucliers, coque, vitesse, vitesse verticale, altitude radar, G subis, réserve de boost, hydrogène. Depuis la 5.0 : saut quantique, distance restante et calibrage. |
 | **Ship Action** | Commandes du vaisseau et du siège (prêt au vol, ATC, ping, héler, quantum, modes…). Les fonctions avec état (train, phares, VTOL, découplage, G-safe, vision nocturne, alimentation, portes, verrous…) **affichent leur état réel** sur la touche. |
 
 Sur **Actor Display** et **Ship Display** :
@@ -269,7 +228,7 @@ Sur **Ship Action** :
 
 Les libellés suivent la langue du logiciel Stream Deck (français, sinon anglais). Sur les touches qui dessinent leur image, le **titre** saisi dans le Stream Deck remplace le nom affiché ; un titre vide garde le nom par défaut.
 
-**Connexion au jeu** (en bas des réglages de chaque touche, commune à toutes les touches) : la passphrase du jeu pour LIVE, pour PTU et, avec la case **Autre canal**, pour un autre canal ; puis le canal à utiliser. **Automatique** essaie celle qui a marché la dernière fois, puis les autres. Copie-la depuis le jeu : **Options › Game Telemetry Passphrase**. Vide = rien n'est envoyé (LIVE 4.10). La ligne d'état : vert connecté, orange jeu injoignable, rouge passphrase refusée. Dès que le jeu a accepté une connexion, chaque touche ne garde que la ligne d'état et **Modifier** ; un refus déplie de nouveau tout le bloc.
+**Connexion au jeu** (en bas des réglages de chaque touche, commune à toutes les touches) : la passphrase du jeu pour LIVE, pour PTU et, avec la case **Autre canal**, pour un autre canal ; puis le canal à utiliser. **Automatique** essaie celle qui a marché la dernière fois, puis les autres. Copie-la depuis le jeu : **Options › Game Telemetry Passphrase**. Vide = rien n'est envoyé. La ligne d'état : vert connecté, orange jeu injoignable, rouge passphrase refusée. Dès que le jeu a accepté une connexion, chaque touche ne garde que la ligne d'état et **Modifier** ; un refus déplie de nouveau tout le bloc.
 
 Touche **Connexion au jeu** : montre l'état (canal en vert, **—** jeu injoignable, **✕** passphrase refusée, **…** en attente du jeu). Appui : se reconnecter tout de suite. Ses réglages montrent toujours le bloc complet.
 
@@ -354,7 +313,7 @@ L'appli lit les données du jeu avec un schéma intégré à chaque version. Apr
 
 Les nouveaux champs se voient alors dans l'onglet Debug et dans les cases [📡 Signal fantôme](#vues). Un scan qui retirerait un champ utilisé par l'appli est refusé. **Revenir au schéma précédent** et **Revenir au schéma intégré** l'annulent, eux aussi après un redémarrage. Chaque résultat a un rapport GitHub prérempli (en anglais, noms de champs seulement) et un lien pour chercher s'il existe déjà.
 
-### Données 5.0 PTU (build 13273298)
+### Données 5.0
 
 L'appli affiche ces données quand le jeu les envoie. Elles sont arrivées avec le build 13273298 et sont de nouveau vérifiées en jeu depuis le build 5.0.205.26720.
 
@@ -515,7 +474,7 @@ Service `sc.game.telemetry.v1.GameTelemetryService` :
 | RPC | Rôle |
 |---|---|
 | `TelemetryStream` | Flux continu (20 trames/s par défaut) : personnage, vaisseau, armes, événements, retour de force, tourelle. |
-| `ListTriggerableActions` | Liste des actions déclenchables (191 au build 5.0.205.26720 PTU, voir [schema/actions.json](schema/actions.json)). |
+| `ListTriggerableActions` | Liste des actions déclenchables (191 au build 5.0.205.26720, voir [schema/actions.json](schema/actions.json)). |
 | `TriggerGameAction` | Déclenche une action par son nom (`action_name`, `hold_ms` optionnel). |
 
 Le serveur ne supporte pas la réflexion gRPC : il faut le schéma (`.proto` ou `.desc`). Le schéma est embarqué dans `StarCitizen.exe` ; `tools/sc_extract_proto.py` le reconstruit (voir [schema/](schema/README.fr.md)).
@@ -528,8 +487,8 @@ grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.ga
 
 ## Limites connues
 
-- **Version du jeu** : en **4.10.3 (LIVE)**, seul l'affichage fonctionne. Les actions (émotes, commandes du vaisseau, morse) demandent la **5.0**. En 4.10.3, les touches affichent ⚠ et la page web affiche un bandeau.
-- **5.0 PTU** : les builds 5.0.202.35026 à 5.0.205.24958 n'ouvrent pas l'API locale. Depuis le 5.0.205.26720, l'API demande la passphrase du jeu.
+- **Version du jeu** : les actions (émotes, commandes du vaisseau, morse) demandent la **5.0**. Avec une version plus ancienne, seul l'affichage fonctionne : les touches affichent ⚠ et la page web affiche un bandeau.
+- **Passphrase** : depuis le build 5.0.205.26720, l'API demande la passphrase du jeu. Les builds 5.0.202.35026 à 5.0.205.24958 n'ouvraient pas l'API locale.
 - Le **plugin Stream Deck** est réservé à Windows. L'appli web marche aussi sous Linux avec Wine : voir [Linux (Wine / LUG)](#linux-wine--lug).
 - L'état de la **torche** n'est pas exposé : seule l'action `toggle_flashlight` existe.
 - Les événements de mort et de réapparition sont irréguliers : l'appli se base aussi sur la santé.

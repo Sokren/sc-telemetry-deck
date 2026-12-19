@@ -321,7 +321,7 @@ function renderAbout() {
 const setup = createSetup({
 	dialog: $("setup"),
 	t: (k) => t(k),
-	readme: () => (lang === "fr" ? `${REPO}/blob/main/README.fr.md#star-citizen-50-ptu-options-du-jeu` : `${REPO}#star-citizen-50-ptu-game-options`),
+	readme: () => (lang === "fr" ? `${REPO}/blob/main/README.fr.md#star-citizen-50-live-options-du-jeu` : `${REPO}#star-citizen-50-live-game-options`),
 });
 $("setup-open").addEventListener("click", () => setup.open());
 

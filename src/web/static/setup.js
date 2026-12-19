@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// Tuto « Activer la télémétrie » : Star Citizen 5.0 (options du jeu, ou user.cfg), d'après le guide officiel de CIG,
-// et 4.10.3 (variable d'environnement). L'appli ne touche à aucun fichier du jeu : elle explique, le joueur agit.
+// "Enable telemetry" guide: Star Citizen 5.0 (game options, or user.cfg), following CIG's official guide.
+// The app never touches the game's files: it explains, the player acts.
 
 const CFG_LINES = ["server.game.telemetry.enabled = 1", "server.game.telemetry.trigger.actions.enabled = 1", "server.game.telemetry.debug.displayinfo = 1"].join("\n");
-const DEFAULT_DIR = "C:\\Program Files\\Roberts Space Industries\\StarCitizen\\PTU\\";
-const LIVE_COMMAND = "setx GRPC_CLIENT_SERVER_ENABLED true";
+const DEFAULT_DIR = "C:\\Program Files\\Roberts Space Industries\\StarCitizen\\LIVE\\";
 const LOG_LINE = "<GameTelemetry> Local services server is running on 127.0.0.1:2942";
 const OFFICIAL_GUIDE = "https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/#enable-the-service";
 
@@ -66,9 +65,6 @@ export function createSetup({ dialog, t, readme }) {
 		const check = el("p", "setup-check", t("setupCheck"));
 		check.append(el("code", "", LOG_LINE));
 
-		const live = el("div", "setup-live");
-		live.append(el("h3", "", t("setupLiveTitle")), el("p", "", t("setupLive")), copyLine(LIVE_COMMAND));
-
 		const links = el("p", "links");
 		for (const [key, href] of [["setupOfficial", OFFICIAL_GUIDE], ["setupReadme", readme()]]) {
 			const a = el("a", "", t(key));
@@ -86,7 +82,7 @@ export function createSetup({ dialog, t, readme }) {
 
 		const title = el("h2", "", t("setupTitle"));
 		title.id = "setup-title";
-		dialog.replaceChildren(title, el("p", "setup-intro", t("setupIntro")), steps, cfg, check, live, el("p", "setup-note", t("setupNote")), links, close);
+		dialog.replaceChildren(title, el("p", "setup-intro", t("setupIntro")), steps, cfg, check, el("p", "setup-note", t("setupNote")), links, close);
 	}
 
 	return {
