@@ -13,6 +13,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ### Fixed
 - Web app: on a phone, the RPG sheet shows the whole balance (for example "6,1 M aUEC", no longer "6,1 M…"). A value too long for its box is written smaller instead of being cut.
+- Instrument panel on a phone, during a jump: "Arrival in" stays inside the ring, the "Traveling" badge no longer hides the fold arrow, the destination (or "No destination selected.") is shown whole, and the system name is no longer cut in the middle of a word.
 
 ## [0.5.2] — 2026-12-19
 
