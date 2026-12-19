@@ -42,9 +42,9 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 
 ## 🎬 Démo
 
-[![SC Telemetry Deck — vidéo de démo (Stream Deck et appli web en jeu)](https://img.youtube.com/vi/t30sASa_oD4/hqdefault.jpg)](https://youtu.be/t30sASa_oD4)
+[![SC Telemetry Deck — vidéo de démo](https://img.youtube.com/vi/m7dSLhBj_5g/hqdefault.jpg)](https://youtu.be/m7dSLhBj_5g)
 
-▶️ [Voir sur YouTube](https://youtu.be/t30sASa_oD4)
+▶️ [Voir sur YouTube](https://youtu.be/m7dSLhBj_5g)
 
 ## Nouveautés de la 0.5.2
 
