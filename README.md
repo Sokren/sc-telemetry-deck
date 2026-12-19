@@ -20,6 +20,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 ## Contents
 
 - [Demo](#-demo)
+- [What's new in 0.5.1](#whats-new-in-051)
 - [What's new in 0.5.0](#whats-new-in-050)
 - [What's new in 0.4.0](#whats-new-in-040)
 - [Requirements](#requirements)
@@ -41,6 +42,17 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 [![SC Telemetry Deck — demo video (Stream Deck and web app in game)](https://img.youtube.com/vi/t30sASa_oD4/hqdefault.jpg)](https://youtu.be/t30sASa_oD4)
 
 ▶️ [Watch on YouTube](https://youtu.be/t30sASa_oD4)
+
+## What's new in 0.5.1
+
+- **Character** redrawn in a HUD style, in the colours of your theme, and two new tabs: **Quick Commands** and **RPG sheet**. See [Tabs](#tabs).
+- **Favourite emotes**: star an emote in the Emotes menu to pin it in Character and Quick Commands.
+- **SOS in Morse** and **Inventory** keys in Character and Quick Commands.
+- **🔁 Auto** simplified to five situations (on foot, EVA, pilot, mining, salvage), with every tab of the bar to choose from, plugin pages included.
+- **Open the folder** brings Explorer to the front.
+- Install steps for 5.0 follow CIG's official guide.
+
+The details are in the [changelog](CHANGELOG.md).
 
 ## What's new in 0.5.0
 
@@ -278,7 +290,9 @@ The same buttons and displays as the Stream Deck, in a browser, served by a smal
 
 ### Tabs
 
-- **Character**: stance, role, the 13 vitals, an **Actions** row (star map, visor, mobiGlas, flashlight) and the 34 emotes, all clickable.
+- **Character**: vitals (health, pulse, body temperature, oxygen, food, water), environment (breathable air, outside temperature, pressure, gravity, radiation), tracked mission, an **Actions** row (star map, mobiGlas, flashlight, helmet, visor, inventory, SOS in Morse) and the **Emotes** menu with its 34 emotes. The star next to an emote pins it in **Favourite emotes** (12 at most, kept on this device).
+- **Quick Commands**: Stream Deck-like keys for piloting (gear, lights, VTOL, decoupled, G-safe, night vision, speed limiter, stability), navigation (ATC, docking, ping, quantum), personal actions, power (flight ready, power cut held 1.5 s, shields, weapons) and your favourite emotes.
+- **RPG sheet**: identity, balance, place, jurisdiction, armistice zone, CrimeStat, effects, tracked mission, resources and physiology.
 - **Ship**: a large **✈ Flight ready** button, a one-line character summary, the **My ship** card (model, manufacturer, flying or landed, mode, boost, shield ring with one arc per face), the instruments, the indicators and the 18 functions, clickable except cruise.
 - **🧭 Instrument panel**: a ready-made view for a tablet next to the keyboard. The Ship section comes first (shield ring, speed, radar altitude, notched gauges), then **Navigation** (system, what you are near, the place, jurisdiction, armistice zone, then the quantum drive and an **Open the star map** button: the API cannot choose a destination), the function tiles, the character, the tracked mission and the performance. It cannot be edited and does not count in your 10 views.
 - **Your views**: see [Views](#views).
@@ -297,7 +311,7 @@ A view is your own layout of items. You can have 10, for example one per screen 
 - **Morse** (a role-play macro, see **Morse Code** in [Stream Deck plugin](#stream-deck-plugin)): an item sends a saved message (text, flashlight or lights, speed, repeats, set with ✏️), or a message typed on the spot.
 - **📡 Ghost signal** (⚙ Options › System › Advanced, this device): the **📡 Ghost** tab of the **Add** menu puts any game field in an item, read as is. The game gives no name or unit: you choose them, and a text or gauge display. The new fields of the last [schema scan](#game-schema) come first. A raw item has a dashed border and a « raw » tag.
 - **Share**: **⇪ Export** and **📥 Import** one view or all your views, as a `.json` file or as an `SCTD1:…` code to copy and paste (Discord, Reddit…). The import preview lists the items your version cannot read; imported views are added to yours. Views ready to import are in [`docs/vues/`](docs/vues/).
-- **🔁 Auto** (⚙ Options, per device): opens the chosen view by itself when your character is on foot, seated or in EVA, or by mode in 5.0 PTU (mining, combat…), after 2 s in the same situation and never while you edit a view.
+- **🔁 Auto** (⚙ Options, per device): opens the chosen tab by itself when your character is on foot, in EVA, piloting (seated in a ship), mining or salvaging, after 2 s in the same situation and never while you edit a view. Every tab of the bar can be chosen, plugin pages included. Mining and salvage follow Pilot unless you pick a tab for them.
 
 Views are saved in `view.json`, next to `settings.json`, and survive an app restart. A link ending in `?view=<id>` opens a view directly.
 

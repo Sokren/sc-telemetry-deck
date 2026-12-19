@@ -11,6 +11,26 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+## [0.5.1] — 2026-12-19
+
+### Added
+- Web app: the **Character** tab is redrawn in a HUD style (cut corners, segmented gauges, Space Grotesk / Barlow Condensed / DM Mono fonts) in the colours of the chosen theme: vitals, environment, tracked mission, actions and the emote menu.
+- Web app: two new main tabs. **Quick Commands**: piloting switches, navigation (ATC, docking, ping, quantum), personal actions, power (flight ready, power cut held 1.5 s, shields, weapons) and favourite emotes. **RPG sheet**: identity, balance, place, jurisdiction, armistice, CrimeStat, effects, tracked mission, resources and physiology.
+- **Favourite emotes**: a star on each emote of the Emotes menu pins it (12 at most, kept on each device); they show under Actions in Character and at the bottom of Quick Commands.
+- **SOS in Morse** key in Character and Quick Commands: ship lights when seated in a ship, flashlight otherwise; it shows the letter being sent and its code, and a second press stops it.
+- **Inventory** key in Character and Quick Commands.
+- Plugins: a refused plugin shows the exact reason under the translated one (the field, the value found and the limit, in English, for example `description: 217 characters, maximum 200`). It is also written once in the plugin's log. API contract **1.21.0**: `detail` next to `reason` in the plugin list.
+
+### Changed
+- **Automatic view switch** simplified to five situations: on foot, EVA, pilot (seated in a ship, whatever the mode), mining and salvage. Each list offers every tab of the bar, Instrument panel and plugin pages included. Saved choices for on foot, seated, EVA, mining and salvage are kept; the other modes follow Pilot.
+- **Open the folder** (Plugins, Logs) brings the Explorer window to the front and reuses it when the folder is already open.
+- Install steps for 5.0 follow CIG's official guide (game options first, `user.cfg` as an option), with links to RSI Developers and StarDeck. The ❓ **Enable telemetry** help follows the same steps. Morse is described as a role-play macro, to be removed if CIG asks.
+- French texts use non-breaking spaces before « : ; ! ? » and inside « ».
+
+### Fixed
+- The automatic view switch now really opens Quick Commands, RPG sheet, Instrument panel and plugin pages when they are chosen.
+- The Shard value shows the shard id when the game sends no shard name.
+
 ## [0.5.0] — 2026-12-19
 
 ### Added

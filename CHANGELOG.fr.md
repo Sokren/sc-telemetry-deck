@@ -11,6 +11,26 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+## [0.5.1] — 2026-12-19
+
+### Ajouté
+- Appli web : l'onglet **Personnage** est redessiné dans un style HUD (coins coupés, jauges à segments, polices Space Grotesk / Barlow Condensed / DM Mono) aux couleurs du thème choisi : constantes, environnement, mission suivie, actions et menu des émotes.
+- Appli web : deux nouveaux onglets principaux. **Quick Commands** : interrupteurs de pilotage, navigation (ATC, appontage, ping, quantique), actions perso, alimentation (prêt au vol, coupure maintenue 1,5 s, boucliers, armes) et émotes favorites. **Fiche RPG** : identité, solde, lieu, juridiction, armistice, CrimeStat, effets, mission suivie, ressources et physiologie.
+- **Émotes favorites** : une étoile sur chaque émote du menu Émotes l'épingle (12 au plus, gardées sur chaque appareil) ; elles s'affichent sous Actions dans Personnage et en bas de Quick Commands.
+- Touche **SOS morse** dans Personnage et Quick Commands : phares assis dans un vaisseau, torche sinon ; elle affiche la lettre en cours et son code, et un deuxième appui l'arrête.
+- Touche **Inventaire** dans Personnage et Quick Commands.
+- Plugins : un plugin refusé affiche la raison exacte sous la raison traduite (le champ, la valeur trouvée et la limite, en anglais, par exemple `description: 217 characters, maximum 200`). Elle est aussi écrite une fois dans le journal du plugin. Contrat d'API **1.21.0** : `detail` à côté de `reason` dans la liste des plugins.
+
+### Modifié
+- **Vue automatique** simplifiée à cinq situations : à pied, EVA, pilote (assis dans un vaisseau, quel que soit le mode), minage et récupération. Chaque liste propose tous les onglets de la barre, Instrument de bord et pages des plugins compris. Les choix enregistrés pour à pied, assis, EVA, minage et récupération sont gardés ; les autres modes suivent Pilote.
+- **Ouvrir le dossier** (Plugins, Journaux) amène la fenêtre de l'Explorateur au premier plan et la réutilise si le dossier est déjà ouvert.
+- Les étapes d'installation de la 5.0 suivent le guide officiel de CIG (options du jeu d'abord, `user.cfg` en option), avec des liens vers RSI Developers et StarDeck. L'aide ❓ **Activer la télémétrie** suit les mêmes étapes. Le morse est présenté comme une macro de jeu de rôle, retirée si CIG le demande.
+- Les textes français ont des espaces insécables avant « : ; ! ? » et dans « ».
+
+### Corrigé
+- La vue automatique ouvre vraiment Quick Commands, Fiche RPG, Instrument de bord et les pages des plugins quand ils sont choisis.
+- La valeur Shard affiche l'identifiant du shard quand le jeu n'envoie pas son nom.
+
 ## [0.5.0] — 2026-12-19
 
 ### Ajouté

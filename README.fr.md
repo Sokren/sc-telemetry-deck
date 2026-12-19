@@ -22,6 +22,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 ## Sommaire
 
 - [Démo](#-démo)
+- [Nouveautés de la 0.5.1](#nouveautés-de-la-051)
 - [Nouveautés de la 0.5.0](#nouveautés-de-la-050)
 - [Nouveautés de la 0.4.0](#nouveautés-de-la-040)
 - [Prérequis](#prérequis)
@@ -43,6 +44,17 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 [![SC Telemetry Deck — vidéo de démo (Stream Deck et appli web en jeu)](https://img.youtube.com/vi/t30sASa_oD4/hqdefault.jpg)](https://youtu.be/t30sASa_oD4)
 
 ▶️ [Voir sur YouTube](https://youtu.be/t30sASa_oD4)
+
+## Nouveautés de la 0.5.1
+
+- **Personnage** redessiné dans un style HUD, aux couleurs de ton thème, et deux nouveaux onglets : **Quick Commands** et **Fiche RPG**. Voir [Onglets](#onglets).
+- **Émotes favorites** : mets une étoile à une émote du menu Émotes pour l'épingler dans Personnage et Quick Commands.
+- Touches **SOS morse** et **Inventaire** dans Personnage et Quick Commands.
+- **🔁 Auto** simplifié à cinq situations (à pied, EVA, pilote, minage, récupération), avec tous les onglets de la barre au choix, pages des plugins comprises.
+- **Ouvrir le dossier** amène l'Explorateur au premier plan.
+- Les étapes d'installation de la 5.0 suivent le guide officiel de CIG.
+
+Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
 
 ## Nouveautés de la 0.5.0
 
@@ -280,7 +292,9 @@ Les mêmes boutons et afficheurs que le Stream Deck, dans un navigateur, servis 
 
 ### Onglets
 
-- **Personnage** : position, rôle, les 13 constantes, une ligne **Actions** (carte stellaire, visière, mobiGlas, torche) et les 34 émotes, cliquables.
+- **Personnage** : constantes (santé, pouls, température du corps, oxygène, nourriture, eau), environnement (air respirable, température extérieure, pression, gravité, radiations), mission suivie, une ligne **Actions** (carte stellaire, mobiGlas, torche, casque, visière, inventaire, SOS morse) et le menu **Émotes** avec ses 34 émotes. L'étoile à côté d'une émote l'épingle dans **Émotes favorites** (12 au plus, gardées sur cet appareil).
+- **Quick Commands** : des touches façon Stream Deck pour le pilotage (train, phares, VTOL, découplage, G-safe, vision nocturne, limiteur, stabilité), la navigation (ATC, appontage, ping, quantique), les actions perso, l'alimentation (prêt au vol, coupure maintenue 1,5 s, boucliers, armes) et tes émotes favorites.
+- **Fiche RPG** : identité, solde, lieu, juridiction, zone d'armistice, CrimeStat, effets, mission suivie, ressources et physiologie.
 - **Vaisseau** : un gros bouton **✈ Prêt au vol**, un résumé du perso sur une ligne, l'encart **Mon vaisseau** (modèle, constructeur, en vol ou posé, mode, boost, anneau de bouclier avec un arc par face), les instruments, les voyants et les 18 fonctions, cliquables sauf la croisière.
 - **🧭 Instrument de bord** : une vue toute faite pour une tablette posée à côté du clavier. La section Vaisseau vient en premier (anneau de bouclier, vitesse, altitude radar, jauges à crans), puis **Navigation** (système, ce dont tu es près, le lieu, juridiction, zone d'armistice, puis le saut quantique et un bouton **Ouvrir carte stellaire** : l'API ne peut pas choisir de destination), les tuiles de fonctions, le perso, la mission suivie et les performances. Elle ne se modifie pas et ne compte pas dans tes 10 vues.
 - **Tes vues** : voir [Vues](#vues).
@@ -299,7 +313,7 @@ Une vue est ta propre disposition de cases. Tu peux en avoir 10, par exemple une
 - **Morse** (une macro pour le jeu de rôle, voir **Morse Code** dans [Plugin Stream Deck](#plugin-stream-deck)) : une case envoie un message enregistré (texte, torche ou phares, vitesse, répétitions, réglés avec ✏️), ou un message tapé sur le moment.
 - **📡 Signal fantôme** (⚙ Options › Système › Avancé, cet appareil) : l'onglet **📡 Fantôme** du menu **Ajouter** met n'importe quel champ du jeu dans une case, lu tel quel. Le jeu ne donne ni nom ni unité : c'est toi qui les choisis, avec un affichage texte ou jauge. Les nouveaux champs du dernier [scan du schéma](#schéma-du-jeu) viennent en premier. Une case brute a un bord en pointillés et une étiquette « brut ».
 - **Partager** : **⇪ Exporter** et **📥 Importer** une vue ou toutes tes vues, en fichier `.json` ou en code `SCTD1:…` à copier-coller (Discord, Reddit…). L'aperçu d'import liste les cases que ta version ne sait pas lire ; les vues importées s'ajoutent aux tiennes. Des vues prêtes à importer sont dans [`docs/vues/`](docs/vues/).
-- **🔁 Auto** (⚙ Options, par appareil) : ouvre tout seul la vue choisie quand ton perso est à pied, assis ou en EVA, ou selon son mode en 5.0 PTU (minage, combat…), après 2 s dans la même situation et jamais pendant que tu modifies une vue.
+- **🔁 Auto** (⚙ Options, par appareil) : ouvre tout seul l'onglet choisi quand ton perso est à pied, en EVA, aux commandes (assis dans un vaisseau), en minage ou en récupération, après 2 s dans la même situation et jamais pendant que tu modifies une vue. Tous les onglets de la barre sont au choix, pages des plugins comprises. Minage et récupération suivent Pilote tant que tu ne leur choisis pas d'onglet.
 
 Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et survivent au redémarrage de l'appli. Un lien finissant par `?view=<id>` ouvre directement une vue.
 
