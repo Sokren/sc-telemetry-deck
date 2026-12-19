@@ -63,6 +63,8 @@ export type PluginInfo = {
 	state: PluginState;
 	/** Raison d'un plugin invalide (manifeste, commande, empreinte). */
 	reason?: string;
+	/** Detail of the refusal, one line: the field or file, the value found, the limit (English, as in the log). */
+	detail?: string;
 	/** Its folder, relative to the plugins folder (`MyPlugin-1.0.0\\MyPlugin` when unzipped one level down); both for a duplicate. */
 	folder?: string;
 	manifest?: PluginManifest;
@@ -234,7 +236,9 @@ export function killTree(pid: number): Promise<void> {
 
 type Entry = {
 	read: PluginRead;
-	fp: { hash: string; files: number } | { error: string };
+	fp: { hash: string; files: number } | { error: string; detail: string };
+	/** Last refusal written to the log (`reason: detail`), to log it once per change. */
+	problem?: string;
 	proc?: ChildProcess;
 	exited?: Promise<void>;
 	/** État quand le plugin est activé et pas en marche. */
@@ -272,6 +276,8 @@ export type PluginManagerOptions = {
 	lang?: () => string;
 	/** Historique : cycle de vie et droits du plugin (jamais sa sortie). */
 	onEvent?: (event: PluginAuditEvent, id: string, data?: LogData) => void;
+	/** Journal de l'appli : un plugin refusé, une fois par changement (raison, détail en une ligne). */
+	onRefused?: (id: string, reason: string, detail: string) => void;
 	/** The plugin's process ended (its page's waiting commands end with it). */
 	onExit?: (id: string) => void;
 	/** Tells the running plugin the player's answer to its rights request (`rights.answer` on its own stream). */
@@ -318,13 +324,24 @@ export class PluginManager {
 	#readOne(id: string): Entry {
 		const dir = this.#dirOf(id);
 		const duplicate = (this.#dirs.get(id)?.length ?? 0) > 1;
+		const copies = this.#dirs.get(id)?.length ?? 0;
 		const read: PluginRead = duplicate
-			? { ok: false, id, reason: "duplicate" }
+			? { ok: false, id, reason: "duplicate", detail: `${copies} folders hold the id "${id}": keep only one of them` }
 			: readPlugin(dir, { finder: this.o.finder, contract: this.o.contract, appPort: portOf(this.o.apiUrl()) });
-		const fp = read.ok ? fingerprint(dir) : { error: read.reason };
+		const fp = read.ok ? fingerprint(dir) : { error: read.reason, detail: read.detail };
 		const prev = this.#entries.get(id);
 		const entry: Entry = prev ? Object.assign(prev, { read, fp }) : { read, fp, run: "stopped", intentional: false, crashes: [], output: [], refusedAt: new Map() };
 		this.#entries.set(id, entry);
+		// The reason is written once per change, in the plugin's log (not at each scan).
+		const refusal = !read.ok ? { reason: read.reason, detail: read.detail } : "error" in fp ? { reason: fp.error, detail: fp.detail } : undefined;
+		const problem = refusal ? `${refusal.reason}: ${refusal.detail}` : undefined;
+		if (problem !== entry.problem) {
+			entry.problem = problem;
+			if (refusal) {
+				this.#line(entry, "app", `Refused: ${problem}`);
+				this.o.onRefused?.(id, refusal.reason, refusal.detail);
+			}
+		}
 		return entry;
 	}
 
@@ -363,14 +380,14 @@ export class PluginManager {
 		const state = this.#state(id, e);
 		const folders = this.#dirs.get(id) ?? [this.#dirOf(id)];
 		const info: PluginInfo = { id, state, folder: folders.map((d) => path.relative(this.o.dir, d)).join(" · ") };
-		if (!e.read.ok) return { ...info, reason: e.read.reason, ...(e.proc?.pid ? { pid: e.proc.pid, startedAt: e.startedAt } : {}) };
+		if (!e.read.ok) return { ...info, reason: e.read.reason, detail: e.read.detail, ...(e.proc?.pid ? { pid: e.proc.pid, startedAt: e.startedAt } : {}) };
 		const root = this.#dirOf(id);
 		const rel = (f: string) => path.relative(fs.existsSync(root) ? fs.realpathSync(root) : root, f).split(path.sep).join("/");
 		const c = e.read.command;
 		info.manifest = e.read.manifest;
 		info.command = [c.kind === "file" ? rel(c.file) : c.kind, ...(c.kind === "file" ? [] : [rel(c.script)]), ...c.args].join(" ");
 		info.protection = c.kind === "node" ? "node" : "none";
-		if ("error" in e.fp) info.reason = e.fp.error;
+		if ("error" in e.fp) Object.assign(info, { reason: e.fp.error, detail: e.fp.detail });
 		else Object.assign(info, { hash: e.fp.hash, files: e.fp.files });
 		const saved = this.#saved(id);
 		if (saved) info.grant = saved.grant;

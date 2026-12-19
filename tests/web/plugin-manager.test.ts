@@ -685,3 +685,30 @@ describe("query rights (calls) in a plugin's grant", () => {
 		expect(mgr.enable("bad", { hash: info("bad").hash!, grant: { ...grant(), calls: ["../x"] } })).toBe("invalid");
 	});
 });
+
+describe("plugin refusal in the app log / refusal in the app log", () => {
+	test("a refused plugin is reported once per change, with reason and detail", async () => {
+		const refused: [string, string, string][] = [];
+		const m = new PluginManager({
+			dir: root,
+			settings,
+			save: () => saves++,
+			access,
+			apiUrl: () => "http://127.0.0.1:8743",
+			contract: "1.12.0",
+			finder: { node: () => process.execPath, python: () => undefined },
+			onRefused: (id, reason, detail) => refused.push([id, reason, detail]),
+		});
+		try {
+			write("trop-long", "", { description: "x".repeat(212) });
+			m.scan();
+			m.scan();
+			expect(refused).toEqual([["trop-long", "manifest_invalid", "description: 212 characters, maximum 200"]]);
+			expect(m.list().find((p) => p.id === "trop-long")).toMatchObject({ state: "invalid", reason: "manifest_invalid", detail: "description: 212 characters, maximum 200" });
+			// The plugin's own log says it too.
+			expect(m.output("trop-long").map((l) => l.text)).toEqual(["Refused: manifest_invalid: description: 212 characters, maximum 200"]);
+		} finally {
+			await m.close();
+		}
+	});
+});

@@ -292,6 +292,7 @@ export function createApp(deps: AppDeps): App {
 				finder: deps.plugins.finder,
 				closeStreams: (id) => events.closeFor(id),
 				onEvent: (event, id, data) => journal.audit(event, `plugin:${id}`, data ? { data } : {}),
+				onRefused: (id, reason, detail) => journal.diag("warn", `plugin:${id}`, "plugin_refused", "Plugin refused", { reason, detail }),
 				onExit: (id) => commands.drop(id),
 				notify: (id, answer) => void events.sendToPlugin(id, "rights.answer", answer),
 				updateOf: (repo) => pluginUpdates.get(repo),

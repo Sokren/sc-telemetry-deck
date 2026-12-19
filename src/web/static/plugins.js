@@ -688,7 +688,11 @@ export function createPlugins(ctx) {
 			item.append(el("p", "plg-why", fmt("pluginsUpdateWhy", on, p.manifest?.version ?? "?")));
 		}
 		if (p.state === "failed") item.append(el("p", "acc-warn", t("pluginsFailedWhy")));
-		if (p.state === "invalid") item.append(el("p", "acc-warn", fmt("pluginsInvalidWhy", t(`plgReason_${p.reason}`) || p.reason)));
+		if (p.state === "invalid") {
+			item.append(el("p", "acc-warn", fmt("pluginsInvalidWhy", t(`plgReason_${p.reason}`) || p.reason)));
+			// The exact field and limit, in English, as in the plugin's log.
+			if (p.detail) item.append(el("p", "plg-why", p.detail));
+		}
 
 		const row = el("div", "lan-row acc-actions");
 		const add = (label, cls, fn) => {

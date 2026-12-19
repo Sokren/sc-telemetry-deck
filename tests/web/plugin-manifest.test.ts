@@ -40,7 +40,7 @@ describe("manifeste plugin.json", () => {
 	test("python : interpréteur trouvé dans le PATH ; absent → raison", () => {
 		const dir = plugin("meteo", { ...ok, run: { exec: "python", args: ["meteo.py"] } }, { "meteo.py": "print(1)" });
 		expect(readPlugin(dir, { finder, contract: CONTRACT })).toMatchObject({ ok: true, command: { kind: "python", file: "C:\\Python\\python.exe" } });
-		expect(readPlugin(dir, { finder: { ...finder, python: () => undefined }, contract: CONTRACT })).toEqual({ ok: false, id: "meteo", reason: "python_missing" });
+		expect(readPlugin(dir, { finder: { ...finder, python: () => undefined }, contract: CONTRACT })).toMatchObject({ ok: false, id: "meteo", reason: "python_missing" });
 		expect(readPlugin(dir, { finder: { ...finder, node: () => undefined }, contract: CONTRACT }).ok).toBe(true);
 	});
 
@@ -72,7 +72,7 @@ describe("manifeste plugin.json", () => {
 		const dir = plugin("p", manifest, { "main.mjs": "1", "go.cmd": "echo", "a.exe": "MZ" });
 		fs.mkdirSync(path.join(root, "autre"), { recursive: true });
 		fs.writeFileSync(path.join(root, "autre", "main.mjs"), "1");
-		expect(readPlugin(dir, { finder, contract: CONTRACT })).toEqual({ ok: false, id: "p", reason });
+		expect(readPlugin(dir, { finder, contract: CONTRACT })).toMatchObject({ ok: false, id: "p", reason });
 	});
 
 	test("nom de dossier refusé (espaces, points)", () => {
@@ -90,7 +90,7 @@ describe("manifeste plugin.json", () => {
 		fs.mkdirSync(outside);
 		fs.writeFileSync(path.join(outside, "main.mjs"), "1");
 		fs.symlinkSync(outside, path.join(dir, "lien"), "junction");
-		expect(readPlugin(dir, { finder, contract: CONTRACT })).toEqual({ ok: false, id: "p", reason: "script_outside" });
+		expect(readPlugin(dir, { finder, contract: CONTRACT })).toMatchObject({ ok: false, id: "p", reason: "script_outside" });
 	});
 });
 
@@ -116,7 +116,7 @@ describe("empreinte des fichiers", () => {
 		const outside = path.join(root, "dehors");
 		fs.mkdirSync(outside);
 		fs.symlinkSync(outside, path.join(dir, "lien"), "junction");
-		expect(fingerprint(dir)).toEqual({ error: "symlink" });
+		expect(fingerprint(dir)).toMatchObject({ error: "symlink" });
 	});
 });
 
@@ -148,16 +148,16 @@ describe("plugin d'exemple livré", () => {
 describe("corrections de la relecture : code hors empreinte", () => {
 	test("script ou exe dans data/ (où le plugin écrit) → refusé", () => {
 		const a = plugin("a", { ...ok, run: { exec: "node", args: ["data/x.mjs"] } }, { "data/x.mjs": "1" });
-		expect(readPlugin(a, { finder, contract: CONTRACT })).toEqual({ ok: false, id: "a", reason: "path_invalid" });
+		expect(readPlugin(a, { finder, contract: CONTRACT })).toMatchObject({ ok: false, id: "a", reason: "path_invalid" });
 		const b = plugin("b", { ...ok, run: { exec: "data/x.exe" } }, { "data/x.exe": "MZ" });
-		expect(readPlugin(b, { finder, contract: CONTRACT })).toEqual({ ok: false, id: "b", reason: "path_invalid" });
+		expect(readPlugin(b, { finder, contract: CONTRACT })).toMatchObject({ ok: false, id: "b", reason: "path_invalid" });
 	});
 
 	test("flux NTFS (main.mjs:cache) → refusé", () => {
 		const dir = plugin("p", { ...ok, run: { exec: "node", args: ["main.mjs:cache"] } });
-		expect(readPlugin(dir, { finder, contract: CONTRACT })).toEqual({ ok: false, id: "p", reason: "path_invalid" });
+		expect(readPlugin(dir, { finder, contract: CONTRACT })).toMatchObject({ ok: false, id: "p", reason: "path_invalid" });
 		const e = plugin("q", { ...ok, run: { exec: "a.exe:cache" } }, { "a.exe": "MZ" });
-		expect(readPlugin(e, { finder, contract: CONTRACT })).toEqual({ ok: false, id: "q", reason: "path_invalid" });
+		expect(readPlugin(e, { finder, contract: CONTRACT })).toMatchObject({ ok: false, id: "q", reason: "path_invalid" });
 	});
 
 	test("PATH : entrées relatives ignorées", async () => {
@@ -240,7 +240,7 @@ describe("plugin.json: commands callable by other tools", () => {
 	const readOf = (extra: object, folder = "ext") => readPlugin(plugin(folder, { ...ok, ...extra }), { finder, contract: CONTRACT, appPort: 8743 });
 	const manifestOf = (extra: object) => {
 		const r = readOf(extra);
-		if (!r.ok) throw new Error(r.reason);
+		if (!r.ok) throw new Error(r.detail);
 		return r.manifest;
 	};
 
@@ -267,5 +267,46 @@ describe("plugin.json: commands callable by other tools", () => {
 	test("externalCommands keeps only the external ones", () => {
 		expect(Object.keys(externalCommands({ a: { args: {} }, b: { args: {}, external: true } }))).toEqual(["b"]);
 		expect(externalCommands(undefined)).toEqual({});
+	});
+});
+
+describe("détail des refus / refusal details", () => {
+	const detailOf = (folder: string, manifest: unknown) => {
+		const r = readPlugin(plugin(folder, manifest), { finder, contract: CONTRACT, appPort: 8743 });
+		if (r.ok) throw new Error("expected a refusal");
+		return r.detail;
+	};
+
+	test("names the field, the value found and the limit", () => {
+		expect(detailOf("d1", { ...ok, description: "x".repeat(201) })).toBe("description: 201 characters, maximum 200");
+		expect(detailOf("d2", { ...ok, name: "x".repeat(41) })).toBe("name: 41 characters, maximum 40");
+		expect(detailOf("d3", { ...ok, access: "admin" })).toBe('access: "admin" must be one of read, pilot, pilot_full');
+		expect(detailOf("d4", { ...ok, version: undefined })).toBe("version: missing must be x.y.z (letters, digits, \".\", \"+\" or \"-\", 20 characters at most)");
+		expect(detailOf("d5", { ...ok, page: { port: 80 } })).toBe("page.port: 80 must be a whole number from 1024 to 65535");
+		expect(detailOf("d6", { ...ok, page: { port: 8743 } })).toBe("page.port: 8743 is the port the app itself uses: choose another one, or leave \"port\" out");
+	});
+
+	test("command description: 120 characters at most, one line", () => {
+		const cmd = (description: string) => ({ ...ok, page: {}, commands: { "a.b": { args: {}, description } } });
+		expect(detailOf("c1", cmd("x".repeat(121)))).toBe("commands.a.b.description: 121 characters, maximum 120");
+		expect(detailOf("c2", cmd("a\nb"))).toBe("commands.a.b.description: must be one line (no line break)");
+		expect(readPlugin(plugin("c3", cmd("x".repeat(120))), { finder, contract: CONTRACT, appPort: 8743 }).ok).toBe(true);
+	});
+
+	test("a limit of exactly the maximum is accepted", () => {
+		expect(readPlugin(plugin("ok200", { ...ok, description: "x".repeat(200) }), { finder, contract: CONTRACT, appPort: 8743 }).ok).toBe(true);
+	});
+
+	test("a missing script and a shell in exec say what to fix", () => {
+		expect(detailOf("e1", { ...ok, run: { exec: "node", args: ["absent.mjs"] } })).toBe('run.args[0]: "absent.mjs" not found in the plugin folder');
+		expect(detailOf("e2", { ...ok, run: { exec: "calc&x.exe", args: [] } })).toMatch(/^run\.exec: contains "&": give the program only/);
+	});
+
+	test("the fingerprint says why the folder is refused", () => {
+		const dir = plugin("fp", ok);
+		const outside = path.join(root, "dehors");
+		fs.mkdirSync(outside);
+		fs.symlinkSync(outside, path.join(dir, "lien"), "junction");
+		expect(fingerprint(dir)).toMatchObject({ error: "symlink", detail: expect.stringContaining("symbolic link") });
 	});
 });
