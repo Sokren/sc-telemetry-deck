@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Fabrique dist/sc-telemetry-voice-<version>.zip : le plugin VoiceAttack 2 (DLL compilée en Release + modèle
+// Fabrique dist/sc-telemetry-voiceattack-<version>.zip : le plugin VoiceAttack 2 (DLL compilée en Release + modèle
 // de réglages, dossier à copier tel quel dans %APPDATA%\VoiceAttack2\Apps\), les profils .vap régénérés et un
 // README.txt EN / FR. Il faut le kit .NET 8 SDK (dotnet) pour compiler la DLL.
 import { execFileSync } from "node:child_process";
@@ -37,7 +37,7 @@ const readme = fs.readFileSync("scripts/voiceattack/README.txt", "utf-8").replac
 fs.writeFileSync(path.join(stage, "README.txt"), `\uFEFF${crlf(readme)}`);
 
 fs.mkdirSync("dist", { recursive: true });
-const zip = path.resolve("dist", `sc-telemetry-voice-${version}.zip`);
+const zip = path.resolve("dist", `sc-telemetry-voiceattack-${version}.zip`);
 fs.rmSync(zip, { force: true });
 // tar.exe de Windows (bsdtar) écrit un vrai zip avec -a ; chemin explicite pour ne pas prendre le tar de Git.
 execFileSync(path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), ["-a", "-c", "-f", zip, "-C", "dist-voiceattack", name], {

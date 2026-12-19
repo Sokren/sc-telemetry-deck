@@ -11,6 +11,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Ajouté
+- **Écrire un plugin** : un guide (`examples/plugins/GUIDE.fr.md`, en anglais dans `GUIDE.en.md`), un petit kit (`examples/plugins/kit/sct-plugin-kit.mjs`, MIT, avec ses tests) et un deuxième exemple, `page-telemetrie`, un plugin avec sa propre page.
+
+### Modifié
+- L'exemple `bonjour-telemetrie` écrit ses messages en anglais seulement, comme les autres journaux techniques.
+
 ## [0.5.1] — 2026-12-19
 
 ### Ajouté
