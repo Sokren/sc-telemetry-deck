@@ -3,7 +3,7 @@
 // (Server-Sent Events), appuis. Utilise uniquement l'API publique v1 (la même que n'importe quel autre logiciel).
 import { I18N } from "./i18n.js";
 import { createAutoSwitch, MODES, parseAutoSettings, POSITIONS, situationOf } from "./autoswitch.js";
-import { missionSection, perfSection, quantumCard, whoLine } from "./situation.js";
+import { perfSection, quantumCard } from "./situation.js";
 import { createLan } from "./lan.js";
 import { createAccess } from "./access.js";
 import { createPlugins } from "./plugins.js";
@@ -23,6 +23,7 @@ import { createView } from "./view.js";
 import { num, setNumberFormat, withVitalDecimals } from "./numbers.js";
 import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
 import { partsFor } from "./tab-parts.js";
+import { createDeck } from "./deck.js";
 import { quickCommandsFor } from "./grid-migration.js";
 import { hostMessage, iconHref, iconOk, iconStale, isLocalPage, pageContent, pluginTabId, pluginTabs, renewTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
 
@@ -107,6 +108,34 @@ const t = (key) => {
 };
 
 const $ = (id) => document.getElementById(id);
+
+// Character, Quick Commands and RPG sheet tabs (HUD look, colours of the chosen theme): commands go through the same
+// routes as the rest of the page; the answer is shown by the deck itself.
+const deck = createDeck({
+	t: (key) => t(key),
+	send: (name, el, held = false) =>
+		deckCommand(
+			(confirmed) =>
+				fetch(`/api/v1/actions/${encodeURIComponent(name)}/trigger`, {
+					method: "POST",
+					headers: { authorization: `Bearer ${token}`, "x-sctd-origin": "character", ...(confirmed ? { "content-type": "application/json" } : {}) },
+					...(confirmed ? { body: JSON.stringify({ confirm: true }) } : {}),
+				}),
+			el,
+			held,
+		),
+	press: (id, el, mode = "toggle") =>
+		deckCommand(
+			(confirmed) =>
+				fetch(`/api/v1/ship/functions/${id}/press?lang=${lang}`, {
+					method: "POST",
+					headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "x-sctd-origin": "character" },
+					body: JSON.stringify({ mode, ...(confirmed ? { confirm: true } : {}) }),
+				}),
+			el,
+			mode === "off",
+		),
+});
 let source;
 let lastState;
 
@@ -178,6 +207,8 @@ function applyTexts() {
 	renderLangOption();
 	$("api").textContent = t("api");
 	$("tab-character").textContent = t("tabCharacter");
+	$("tab-quick").textContent = t("tabQuick");
+	$("tab-rpg").textContent = t("tabRpg");
 	$("tab-ship").textContent = t("tabShip");
 	$("tab-instrument").textContent = t("tabInstrument");
 	$("tab-debug").textContent = `🐞 ${t("tabDebug")}`;
@@ -185,15 +216,12 @@ function applyTexts() {
 	$("view-add").setAttribute("aria-label", t("addView"));
 	$("tab-select").setAttribute("aria-label", t("tabs"));
 	renderTabs();
-	$("h-vitals").textContent = t("vitals");
 	$("h-instruments").textContent = t("instruments");
 	$("h-lights").textContent = t("warningLights");
 	$("h-functions").textContent = t("functions");
 	$("flight-ready").querySelector(".label").textContent = `✈ ${t("flightReady")}`;
 	$("flight-ready").title = t("flightReadyHint");
 	$("functions-hint").textContent = t("functionsHint");
-	$("h-player-actions").textContent = t("playerActions");
-	$("h-emotes").textContent = t("emotes");
 	$("about-open").textContent = t("about");
 	$("about-close").textContent = t("close");
 	renderAbout();
@@ -201,7 +229,7 @@ function applyTexts() {
 	renderOptions();
 	setup?.applyTexts();
 	debugTab?.applyTexts();
-	$("emotes-hint").textContent = t("emotesHint");
+	deck?.redraw();
 	myView?.applyTexts();
 	instrumentView?.applyTexts();
 	loadInstrument();
@@ -744,8 +772,10 @@ $("about-open").addEventListener("click", () => {
 
 // ---------- Onglets ----------
 // Onglets fixes, puis un onglet par vue (« view:<id> ») ; « ＋ » crée une vue. Téléphone : liste déroulante.
-const TABS = ["character", "ship", "instrument", "debug"];
-const TAB_TEXT = { character: "tabCharacter", ship: "tabShip", instrument: "tabInstrument", debug: "tabDebug" };
+const TABS = ["character", "quick", "rpg", "ship", "instrument", "debug"];
+const TAB_TEXT = { character: "tabCharacter", quick: "tabQuick", rpg: "tabRpg", ship: "tabShip", instrument: "tabInstrument", debug: "tabDebug" };
+/** Tabs drawn by static/deck.js, and the deck page each one shows. */
+const DECK_TABS = { character: "actor", quick: "keys", rpg: "sheet" };
 const MAX_VIEWS = 10;
 const ADD = "__add";
 /** Vues connues (nom et id), dans l'ordre des onglets ; `null` tant que l'appli ne les a pas envoyées. */
@@ -821,6 +851,7 @@ function showTab(name) {
 		$(`panel-${tab}`).hidden = tab !== name;
 		$(`tab-${tab}`).setAttribute("aria-selected", String(tab === name));
 	}
+	if (DECK_TABS[name]) deck.mount($(`panel-${name}`), DECK_TABS[name]);
 	$("panel-myview").hidden = viewId(name) === null;
 	$("panel-plugin").hidden = pluginTabId(name) === null;
 	storageSet(TAB_KEY, name);
@@ -1153,14 +1184,6 @@ function renderSituation(s, parts) {
 		pill.dataset.state = g.state;
 		pill.title = channel ? `${t("gameStateTitle")} · ${t("channelTitle")}` : t("gameStateTitle");
 	}
-	// Mode, armistice, CrimeStat : pastilles au bout de la ligne « Assis · Pilote » ; lieu et pseudo en dessous.
-	if (parts.has("character")) {
-		const who = whoLine(s, t);
-		$("char-head").append(...who.pills);
-		$("char-where").hidden = !who.where;
-		$("char-where").textContent = who.where;
-		fillSection($("char-mission"), missionSection(s, t));
-	}
 	// Navigation (where the player is, quantum travel): card next to « My ship », same style.
 	if (parts.has("ship")) {
 		const q = s.shipStatus.quantum;
@@ -1173,7 +1196,7 @@ function renderSituation(s, parts) {
 /** Draws the live state, only for the shown tab (the header always); a tab is drawn again when it is opened. */
 function renderState(s) {
 	const parts = partsFor(currentTab);
-	if (parts.has("character")) renderCharacter(s.character);
+	if (parts.has("deck")) deck.setState(s);
 	if (parts.has("ship")) {
 		renderPilotRecap(s.character);
 		renderShip(s.shipStatus, s.ship);
@@ -1194,10 +1217,6 @@ function fillSection(box, nodes) {
 	box.replaceChildren(...nodes);
 }
 
-function renderCharacter(c) {
-	$("char-head").textContent = c.available ? [c.locomotionLabel, c.crewRoleLabel].filter((x) => x && x !== "—").join(" · ") : t("notSpawned");
-	$("char-vitals").replaceChildren(...c.vitals.map(card));
-}
 
 // ---------- Émotes (liste lue dans le jeu, comme la liste déroulante du plugin) ----------
 const EMOTES = "player_emotes";
@@ -1211,51 +1230,12 @@ async function loadEmotes() {
 		myView?.setActions(groups);
 		instrumentView?.setActions(groups);
 		const emotes = groups.find((g) => g.category === EMOTES)?.actions ?? [];
-		renderEmotes(emotes);
-		renderPlayerActions(groups.find((g) => g.category === PLAYER)?.actions ?? []);
+		deck.setActions(groups);
 		// Liste de secours (jeu pas encore joignable) : relue dès que le jeu répond.
 		emotesLoaded = live && emotes.length > 0;
 	} catch {
-		renderEmotes([]);
+		/* app unreachable: read again at the next connection */
 	}
-}
-
-/** Actions du perso (essuyer la visière, torche, mobiGlas, carte stellaire), lues dans le jeu comme les émotes. */
-const PLAYER = "player";
-function renderPlayerActions(actions) {
-	$("h-player-actions").hidden = !actions.length;
-	$("char-actions").replaceChildren(
-		...actions.map((a) => {
-			const el = document.createElement("button");
-			el.type = "button";
-			el.className = "card function emote";
-			el.innerHTML = '<div class="label"></div><span class="flash"></span>';
-			el.querySelector(".label").textContent = a.label;
-			el.addEventListener("click", () => triggerEmote(a.name, el));
-			return el;
-		}),
-	);
-}
-
-function renderEmotes(emotes) {
-	const box = $("char-emotes");
-	if (!emotes.length) {
-		const empty = document.createElement("p");
-		empty.className = "hint";
-		empty.textContent = t("emotesEmpty");
-		return box.replaceChildren(empty);
-	}
-	box.replaceChildren(
-		...emotes.map((e) => {
-			const el = document.createElement("button");
-			el.type = "button";
-			el.className = "card function emote";
-			el.innerHTML = '<div class="label"></div><span class="flash"></span>';
-			el.querySelector(".label").textContent = e.label;
-			el.addEventListener("click", () => triggerEmote(e.name, el));
-			return el;
-		}),
-	);
 }
 
 /**
@@ -1308,6 +1288,23 @@ async function triggerEmote(name, el, origin = "character", held = false) {
 		flashOn(el, "alert");
 		showFailure(el, { reason: "UNAVAILABLE" });
 	}
+}
+
+/**
+ * A command from the deck: `{ ok }`, `{ ok: false, reason }` (readable reason) or `null` when the player cancelled the
+ * confirmation. `held`: the button was held down (worth a confirmation).
+ */
+async function deckCommand(send, el, held) {
+	const r = await withConfirm(send, el, held);
+	if (!r) return null;
+	if (await tokenRefused(r)) {
+		showRefused();
+		return { ok: false, reason: t("deckRefused") };
+	}
+	if (r.status === 200) return { ok: true };
+	const body = await r.json().catch(() => ({ reason: String(r.status) }));
+	const [head] = body.code ? [body.reason] : failureText(body.reason, body.message, t);
+	return { ok: false, reason: head };
 }
 
 // ---------- Morse (cases des vues) ----------
@@ -1698,6 +1695,8 @@ function renderAuto() {
 		const targets = [
 			["", t("autoNoChange")],
 			["character", t("tabCharacter")],
+			["quick", t("tabQuick")],
+			["rpg", t("tabRpg")],
 			["ship", t("tabShip")],
 			...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")]),
 		];
@@ -1717,7 +1716,7 @@ function renderAuto() {
 		const row = el("label", "auto-row");
 		row.append(el("span", "", t(`mode${mode.charAt(0).toUpperCase()}${mode.slice(1)}`)));
 		const select = el("select");
-		const targets = [["", t("autoByPosition")], ["character", t("tabCharacter")], ["ship", t("tabShip")], ...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")])];
+		const targets = [["", t("autoByPosition")], ["character", t("tabCharacter")], ["quick", t("tabQuick")], ["rpg", t("tabRpg")], ["ship", t("tabShip")], ...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")])];
 		for (const [value, label] of targets) {
 			const o = el("option", "", label);
 			o.value = value;

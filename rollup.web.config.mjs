@@ -19,7 +19,7 @@ const copies = [
 	["schema/sc_extrait.desc", `${out}/data/sc_extrait.desc`],
 	["schema/actions.json", `${out}/data/actions.json`],
 	["schema/schema-info.json", `${out}/data/schema-info.json`],
-	...["index.html", "app.js", "view.js", "lan.js", "access.js", "plugins.js", "rights-ui.js", "redraw-guard.js", "schema-scan.js", "schema-report.js", "logs.js", "passphrase.js", "game-address.js", "options-tabs.js", "autoswitch.js", "shipcard.js", "situation.js", "effects.js", "share.js", "setup.js", "hold.js", "connection-guard.js", "tab-parts.js", "grid-migration.js", "plugin-tabs.js", "debug.js", "gauges.js", "shieldviz.js", "headingviz.js", "numbers.js", "themes.js", "theme-boot.js", "i18n.js", "style.css", "favicon.svg", "logo.svg", "apple-touch-icon.png"].map((f) => [`src/web/static/${f}`, `${out}/static/${f}`]),
+	...["index.html", "app.js", "view.js", "lan.js", "access.js", "plugins.js", "rights-ui.js", "redraw-guard.js", "schema-scan.js", "schema-report.js", "logs.js", "passphrase.js", "game-address.js", "options-tabs.js", "autoswitch.js", "shipcard.js", "situation.js", "effects.js", "share.js", "setup.js", "hold.js", "connection-guard.js", "tab-parts.js", "grid-migration.js", "plugin-tabs.js", "debug.js", "gauges.js", "shieldviz.js", "headingviz.js", "numbers.js", "themes.js", "theme-boot.js", "i18n.js", "style.css", "deck.js", "deck-icons.js", "deck.css", "SpaceGrotesk_400Regular.woff", "SpaceGrotesk_700Bold.woff", "BarlowCondensed_700Bold.woff", "DMMono_400Regular.woff", "favicon.svg", "logo.svg", "apple-touch-icon.png"].map((f) => [`src/web/static/${f}`, `${out}/static/${f}`]),
 	...["swagger-ui.css", "swagger-ui-bundle.js", "favicon-32x32.png"].map((f) => [path.join(swaggerDir, f), `${out}/swagger/${f}`]),
 ];
 
@@ -47,6 +47,10 @@ export default {
 			packages: ["swagger-ui-dist"],
 			extras: [
 				{ title: "swagger-ui-bundle.js — components bundled by Swagger UI / composants inclus par Swagger UI", file: "node_modules/swagger-ui-dist/swagger-ui-bundle.js.LICENSE.txt" },
+				{ title: "Space Grotesk — page font / police de la page (SIL OFL 1.1)", file: "scripts/licenses/space-grotesk.txt" },
+				{ title: "Barlow Condensed — page font / police de la page (SIL OFL 1.1)", file: "scripts/licenses/barlow-condensed.txt" },
+				{ title: "DM Mono — page font / police de la page (SIL OFL 1.1)", file: "scripts/licenses/dm-mono.txt" },
+				{ title: "Lucide v1.8.0 — page icons (static/deck-icons.js) / icônes de la page (ISC, parts MIT)", file: "scripts/licenses/lucide.txt" },
 				{ title: "Node.js v24 — runtime of sc-telemetry-web.exe and of the portable zip / moteur de l'exe et du zip portable", file: "scripts/licenses/node.txt" },
 			],
 		}),

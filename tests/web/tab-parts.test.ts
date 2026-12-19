@@ -5,7 +5,9 @@ import { partsFor } from "../../src/web/static/tab-parts.js";
 describe("page: only the shown tab is redrawn on each live update", () => {
 	test.each([
 		["grid", []],
-		["character", ["character"]],
+		["character", ["deck"]],
+		["quick", ["deck"]],
+		["rpg", ["deck"]],
 		["ship", ["ship"]],
 		["instrument", ["instrument"]],
 		["debug", ["debug"]],
