@@ -14,13 +14,13 @@ describe("warning lights on the Instrument panel tab", () => {
 	test("top: a full-width section before the others", () => {
 		const view = withWarningLights(template(), "top", "Voyants");
 		expect(view.sections[0]).toEqual({ id: "lights", title: "Voyants", width: "full", items: [{ id: "annunciators", kind: "annunciators", size: 4 }] });
-		expect(view.sections.slice(1).map((s) => s.id)).toEqual(template().sections.map((s) => s.id));
+		expect(view.sections.slice(1).map((s: { id: string }) => s.id)).toEqual(template().sections.map((s: { id: string }) => s.id));
 	});
 
 	test("ship: at the end of the Ship card, no new section", () => {
 		const view = withWarningLights(template(), "ship", "Voyants");
-		expect(view.sections.map((s) => s.id)).toEqual(template().sections.map((s) => s.id));
-		expect(view.sections.find((s) => s.id === "ship")!.items.at(-1)).toEqual({ id: "annunciators", kind: "annunciators", size: 4 });
+		expect(view.sections.map((s: { id: string }) => s.id)).toEqual(template().sections.map((s: { id: string }) => s.id));
+		expect(view.sections.find((s: { id: string }) => s.id === "ship")!.items.at(-1)).toEqual({ id: "annunciators", kind: "annunciators", size: 4 });
 	});
 
 	test("none or unknown place: the template as it is", () => {
