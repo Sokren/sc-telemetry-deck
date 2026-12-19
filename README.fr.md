@@ -22,6 +22,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 ## Sommaire
 
 - [Démo](#-démo)
+- [Nouveautés de la 0.5.2](#nouveautés-de-la-052)
 - [Nouveautés de la 0.5.1](#nouveautés-de-la-051)
 - [Nouveautés de la 0.5.0](#nouveautés-de-la-050)
 - [Nouveautés de la 0.4.0](#nouveautés-de-la-040)
@@ -44,6 +45,17 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 [![SC Telemetry Deck — vidéo de démo (Stream Deck et appli web en jeu)](https://img.youtube.com/vi/t30sASa_oD4/hqdefault.jpg)](https://youtu.be/t30sASa_oD4)
 
 ▶️ [Voir sur YouTube](https://youtu.be/t30sASa_oD4)
+
+## Nouveautés de la 0.5.2
+
+- **Instrument de bord** : les **voyants** du vaisseau (en haut de l'onglet ou dans la carte Vaisseau, **⚙ Options › Affichage**), une carte **Commandes** (ATC, ATC cargo, Prêt au vol, Éjection), et Portes, Verrous et Vision nocturne dans Fonctions. Voir [Onglets](#onglets).
+- **Téléphone et tablette** : une mise en page sur une colonne lisible en portrait, des cartes qui se replient d'un appui et affichent un résumé.
+- **Intoxication** en toutes lettres : Sobre, Légère, Intoxiqué, Overdose. Contrat d'API **1.22.0**.
+- **Écrire ton propre plugin** : un guide, un petit kit et un deuxième exemple. Voir [Plugins](#plugins).
+- **Jeu connecté** s'affiche au menu principal du jeu.
+- Le fichier VoiceAttack s'appelle maintenant `sc-telemetry-voiceattack-<version>.zip`.
+
+Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
 
 ## Nouveautés de la 0.5.1
 

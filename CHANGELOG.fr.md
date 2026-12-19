@@ -11,6 +11,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+## [0.5.2] — 2026-12-19
+
 ### Ajouté
 - Appli web : les **voyants** du vaisseau (puissance, armes, propulseurs, boucliers, refroidissement, quantum, radar, proximité, impact, missile) dans l’onglet **Instrument de bord**. Ils sont en haut de l’onglet par défaut. On peut les mettre dans la carte Vaisseau, ou les enlever, dans ⚙ Options > Affichage (choix gardé sur chaque appareil).
 - Appli web : dans l’Instrument de bord, une carte Commandes sous Fonctions, avec ATC, ATC cargo, Prêt au vol et Éjection. Fonctions gagne Portes, Verrous et Vision nocturne : Fonctions regroupe ce qui a un état, Commandes ce qui se déclenche une fois.
@@ -375,6 +377,8 @@ Première version.
 ### Problèmes connus
 - En 5.0 PTU, le jeu accepte l'action `mobiglas` mais n'ouvre pas le mobiGlas.
 
+[0.5.2]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.2
+[0.5.1]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.4.0
 [0.3.15]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.15
