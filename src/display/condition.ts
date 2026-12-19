@@ -15,14 +15,15 @@ const obj = (x: unknown): Obj | undefined => (x && typeof x === "object" && !Arr
 /** Health rise (in percent points) that counts as a heal while downed, above small changes. */
 const HEAL_STEP = 5;
 
-/** Health in percent from a frame's `actor` section; `undefined` when the frame carries no health. */
+/**
+ * Health in percent from a frame's `actor` section; `undefined` when the frame carries no health. Fixed scale of 100,
+ * like the display: the game lowers `max` with an injury.
+ */
 function healthOf(actor: Obj | undefined): number | undefined {
 	const g = obj(obj(actor?.vitals)?.health);
 	if (!g) return undefined;
-	const max = typeof g.max === "number" && g.max > 0 ? g.max : 100;
 	// proto3: a current value of 0 is not sent.
-	const current = typeof g.current === "number" && Number.isFinite(g.current) ? g.current : 0;
-	return (current / max) * 100;
+	return typeof g.current === "number" && Number.isFinite(g.current) ? g.current : 0;
 }
 
 export class ConditionTracker {

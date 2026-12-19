@@ -92,6 +92,13 @@ describe("bornes et seuils", () => {
 		expect(gauge(-1)).toMatchObject({ percent: 0 });
 	});
 
+	test("santé sur 100 fixe : le max abaissé par le jeu (blessure) ne remonte pas la santé à 100 %", () => {
+		expect(gauge(95, 95)).toMatchObject({ percent: 95 });
+		expect(gauge(60, 80)).toMatchObject({ percent: 60 });
+		const oxygen = readValue("oxygen", { vitals: { oxygen: { current: 50, max: 200 } } });
+		expect(oxygen).toMatchObject({ percent: 25 });
+	});
+
 	test("seuils des jauges : ≥ 50 vert, 25–50 orange, < 25 rouge", () => {
 		expect(gauge(50)).toMatchObject({ level: "ok" });
 		expect(gauge(49.9)).toMatchObject({ level: "warn" });

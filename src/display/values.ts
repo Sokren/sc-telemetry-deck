@@ -53,11 +53,21 @@ function bodyLevel(c: number): Level {
 	return "bad";
 }
 
-/** Jauge `Gauge{current, max}` en pourcentage borné ; sous-message absent ou sans `max` → indisponible. */
-function percentOf(gauge: unknown): Reading {
+/**
+ * Health is read on a fixed scale of 100: the game lowers `max` along with `current` (an injury caps the health that can
+ * come back), so `current / max` would read 100 % while the game shows 95 %.
+ */
+const HEALTH_SCALE = 100;
+
+/**
+ * Jauge `Gauge{current, max}` en pourcentage borné ; sous-message absent ou sans `max` → indisponible.
+ * `scale` remplace `max` comme référence quand elle est donnée (santé).
+ */
+function percentOf(gauge: unknown, scale?: number): Reading {
 	const g = obj(gauge);
-	const max = num(g?.max);
-	if (!g || max <= 0) return UNAVAILABLE;
+	if (!g) return UNAVAILABLE;
+	const max = scale ?? num(g.max);
+	if (max <= 0) return UNAVAILABLE;
 	const percent = clamp((num(g.current) / max) * 100, 0, 100);
 	return { available: true, kind: "percent", percent, level: gaugeLevel(percent) };
 }
@@ -75,6 +85,7 @@ export function readValue(id: DisplayValueId, actor: Obj | undefined): Reading {
 
 	switch (id) {
 		case "health":
+			return percentOf(vitals.health, HEALTH_SCALE);
 		case "oxygen":
 		case "hunger":
 		case "thirst":
