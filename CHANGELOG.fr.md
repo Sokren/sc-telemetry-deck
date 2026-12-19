@@ -11,6 +11,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Modifié
+- Appli web : l'intoxication affiche le niveau du jeu, Sobre, Légère, Intoxiqué ou Overdose, et non plus un nombre. Légère est en orange, Intoxiqué et Overdose en rouge, et la Fiche RPG montre l'effet Overdose. Contrat d'API **1.22.0** : `step` (0 à 3) sur la constante `intoxication` de `/api/v1/vitals`.
+
 ## [0.5.1] — 2026-12-19
 
 ### Ajouté

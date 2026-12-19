@@ -11,6 +11,9 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Changed
+- Web app: intoxication shows the game's level, Sober, Mild, Intoxicated or Overdose, instead of a number. Mild is orange, Intoxicated and Overdose are red, and the RPG sheet shows an Overdose effect. API contract **1.22.0**: `step` (0 to 3) on the `intoxication` vital in `/api/v1/vitals`.
+
 ## [0.5.1] — 2026-12-19
 
 ### Added

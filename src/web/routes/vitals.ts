@@ -3,6 +3,8 @@ import type { Lang } from "../../catalog/labels.js";
 import { toView } from "../../display/format.js";
 import { DISPLAY_VALUES, isDisplayValueId, readValue, type DisplayValueId } from "../../display/values.js";
 import type { TelemetryHub } from "../../telemetry/hub.js";
+import en from "../labels.en.json" with { type: "json" };
+import fr from "../labels.fr.json" with { type: "json" };
 import type { Route } from "../http.js";
 
 export type Vital = {
@@ -16,8 +18,13 @@ export type Vital = {
 	amount?: string;
 	/** Yes / no values only (breathable air): the raw value, `text` being a word in the page's language. */
 	value?: boolean;
+	/** Intoxication only: the game's level, 0 sober, 1 mild, 2 intoxicated, 3 overdose (`text` is its word). */
+	step?: number;
 	level: "ok" | "warn" | "bad" | "none";
 };
+
+/** Intoxication level from the game (`actor.vitals.intoxication_level`, CIG: 0 sober … 3 overdosed) → color. */
+const INTOX_LEVEL: Vital["level"][] = ["ok", "warn", "bad", "bad"];
 
 /** Constante du perso telle qu'affichée sur une touche Actor Display, en données. */
 export function vitalOf(id: DisplayValueId, actor: Record<string, unknown> | undefined, lang: Lang): Vital {
@@ -28,6 +35,12 @@ export function vitalOf(id: DisplayValueId, actor: Record<string, unknown> | und
 	if (reading.available && (reading.kind === "percent" || reading.kind === "number")) vital.level = reading.level;
 	if (reading.available && reading.kind === "money") vital.amount = reading.value;
 	if (reading.available && reading.kind === "bool") vital.value = reading.value;
+	if (id === "intoxication" && reading.available && reading.kind === "number") {
+		const step = Math.min(3, Math.max(0, Math.round(reading.value)));
+		vital.step = step;
+		vital.text = (lang === "fr" ? fr : en).intoxication[step];
+		vital.level = INTOX_LEVEL[step];
+	}
 	return vital;
 }
 

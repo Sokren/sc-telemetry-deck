@@ -26,7 +26,11 @@ export function effectsOf(state) {
 	add("low_oxygen", toneOf(vital("oxygen")?.level));
 	add("hungry", toneOf(vital("hunger")?.level));
 	add("thirsty", toneOf(vital("thirst")?.level));
-	if (numberOf(vital("intoxication")?.text) > 0) add("intoxicated", "mid");
+	const iv = vital("intoxication");
+	// `step` since the level words; before that, only the number in `text`.
+	const intox = iv?.step ?? (numberOf(iv?.text) > 0 ? 1 : 0);
+	if (intox >= 3) add("overdose", "bad");
+	else if (intox > 0) add("intoxicated", intox >= 2 ? "bad" : "mid");
 	if (numberOf(vital("radiation")?.text) > 0) add("irradiated", "mid");
 	const body = vital("body_temperature");
 	const bodyTone = toneOf(body?.level);
@@ -45,6 +49,7 @@ export const EFFECT_ICON = {
 	hungry: "🍖",
 	thirsty: "💧",
 	intoxicated: "🍺",
+	overdose: "☠",
 	irradiated: "☢",
 	cold: "🥶",
 	hot: "🥵",

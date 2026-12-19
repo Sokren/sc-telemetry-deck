@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
 import { effectsOf } from "../../src/web/static/effects.js";
 
-type V = { id: string; available?: boolean; text?: string; percent?: number; level?: string };
-const vital = ({ id, available = true, text = "", percent, level = "none" }: V) => ({ id, label: id, available, text, unit: "", level, ...(percent !== undefined ? { percent } : {}) });
+type V = { id: string; available?: boolean; text?: string; percent?: number; level?: string; step?: number };
+const vital = ({ id, available = true, text = "", percent, level = "none", step }: V) => ({ id, label: id, available, text, unit: "", level, ...(percent !== undefined ? { percent } : {}), ...(step !== undefined ? { step } : {}) });
 const state = (vitals: V[], character: Record<string, unknown> = {}) => ({
 	character: { available: true, armistice: null, crimeStat: null, ...character },
 	vitals: vitals.map(vital),
@@ -35,6 +35,13 @@ describe("RPG sheet: effects computed from existing values", () => {
 			{ id: "thirst", percent: 5, level: "bad" },
 		]);
 		expect(ids(s)).toEqual(["hurt:mid", "low_oxygen:bad", "hungry:mid", "thirsty:bad"]);
+	});
+
+	test("intoxication by the game's level: mild and intoxicated, then overdose", () => {
+		expect(ids(state([{ id: "intoxication", text: "Sober", step: 0 }]))).toEqual([]);
+		expect(ids(state([{ id: "intoxication", text: "Mild", step: 1 }]))).toEqual(["intoxicated:mid"]);
+		expect(ids(state([{ id: "intoxication", text: "Intoxicated", step: 2 }]))).toEqual(["intoxicated:bad"]);
+		expect(ids(state([{ id: "intoxication", text: "Overdose", step: 3 }]))).toEqual(["overdose:bad"]);
 	});
 
 	test("intoxication and radiation above 0 (French or English number format)", () => {
