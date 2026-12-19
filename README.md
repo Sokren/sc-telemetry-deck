@@ -20,6 +20,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 ## Contents
 
 - [Demo](#-demo)
+- [What's new in 0.5.2](#whats-new-in-052)
 - [What's new in 0.5.1](#whats-new-in-051)
 - [What's new in 0.5.0](#whats-new-in-050)
 - [What's new in 0.4.0](#whats-new-in-040)
@@ -42,6 +43,17 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 [![SC Telemetry Deck — demo video (Stream Deck and web app in game)](https://img.youtube.com/vi/t30sASa_oD4/hqdefault.jpg)](https://youtu.be/t30sASa_oD4)
 
 ▶️ [Watch on YouTube](https://youtu.be/t30sASa_oD4)
+
+## What's new in 0.5.2
+
+- **Instrument panel**: the ship's **warning lights** (top of the tab or in the Ship card, **⚙ Options › Display**), a **Commands** card (ATC, ATC cargo, Flight ready, Eject), and Doors, Locks and Night vision in Functions. See [Tabs](#tabs).
+- **Phone and tablet**: a readable one-column layout upright, cards that fold with a tap and show a summary.
+- **Intoxication** in words: Sober, Mild, Intoxicated, Overdose. API contract **1.22.0**.
+- **Write your own plugin**: a guide, a small kit and a second example. See [Plugins](#plugins).
+- **Game connected** shows at the game's main menu.
+- The VoiceAttack file is now `sc-telemetry-voiceattack-<version>.zip`.
+
+The details are in the [changelog](CHANGELOG.md).
 
 ## What's new in 0.5.1
 

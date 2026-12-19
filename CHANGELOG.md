@@ -11,6 +11,8 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+## [0.5.2] — 2026-12-19
+
 ### Added
 - Web app: the ship's **warning lights** (power, weapons, thrusters, shields, cooling, quantum, radar, proximity, impact, missile) on the **Instrument panel** tab. They are at the top of the tab by default. ⚙ Options > Display moves them into the Ship card or removes them (kept on each device).
 - Web app: on the Instrument panel, a Commands card under Functions, with ATC, ATC cargo, Flight ready and Eject. Functions gains Doors, Locks and Night vision: Functions holds what has a state, Commands what you trigger once.
@@ -368,6 +370,8 @@ First release.
 ### Known issues
 - In 5.0 PTU the game accepts the `mobiglas` action but does not open the mobiGlas.
 
+[0.5.2]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.2
+[0.5.1]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.4.0
 [0.3.15]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.3.15
