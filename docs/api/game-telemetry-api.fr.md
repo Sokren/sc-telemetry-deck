@@ -236,7 +236,7 @@ Dans cette trame, `power.engines` est absent : la puissance des moteurs est cou
 | Mission suivie | `actor.state.tracked_contract.details` | depuis 13273298 |
 | CrimeStat | `actor.state.crime_stat` | uint32, depuis 13273298 |
 | État du jeu | `game.state` | `GameState`, depuis 13273298 |
-| Performances | `game.debug.{fps, gpu_ms, vram, network, server, shard_name}` | depuis 13273298 |
+| Performances | `game.debug.{fps, gpu_ms, vram, network, server, shard_name, shard_id}` | depuis 13273298 (l'appli affiche `shard_id` quand le jeu n'envoie pas `shard_name`) |
 
 ## Actions
 

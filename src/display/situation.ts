@@ -285,7 +285,8 @@ export function readGame(game: Obj | undefined, lang: Lang): GameInfo | null {
 					serverFps: server ? num(server.fps) : null,
 					serverMaxMs: server ? num(server.max_frame_time_ms) : null,
 					hitches: server ? num(server.hitch_count) : null,
-					shard: text(d.shard_name),
+					// The game often sends only `shard_id` (no display name): show the id then.
+					shard: text(d.shard_name) ?? text(d.shard_id),
 					shardId: text(d.shard_id),
 				}
 			: null,

@@ -172,6 +172,12 @@ describe("readGame", () => {
 			shardId: null,
 		});
 	});
+	test("shard: the name when the game sends one, else its id", () => {
+		expect(readGame({ state: "GAME_STATE_IN_GAME", debug: { shard_id: "ptu_use1b_1_010" } }, "en")?.perf?.shard).toBe("ptu_use1b_1_010");
+		expect(readGame({ state: "GAME_STATE_IN_GAME", debug: { shard_id: "ptu_use1b_1_010", shard_name: "EUW-01 #034" } }, "en")?.perf?.shard).toBe("EUW-01 #034");
+		expect(readGame({ state: "GAME_STATE_IN_GAME", debug: { fps: 60 } }, "en")?.perf?.shard).toBeNull();
+	});
+
 	test("channel from the shard name", () => {
 		expect(readGame({ state: "GAME_STATE_IN_GAME", debug: { shard_id: "ptu_use1b_1_010" } }, "en")?.channel).toBe("ptu");
 		expect(readGame({ state: "GAME_STATE_IN_GAME", debug: { shard_id: "pub_ape1a_1_020" } }, "en")?.channel).toBe("live");

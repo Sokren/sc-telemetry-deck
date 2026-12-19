@@ -236,7 +236,7 @@ In this frame, `power.engines` is absent: engine power is off.
 | Tracked mission | `actor.state.tracked_contract.details` | since 13273298 |
 | CrimeStat | `actor.state.crime_stat` | uint32, since 13273298 |
 | Game state | `game.state` | `GameState`, since 13273298 |
-| Performance | `game.debug.{fps, gpu_ms, vram, network, server, shard_name}` | since 13273298 |
+| Performance | `game.debug.{fps, gpu_ms, vram, network, server, shard_name, shard_id}` | since 13273298 (the app shows `shard_id` when the game sends no `shard_name`) |
 
 ## Actions
 
