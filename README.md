@@ -125,7 +125,7 @@ These steps follow CIG's official guide, [Telemetry API › Enable the Service](
 
 1. Close the game, then open the folder of the channel you play on, for example:
 
-   ```
+   ```text
    C:\Program Files\Roberts Space Industries\StarCitizen\PTU\
    ```
 
@@ -139,17 +139,17 @@ These steps follow CIG's official guide, [Telemetry API › Enable the Service](
    server.game.telemetry.debug.displayinfo = 1
    ```
 
-   You can also choose the passphrase with `server.game.telemetry.passphrase = ...` (up to 128 printable ASCII characters, no space at either end). Left empty, the game makes one and saves it in your profile. The same lines work in the game console, without the `=`, for example `server.game.telemetry.enabled 1`.
+   To choose the passphrase yourself, add `server.game.telemetry.passphrase = <PASSPHRASE>`, where `<PASSPHRASE>` is up to 128 printable ASCII characters, with no space at either end. Without this line, the game makes one and saves it in your profile. The same lines work in the game console, without the `=`, for example `server.game.telemetry.enabled 1`.
 1. Start the game, then copy the passphrase as in step 6 above.
 
-##### If the app does not connect
+##### Troubleshooting
 
 - Check that **Game Telemetry** is set to **Yes** in the game options.
 - If the game refuses the passphrase, copy it from the game again: a new passphrase replaces the old one.
 - Check that no firewall blocks `localhost` port `2942`.
 - In `Game.log` (in the channel folder), you must find these lines:
 
-  ```
+  ```text
   <Register Service> Service 'sc.game.telemetry.v1.GameTelemetryService' registered
   <GameTelemetry> Local services server is running on 127.0.0.1:2942
   ```
@@ -159,11 +159,12 @@ These steps follow CIG's official guide, [Telemetry API › Enable the Service](
 
 The service asks for the passphrase but does not encrypt the connection. With **Local Only**, only this PC can connect. Switch it to **External** only on a network you trust.
 
-> [!TIP]
-> **Official references from CIG**
->
-> - [RSI Developers](https://developers.robertsspaceindustries.com/): the [Telemetry API](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/), the [API reference](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/) and the [SDK downloads](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/).
-> - [StarDeck](https://github.com/cig-oss/sc-stardeck-plugin): CIG's own Stream Deck plugin, free and open source, a reference implementation of the API.
+##### Learn more
+
+Official references from CIG:
+
+- [RSI Developers](https://developers.robertsspaceindustries.com/): the [Telemetry API](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/), the [API reference](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/) and the [SDK downloads](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/).
+- [StarDeck](https://github.com/cig-oss/sc-stardeck-plugin): CIG's own Stream Deck plugin, free and open source, a reference implementation of the API.
 
 #### Linux (Wine / LUG)
 
@@ -227,7 +228,7 @@ After a game patch, you can put an updated `sc_extrait.desc` and `actions.json` 
 | Action | Role |
 |---|---|
 | **Actor Action** | Triggers a character action (mobiGlas, flashlight, star map, visor) or an emote (34). The list comes from the game if it runs, else from the `schema/actions.json` snapshot. ✔ if the game accepts, ⚠ otherwise (reason in the plugin log). |
-| **Morse Code** | Flashes the **flashlight** or the **ship's lights** in Morse code: text, dot length (100 to 2000 ms) and repeats are adjustable. While sending, the key shows the current letter and its code. A press stops sending and turns the light off. The flashlight must be off at the start, because the game does not expose its state. Ship lights: seated in a ship, switched on and off, off at the end. A–Z, 0–9 and spaces; accents are removed, other characters ignored. **This is a macro for role-play**: one press sends a series of light toggles. It gives no advantage in game: it only turns a light on and off, as you could with your own key. |
+| **Morse Code** | Flashes the **flashlight** or the **ship's lights** in Morse code: text, dot length (100 to 2000 ms) and repeats are adjustable. While sending, the key shows the current letter and its code. A press stops sending and turns the light off. The flashlight must be off at the start, because the game does not expose its state. Ship lights: seated in a ship, switched on and off, off at the end. A–Z, 0–9 and spaces; accents are removed, other characters ignored. **This is a macro for role-play**: one press sends a series of light toggles. It gives no advantage in game: it only turns a light on and off, as you could with your own key. If CIG asks, the project removes it. |
 | **Actor Display** | Shows a character value: health, oxygen, hunger, thirst, temperatures, heart rate, gravity, pressure, radiation, intoxication, breathable air, balance. Since 5.0 PTU (build 13273298): mode, location, CrimeStat, armistice zone, tracked mission, FPS and ping. |
 | **Ship Display** | Shows a ship value: countermeasures, weapons ready, weapon group, gimbals, model, shields, hull, speed, vertical speed, radar altitude, G-force, boost reserve, hydrogen. Since 5.0 PTU (build 13273298): quantum travel, distance left and calibration. |
 | **Ship Action** | Ship and seat commands (flight ready, ATC, ping, hail, quantum, modes…). Functions with a state (landing gear, lights, VTOL, decoupled, G-safe, night vision, power, doors, locks…) **show their real state** on the key. |

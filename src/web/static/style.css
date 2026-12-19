@@ -2663,6 +2663,13 @@ dialog.setup {
 .setup-copy code {
 	flex: 1;
 }
+.setup-copy code.multi {
+	white-space: pre;
+}
+.setup-live small {
+	display: block;
+	color: var(--muted);
+}
 .setup-copy button {
 	flex: none;
 	padding: 4px 10px;

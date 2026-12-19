@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// Tuto « Activer la télémétrie » : les étapes pour Star Citizen 5.0 (user.cfg) et 4.10.3 (variable d'environnement).
-// L'appli ne touche à aucun fichier du jeu : elle explique, le joueur crée user.cfg lui-même.
+// Tuto « Activer la télémétrie » : Star Citizen 5.0 (options du jeu, ou user.cfg), d'après le guide officiel de CIG,
+// et 4.10.3 (variable d'environnement). L'appli ne touche à aucun fichier du jeu : elle explique, le joueur agit.
 
-const CFG_LINE = "server.game.telemetry.enabled=1";
+const CFG_LINES = ["server.game.telemetry.enabled = 1", "server.game.telemetry.trigger.actions.enabled = 1", "server.game.telemetry.debug.displayinfo = 1"].join("\n");
 const DEFAULT_DIR = "C:\\Program Files\\Roberts Space Industries\\StarCitizen\\PTU\\";
 const LIVE_COMMAND = "setx GRPC_CLIENT_SERVER_ENABLED true";
-const LOG_LINE = "[User CFG ] server.game.telemetry.enabled=true";
+const LOG_LINE = "<GameTelemetry> Local services server is running on 127.0.0.1:2942";
+const OFFICIAL_GUIDE = "https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/#enable-the-service";
 
 const el = (tag, cls, text) => {
 	const e = document.createElement(tag);
@@ -24,7 +25,7 @@ export function createSetup({ dialog, t, readme }) {
 	/** Ligne à copier : texte sélectionnable + bouton « Copier » (sélectionne le texte si le presse-papiers est refusé, ex. en http sur le réseau). */
 	const copyLine = (text) => {
 		const row = el("div", "setup-copy");
-		const code = el("code", "", text);
+		const code = el("code", text.includes("\n") ? "multi" : "", text);
 		const b = el("button", "", t("copy"));
 		b.type = "button";
 		b.addEventListener("click", async () => {
@@ -50,11 +51,17 @@ export function createSetup({ dialog, t, readme }) {
 			li.append(...parts);
 			steps.append(li);
 		};
-		step(t("setupStep1"));
-		step(el("span", "", t("setupStep2")), copyLine(DEFAULT_DIR), el("small", "", t("setupStep2Hint")));
-		step(t("setupStep3"));
-		step(el("span", "", t("setupStep4")), copyLine(CFG_LINE));
-		step(t("setupStep5"));
+		for (const k of ["setupStep1", "setupStep2", "setupStep3", "setupStep4", "setupStep5"]) step(t(k));
+
+		const cfg = el("div", "setup-live");
+		cfg.append(
+			el("h3", "", t("setupCfgTitle")),
+			el("p", "", t("setupCfgDir")),
+			copyLine(DEFAULT_DIR),
+			el("small", "", t("setupCfgHint")),
+			el("p", "", t("setupCfgFile")),
+			copyLine(CFG_LINES),
+		);
 
 		const check = el("p", "setup-check", t("setupCheck"));
 		check.append(el("code", "", LOG_LINE));
@@ -63,11 +70,13 @@ export function createSetup({ dialog, t, readme }) {
 		live.append(el("h3", "", t("setupLiveTitle")), el("p", "", t("setupLive")), copyLine(LIVE_COMMAND));
 
 		const links = el("p", "links");
-		const a = el("a", "", t("setupReadme"));
-		a.href = readme();
-		a.target = "_blank";
-		a.rel = "noopener";
-		links.append(a);
+		for (const [key, href] of [["setupOfficial", OFFICIAL_GUIDE], ["setupReadme", readme()]]) {
+			const a = el("a", "", t(key));
+			a.href = href;
+			a.target = "_blank";
+			a.rel = "noopener";
+			links.append(a, " ");
+		}
 
 		const close = el("form");
 		close.method = "dialog";
@@ -77,7 +86,7 @@ export function createSetup({ dialog, t, readme }) {
 
 		const title = el("h2", "", t("setupTitle"));
 		title.id = "setup-title";
-		dialog.replaceChildren(title, el("p", "setup-intro", t("setupIntro")), steps, check, live, el("p", "setup-note", t("setupNote")), links, close);
+		dialog.replaceChildren(title, el("p", "setup-intro", t("setupIntro")), steps, cfg, check, live, el("p", "setup-note", t("setupNote")), links, close);
 	}
 
 	return {

@@ -127,7 +127,7 @@ Ces étapes suivent le guide officiel de CIG, [Telemetry API › Enable the Serv
 
 1. Ferme le jeu, puis ouvre le dossier du canal sur lequel tu joues, par exemple :
 
-   ```
+   ```text
    C:\Program Files\Roberts Space Industries\StarCitizen\PTU\
    ```
 
@@ -141,17 +141,17 @@ Ces étapes suivent le guide officiel de CIG, [Telemetry API › Enable the Serv
    server.game.telemetry.debug.displayinfo = 1
    ```
 
-   Tu peux aussi choisir la passphrase avec `server.game.telemetry.passphrase = ...` (jusqu'à 128 caractères ASCII imprimables, sans espace au début ni à la fin). Laissée vide, le jeu en crée une et l'enregistre dans ton profil. Les mêmes lignes marchent dans la console du jeu, sans le `=`, par exemple `server.game.telemetry.enabled 1`.
+   Pour choisir toi-même la passphrase, ajoute `server.game.telemetry.passphrase = <PASSPHRASE>`, où `<PASSPHRASE>` compte jusqu'à 128 caractères ASCII imprimables, sans espace au début ni à la fin. Sans cette ligne, le jeu en crée une et l'enregistre dans ton profil. Les mêmes lignes marchent dans la console du jeu, sans le `=`, par exemple `server.game.telemetry.enabled 1`.
 1. Lance le jeu, puis copie la passphrase comme à l'étape 6 ci-dessus.
 
-##### Si l'appli ne se connecte pas
+##### Dépannage
 
 - Vérifie que **Game Telemetry** est sur **Yes** dans les options du jeu.
 - Si le jeu refuse la passphrase, copie-la de nouveau dans le jeu : une nouvelle passphrase remplace l'ancienne.
 - Vérifie qu'aucun pare-feu ne bloque `localhost`, port `2942`.
 - Dans `Game.log` (dans le dossier du canal), tu dois trouver ces lignes :
 
-  ```
+  ```text
   <Register Service> Service 'sc.game.telemetry.v1.GameTelemetryService' registered
   <GameTelemetry> Local services server is running on 127.0.0.1:2942
   ```
@@ -161,11 +161,12 @@ Ces étapes suivent le guide officiel de CIG, [Telemetry API › Enable the Serv
 
 Le service demande la passphrase mais ne chiffre pas la connexion. Avec **Local Only**, seul ce PC peut se connecter. Ne passe sur **External** que sur un réseau de confiance.
 
-> [!TIP]
-> **Références officielles de CIG** (en anglais)
->
-> - [RSI Developers](https://developers.robertsspaceindustries.com/) : l'[API de télémétrie](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/), la [référence de l'API](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/) et les [téléchargements du SDK](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/).
-> - [StarDeck](https://github.com/cig-oss/sc-stardeck-plugin) : le plugin Stream Deck de CIG, gratuit et open source, implémentation de référence de l'API.
+##### Pour aller plus loin
+
+Références officielles de CIG (en anglais) :
+
+- [RSI Developers](https://developers.robertsspaceindustries.com/) : l'[API de télémétrie](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/), la [référence de l'API](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/) et les [téléchargements du SDK](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/).
+- [StarDeck](https://github.com/cig-oss/sc-stardeck-plugin) : le plugin Stream Deck de CIG, gratuit et open source, implémentation de référence de l'API.
 
 #### Linux (Wine / LUG)
 
@@ -229,7 +230,7 @@ Après un patch du jeu, tu peux poser un `sc_extrait.desc` et un `actions.json` 
 | Action | Rôle |
 |---|---|
 | **Actor Action** | Déclenche une action du personnage (mobiGlas, torche, carte stellaire, visière) ou une émote (34). La liste vient du jeu s'il tourne, sinon de l'instantané `schema/actions.json`. ✔ si le jeu accepte, ⚠ sinon (raison dans le journal du plugin). |
-| **Morse Code** | Fait clignoter la **torche** ou les **phares du vaisseau** en morse : texte, durée d'un point (100 à 2000 ms) et répétitions réglables. Pendant l'envoi, la touche affiche la lettre en cours et son code. Un appui arrête l'envoi et éteint la lumière. La torche doit être éteinte au départ, car le jeu n'expose pas son état. Phares : assis dans un vaisseau, allumés et éteints, éteints à la fin. A–Z, 0–9 et espaces ; accents retirés, autres caractères ignorés. **C'est une macro pour le jeu de rôle** : un appui envoie une suite d'allumages et d'extinctions. Elle ne donne aucun avantage en jeu : elle ne fait qu'allumer et éteindre une lumière, comme tu pourrais le faire avec ta propre touche. |
+| **Morse Code** | Fait clignoter la **torche** ou les **phares du vaisseau** en morse : texte, durée d'un point (100 à 2000 ms) et répétitions réglables. Pendant l'envoi, la touche affiche la lettre en cours et son code. Un appui arrête l'envoi et éteint la lumière. La torche doit être éteinte au départ, car le jeu n'expose pas son état. Phares : assis dans un vaisseau, allumés et éteints, éteints à la fin. A–Z, 0–9 et espaces ; accents retirés, autres caractères ignorés. **C'est une macro pour le jeu de rôle** : un appui envoie une suite d'allumages et d'extinctions. Elle ne donne aucun avantage en jeu : elle ne fait qu'allumer et éteindre une lumière, comme tu pourrais le faire avec ta propre touche. Si CIG le demande, le projet la retire. |
 | **Actor Display** | Affiche une constante du personnage : santé, oxygène, faim, soif, températures, rythme cardiaque, gravité, pression, rayonnement, intoxication, air respirable, solde. Depuis la 5.0 PTU (build 13273298) : mode, lieu, CrimeStat, zone d'armistice, mission suivie, FPS et ping. |
 | **Ship Display** | Affiche une donnée du vaisseau : contre-mesures, armes prêtes, groupe d'armes, cardans, modèle, boucliers, coque, vitesse, vitesse verticale, altitude radar, G subis, réserve de boost, hydrogène. Depuis la 5.0 PTU (build 13273298) : saut quantique, distance restante et calibrage. |
 | **Ship Action** | Commandes du vaisseau et du siège (prêt au vol, ATC, ping, héler, quantum, modes…). Les fonctions avec état (train, phares, VTOL, découplage, G-safe, vision nocturne, alimentation, portes, verrous…) **affichent leur état réel** sur la touche. |
