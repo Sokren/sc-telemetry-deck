@@ -7,9 +7,21 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/); full release
 and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/releases).
 
 > **Beta** — the game's telemetry API is new; CIG documents it since December 18, 2026, but it may change with any patch.
-> 4.10.3 (LIVE) = display only, 5.0 (PTU) = display + actions.
+> Star Citizen 5.0 (LIVE): display + actions.
 
 ## [Unreleased]
+
+## [0.5.3] — 2026-12-20
+
+### Added
+- Web app: foldable cards everywhere, PC included (⚙ Options > Display > Foldable cards; on a phone or a tablet by default). A click on a card's title folds it or opens it again; folded, it shows its title and a short summary. It works on the Instrument panel, the Ship parts, Character, Quick Commands, the RPG sheet (mission strip and Physiology and environment included) and your own views. Each device keeps its folded cards.
+- Web app: an **Open all / Fold all** button on the right of the tabs. On a tablet it is an icon next to full screen, so the tabs stay on one line.
+
+### Fixed
+- Health is read on a fixed scale of 100: after an injury the game lowers the maximum too, so the app showed 100 % while the game showed 95 %.
+- Web app: on a phone, the RPG sheet shows the whole balance (for example "6,1 M aUEC", no longer "6,1 M…"). A value too long for its box is written smaller instead of being cut.
+- Instrument panel on a phone, during a jump: "Arrival in" stays inside the ring, the "Traveling" badge no longer hides the fold arrow, the destination (or "No destination selected.") is shown whole, and the system name is no longer cut in the middle of a word.
+- Instrument panel on a phone: in the Tracked mission card, the mission giver (for example "Covalex Independent Contractors") goes on its own line above the title, instead of covering "Tracked mission".
 
 ## [0.5.2] — 2026-12-19
 
@@ -370,6 +382,7 @@ First release.
 ### Known issues
 - In 5.0 PTU the game accepts the `mobiglas` action but does not open the mobiGlas.
 
+[0.5.3]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.3
 [0.5.2]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.2
 [0.5.1]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.0

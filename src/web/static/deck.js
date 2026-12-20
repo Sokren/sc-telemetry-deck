@@ -139,6 +139,11 @@ export function createDeck(ctx) {
 	let emotes = [];
 	let favs = readFavorites(safeGet(FAV_KEY));
 	let detailsOpen = false;
+	/**
+	 * RPG sheet « Physiology and environment »: closed by default, so the app keeps its key while it is open
+	 * (`data-fold-open`). Without the app's folding, kept for this page only.
+	 */
+	const physioOpen = () => (ctx.fold ? ctx.fold.isFolded("deck:sheet-physio") : detailsOpen);
 	/** Command feedback by button key: `busy`, `ok`, `alert`. */
 	const marks = new Map();
 	let note = null;
@@ -164,6 +169,15 @@ export function createDeck(ctx) {
 	// ---------- Small parts ----------
 	const icon = (name) => iconSvg(name);
 	const caption = (glyph, title) => `<h2 class="dt-caption">${icon(glyph)}${esc(title)}<span aria-hidden="true" class="dt-dash"></span></h2>`;
+	// Boxes that fold (a tap or a click on the title, while the page allows it): key `deck:<id>`, kept by the app.
+	const folded = (id) => !!ctx.fold?.isFolded(`deck:${id}`);
+	/** Attributes of a box that folds: its class when folded, and the mark the app looks for. */
+	const foldBox = (id) => `${folded(id) ? " folded" : ""}" data-fold-box="`;
+	/** Title of a box that folds: the caption, a summary shown only while folded (`sum`: markup), and a chevron. */
+	const foldCaption = (id, glyph, title, sum = "") =>
+		`<h2 class="dt-caption dt-foldhead" data-fold="deck:${id}" role="button" tabindex="0" aria-expanded="${!folded(id)}" title="${esc(t("foldHint"))}">${icon(glyph)}${esc(title)}<span aria-hidden="true" class="dt-dash"></span>${sum ? `<span class="dt-sum">${sum}</span>` : ""}<span aria-hidden="true" class="dt-chev"></span></h2>`;
+	/** Summary part: a value in bold, with a word before it. */
+	const sumPart = (before, value) => `${before ? `${esc(before)} ` : ""}<b>${esc(value)}</b>`;
 	const inline = (glyph, text) => `<span class="dt-inline">${icon(glyph)}${esc(text)}</span>`;
 	const line = (glyph, name, value) => `<div class="dt-line">${inline(glyph, name)}<span class="dt-code">${esc(value)}</span></div>`;
 	const chip = (glyph, text, mood = "") => `<span class="dt-inline dt-state ${mood}">${icon(glyph)}${esc(text)}</span>`;
@@ -297,20 +311,29 @@ export function createDeck(ctx) {
 	}
 
 	// ---------- Character ----------
+	/** Summary of the folded Mission box: objectives done and time left. */
+	function questSum() {
+		const m = c()?.mission;
+		if (!m) return sumPart("", t("deckNoMission"));
+		const left = countdown(m.endsAt, now());
+		return [m.total > 0 ? sumPart("", `${m.done}/${m.total}`) : "", left ? sumPart("", left) : ""].filter(Boolean).join(" · ");
+	}
 	function mission(compact) {
 		const m = c()?.mission;
+		// Character tab: the strip has a title like the other boxes, shown only when boxes can fold (deck.css).
+		const strip = (body) => `<div class="dt-box dt-contract${foldBox("actor-mission")}">${foldCaption("actor-mission", "crosshair", t("deckMission"), questSum())}${body}</div>`;
 		if (!m) {
 			return compact
-				? `<div class="dt-box dt-contract"><div class="dt-mission-mark">${icon("crosshair")}</div><div class="dt-objective"><span class="dt-micro">${esc(t("deckMission"))}</span><b>${esc(t("deckNoMission"))}</b></div></div>`
+				? strip(`<div class="dt-mission-mark">${icon("crosshair")}</div><div class="dt-objective"><span class="dt-micro dt-mlabel">${esc(t("deckMission"))}</span><b>${esc(t("deckNoMission"))}</b></div>`)
 				: `<strong>${esc(t("deckNoMission"))}</strong>`;
 		}
 		const left = countdown(m.endsAt, now());
 		const steps = m.total > 0 ? `<div class="dt-stepbar" aria-hidden="true">${Array.from({ length: Math.min(m.total, 12) }, (_, i) => `<span${i < m.done ? ' class="done"' : ""}></span>`).join("")}</div>` : "";
 		const clock = left ? `<div class="dt-code dt-inline dt-time">${icon("timer")}${esc(left)}</div>` : "";
 		if (compact) {
-			return `<div class="dt-box dt-contract"><div class="dt-mission-mark">${icon("crosshair")}</div>
-				<div class="dt-objective"><span class="dt-micro">${esc(t("deckMission"))} · ${esc(m.title)}</span><b>${esc(m.objective ?? m.giver ?? "—")}</b></div>
-				${m.total > 0 ? `<div class="dt-steps">${steps}<span class="dt-code">${m.done} / ${m.total}</span></div>` : ""}${clock}</div>`;
+			return strip(`<div class="dt-mission-mark">${icon("crosshair")}</div>
+				<div class="dt-objective"><span class="dt-micro"><span class="dt-mlabel">${esc(t("deckMission"))} · </span>${esc(m.title)}</span><b>${esc(m.objective ?? m.giver ?? "—")}</b></div>
+				${m.total > 0 ? `<div class="dt-steps">${steps}<span class="dt-code">${m.done} / ${m.total}</span></div>` : ""}${clock}`);
 		}
 		return `<strong>${esc(m.title)}</strong>${m.objective ? `<div class="dt-goal">${icon("navigation")}${esc(m.objective)}</div>` : ""}
 			${m.total > 0 || clock ? `<div class="dt-progressrow"><span>${m.total > 0 ? esc(t("deckObjectives").replace("{0}", m.done).replace("{1}", m.total)) : ""}</span>${clock}</div>${steps}` : ""}
@@ -334,25 +357,25 @@ export function createDeck(ctx) {
 		const label = list.length ? t("deckFavEdit") : t("deckFavPick");
 		// Small icon button at the end of the caption line, so the favorites keep the whole row.
 		const edit = `<button type="button" class="cursor-interaction dt-favedit" data-key="favedit" data-pick="open" title="${esc(label)}" aria-label="${esc(label)}"${disabled(!emotes.length)}>${icon("sliders-horizontal")}</button>`;
-		const head = `<h2 class="dt-caption">${icon("star")}${esc(t("deckFavorites"))}<span aria-hidden="true" class="dt-dash"></span>${edit}</h2>`;
+		const head = foldCaption("favorites", "star", t("deckFavorites")).replace('<span aria-hidden="true" class="dt-chev">', `${edit}<span aria-hidden="true" class="dt-chev">`);
 		const body = list.length
 			? `<div class="dt-actions">${list.map((n) => actionButton(n, EMOTE_ICON.get(n) ?? "smile")).join("")}</div>`
 			: `<div class="dt-favempty"><span>${esc(t("deckFavEmpty"))}</span></div>`;
-		return `<div class="dt-box dt-favbox">${head}${body}</div>`;
+		return `<div class="dt-box dt-favbox${foldBox("favorites")}">${head}${body}</div>`;
 	}
 	function actorPage() {
 		const player = PLAYER_ACTIONS.filter(([n]) => has(n));
 		return `<div class="dt-grid">
-			<div class="dt-box dt-bio">${caption("activity", t("deckVitals"))}
+			<div class="dt-box dt-bio${foldBox("vitals")}">${foldCaption("vitals", "activity", t("deckVitals"), [sumPart(t("deckHealth"), fmtPct(pct("health"))), sumPart(t("deckOxygen"), fmtPct(pct("oxygen")))].join(" · "))}
 				<div class="dt-instruments">${dial(t("deckHealth"), pct("health"), "heart-pulse", "ok")}
 					<div class="dt-vitals">${vit("activity", t("deckPulse"), "heart_rate")}${vit("thermometer", t("deckBody"), "body_temperature")}</div>
 					${dial(t("deckOxygen"), pct("oxygen"), "wind", "cool")}</div>
 				<div class="dt-resources">${bar("utensils", t("deckFood"), pct("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"))}</div>
 			</div>
-			<div class="dt-box dt-env">${caption("scan", t("deckEnvironment"))}<div class="dt-rows">${airChip()}${environment()}</div></div>
+			<div class="dt-box dt-env${foldBox("env")}">${foldCaption("env", "scan", t("deckEnvironment"), breathable() === null ? "" : sumPart("", t(breathable() ? "deckAir" : "deckNoAir")))}<div class="dt-rows">${airChip()}${environment()}</div></div>
 		</div>
 		${mission(true)}
-		<div class="dt-box dt-actbox">${caption("zap", t("deckActions"))}<div class="dt-actions">${player.map(([n, g]) => actionButton(n, g)).join("")}${sosKey(false)}${picker(false)}</div></div>
+		<div class="dt-box dt-actbox${foldBox("actions")}">${foldCaption("actions", "zap", t("deckActions"))}<div class="dt-actions">${player.map(([n, g]) => actionButton(n, g)).join("")}${sosKey(false)}${picker(false)}</div></div>
 		${favoritesBox()}`;
 	}
 
@@ -400,14 +423,14 @@ export function createDeck(ctx) {
 		const power = !ship ? t("deckNoShip") : powerOn === "off" ? t("deckPowerOff") : powerOn === "on" ? t("deckPowered") : "—";
 		const readyOff = !has(READY) || !ship;
 		return `<div class="dt-grid dt-console">
-			<div class="dt-box dt-keybox">${caption("joystick", t("deckPiloting"))}<div class="dt-command">${PILOT_FUNCTIONS.map(functionKey).join("")}</div></div>
-			<div class="dt-box dt-keybox">${caption("compass", t("deckNavigation"))}<div class="dt-command half">${nav.join("")}</div></div>
+			<div class="dt-box dt-keybox${foldBox("piloting")}">${foldCaption("piloting", "joystick", t("deckPiloting"))}<div class="dt-command">${PILOT_FUNCTIONS.map(functionKey).join("")}</div></div>
+			<div class="dt-box dt-keybox${foldBox("navigation")}">${foldCaption("navigation", "compass", t("deckNavigation"))}<div class="dt-command half">${nav.join("")}</div></div>
 		</div>
 		<div class="dt-grid dt-tools">
-			<div class="dt-box dt-keybox dt-personal">${caption("user-round", t("deckPersonal"))}<div class="dt-command">${personal.join("")}${sosKey()}${picker(true)}</div></div>
-			<div class="dt-box dt-keybox">${caption("zap", t("deckPower"))}<div class="dt-command half">${key({ key: READY, glyph: "rocket", name: label(READY, t("deckReady")), status: marks.get(READY) === "ok" ? t("deckAccepted") : readyOff ? t("deckNotInShip") : t("deckAction"), off: readyOff, id: READY })}${powerKey()}${POWER_FUNCTIONS.map(functionKey).join("")}</div></div>
+			<div class="dt-box dt-keybox dt-personal${foldBox("personal")}">${foldCaption("personal", "user-round", t("deckPersonal"))}<div class="dt-command">${personal.join("")}${sosKey()}${picker(true)}</div></div>
+			<div class="dt-box dt-keybox${foldBox("power")}">${foldCaption("power", "zap", t("deckPower"))}<div class="dt-command half">${key({ key: READY, glyph: "rocket", name: label(READY, t("deckReady")), status: marks.get(READY) === "ok" ? t("deckAccepted") : readyOff ? t("deckNotInShip") : t("deckAction"), off: readyOff, id: READY })}${powerKey()}${POWER_FUNCTIONS.map(functionKey).join("")}</div></div>
 		</div>
-		${favKeys.length ? `<div class="dt-box dt-keybox dt-favkeys">${caption("star", t("deckFavorites"))}<div class="dt-command">${favKeys.map(emoteKey).join("")}</div></div>` : ""}
+		${favKeys.length ? `<div class="dt-box dt-keybox dt-favkeys${foldBox("favkeys")}">${foldCaption("favkeys", "star", t("deckFavorites"))}<div class="dt-command">${favKeys.map(emoteKey).join("")}</div></div>` : ""}
 		<div class="dt-inline dt-log">${inline("plane", ship ? (state.shipStatus.name ?? "—") : t("deckNoSeat"))}${inline(powerOn === "off" ? "circle-off" : "circle-check", power)}</div>`;
 	}
 
@@ -444,7 +467,7 @@ export function createDeck(ctx) {
 		const role = ok ? [ch.crewRoleLabel !== "—" ? ch.crewRoleLabel : ch.locomotionLabel, inShip() ? state.shipStatus.name : null].filter((x) => x && x !== "—").join(" · ") : t("deckNotSpawned");
 		return `<div class="dt-grid dt-sheet-grid">
 			<div class="dt-stack">
-				<div class="dt-box">${caption("fingerprint", t("deckIdentity"))}
+				<div class="dt-box${foldBox("identity")}">${foldCaption("identity", "fingerprint", t("deckIdentity"), ok && ch.playerName ? sumPart("", ch.playerName) : "")}
 					<div class="dt-profile"><div class="dt-badge">${icon("scan-face")}</div><div class="dt-identity"><strong>${esc(ok && ch.playerName ? ch.playerName : "—")}</strong><span>${esc(role)}</span></div></div>
 					<div class="dt-wallet">${inline("wallet", t("deckBalance"))}<b>${balance?.available ? `${esc(balance.text)}<span class="dt-unit">${esc(balance.unit)}</span>` : "—"}</b></div>
 					${line("map-pin", t("deckPlace"), where)}
@@ -452,14 +475,14 @@ export function createDeck(ctx) {
 					${line("shield", t("deckArmistice"), armistice)}
 					<div class="dt-line">${inline("gavel", "CrimeStat")}${ok && ch.crimeStat !== null ? stars(ch.crimeStat) : '<span class="dt-code">—</span>'}</div>
 				</div>
-				<div class="dt-box">${caption("sparkles", t("deckEffects"))}<div class="dt-effects">${effects()}</div></div>
+				<div class="dt-box${foldBox("effects")}">${foldCaption("effects", "sparkles", t("deckEffects"))}<div class="dt-effects">${effects()}</div></div>
 			</div>
 			<div class="dt-stack">
-				<div class="dt-box dt-quest">${caption("crosshair", t("deckMission"))}${mission(false)}</div>
-				<div class="dt-box">${caption("activity", t("deckResources"))}<div class="dt-gaugelist">${bar("heart-pulse", t("deckHealth"), pct("health"), "ok")}${bar("wind", t("deckOxygen"), pct("oxygen"))}${bar("utensils", t("deckFood"), pct("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"))}</div></div>
+				<div class="dt-box dt-quest${foldBox("mission")}">${foldCaption("mission", "crosshair", t("deckMission"), questSum())}${mission(false)}</div>
+				<div class="dt-box${foldBox("resources")}">${foldCaption("resources", "activity", t("deckResources"), sumPart(t("deckHealth"), fmtPct(pct("health"))))}<div class="dt-gaugelist">${bar("heart-pulse", t("deckHealth"), pct("health"), "ok")}${bar("wind", t("deckOxygen"), pct("oxygen"))}${bar("utensils", t("deckFood"), pct("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"))}</div></div>
 			</div>
 		</div>
-		<details${detailsOpen ? " open" : ""}><summary class="cursor-interaction">${inline("sliders-horizontal", t("deckPhysiology"))}${icon("chevron-down")}</summary>
+		<details class="dt-box dt-physio"${physioOpen() ? " open" : ""} data-fold-box=""><summary class="cursor-interaction dt-caption" data-fold="deck:sheet-physio" data-fold-open="" title="${esc(t("foldHint"))}">${icon("sliders-horizontal")}${esc(t("deckPhysiology"))}<span aria-hidden="true" class="dt-dash"></span><span class="dt-sum">${sumPart(t("deckAirLine"), breathable() === null ? "—" : breathable() ? t("deckYes") : t("deckNo"))}</span><span aria-hidden="true" class="dt-chev"></span></summary>
 			<div class="dt-subdetails">${line("heart-pulse", t("deckPulse"), measure("heart_rate"))}${line("thermometer", t("deckBodyTemp"), measure("body_temperature"))}${environment()}${line("wind", t("deckAirLine"), breathable() === null ? "—" : breathable() ? t("deckYes") : t("deckNo"))}</div>
 		</details>`;
 	}
@@ -612,7 +635,18 @@ export function createDeck(ctx) {
 		say(t("deckRelease"));
 	}
 
+	// A tap or a click on a box title folds it or opens it again (buttons in the title keep their own job).
+	const flipFold = (e) => {
+		const head = e.target.closest?.("[data-fold]");
+		if (!head || !root.contains(head) || !ctx.fold?.active() || e.target.closest("button") || head.hasAttribute("data-fold-open")) return false;
+		e.preventDefault();
+		ctx.fold.toggle(head.dataset.fold);
+		draw();
+		return true;
+	};
+	root.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-fold]") && flipFold(e));
 	root.addEventListener("click", (e) => {
+		if (flipFold(e)) return;
 		const b = e.target.closest("button");
 		if (!b || b.disabled || !root.contains(b)) return;
 		if (b.dataset.pick) return openEmotes(b.dataset.pick === "open");
@@ -650,7 +684,9 @@ export function createDeck(ctx) {
 		if (held?.token === "key" && (e.key === " " || e.key === "Enter")) stopHold();
 	});
 	root.addEventListener("toggle", (e) => {
-		if (e.target.tagName === "DETAILS") detailsOpen = e.target.open;
+		if (e.target.tagName !== "DETAILS") return;
+		detailsOpen = e.target.open;
+		if (ctx.fold && physioOpen() !== e.target.open) ctx.fold.toggle("deck:sheet-physio");
 	}, true);
 
 	return {

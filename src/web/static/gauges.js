@@ -194,6 +194,24 @@ function segments(vertical) {
 	};
 }
 
+/** Smallest font for a value shrunk to fit its box; below that, the value is cut with an ellipsis. */
+const FIT_MIN_PX = 12;
+
+/**
+ * Shrinks the value's font until the whole text fits the box (long balance in a narrow box on a phone),
+ * instead of cutting it with an ellipsis. The font set by the look comes back when the text fits again.
+ * @param {HTMLElement} value
+ */
+function fitValue(value) {
+	value.style.fontSize = "";
+	if (!value.isConnected) return;
+	const room = value.clientWidth;
+	const need = value.scrollWidth;
+	if (!room || need <= room) return;
+	const base = parseFloat(getComputedStyle(value).fontSize);
+	value.style.fontSize = `${Math.max(FIT_MIN_PX, Math.floor((base * room) / need))}px`;
+}
+
 /**
  * Case dessinée dans un style. `null` pour `card` ou un style inconnu (l'appelant garde la carte).
  * @param {string} style
@@ -241,10 +259,16 @@ export function renderGauge(style, data, size = 1) {
 		root.className = `gauge g-${style} ${sz} level-${m.pct === null && style !== "number" ? "none" : m.level}`;
 		label.textContent = d.label ?? "";
 		// Valeur sans pourcentage (style mal choisi, ou réglé par l'API) : la valeur reste lisible.
-		value.textContent = valueText(d);
+		const text = valueText(d);
+		if (value.textContent !== text) {
+			value.textContent = text;
+			if (showValue) fitValue(value);
+		}
 		part?.set(m, d);
-		root.setAttribute("aria-label", `${d.label ?? ""} ${valueText(d)}`.trim());
+		root.setAttribute("aria-label", `${d.label ?? ""} ${text}`.trim());
 	};
 	update(data);
+	// Case redimensionnée (rotation du téléphone, autre largeur) : la valeur est ajustée à nouveau.
+	if (showValue && typeof ResizeObserver !== "undefined") new ResizeObserver(() => fitValue(value)).observe(root);
 	return { el: root, update };
 }

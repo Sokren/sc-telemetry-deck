@@ -22,6 +22,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 ## Sommaire
 
 - [Démo](#-démo)
+- [Nouveautés de la 0.5.3](#nouveautés-de-la-053)
 - [Nouveautés de la 0.5.2](#nouveautés-de-la-052)
 - [Nouveautés de la 0.5.1](#nouveautés-de-la-051)
 - [Nouveautés de la 0.5.0](#nouveautés-de-la-050)
@@ -45,6 +46,14 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 [![SC Telemetry Deck — vidéo de démo](https://img.youtube.com/vi/m7dSLhBj_5g/hqdefault.jpg)](https://youtu.be/m7dSLhBj_5g)
 
 ▶️ [Voir sur YouTube](https://youtu.be/m7dSLhBj_5g)
+
+## Nouveautés de la 0.5.3
+
+- **Cartes repliables partout**, PC compris (**⚙ Options › Affichage**), avec un bouton **Tout ouvrir / Tout replier** à droite des onglets.
+- **Téléphone** : le solde en entier dans la Fiche RPG, une carte Navigation lisible pendant un saut, et le donneur de mission ne recouvre plus le titre de la carte.
+- **Santé** lue sur 100, comme dans le jeu.
+
+Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
 
 ## Nouveautés de la 0.5.2
 

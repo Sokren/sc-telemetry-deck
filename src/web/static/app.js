@@ -19,7 +19,7 @@ import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.
 import { shipCard } from "./shipcard.js";
 import { shieldDrawing } from "./shieldviz.js";
 import { HEADING_LOOKS } from "./headingviz.js";
-import { FOLDED_KEY, LIGHTS_PLACES, foldSummary, readFolded, toggleFolded, withWarningLights } from "./instrument-lights.js";
+import { FOLDED_KEY, FOLD_PLACES, LIGHTS_PLACES, foldSummary, readFolded, toggleFolded, withWarningLights } from "./instrument-lights.js";
 import { createView } from "./view.js";
 import { num, setNumberFormat, withVitalDecimals } from "./numbers.js";
 import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
@@ -110,10 +110,31 @@ const t = (key) => {
 
 const $ = (id) => document.getElementById(id);
 
+// ---------- Foldable cards (every tab but Debug and plugin pages), kept on this device ----------
+/**
+ * Folded cards: the section ids of the Instrument panel tab, `view:<view>:<section>` in a player's view, `ship:<part>`
+ * on the Ship tab and `deck:<box>` on the Character, Quick Commands and RPG sheet tabs. Each title that folds carries
+ * its key in `data-fold`, inside the box (`data-fold-box`) that gets the `folded` class.
+ */
+let foldedCards = readFolded(storageGet(FOLDED_KEY));
+const foldable = {
+	isFolded: (id) => foldedCards.includes(id),
+	toggle(id) {
+		foldedCards = toggleFolded(foldedCards, id);
+		storageSet(FOLDED_KEY, JSON.stringify(foldedCards));
+		renderFoldAll();
+		return foldedCards.includes(id);
+	},
+	/** Cards fold only while the page has the `can-fold` class (under 1000 px, or everywhere if ⚙ Options says so). */
+	active: () => document.body.classList.contains("can-fold"),
+	summary: (section, state, wide) => foldSummary(section, state, t, wide),
+};
+
 // Character, Quick Commands and RPG sheet tabs (HUD look, colours of the chosen theme): commands go through the same
 // routes as the rest of the page; the answer is shown by the deck itself.
 const deck = createDeck({
 	t: (key) => t(key),
+	fold: foldable,
 	send: (name, el, held = false) =>
 		deckCommand(
 			(confirmed) =>
@@ -233,9 +254,11 @@ function applyTexts() {
 	$("view-add").setAttribute("aria-label", t("addView"));
 	$("tab-select").setAttribute("aria-label", t("tabs"));
 	renderTabs();
-	$("h-instruments").textContent = t("instruments");
-	$("h-lights").textContent = t("warningLights");
-	$("h-functions").textContent = t("functions");
+	$("h-instruments").firstElementChild.textContent = t("instruments");
+	$("h-lights").firstElementChild.textContent = t("warningLights");
+	$("h-functions").firstElementChild.textContent = t("functions");
+	for (const head of document.querySelectorAll("#panel-ship [data-fold]")) head.title = t("foldHint");
+	renderFoldAll();
 	$("flight-ready").querySelector(".label").textContent = `✈ ${t("flightReady")}`;
 	$("flight-ready").title = t("flightReadyHint");
 	$("functions-hint").textContent = t("functionsHint");
@@ -395,6 +418,125 @@ function renderLightsOption() {
 			return b;
 		}),
 	);
+}
+
+// Where cards fold (per device): on a phone or a tablet only (default), or on a PC too. The `can-fold` class on the
+// page turns folding on (view.js, deck.js, style.css, deck.css).
+const FOLD_KEY = "sctd-instrument-fold";
+let foldPlace = FOLD_PLACES.includes(storageGet(FOLD_KEY)) ? storageGet(FOLD_KEY) : "touch";
+const narrowScreen = matchMedia("(max-width: 999px)");
+function applyFold() {
+	document.body.classList.toggle("can-fold", foldPlace === "all" || narrowScreen.matches);
+}
+narrowScreen.addEventListener("change", () => {
+	applyFold();
+	renderFoldAll();
+});
+applyFold();
+function renderFoldOption() {
+	$("opt-h-fold").textContent = t("optFold");
+	$("opt-fold-hint").textContent = t("optFoldHint");
+	$("opt-fold").replaceChildren(
+		...FOLD_PLACES.map((id) => {
+			const b = document.createElement("button");
+			b.type = "button";
+			b.className = "opt-theme";
+			b.setAttribute("role", "radio");
+			b.setAttribute("aria-checked", String(foldPlace === id));
+			b.textContent = t(`fold_${id}`);
+			b.addEventListener("click", () => {
+				if (id === foldPlace) return;
+				foldPlace = id;
+				storageSet(FOLD_KEY, id);
+				renderFoldOption();
+				applyFold();
+				renderFoldAll();
+			});
+			return b;
+		}),
+	);
+}
+
+/** Panel of the shown tab, when its cards can fold (not Debug, not a plugin page). */
+function foldPanel() {
+	if (viewId(currentTab) !== null) return $("panel-myview");
+	return TABS.includes(currentTab) && currentTab !== "debug" ? $(`panel-${currentTab}`) : null;
+}
+/** Titles of the cards of the shown tab that can fold. */
+function foldHeads() {
+	return [...(foldPanel()?.querySelectorAll("[data-fold]") ?? [])];
+}
+/** A card is folded when its key is saved, or the other way round for a part closed by default (`data-fold-open`). */
+const headFolded = (head) => foldable.isFolded(head.dataset.fold) !== head.hasAttribute("data-fold-open");
+/** Shows each card of `scope` folded or open, as saved (the summaries stay as they are). */
+function paintFolds(scope) {
+	for (const head of scope.querySelectorAll("[data-fold]")) {
+		const folded = headFolded(head);
+		const box = head.closest("[data-fold-box]");
+		if (box?.tagName === "DETAILS") box.open = !folded;
+		else box?.classList.toggle("folded", folded);
+		if (head.tagName !== "SUMMARY") head.setAttribute("aria-expanded", String(!folded));
+	}
+}
+/**
+ * One button, while cards can fold and the shown tab has some: « Open all » as soon as one card is folded, otherwise
+ * « Fold all ». On the right of the tab bar on a PC or a phone; as an icon beside ⛶ on a tablet, where the tab bar is
+ * full (style.css shows one or the other).
+ */
+function renderFoldAll() {
+	const heads = foldHeads();
+	const hidden = !foldable.active() || !heads.length;
+	const open = heads.some(headFolded);
+	const text = t(open ? "foldOpenAll" : "foldCloseAll");
+	for (const b of [$("fold-all"), $("fold-all-top")]) {
+		b.hidden = hidden;
+		b.classList.toggle("fold-all-close", !open);
+		b.title = text;
+		b.setAttribute("aria-label", text);
+	}
+	$("fold-all").querySelector(".fold-all-text").textContent = text;
+}
+function foldAll() {
+	const heads = foldHeads();
+	const fold = !heads.some(headFolded);
+	// Saved key: folded, or open for a part closed by default.
+	const keep = new Set(heads.filter((h) => fold !== h.hasAttribute("data-fold-open")).map((h) => h.dataset.fold));
+	const ids = new Set(heads.map((h) => h.dataset.fold));
+	foldedCards = [...foldedCards.filter((id) => !ids.has(id)), ...keep];
+	storageSet(FOLDED_KEY, JSON.stringify(foldedCards));
+	const panel = foldPanel();
+	if (panel) paintFolds(panel);
+	if (DECK_TABS[currentTab]) deck.redraw();
+	renderFoldAll();
+}
+$("fold-all").addEventListener("click", foldAll);
+$("fold-all-top").addEventListener("click", foldAll);
+
+// Ship tab: a click on a part's title (Instruments, Warning lights, Functions) folds it, with a summary beside it.
+for (const head of $("panel-ship").querySelectorAll("[data-fold]")) {
+	const flip = (e) => {
+		if (!foldable.active()) return;
+		e.preventDefault();
+		foldable.toggle(head.dataset.fold);
+		paintFolds($("panel-ship"));
+	};
+	head.title = "";
+	head.addEventListener("click", flip);
+	head.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && flip(e));
+}
+paintFolds($("panel-ship"));
+/** Writes a fold summary (`foldSummary` shape) into `box`: values in bold, parts joined by « · ». */
+function showSummary(box, r) {
+	box.className = `vsum lvl-${r?.level ?? "none"}`;
+	box.replaceChildren();
+	r?.parts.forEach((p, i) => {
+		if (i) box.append(" · ");
+		if (p.before) box.append(`${p.before} `);
+		const b = document.createElement("b");
+		b.textContent = p.value;
+		box.append(b);
+		if (p.after) box.append(` ${p.after}`);
+	});
 }
 
 // Résumé du perso en tête de l'onglet Vaisseau (par appareil) ; activé par défaut.
@@ -560,6 +702,7 @@ function renderOptions() {
 	renderNumbersOption();
 	renderHeadingOption();
 	renderLightsOption();
+	renderFoldOption();
 	$("opt-h-danger").textContent = t("optDanger");
 	$("opt-danger-label").textContent = t("optDangerLabel");
 	$("opt-danger").checked = dangerAlert;
@@ -913,6 +1056,7 @@ function showTab(name) {
 	renderPluginPage();
 	// Hidden tabs are not redrawn on live updates: draw the opened one at once.
 	if (lastState) renderState(lastState);
+	renderFoldAll();
 }
 /** Onglet choisi à la main : le changement de vue automatique le respecte jusqu'au prochain changement de position. */
 /** Tabs chosen by hand so far (an automatic opening never overrides a newer choice). */
@@ -1260,6 +1404,7 @@ function renderState(s) {
 	renderSituation(s, parts);
 	if (parts.has("view")) myView?.setState(s);
 	if (parts.has("instrument")) instrumentView.setState(s);
+	renderFoldAll();
 }
 
 /** Rubrique (titre + cartes) cachée quand elle n'a rien à montrer. */
@@ -1415,6 +1560,13 @@ function renderShip(status, functions) {
 			return el;
 		}),
 	);
+	// Summaries shown beside a folded part (style.css), from the same data as the Instrument panel tab.
+	const wide = !matchMedia("(max-width: 599px)").matches;
+	const state = { shipStatus: status, ship: functions };
+	showSummary($("h-instruments").querySelector(".vsum"), foldSummary({ id: "ship" }, state, t, wide));
+	showSummary($("h-lights").querySelector(".vsum"), foldSummary({ id: "lights" }, state, t, wide));
+	const known = functions.filter((f) => f.state !== "unknown");
+	showSummary($("h-functions").querySelector(".vsum"), known.length ? { level: "none", parts: [{ value: `${known.filter((f) => f.state === "on").length}/${known.length}`, after: "ON" }] } : null);
 	// Les cartes de fonction sont gardées d'un rendu à l'autre (clic et ✔ / ⚠ stables).
 	const box = $("ship-functions");
 	functions.forEach((f, i) => {
@@ -1624,6 +1776,7 @@ const viewCtx = {
 };
 const myView = createView({
 	...viewCtx,
+	foldable,
 	// Vue reverrouillée : un changement automatique en attente peut se faire.
 	onLockChange: (unlocked) => !unlocked && autoSwitch?.retry(),
 	token: () => token,
@@ -1656,17 +1809,6 @@ const myView = createView({
 });
 
 // ---------- Onglet « Instrument de bord » : vue intégrée (modèle instrument_panel), toujours verrouillée ----------
-/** Cards folded on a phone or a tablet (Instrument panel tab), kept on this device. */
-let foldedCards = readFolded(storageGet(FOLDED_KEY));
-const foldable = {
-	isFolded: (id) => foldedCards.includes(id),
-	toggle(id) {
-		foldedCards = toggleFolded(foldedCards, id);
-		storageSet(FOLDED_KEY, JSON.stringify(foldedCards));
-		return foldedCards.includes(id);
-	},
-	summary: (section, state, wide) => foldSummary(section, state, t, wide),
-};
 const instrumentView = createView({ ...viewCtx, headingLook: () => headingLook, root: $("instrument-view"), fixed: true, foldable, onViewsChanged() {}, openView() {}, onMissing() {} });
 /** Langue du modèle affiché (relu au changement de langue) ; `null` tant qu'il n'est pas chargé. */
 let instrumentLang = null;
