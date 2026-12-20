@@ -7,11 +7,18 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 [`docs/releases/`](docs/releases/) et sur la [page des versions GitHub](https://github.com/Sokren/sc-telemetry-deck/releases).
 
 > **Bêta** — l'API de télémétrie du jeu est récente ; CIG la documente depuis le 18 décembre 2026, mais elle peut changer à chaque patch.
-> 4.10.3 (LIVE) = affichage seulement, 5.0 (PTU) = affichage + actions.
+> Star Citizen 5.0 (LIVE) : affichage + actions.
 
 ## [Non publié]
 
+## [0.5.3] — 2026-12-20
+
+### Ajouté
+- Appli web : des cartes repliables partout, PC compris (⚙ Options > Affichage > Cartes repliables ; sur téléphone et tablette par défaut). Un clic sur le titre d’une carte la replie ou la rouvre ; repliée, elle montre son titre et un court résumé. Ça marche dans l’Instrument de bord, les parties du Vaisseau, Personnage, Quick Commands, la Fiche RPG (bandeau de mission et Physiologie et environnement compris) et tes propres vues. Chaque appareil retient ses cartes repliées.
+- Appli web : un bouton **Tout ouvrir / Tout replier** à droite des onglets. Sur tablette, c’est une icône à côté du plein écran, pour que les onglets tiennent sur une ligne.
+
 ### Corrigé
+- La santé est lue sur 100 : après une blessure, le jeu baisse aussi le maximum, et l’appli affichait 100 % quand le jeu affichait 95 %.
 - Appli web : sur téléphone, le solde de la Fiche RPG s’affiche en entier (par exemple « 6,1 M aUEC » et non plus « 6,1 M… »). Une valeur trop longue pour sa case est écrite plus petit au lieu d’être coupée.
 - Instrument de bord sur téléphone, pendant un saut : « Arrivée dans » reste dans le cercle, le badge « En saut » ne cache plus la flèche de repli, la destination (ou « Aucune destination choisie. ») s’affiche en entier, et le nom du système n’est plus coupé au milieu d’un mot.
 - Instrument de bord sur téléphone : dans la carte Mission suivie, le donneur de la mission (par exemple « Covalex Independent Contractors ») passe sur sa propre ligne au-dessus du titre, au lieu de recouvrir « Mission suivie ».
@@ -382,6 +389,7 @@ Première version.
 ### Problèmes connus
 - En 5.0 PTU, le jeu accepte l'action `mobiglas` mais n'ouvre pas le mobiGlas.
 
+[0.5.3]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.3
 [0.5.2]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.2
 [0.5.1]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.0
