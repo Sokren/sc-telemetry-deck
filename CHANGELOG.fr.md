@@ -11,6 +11,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Modifié
+- Appli web : une icône remplace le mot « Tombés » des boucliers, dans l’Instrument de bord, l’onglet Vaisseau et tes vues. Un bouclier barré rouge quand les boucliers sont tombés, un bouclier gris quand ils sont désactivés (mode Navigation ou générateurs coupés). Avant, le mode Navigation affichait « Tombés » en rouge.
+
 ## [0.5.3] — 2026-12-20
 
 ### Ajouté

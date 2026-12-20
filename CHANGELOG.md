@@ -11,6 +11,9 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Changed
+- Web app: an icon replaces the shields’ « Down » word, on the Instrument panel, the Ship tab and your views. A red crossed-out shield when the shields are down, a grey shield when they are switched off (NAV mode or generators off). NAV mode used to show « Down » in red.
+
 ## [0.5.3] — 2026-12-20
 
 ### Added
