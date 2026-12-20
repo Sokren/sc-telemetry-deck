@@ -5313,6 +5313,48 @@ dialog .opt-back {
 	grid-column: auto;
 }
 
+/* Ring caption (« Arrival in »): smaller and on two lines if needed, always inside the ring. */
+:is(#myview, #instrument-view).instrument .qt-ring {
+	justify-items: center;
+}
+:is(#myview, #instrument-view).instrument .qt-ring .sc-l {
+	max-width: 72%;
+	font-size: 11px;
+	letter-spacing: 0.04em;
+	line-height: 1.2;
+}
+/* Destination or state sentence: whole, on several lines if needed (never cut). */
+:is(#myview, #instrument-view).instrument .qt-dest {
+	height: auto;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	line-height: 1.3;
+}
+/* Under 1000 px the title holds the fold chevron on the right: the state badge stays left of it. */
+@media (max-width: 999px) {
+	#instrument-view.instrument .qtcard > .qt-head {
+		right: 24px;
+	}
+}
+/* Phone: next to the ring there is little room, so each level shows its name above its value (no word cut). */
+@media (max-width: 600px) {
+	:is(#myview, #instrument-view).instrument .qtcard:is([data-state="traveling"], [data-state="aligning"]) .qt-lvl {
+		grid-template-columns: 22px 1fr;
+		row-gap: 2px;
+	}
+	:is(#myview, #instrument-view).instrument .qtcard:is([data-state="traveling"], [data-state="aligning"]) .qt-lvl::before {
+		grid-row: span 2;
+		align-self: start;
+	}
+	:is(#myview, #instrument-view).instrument .qtcard:is([data-state="traveling"], [data-state="aligning"]) .qt-lvl b {
+		grid-column: 2;
+		overflow-wrap: normal;
+	}
+	:is(#myview, #instrument-view).instrument .qtcard:is([data-state="traveling"], [data-state="aligning"]) .qt-jur {
+		padding-left: 32px;
+	}
+}
+
 /* ---------- Instrument panel tab: Ship section in two columns (ring on the left) ---------- */
 #instrument-view .vsec[data-id="ship"] .vgrid {
 	grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -5648,6 +5690,14 @@ dialog .opt-back {
 }
 #instrument-view .vsec[data-id="mission"] .mission-title {
 	font-size: 20px;
+}
+/* Under 1000 px the title holds the fold chevron and there is little room: the giver goes on its own line, above
+   the mission title, whole (a long name such as « Covalex Independent Contractors » covered the section title). */
+@media (max-width: 999px) {
+	#instrument-view .vsec[data-id="mission"] .mission-head {
+		position: static;
+		overflow-wrap: anywhere;
+	}
 }
 #instrument-view .vsec[data-id="mission"] .mission-obj {
 	font-size: 16px;

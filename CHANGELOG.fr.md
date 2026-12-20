@@ -11,6 +11,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Corrigé
+- Appli web : sur téléphone, le solde de la Fiche RPG s’affiche en entier (par exemple « 6,1 M aUEC » et non plus « 6,1 M… »). Une valeur trop longue pour sa case est écrite plus petit au lieu d’être coupée.
+- Instrument de bord sur téléphone, pendant un saut : « Arrivée dans » reste dans le cercle, le badge « En saut » ne cache plus la flèche de repli, la destination (ou « Aucune destination choisie. ») s’affiche en entier, et le nom du système n’est plus coupé au milieu d’un mot.
+- Instrument de bord sur téléphone : dans la carte Mission suivie, le donneur de la mission (par exemple « Covalex Independent Contractors ») passe sur sa propre ligne au-dessus du titre, au lieu de recouvrir « Mission suivie ».
+
 ## [0.5.2] — 2026-12-19
 
 ### Ajouté
