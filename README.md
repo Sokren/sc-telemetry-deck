@@ -20,6 +20,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 ## Contents
 
 - [Demo](#-demo)
+- [What's new in 0.5.4](#whats-new-in-054)
 - [What's new in 0.5.3](#whats-new-in-053)
 - [What's new in 0.5.2](#whats-new-in-052)
 - [What's new in 0.5.1](#whats-new-in-051)
@@ -44,6 +45,15 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 [![SC Telemetry Deck — demo video](https://img.youtube.com/vi/m7dSLhBj_5g/hqdefault.jpg)](https://youtu.be/m7dSLhBj_5g)
 
 ▶️ [Watch on YouTube](https://youtu.be/m7dSLhBj_5g)
+
+## What's new in 0.5.4
+
+- **Full screen on one tab**: a second full screen button shows the open tab only, without the header and the tabs. **Exit** (or Esc) leaves it.
+- **Recoverable health**: when an injury lowers the health max, the health dial in the Character tab shows that max (« MAX 95 % »), what you can still recover and what is blocked.
+- **Pulse and temperature**: in the Character tab, the pulse sweeps like a medical monitor and turns orange then red when it races; the body temperature takes a colour when it is too low or too high.
+- **Shields**: an icon replaces the « Down » word: a red crossed-out shield when they are down, a grey shield when they are switched off (NAV mode or generators off).
+
+The details are in the [changelog](CHANGELOG.md).
 
 ## What's new in 0.5.3
 

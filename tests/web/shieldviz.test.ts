@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { arcPath, fillHalf, notches, shieldLayout, SHIELD_STYLES } from "../../src/web/static/shieldviz.js";
+import { arcPath, fillHalf, notches, shieldLayout, shieldsOff, SHIELD_STYLES } from "../../src/web/static/shieldviz.js";
 
 const face = (id: string, percent: number) => ({ id, percent, level: percent >= 50 ? "ok" : percent >= 25 ? "warn" : "bad" });
 
@@ -37,5 +37,22 @@ describe("shield drawing: where the faces sit", () => {
 	test("arc paths: a full turn is a circle, a quarter an arc", () => {
 		expect(arcPath(38, 0, 360)).toMatch(/^M 60 22 a 38 38/);
 		expect(arcPath(38, -45, 45)).toBe("M 33.13 33.13 A 38 38 0 0 1 86.87 33.13");
+	});
+});
+
+describe("shields switched off rather than down", () => {
+	const down = { shields: { down: true }, masterMode: "scm" };
+	test("down in SCM with the generators on: down, not off", () => {
+		expect(shieldsOff(down, [{ id: "power_shields", state: "on" }])).toBe(false);
+		expect(shieldsOff(down, null)).toBe(false);
+	});
+	test("every face at 0 in NAV mode, or with the generators off: off", () => {
+		expect(shieldsOff({ ...down, masterMode: "nav" }, [])).toBe(true);
+		expect(shieldsOff(down, [{ id: "power_shields", state: "off" }])).toBe(true);
+	});
+	test("shields up, or no shields: never off", () => {
+		expect(shieldsOff({ shields: { down: false }, masterMode: "nav" }, [{ id: "power_shields", state: "off" }])).toBe(false);
+		expect(shieldsOff({ shields: null, masterMode: "nav" }, [])).toBe(false);
+		expect(shieldsOff(null, [])).toBe(false);
 	});
 });

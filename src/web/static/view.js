@@ -6,6 +6,7 @@
 import { tokenRefused } from "./connection-guard.js";
 import { I18N } from "./i18n.js";
 import { renderGauge, stylesFor } from "./gauges.js";
+import { shieldsOff } from "./shieldviz.js";
 import { headingFollower, headingOf, headingPill } from "./headingviz.js";
 import { moneyText } from "./numbers.js";
 import { openExport, openImport, openNewView } from "./share.js";
@@ -459,7 +460,7 @@ export function createView(ctx) {
 		// dans la langue de la page, comme les textes de l'appli : le format des nombres choisi s'applique ensuite.
 		const text = (found.amount !== undefined && moneyText(found.amount, item.display?.length, ctx.lang())) || found.text;
 		// Shields: the faces too, for the shield styles (ring, notches).
-		const shields = item.kind === "instrument" && item.ref === "shields" ? { shields: state.shipStatus.shields ?? null, downText: t("shieldsDown"), ...headingData("compass", "arc") } : {};
+		const shields = item.kind === "instrument" && item.ref === "shields" ? { shields: state.shipStatus.shields ?? null, shieldsOff: shieldsOff(state.shipStatus, state.ship), downText: t("shieldsDown"), offText: t("shieldsOff"), ...headingData("compass", "arc") } : {};
 		return { ...found, text, label: item.label ?? found.label, ...shields };
 	}
 

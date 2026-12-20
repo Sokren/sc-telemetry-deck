@@ -4,6 +4,7 @@
 // Commands go through the app (`send`, `press`): same rules as the rest of the page (rights, confirmation, journal).
 // Every text from the game (player name, places, mission, action labels) is escaped before it goes into the markup.
 import { iconSvg } from "./deck-icons.js";
+import { createEcgMonitor, pulseLevel, readNumber, tempMarker, tempZone } from "./vitalsign.js";
 
 /** Game emotes (`emote_<id>`) in four groups, with their icon; an emote missing here goes to « Others ». */
 export const EMOTE_GROUPS = [
@@ -94,7 +95,7 @@ export function countdown(endsAt, now) {
 
 /**
  * Brings `from` (on screen) to the content of `to` (freshly built): same nodes kept, so a held button, the keyboard
- * focus and a hover survive the live updates (about 4 per second).
+ * focus and a hover survive the live updates (about 4 per second). An element marked `data-live` is left untouched.
  */
 export function morph(from, to) {
 	for (const { name } of [...from.attributes]) if (!to.hasAttribute(name)) from.removeAttribute(name);
@@ -105,6 +106,8 @@ export function morph(from, to) {
 		const old = a[i];
 		if (!old) return from.append(node);
 		if (old.nodeType !== node.nodeType || old.nodeName !== node.nodeName || (old.nodeType === 1 && old.dataset.key !== node.dataset.key)) return old.replaceWith(node);
+		// A live part (the pulse trace) draws itself: kept as it is.
+		if (old.nodeType === 1 && old.hasAttribute("data-live")) return;
 		if (old.nodeType === 1) return morph(old, node);
 		if (old.nodeValue !== node.nodeValue) old.nodeValue = node.nodeValue;
 	});
@@ -120,6 +123,15 @@ export function morph(from, to) {
  *   now?: () => number,
  * }} ctx
  */
+/**
+ * Health cap to draw on a dial: the game's lowered max (an injury), in percent, or `null` when there is none (no value,
+ * no cap, or a full max of 100). Never below the value.
+ */
+export function dialCap(value, cap) {
+	if (value === null || typeof cap !== "number" || !Number.isFinite(cap) || cap >= 100) return null;
+	return Math.max(value, Math.min(100, cap));
+}
+
 export function createDeck(ctx) {
 	const { t } = ctx;
 	const storage = ctx.storage ?? globalThis.localStorage;
@@ -130,6 +142,7 @@ export function createDeck(ctx) {
 	const center = root.querySelector(".dt-center");
 	const context = root.querySelector(".dt-context");
 	const feedback = root.querySelector(".dt-feedback");
+	const ecg = createEcgMonitor(root);
 
 	let view = "actor";
 	let emotesOpen = false;
@@ -193,6 +206,8 @@ export function createDeck(ctx) {
 		const v = vital(id);
 		return v?.available && typeof v.percent === "number" ? v.percent : null;
 	};
+	/** Health only: the most health can come back to while an injury lowers the game's max (`null` otherwise). */
+	const cap = (id) => dialCap(pct(id), vital(id)?.cap);
 	const measure = (id) => {
 		const v = vital(id);
 		if (!v?.available || v.text === "—") return "—";
@@ -210,7 +225,11 @@ export function createDeck(ctx) {
 	};
 
 	// ---------- Gauges ----------
-	function dial(name, value, glyph, color) {
+	/**
+	 * Round dial. `limit` (health): the game's lowered max; the segments from the value up to it are pale (health that
+	 * can come back), the ones above it are hatched red (blocked by the injury), with an orange mark at the max.
+	 */
+	function dial(name, value, glyph, color, limit = null) {
 		const r = 80;
 		const cx = 100;
 		const cy = 97;
@@ -225,27 +244,40 @@ export function createDeck(ctx) {
 		let active = "";
 		let base = "";
 		let ticks = "";
+		let spare = "";
+		let blocked = "";
+		/** Part of segment `i` (0–1) that a value fills: 60 segments over 100. */
+		const fill = (v, i) => Math.max(0, Math.min(1, v * 0.6 - i));
 		for (let i = 0; i < 60; i++) {
 			const a = start + (range * i) / 60;
 			const b = a + range / 60 - 0.8;
 			base += part(a, b, r - 7, r + 1);
-			const amount = Math.max(0, Math.min(1, (value ?? 0) * 0.6 - i));
+			const amount = fill(value ?? 0, i);
 			if (amount > 0) active += part(a, a + amount * (b - a), r - 7, r + 1);
+			if (limit === null) continue;
+			const upTo = fill(limit, i);
+			if (upTo > amount) spare += part(a + amount * (b - a), a + upTo * (b - a), r - 7, r + 1);
+			if (upTo < 1) blocked += part(a + upTo * (b - a), b, r - 7, r + 1);
 		}
 		for (let i = 0; i <= 100; i++) {
 			const a = start + (range * i) / 100;
 			ticks += part(a - 0.3, a + 0.3, 85, i % 10 === 0 ? 94 : i % 5 === 0 ? 91 : 88);
 		}
+		const capMarks = () => {
+			if (limit === null) return "";
+			const at = start + (range * limit) / 100;
+			return `<defs><pattern id="dt-cap-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--rail)"></rect><rect width="2.4" height="5" fill="var(--red)"></rect></pattern></defs><path class="dt-cap-spare" d="${spare}" fill="var(--tint)" opacity=".32"></path><path class="dt-cap-blocked" d="${blocked}" fill="url(#dt-cap-hatch)"></path><path class="dt-cap-mark" d="${part(at - 1.1, at + 1.1, 70, 99)}" fill="var(--warn)"></path>`;
+		};
 		const low = value !== null && value < 25;
 		const text = value === null ? "—" : String(Math.round(value * 10) / 10).replace(".", t("deckDecimal"));
 		const [main, frac] = text.split(t("deckDecimal"));
-		return `<div class="dt-dial" style="--tint:var(--${low ? "red" : color})" role="img" aria-label="${esc(`${name} ${fmtPct(value)}`)}">
-			<svg class="dt-face" aria-hidden="true" viewBox="0 0 200 179"><path d="${ticks}" fill="var(--sub)" opacity=".74"></path><path d="${base}" fill="var(--rail)"></path><path d="${active}" fill="var(--tint)"></path>${
+		return `<div class="dt-dial" style="--tint:var(--${low ? "red" : color})" role="img" aria-label="${esc(`${name} ${fmtPct(value)}${limit === null ? "" : ` · ${t("deckCap").replace("{0}", fmtPct(limit))}`}`)}">
+			<svg class="dt-face" aria-hidden="true" viewBox="0 0 200 179"><path d="${ticks}" fill="var(--sub)" opacity=".74"></path><path d="${base}" fill="var(--rail)"></path>${capMarks()}<path d="${active}" fill="var(--tint)"></path>${
 				value === null ? "" : `<path d="${part(start + (range * value) / 100 - 1, start + (range * value) / 100 + 1, 84, 95)}" fill="var(--ink)"></path>`
 			}</svg>
 			<div class="dt-dialtext" aria-hidden="true"><div class="dt-glyph">${icon(low ? "triangle-alert" : glyph)}</div>
 			<div class="dt-num"${low ? ' style="color:var(--red)"' : ""}>${esc(main)}${frac ? `<span class="dt-frac">${esc(t("deckDecimal") + frac)}</span>` : ""}${value === null ? "" : '<span class="dt-pct">%</span>'}</div>
-			<div class="dt-diallabel">${esc(name)}</div></div></div>`;
+			<div class="dt-diallabel">${esc(name)}</div>${limit === null ? "" : `<div class="dt-dialcap">${esc(t("deckCap").replace("{0}", fmtPct(limit)))}</div>`}</div></div>`;
 	}
 	const tint = (v, good) => (v === null ? "sub" : v < 25 ? "red" : v < 50 ? "warn" : good);
 	const bar = (glyph, name, v, good = "cool") =>
@@ -253,7 +285,18 @@ export function createDeck(ctx) {
 	const vit = (glyph, name, id) => {
 		const v = vital(id);
 		const ok = v?.available && v.text !== "—";
-		return `<div class="dt-vital"><span>${icon(glyph)}${esc(name)}</span><div>${ok ? `${esc(v.text)}<span class="dt-unit">${esc(v.unit)}</span>` : "—"}</div></div>`;
+		const n = ok ? readNumber(v.text) : null;
+		let more = "";
+		let after = "";
+		// Pulse: ECG trace at the game's rhythm, coloured by level. Body: colour by zone and a scale from 32 to 42 °C.
+		if (id === "heart_rate") {
+			more = ` dt-pulse${n ? ` dt-lvl-${pulseLevel(n)}" data-bpm="${n}` : ""}`;
+			after = '<canvas class="dt-ecg" data-key="ecg" data-live aria-hidden="true"></canvas>';
+		} else if (id === "body_temperature") {
+			more = ` dt-temp${n !== null ? ` dt-t-${tempZone(n)}` : ""}`;
+			after = `<div class="dt-tscale" aria-hidden="true">${n !== null ? `<i class="dt-tmark" style="left:${tempMarker(n)}%"></i>` : ""}</div>`;
+		}
+		return `<div class="dt-vital${more}"><span>${icon(glyph)}${esc(name)}</span><div>${ok ? `<b>${esc(v.text)}</b><span class="dt-unit">${esc(v.unit)}</span>` : "—"}</div>${after}</div>`;
 	};
 
 	// ---------- Buttons ----------
@@ -367,7 +410,7 @@ export function createDeck(ctx) {
 		const player = PLAYER_ACTIONS.filter(([n]) => has(n));
 		return `<div class="dt-grid">
 			<div class="dt-box dt-bio${foldBox("vitals")}">${foldCaption("vitals", "activity", t("deckVitals"), [sumPart(t("deckHealth"), fmtPct(pct("health"))), sumPart(t("deckOxygen"), fmtPct(pct("oxygen")))].join(" · "))}
-				<div class="dt-instruments">${dial(t("deckHealth"), pct("health"), "heart-pulse", "ok")}
+				<div class="dt-instruments">${dial(t("deckHealth"), pct("health"), "heart-pulse", "ok", cap("health"))}
 					<div class="dt-vitals">${vit("activity", t("deckPulse"), "heart_rate")}${vit("thermometer", t("deckBody"), "body_temperature")}</div>
 					${dial(t("deckOxygen"), pct("oxygen"), "wind", "cool")}</div>
 				<div class="dt-resources">${bar("utensils", t("deckFood"), pct("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"))}</div>
@@ -538,6 +581,7 @@ export function createDeck(ctx) {
 			fb.innerHTML = noteHtml();
 		}
 		morph(feedback, fb);
+		ecg.wake();
 	}
 
 	function say(text, mode = "") {

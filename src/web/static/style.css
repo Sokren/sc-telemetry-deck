@@ -402,15 +402,45 @@ h2 {
 .sv-num.level-bad {
 	fill: var(--bad-text);
 }
-.sv-down {
-	fill: var(--bad);
-	font: 700 11px ui-monospace, "Cascadia Mono", Consolas, monospace;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
-}
 .sv-none .sv-ship,
 .sv-is-down .sv-ship {
 	opacity: 0.45;
+}
+/* Shield icon: red and crossed out when down, grey when switched off (NAV mode, generators off). */
+.sv-ico {
+	overflow: visible;
+}
+.sv-ico path,
+.sv-ico line {
+	fill: none;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.sv-ico-down path,
+.sv-ico-down line {
+	stroke: var(--bad);
+}
+.sv-ico-down path {
+	fill: color-mix(in srgb, var(--bad) 18%, transparent);
+}
+.sv-ico-off path {
+	stroke: var(--muted);
+	fill: color-mix(in srgb, var(--muted) 14%, transparent);
+}
+.sv-is-off .sv-ticks line,
+.sv-is-off .sv-track,
+.sv-is-off .sv-notch {
+	opacity: 0.6;
+}
+.card .value.value-icon {
+	display: flex;
+	align-items: center;
+	height: 28px;
+}
+.card .value.value-icon .sv-ico {
+	width: 26px;
+	height: 26px;
 }
 .sv-rch {
 	fill: none;
@@ -2701,6 +2731,38 @@ nav button.fullscreen {
 	padding: 6px 8px;
 }
 nav button.fullscreen[hidden] {
+	display: none;
+}
+/* Onglet seul : ni en-tête ni barre d'onglets, un bouton Quitter flottant en haut à droite. */
+:root.tab-only header,
+:root.tab-only .tabs {
+	display: none;
+}
+.fullscreen-exit {
+	position: fixed;
+	top: 10px;
+	right: 12px;
+	z-index: 50;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 10px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--panel) 85%, transparent);
+	color: var(--muted);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+	opacity: 0.55;
+	transition: opacity 0.15s;
+}
+.fullscreen-exit:hover,
+.fullscreen-exit:focus-visible {
+	opacity: 1;
+	color: var(--text);
+}
+.fullscreen-exit[hidden] {
 	display: none;
 }
 

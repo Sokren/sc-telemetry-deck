@@ -20,6 +20,8 @@ export type Vital = {
 	value?: boolean;
 	/** Intoxication only: the game's level, 0 sober, 1 mild, 2 intoxicated, 3 overdose (`text` is its word). */
 	step?: number;
+	/** Health only, when the game lowers its max (an injury): the most health can come back to, in percent (0–100). */
+	cap?: number;
 	level: "ok" | "warn" | "bad" | "none";
 };
 
@@ -32,6 +34,7 @@ export function vitalOf(id: DisplayValueId, actor: Record<string, unknown> | und
 	const view = toView(id, reading, lang);
 	const vital: Vital = { id, label: view.long, available: reading.available, text: view.text, unit: view.unit, level: "none" };
 	if (reading.available && reading.kind === "percent") vital.percent = Math.round(reading.percent * 10) / 10;
+	if (reading.available && reading.kind === "percent" && reading.cap !== undefined) vital.cap = Math.round(reading.cap * 10) / 10;
 	if (reading.available && (reading.kind === "percent" || reading.kind === "number")) vital.level = reading.level;
 	if (reading.available && reading.kind === "money") vital.amount = reading.value;
 	if (reading.available && reading.kind === "bool") vital.value = reading.value;

@@ -26,6 +26,7 @@
 				<button id="view-lock" class="lock" type="button" hidden></button>
 				<button id="fold-all-top" class="fold-all-top" type="button" hidden><svg viewBox="0 0 14 14" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l4 4 4-4M3 8l4 4 4-4" /></svg></button>
 				<button id="fullscreen" class="fullscreen" type="button" hidden></button>
+				<button id="fullscreen-tab" class="fullscreen" type="button" hidden></button>
 				<button id="options-open" class="options-open" type="button"></button>
 			</nav>
 		</header>
@@ -42,6 +43,8 @@
 			<button type="button" id="fold-all" class="fold-all" hidden><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l4 4 4-4M3 8l4 4 4-4" /></svg><span class="fold-all-text"></span></button>
 			<select id="tab-select" class="tab-select"></select>
 		</div>
+		<!-- Full screen on the open tab only: header and tabs are hidden, this button is the way out (with Esc). -->
+		<button id="fullscreen-exit" class="fullscreen-exit" type="button" hidden></button>
 		<main>
 			<p id="message" hidden></p>
 			<p id="notice" class="notice" hidden></p>

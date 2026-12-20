@@ -17,7 +17,7 @@ import { createSetup } from "./setup.js";
 import { createDebug, failureText } from "./debug.js";
 import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.js";
 import { shipCard } from "./shipcard.js";
-import { shieldDrawing } from "./shieldviz.js";
+import { shieldDrawing, shieldIcon, shieldsOff } from "./shieldviz.js";
 import { HEADING_LOOKS } from "./headingviz.js";
 import { FOLDED_KEY, FOLD_PLACES, LIGHTS_PLACES, foldSummary, readFolded, toggleFolded, withWarningLights } from "./instrument-lights.js";
 import { createView } from "./view.js";
@@ -663,32 +663,66 @@ function setTheme(next) {
 	sendHostAll();
 }
 
-// Plein écran (tablette / téléphone Android) : bouton caché si le navigateur ne le permet pas (iPhone).
+// Plein écran (tablette / téléphone Android, PC) : boutons cachés si le navigateur ne le permet pas (iPhone).
+// Deux boutons : « tout » (en-tête et onglets compris) et « cet onglet » (classe tab-only sur <html> : en-tête et
+// onglets cachés, un bouton Quitter flottant). Quitter le plein écran du navigateur (Échap) retire aussi tab-only.
 const fsDoc = document;
 const fsEnabled = fsDoc.fullscreenEnabled === true || fsDoc.webkitFullscreenEnabled === true;
 const fsIcon = (d) =>
 	`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const FS_ENTER_ICON = fsIcon("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
 const FS_EXIT_ICON = fsIcon("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5");
+// Un cadre et le contenu au milieu : seulement l'onglet.
+const FS_TAB_ICON = fsIcon("M3 5h18v14H3zM7 9h10v6H7z");
 const fsElement = () => fsDoc.fullscreenElement ?? fsDoc.webkitFullscreenElement ?? null;
+const fsRoot = document.documentElement;
+function setButton(b, icon, title, pressed) {
+	b.innerHTML = icon;
+	b.title = title;
+	b.setAttribute("aria-label", title);
+	b.setAttribute("aria-pressed", String(pressed));
+}
 function renderFullscreen() {
-	const b = $("fullscreen");
-	b.hidden = !fsEnabled;
 	const on = fsElement() !== null;
+	if (!on) fsRoot.classList.remove("tab-only");
+	const tabOnly = fsRoot.classList.contains("tab-only");
 	// Coins vers l'extérieur = entrer ; coins vers l'intérieur = sortir.
-	b.innerHTML = on ? FS_EXIT_ICON : FS_ENTER_ICON;
-	b.title = t(on ? "fullscreenOff" : "fullscreenOn");
-	b.setAttribute("aria-label", b.title);
-	b.setAttribute("aria-pressed", String(on));
+	const all = $("fullscreen");
+	all.hidden = !fsEnabled;
+	setButton(all, on ? FS_EXIT_ICON : FS_ENTER_ICON, t(on ? "fullscreenOff" : "fullscreenOn"), on);
+	const tab = $("fullscreen-tab");
+	tab.hidden = !fsEnabled;
+	setButton(tab, FS_TAB_ICON, t("fullscreenTab"), tabOnly);
+	const exit = $("fullscreen-exit");
+	exit.hidden = !tabOnly;
+	exit.innerHTML = `${FS_EXIT_ICON}<span>${t("fullscreenExit")}</span>`;
+	exit.title = t("fullscreenOff");
+}
+function enterFullscreen() {
+	const p = fsElement() ? undefined : (fsRoot.requestFullscreen ?? fsRoot.webkitRequestFullscreen)?.call(fsRoot);
+	return Promise.resolve(p);
+}
+function exitFullscreen() {
+	fsRoot.classList.remove("tab-only");
+	const p = fsElement() ? (fsDoc.exitFullscreen ?? fsDoc.webkitExitFullscreen)?.call(fsDoc) : undefined;
+	// Refus du navigateur : rien à faire, le bouton reste dans son état.
+	Promise.resolve(p).catch(() => {}).finally(renderFullscreen);
 }
 $("fullscreen").addEventListener("click", () => {
-	const root = document.documentElement;
-	const p = fsElement()
-		? (fsDoc.exitFullscreen ?? fsDoc.webkitExitFullscreen)?.call(fsDoc)
-		: (root.requestFullscreen ?? root.webkitRequestFullscreen)?.call(root);
-	// Refus du navigateur : rien à faire, le bouton reste dans son état.
-	Promise.resolve(p).catch(() => {});
+	if (fsElement()) return exitFullscreen();
+	enterFullscreen().catch(() => {});
 });
+$("fullscreen-tab").addEventListener("click", () => {
+	if (fsRoot.classList.contains("tab-only")) return exitFullscreen();
+	// Déjà en plein écran « tout » : on passe à l'onglet seul sans quitter le plein écran.
+	enterFullscreen()
+		.then(() => {
+			fsRoot.classList.add("tab-only");
+			renderFullscreen();
+		})
+		.catch(() => {});
+});
+$("fullscreen-exit").addEventListener("click", exitFullscreen);
 for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, renderFullscreen);
 
 function renderOptions() {
@@ -1349,17 +1383,25 @@ function card(item) {
 }
 
 /**
- * Shields card: « Down » when every face is at 0, « ▲ recharging » under the label, then a small bar per face (front,
- * back, left, right) when the ship has several.
+ * Shields card: a red crossed-out shield when every face is at 0, a grey one when they are switched off (`off`, see
+ * `shieldsOff`), « ▲ recharging » under the label, then the faces drawn around the ship.
  */
-function shieldsCard(item, sh) {
-	const el = card(sh.down ? { ...item, text: t("shieldsDown"), unit: "" } : item);
+function shieldsCard(item, sh, off) {
+	const el = card(sh.down ? { ...item, text: "", unit: "", level: off ? "none" : "bad" } : item);
+	if (sh.down) {
+		const word = t(off ? "shieldsOff" : "shieldsDown");
+		const value = el.querySelector(".value");
+		value.className = "value value-icon";
+		value.title = word;
+		value.setAttribute("aria-label", word);
+		value.append(shieldIcon(off ? "off" : "down"));
+	}
 	if (sh.recharging) el.querySelector(".label").textContent = `${item.label} ▲ ${t("shieldsRecharging")}`;
 	// The faces around the ship of the app icon: a bubble for one face, front / back for two, four quarters for four.
 	const ring = document.createElement("div");
 	ring.className = "shield-ring";
 	const drawing = shieldDrawing("shield_ring");
-	drawing.set(sh, { down: t("shieldsDown") });
+	drawing.set(sh, off);
 	ring.append(drawing.node);
 	el.append(ring);
 	return el;
@@ -1551,7 +1593,7 @@ function renderShip(status, functions) {
 	} else $("ship-head").textContent = t("notInShip");
 	// The faces already sit under the Shields card: their own items are for views only.
 	const cards = status.instruments.filter((i) => !i.id.startsWith("shield_"));
-	$("ship-instruments").replaceChildren(...cards.map((i) => (i.id === "shields" && status.shields ? shieldsCard(i, status.shields) : card(i))));
+	$("ship-instruments").replaceChildren(...cards.map((i) => (i.id === "shields" && status.shields ? shieldsCard(i, status.shields, shieldsOff(status, functions)) : card(i))));
 	$("ship-lights").replaceChildren(
 		...status.annunciators.map((a) => {
 			const el = document.createElement("span");
