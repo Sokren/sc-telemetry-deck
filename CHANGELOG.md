@@ -14,6 +14,8 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 ### Added
 - Web app: a second full screen button, next to the first one. It shows the open tab only, without the header and the tabs. An **Exit** button at the top right (or Esc) leaves it. The first button still puts the whole app in full screen.
 - Web app: when an injury lowers the game's health max, the health dial in the Character tab shows it. An orange mark sits at the max, the segments up to it are pale (health you can still recover), the ones above it are hatched red (blocked until the injury is treated), and « MAX 95 % » shows under HEALTH. Health stays on a scale of 100. API contract **1.23.0**: `cap` (0 to 100) on the `health` vital in `/api/v1/vitals`, only while the max is below 100.
+- Web app, Character tab: the pulse shows like a medical monitor. A trace sweeps at the rate sent by the game (one beat every 60/BPM seconds) and the icon beats with it. The number, icon and trace turn orange from 100 bpm and red from 140 bpm. When Windows or the phone asks to reduce motion, the trace stays still; on touch screens it runs at 30 frames per second.
+- Web app, Character tab: the body temperature takes a colour (blue below 35 °C, light blue from 35 to 35.9 °C, orange from 38 to 39.4 °C, red from 39.5 °C) and a small 32 to 42 °C scale shows where it stands. Pulse and temperature each get a thin frame, like the cards.
 
 ### Changed
 - Web app: an icon replaces the shields’ « Down » word, on the Instrument panel, the Ship tab and your views. A red crossed-out shield when the shields are down, a grey shield when they are switched off (NAV mode or generators off). NAV mode used to show « Down » in red.

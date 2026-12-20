@@ -391,7 +391,7 @@
 
 #sctd-deck .dt-instruments {
   display: grid;
-  grid-template-columns: minmax(0,1fr) minmax(96px,.67fr) minmax(0,1fr);
+  grid-template-columns: minmax(0,1fr) minmax(120px,.8fr) minmax(0,1fr);
   align-items: center;
   gap: 6px;
   flex: 1;
@@ -478,9 +478,102 @@
   padding: 0 4px;
 }
 
-#sctd-deck .dt-vital+.dt-vital {
-  border-top: 1px solid var(--rail);
-  padding-top: 12px;
+/* Pulse and body: a thin frame each, the same whatever the value, with the accent line of the boxes. */
+#sctd-deck .dt-vital {
+  position: relative;
+  border: 1px solid var(--raised-line);
+  padding: 12px 8px 8px;
+  min-width: 0;
+}
+
+#sctd-deck .dt-vital:before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 25px;
+  height: 3px;
+  background: var(--accent);
+}
+
+/* Colour by level: the number, the icon and the trace; white number while normal. */
+#sctd-deck .dt-pulse .dt-ecg,
+#sctd-deck .dt-pulse>span .lucide {
+  color: var(--ok);
+}
+
+#sctd-deck .dt-lvl-warn {
+  --lvl: var(--warn);
+}
+
+#sctd-deck .dt-lvl-bad {
+  --lvl: var(--bad);
+}
+
+#sctd-deck :is(.dt-lvl-warn,.dt-lvl-bad) .dt-ecg,
+#sctd-deck :is(.dt-lvl-warn,.dt-lvl-bad)>span .lucide,
+#sctd-deck :is(.dt-lvl-warn,.dt-lvl-bad)>div>b {
+  color: var(--lvl);
+}
+
+#sctd-deck .dt-pulse:not([data-bpm]) .dt-ecg {
+  visibility: hidden;
+}
+
+#sctd-deck .dt-ecg {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 6px;
+}
+
+#sctd-deck .dt-t-hypo {
+  --tz: #5b8cff;
+}
+
+#sctd-deck .dt-t-cold {
+  --tz: #7fd4ff;
+}
+
+#sctd-deck .dt-t-fever {
+  --tz: var(--warn);
+}
+
+#sctd-deck .dt-t-hyper {
+  --tz: var(--bad);
+}
+
+#sctd-deck .dt-temp>span .lucide {
+  color: var(--tz, var(--ok));
+}
+
+#sctd-deck .dt-temp>div>b {
+  color: var(--tz, inherit);
+}
+
+/* 32 to 42 °C: below 35, 35, normal from 36, fever from 38, from 39.5. */
+#sctd-deck .dt-tscale {
+  position: relative;
+  height: 5px;
+  margin: 9px 6px 2px;
+}
+
+#sctd-deck .dt-tscale:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .38;
+  background: linear-gradient(90deg,#5b8cff 0 30%,#7fd4ff 30% 40%,var(--ok) 40% 60%,var(--warn) 60% 75%,var(--bad) 75%);
+}
+
+#sctd-deck .dt-tmark {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 13px;
+  margin-left: -1.5px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--void);
 }
 
 #sctd-deck .dt-vital>span {
@@ -1783,15 +1876,13 @@
 
   #sctd-deck .dt-vitals {
     grid-area: 2/1/3/3;
-    grid-template-columns: 1fr 1fr;
-    border-top: 1px solid var(--rail);
-    border-bottom: 1px solid var(--rail);
-    padding: 9px 0;
+    grid-template-columns: 1.25fr 1fr;
+    align-items: stretch;
+    padding: 9px 0 0;
   }
 
-  #sctd-deck .dt-vital+.dt-vital {
-    border: 0;
-    padding: 0;
+  #sctd-deck .dt-ecg {
+    height: 36px;
   }
 
   #sctd-deck .dt-vital>div {
