@@ -11,6 +11,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Ajouté
+- Appli web : un second bouton plein écran, à côté du premier. Il n'affiche que l'onglet ouvert, sans l'en-tête ni les onglets. Un bouton **Quitter** en haut à droite (ou Échap) en sort. Le premier bouton met toujours toute l'appli en plein écran.
+
 ## [0.5.3] — 2026-12-20
 
 ### Ajouté

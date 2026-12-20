@@ -2703,6 +2703,38 @@ nav button.fullscreen {
 nav button.fullscreen[hidden] {
 	display: none;
 }
+/* Onglet seul : ni en-tête ni barre d'onglets, un bouton Quitter flottant en haut à droite. */
+:root.tab-only header,
+:root.tab-only .tabs {
+	display: none;
+}
+.fullscreen-exit {
+	position: fixed;
+	top: 10px;
+	right: 12px;
+	z-index: 50;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 10px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--panel) 85%, transparent);
+	color: var(--muted);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+	opacity: 0.55;
+	transition: opacity 0.15s;
+}
+.fullscreen-exit:hover,
+.fullscreen-exit:focus-visible {
+	opacity: 1;
+	color: var(--text);
+}
+.fullscreen-exit[hidden] {
+	display: none;
+}
 
 /* ---------- Options ---------- */
 .options-open {

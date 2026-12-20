@@ -11,6 +11,9 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Added
+- Web app: a second full screen button, next to the first one. It shows the open tab only, without the header and the tabs. An **Exit** button at the top right (or Esc) leaves it. The first button still puts the whole app in full screen.
+
 ## [0.5.3] — 2026-12-20
 
 ### Added
