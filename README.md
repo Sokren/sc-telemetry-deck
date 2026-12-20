@@ -28,7 +28,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Plugins](#plugins)
-  - [Stream Deck plugin](#stream-deck-plugin)
+  - [Stream Deck plugin](#stream-deck-plugin) (deprecated)
   - [Plugins by the same author](#plugins-by-the-same-author)
 - [Web app](#web-app)
 - [Tablet and phone](#tablet-and-phone)
@@ -216,7 +216,10 @@ After a game patch, you can put an updated `sc_extrait.desc` and `actions.json` 
 
 ### Stream Deck plugin
 
-> For a Stream Deck, use [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), CIG's official plugin ([Elgato Marketplace](https://marketplace.elgato.com/)). The plugin described below is no longer attached to the releases: its last version is [0.5.0](../../releases/tag/v0.5.0).
+> [!WARNING]
+> **Deprecated.** This Stream Deck plugin is no longer maintained. CIG has released its official Stream Deck plugin, [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/): free and open source, on the [Elgato Marketplace](https://marketplace.elgato.com/) ([source code](https://github.com/cig-oss/sc-stardeck-plugin)). Use StarDeck for your Stream Deck.
+>
+> The plugin described below is no longer attached to the releases. Its last version, [0.5.0](../../releases/tag/v0.5.0), stays available but gets no more fixes. The web app is not affected.
 
 | Action | Role |
 |---|---|
