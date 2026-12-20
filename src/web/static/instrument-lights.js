@@ -2,8 +2,8 @@
 // Warning lights on the Instrument panel tab, where the player puts them in ⚙ Options > Display: a full-width strip
 // at the top of the tab (default), inside the Ship card under the gauges, or none. The instrument_panel template
 // stays as it is (a view made from it gets no lights): the lights are added to a copy, on this device only.
-// Also here: the cards folded on a phone or a tablet (a tap on a card's title folds it), kept on this device, and the
-// short summary a folded card shows beside its title.
+// Also here: the folded cards (a tap or a click on a card's title folds it), kept on this device, and the short summary
+// a folded card shows beside its title. Cards fold on a phone or a tablet, and on a PC too if ⚙ Options says so.
 
 import { remaining } from "./situation.js";
 
@@ -23,6 +23,9 @@ export function withWarningLights(view, place, title) {
 	else if (place === "ship") copy.sections.find((s) => s.id === "ship")?.items.push(lights);
 	return copy;
 }
+
+/** Where cards fold, offered in ⚙ Options, the default first: on a phone or a tablet only, or everywhere. */
+export const FOLD_PLACES = ["touch", "all"];
 
 /** Storage key of the folded cards (section ids, JSON array). */
 export const FOLDED_KEY = "sctd-instrument-folded";

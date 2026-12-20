@@ -1143,23 +1143,26 @@ export function createView(ctx) {
 	}
 
 	/**
-	 * Fixed tab on a phone or a tablet: a tap on the section title folds the card or opens it again (style.css hides
-	 * the content under 1000 px only; on a wider screen nothing folds and a tap does nothing).
+	 * Locked view: a tap or a click on the section title folds the card or opens it again, while the page has the
+	 * `can-fold` class (app.js: under 1000 px, or everywhere if ⚙ Options says so); otherwise it does nothing.
+	 * The fixed tab keeps the section id as its key; a player's view puts its own id before it.
 	 */
 	function foldOnTitle(sec, head, section) {
-		const id = section.id;
+		const id = fixed ? section.id : `view:${currentId}:${section.id}`;
 		const { isFolded, toggle, summary } = ctx.foldable;
 		const show = (folded) => {
 			sec.classList.toggle("folded", folded);
 			head.setAttribute("aria-expanded", String(!folded));
 		};
+		sec.dataset.foldBox = "";
+		head.dataset.fold = id;
 		head.classList.add("vfold");
 		head.setAttribute("role", "button");
 		head.tabIndex = 0;
 		head.title = t("foldHint");
 		show(isFolded(id));
 		const flip = (e) => {
-			if (!matchMedia("(max-width: 999px)").matches || e.target.closest("button, a, input")) return;
+			if (!document.body.classList.contains("can-fold") || e.target.closest("button, a, input")) return;
 			e.preventDefault();
 			show(toggle(id));
 		};
@@ -1252,7 +1255,7 @@ export function createView(ctx) {
 				updaters.set(`section:${section.id}`, update);
 			}
 		}
-		if (fixed && ctx.foldable) foldOnTitle(sec, head, section);
+		if (!unlocked && ctx.foldable) foldOnTitle(sec, head, section);
 		const grid = el("div", "vgrid");
 		grid.append(...section.items.map((i) => renderItem(section, i)));
 		sec.append(head, grid);
