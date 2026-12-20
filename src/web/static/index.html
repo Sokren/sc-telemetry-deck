@@ -24,6 +24,7 @@
 			<button id="setup-open" class="setup-open" type="button" hidden></button>
 			<nav>
 				<button id="view-lock" class="lock" type="button" hidden></button>
+				<button id="fold-all-top" class="fold-all-top" type="button" hidden><svg viewBox="0 0 14 14" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l4 4 4-4M3 8l4 4 4-4" /></svg></button>
 				<button id="fullscreen" class="fullscreen" type="button" hidden></button>
 				<button id="options-open" class="options-open" type="button"></button>
 			</nav>
@@ -38,6 +39,7 @@
 			<span id="view-tabs" class="view-tabs"></span>
 			<span id="plugin-tabs" class="view-tabs"></span>
 			<button type="button" id="view-add" class="tab-add" hidden>＋</button>
+			<button type="button" id="fold-all" class="fold-all" hidden><svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l4 4 4-4M3 8l4 4 4-4" /></svg><span class="fold-all-text"></span></button>
 			<select id="tab-select" class="tab-select"></select>
 		</div>
 		<main>
@@ -60,13 +62,19 @@
 				<div class="cards ship-commands">
 					<button type="button" id="flight-ready" class="card function emote flight-ready"><div class="label"></div><span class="flash"></span></button>
 				</div>
-				<h2 id="h-instruments"></h2>
-				<div id="ship-instruments" class="cards"></div>
-				<h2 id="h-lights"></h2>
-				<div id="ship-lights" class="lights"></div>
-				<h2 id="h-functions"></h2>
-				<p id="functions-hint" class="hint"></p>
-				<div id="ship-functions" class="cards functions"></div>
+				<div class="ship-part" data-fold-box>
+					<h2 id="h-instruments" class="pfold" data-fold="ship:instruments" role="button" tabindex="0"><span></span><span class="vsum"></span></h2>
+					<div id="ship-instruments" class="cards"></div>
+				</div>
+				<div class="ship-part" data-fold-box>
+					<h2 id="h-lights" class="pfold" data-fold="ship:lights" role="button" tabindex="0"><span></span><span class="vsum"></span></h2>
+					<div id="ship-lights" class="lights"></div>
+				</div>
+				<div class="ship-part" data-fold-box>
+					<h2 id="h-functions" class="pfold" data-fold="ship:functions" role="button" tabindex="0"><span></span><span class="vsum"></span></h2>
+					<p id="functions-hint" class="hint"></p>
+					<div id="ship-functions" class="cards functions"></div>
+				</div>
 			</section>
 			<section id="panel-instrument" role="tabpanel" hidden>
 				<div id="instrument-view"></div>
@@ -120,6 +128,11 @@
 				<h3 id="opt-h-lights"></h3>
 				<div class="opt-row" id="opt-lights" role="radiogroup"></div>
 				<p class="hint" id="opt-lights-hint"></p>
+			</section>
+			<section class="opt-section" id="opt-s-fold">
+				<h3 id="opt-h-fold"></h3>
+				<div class="opt-row" id="opt-fold" role="radiogroup"></div>
+				<p class="hint" id="opt-fold-hint"></p>
 			</section>
 			<section class="opt-section" id="opt-s-danger">
 				<h3 id="opt-h-danger"></h3>

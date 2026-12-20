@@ -2274,3 +2274,35 @@
 #sctd-deck .dt-morse-code { display: inline-flex; letter-spacing: 0; margin-right: 4px; }
 #sctd-deck .dt-morse-code .lit { color: var(--warn); text-shadow: 0 0 6px var(--warn); }
 #sctd-deck .dt-action .dt-morse { display: inline-flex; margin: 0 0 0 8px; }
+
+/* Boxes that fold (deck.js, app.js puts `can-fold` on the page): a tap or a click on the title folds the box; folded,
+   only the title stays, with a short summary and a chevron that shows which way. */
+#sctd-deck .dt-sum,
+#sctd-deck .dt-chev { display: none; }
+.can-fold #sctd-deck .dt-foldhead { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.can-fold #sctd-deck .dt-chev { display: block; order: 4; flex: none; width: 9px; height: 9px; margin-left: 10px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-3px); transition: transform .15s; }
+.can-fold #sctd-deck .dt-box.folded .dt-chev { transform: rotate(-45deg); }
+/* fit-content, not align-self: start, which would also narrow a box stacked in a column (Fiche RPG). */
+.can-fold #sctd-deck .dt-box.folded { height: fit-content; padding-bottom: 14px; }
+.can-fold #sctd-deck .dt-box.folded > :not(.dt-caption) { display: none !important; }
+.can-fold #sctd-deck .dt-box.folded .dt-caption { margin-bottom: 0; }
+.can-fold #sctd-deck .dt-box.folded .dt-dash { display: none; }
+.can-fold #sctd-deck .dt-box.folded .dt-sum { display: block; order: 3; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.2 var(--m); letter-spacing: .02em; color: var(--sub); }
+.can-fold #sctd-deck .dt-box.folded .dt-sum b { font-weight: 700; color: var(--ink); }
+/* Character tab: the mission strip folds too; open, the whole strip is its title, with the chevron on the right. */
+/* Character tab mission strip: its title shows only when boxes can fold, in the colour of the other titles. */
+#sctd-deck .dt-contract > .dt-caption { display: none; }
+.can-fold #sctd-deck .dt-contract { flex-wrap: wrap; }
+.can-fold #sctd-deck .dt-contract > .dt-caption { display: flex; flex: 0 0 100%; grid-column: 1 / -1; margin-bottom: 0; }
+.can-fold #sctd-deck .dt-contract.folded { display: block; }
+/* The title already says « Mission suivie ». */
+.can-fold #sctd-deck .dt-contract .dt-mlabel { display: none; }
+/* Fiche RPG « Physiologie et environnement »: a <details> that looks like the other boxes, closed by default. */
+#sctd-deck details.dt-physio { padding: 16px 18px; }
+#sctd-deck details.dt-physio > summary { min-height: 21px; justify-content: flex-start; color: var(--accent); gap: 9px; margin: 0; }
+#sctd-deck details.dt-physio[open] > summary { margin-bottom: 12px; }
+#sctd-deck details.dt-physio .dt-chev { display: block; order: 4; flex: none; width: 9px; height: 9px; margin-left: 10px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-3px); transition: transform .15s; }
+#sctd-deck details.dt-physio:not([open]) .dt-chev { transform: rotate(-45deg); }
+#sctd-deck details.dt-physio:not([open]) .dt-dash { display: none; }
+#sctd-deck details.dt-physio:not([open]) .dt-sum { display: block; order: 3; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.2 var(--m); letter-spacing: .02em; color: var(--sub); }
+#sctd-deck details.dt-physio .dt-sum b { font-weight: 700; color: var(--ink); }

@@ -5693,98 +5693,214 @@ dialog .opt-back {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }
-/* Summary of a folded card (view.js): only on a phone or a tablet, where cards fold. */
-#instrument-view .vhead .vsum {
+/* Summary of a folded card (view.js): shown only while the card is folded. */
+:is(#instrument-view, #myview) .vhead .vsum {
 	display: none;
 }
-/* Under 1000 px: a tap on a card's title folds it (view.js, kept on the device); a chevron shows which way. */
-@media (max-width: 999px) {
-	#instrument-view .vhead.vfold {
-		cursor: pointer;
-		user-select: none;
-		-webkit-tap-highlight-color: transparent;
+/* Cards that fold (app.js puts `can-fold` on the page: under 1000 px, or everywhere if ⚙ Options says so): a tap or
+   a click on a card's title folds it (view.js, kept on the device); a chevron shows which way. Same on a player's
+   view while it is locked. */
+.can-fold :is(#instrument-view, #myview) .vhead.vfold {
+	cursor: pointer;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+.can-fold :is(#instrument-view, #myview) .vhead.vfold .vtitle {
+	flex: 1;
+	min-width: 0;
+}
+.can-fold :is(#instrument-view, #myview) .vhead.vfold::after {
+	content: "";
+	flex: none;
+	margin-left: auto;
+	width: 9px;
+	height: 9px;
+	border: solid var(--accent);
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg) translateY(-3px);
+	transition: transform 0.15s;
+}
+.can-fold :is(#instrument-view, #myview) .vsec.folded .vhead.vfold::after {
+	transform: rotate(-45deg);
+}
+.can-fold :is(#instrument-view, #myview) .vsec.folded > :not(.vhead) {
+	display: none !important;
+}
+.can-fold :is(#instrument-view, #myview) .vsec.folded {
+	min-height: 0 !important;
+	padding-bottom: 10px;
+}
+.can-fold :is(#instrument-view, #myview) .vsec.folded .vhead {
+	margin-bottom: 0;
+}
+/* Folded card: a short summary on the right of the title (view.js); the title gives way if there is no room. */
+.can-fold :is(#instrument-view, #myview) .vsec.folded .vhead .vsum:not(:empty) {
+	display: block;
+	flex: none;
+	margin-left: auto;
+	padding-left: 10px;
+	font: 500 13px var(--ins-mono);
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	color: var(--muted);
+	white-space: nowrap;
+}
+.can-fold :is(#instrument-view, #myview) .vsec.folded .vhead .vsum b {
+	font-weight: 600;
+	color: var(--text);
+}
+.can-fold :is(#instrument-view, #myview) .vsec.folded .vhead .vsum.lvl-warn,
+.can-fold :is(#instrument-view, #myview) .vsec.folded .vhead .vsum.lvl-warn b {
+	color: var(--warn);
+}
+.can-fold :is(#instrument-view, #myview) .vsec.folded .vhead .vsum.lvl-bad,
+.can-fold :is(#instrument-view, #myview) .vsec.folded .vhead .vsum.lvl-bad b {
+	color: var(--bad);
+}
+.can-fold :is(#instrument-view, #myview) .vsec.folded .vhead.vfold .vtitle {
+	flex: 0 1 auto;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.can-fold :is(#instrument-view, #myview) .vsec.folded .vhead.vfold:has(.vsum:not(:empty))::after {
+	margin-left: 10px;
+}
+.can-fold :is(#instrument-view, #myview) .vsec.folded .vtitle-ship {
+	display: none;
+}
+/* Ship card: the chevron on the far right, the NAV / SCM switch just before it. Folded, the switch is hidden
+   and the title takes its room. */
+.can-fold #instrument-view .vsec[data-id="ship"] .vhead.vfold {
+	padding-right: 0;
+}
+.can-fold #instrument-view .vsec[data-id="ship"]:not(.folded) .vhead.vfold .vtitle {
+	margin-right: 128px;
+}
+.can-fold #instrument-view .vsec[data-id="ship"] .vitem[data-id="master_nav"] {
+	right: 40px;
+}
+/* Character: the chevron on the far right, CrimeStat just before it. */
+.can-fold #instrument-view .vsec[data-id="character"] .vhead.vfold {
+	padding-right: 0;
+}
+.can-fold #instrument-view .vsec[data-id="character"] .vitem[data-id="crime_stat"] {
+	right: 40px;
+}
+/* A folded card keeps only its title bar, at the top of its row: on a wide screen, a half card beside an open one
+   leaves room under it rather than stretching. */
+.can-fold :is(#instrument-view, #myview) .vsec.folded {
+	align-self: start;
+}
+/* Ship tab: each part (Instruments, Warning lights, Functions) folds on its title, with a summary while folded. */
+#panel-ship .pfold {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+#panel-ship .pfold .vsum {
+	display: none;
+}
+.can-fold #panel-ship .pfold {
+	cursor: pointer;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+}
+.can-fold #panel-ship .pfold::after {
+	content: "";
+	flex: none;
+	margin-left: auto;
+	width: 9px;
+	height: 9px;
+	border: solid var(--accent);
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg) translateY(-3px);
+	transition: transform 0.15s;
+}
+.can-fold #panel-ship .ship-part.folded .pfold::after {
+	margin-left: 10px;
+	transform: rotate(-45deg);
+}
+.can-fold #panel-ship .ship-part.folded > :not(.pfold) {
+	display: none !important;
+}
+.can-fold #panel-ship .ship-part.folded .pfold .vsum:not(:empty) {
+	display: block;
+	margin-left: auto;
+	font: 500 13px var(--ins-mono, ui-monospace, monospace);
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	color: var(--muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.can-fold #panel-ship .ship-part.folded .pfold .vsum b {
+	font-weight: 600;
+	color: var(--text);
+}
+.can-fold #panel-ship .ship-part.folded .pfold .vsum.lvl-warn,
+.can-fold #panel-ship .ship-part.folded .pfold .vsum.lvl-warn b {
+	color: var(--warn);
+}
+.can-fold #panel-ship .ship-part.folded .pfold .vsum.lvl-bad,
+.can-fold #panel-ship .ship-part.folded .pfold .vsum.lvl-bad b {
+	color: var(--bad);
+}
+/* Button on the right of the tab bar: open or fold every card of the tab (app.js shows it only when cards fold). */
+.tabs .fold-all {
+	margin-left: auto;
+	align-self: center;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	flex: none;
+	color: var(--accent);
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	padding: 5px 10px;
+	margin-bottom: 6px;
+	font-size: 13px;
+	white-space: nowrap;
+}
+.tabs .fold-all[hidden] {
+	display: none;
+}
+.tabs .fold-all:hover {
+	color: var(--text);
+	border-color: var(--accent);
+}
+.tabs .fold-all.fold-all-close svg {
+	transform: rotate(180deg);
+}
+/* Tablet (600 to 999 px): the tab bar is full, the button goes beside ⛶ as an icon (app.js keeps both up to date). */
+nav button.fold-all-top {
+	display: none;
+	align-items: center;
+	justify-content: center;
+	padding: 6px 8px;
+	color: var(--accent);
+}
+nav button.fold-all-top.fold-all-close svg {
+	transform: rotate(180deg);
+}
+@media (min-width: 600px) and (max-width: 999px) {
+	nav button.fold-all-top:not([hidden]) {
+		display: inline-flex;
 	}
-	#instrument-view .vhead.vfold .vtitle {
-		flex: 1;
-		min-width: 0;
-	}
-	#instrument-view .vhead.vfold::after {
-		content: "";
-		flex: none;
-		margin-left: auto;
-		width: 9px;
-		height: 9px;
-		border: solid var(--accent);
-		border-width: 0 2px 2px 0;
-		transform: rotate(45deg) translateY(-3px);
-		transition: transform 0.15s;
-	}
-	#instrument-view .vsec.folded .vhead.vfold::after {
-		transform: rotate(-45deg);
-	}
-	#instrument-view .vsec.folded > :not(.vhead) {
-		display: none !important;
-	}
-	#instrument-view .vsec.folded {
-		min-height: 0 !important;
-		padding-bottom: 10px;
-	}
-	#instrument-view .vsec.folded .vhead {
-		margin-bottom: 0;
-	}
-	/* Folded card: a short summary on the right of the title (view.js); the title gives way if there is no room. */
-	#instrument-view .vsec.folded .vhead .vsum:not(:empty) {
-		display: block;
-		flex: none;
-		margin-left: auto;
-		padding-left: 10px;
-		font: 500 13px var(--ins-mono);
-		letter-spacing: 0.02em;
-		text-transform: uppercase;
-		color: var(--muted);
-		white-space: nowrap;
-	}
-	#instrument-view .vsec.folded .vhead .vsum b {
-		font-weight: 600;
-		color: var(--text);
-	}
-	#instrument-view .vsec.folded .vhead .vsum.lvl-warn,
-	#instrument-view .vsec.folded .vhead .vsum.lvl-warn b {
-		color: var(--warn);
-	}
-	#instrument-view .vsec.folded .vhead .vsum.lvl-bad,
-	#instrument-view .vsec.folded .vhead .vsum.lvl-bad b {
-		color: var(--bad);
-	}
-	#instrument-view .vsec.folded .vhead.vfold .vtitle {
-		flex: 0 1 auto;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	#instrument-view .vsec.folded .vhead.vfold:has(.vsum:not(:empty))::after {
-		margin-left: 10px;
-	}
-	#instrument-view .vsec.folded .vtitle-ship {
+	.tabs .fold-all {
 		display: none;
 	}
-	/* Ship card: the chevron on the far right, the NAV / SCM switch just before it. Folded, the switch is hidden
-	   and the title takes its room. */
-	#instrument-view .vsec[data-id="ship"] .vhead.vfold {
-		padding-right: 0;
+}
+/* Phone held upright: the tab list takes the room, the button keeps only its icon. */
+@media (max-width: 599px) {
+	.tabs .fold-all {
+		display: inline-flex;
+		margin-bottom: 0;
+		padding: 8px 10px;
 	}
-	#instrument-view .vsec[data-id="ship"]:not(.folded) .vhead.vfold .vtitle {
-		margin-right: 128px;
-	}
-	#instrument-view .vsec[data-id="ship"] .vitem[data-id="master_nav"] {
-		right: 40px;
-	}
-	/* Character: the chevron on the far right, CrimeStat just before it. */
-	#instrument-view .vsec[data-id="character"] .vhead.vfold {
-		padding-right: 0;
-	}
-	#instrument-view .vsec[data-id="character"] .vitem[data-id="crime_stat"] {
-		right: 40px;
+	.tabs .fold-all .fold-all-text {
+		display: none;
 	}
 }
 /* Under 600 px (phone held upright): one column of readable blocks, nothing cut. Grids have 8 columns there and
@@ -5832,7 +5948,7 @@ dialog .opt-back {
 	#instrument-view .vsec[data-id="functions"] .vitem[data-ref="night_vision"] {
 		grid-column: auto / span 2;
 	}
-	#instrument-view .vsec.folded .vhead .vsum:not(:empty) {
+	.can-fold :is(#instrument-view, #myview) .vsec.folded .vhead .vsum:not(:empty) {
 		font-size: 12px;
 		letter-spacing: 0;
 	}

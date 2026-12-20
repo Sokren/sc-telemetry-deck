@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { LIGHTS_PLACES, foldSummary, readFolded, toggleFolded, withWarningLights } from "../../src/web/static/instrument-lights.js";
+import { FOLD_PLACES, LIGHTS_PLACES, foldSummary, readFolded, toggleFolded, withWarningLights } from "../../src/web/static/instrument-lights.js";
+import { I18N } from "../../src/web/static/i18n.js";
 import { VIEW_TEMPLATES } from "../../src/web/view-templates.js";
 
 const template = () => VIEW_TEMPLATES.find((x) => x.id === "instrument_panel")!.build("fr");
@@ -110,5 +111,15 @@ describe("Instrument panel: summary of a folded card", () => {
 		expect(foldSummary(section("quantum"), idle, t, true, now)).toBeNull();
 		expect(text(foldSummary(section("mission"), idle, t, true, now))).toBe("Aucune");
 		expect(foldSummary(section("ship"), null, t, true, now)).toBeNull();
+	});
+});
+
+describe("where cards fold on the Instrument panel tab", () => {
+	test("on a phone or a tablet by default, or everywhere", () => {
+		expect(FOLD_PLACES).toEqual(["touch", "all"]);
+	});
+
+	test.each(["fr", "en"] as const)("every choice has a name (%s)", (lang) => {
+		for (const k of ["optFold", "optFoldHint", "foldOpenAll", "foldCloseAll", ...FOLD_PLACES.map((id: string) => `fold_${id}`)]) expect(I18N[lang][k], k).toBeTruthy();
 	});
 });
