@@ -663,32 +663,66 @@ function setTheme(next) {
 	sendHostAll();
 }
 
-// Plein écran (tablette / téléphone Android) : bouton caché si le navigateur ne le permet pas (iPhone).
+// Plein écran (tablette / téléphone Android, PC) : boutons cachés si le navigateur ne le permet pas (iPhone).
+// Deux boutons : « tout » (en-tête et onglets compris) et « cet onglet » (classe tab-only sur <html> : en-tête et
+// onglets cachés, un bouton Quitter flottant). Quitter le plein écran du navigateur (Échap) retire aussi tab-only.
 const fsDoc = document;
 const fsEnabled = fsDoc.fullscreenEnabled === true || fsDoc.webkitFullscreenEnabled === true;
 const fsIcon = (d) =>
 	`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const FS_ENTER_ICON = fsIcon("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5");
 const FS_EXIT_ICON = fsIcon("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5");
+// Un cadre et le contenu au milieu : seulement l'onglet.
+const FS_TAB_ICON = fsIcon("M3 5h18v14H3zM7 9h10v6H7z");
 const fsElement = () => fsDoc.fullscreenElement ?? fsDoc.webkitFullscreenElement ?? null;
+const fsRoot = document.documentElement;
+function setButton(b, icon, title, pressed) {
+	b.innerHTML = icon;
+	b.title = title;
+	b.setAttribute("aria-label", title);
+	b.setAttribute("aria-pressed", String(pressed));
+}
 function renderFullscreen() {
-	const b = $("fullscreen");
-	b.hidden = !fsEnabled;
 	const on = fsElement() !== null;
+	if (!on) fsRoot.classList.remove("tab-only");
+	const tabOnly = fsRoot.classList.contains("tab-only");
 	// Coins vers l'extérieur = entrer ; coins vers l'intérieur = sortir.
-	b.innerHTML = on ? FS_EXIT_ICON : FS_ENTER_ICON;
-	b.title = t(on ? "fullscreenOff" : "fullscreenOn");
-	b.setAttribute("aria-label", b.title);
-	b.setAttribute("aria-pressed", String(on));
+	const all = $("fullscreen");
+	all.hidden = !fsEnabled;
+	setButton(all, on ? FS_EXIT_ICON : FS_ENTER_ICON, t(on ? "fullscreenOff" : "fullscreenOn"), on);
+	const tab = $("fullscreen-tab");
+	tab.hidden = !fsEnabled;
+	setButton(tab, FS_TAB_ICON, t("fullscreenTab"), tabOnly);
+	const exit = $("fullscreen-exit");
+	exit.hidden = !tabOnly;
+	exit.innerHTML = `${FS_EXIT_ICON}<span>${t("fullscreenExit")}</span>`;
+	exit.title = t("fullscreenOff");
+}
+function enterFullscreen() {
+	const p = fsElement() ? undefined : (fsRoot.requestFullscreen ?? fsRoot.webkitRequestFullscreen)?.call(fsRoot);
+	return Promise.resolve(p);
+}
+function exitFullscreen() {
+	fsRoot.classList.remove("tab-only");
+	const p = fsElement() ? (fsDoc.exitFullscreen ?? fsDoc.webkitExitFullscreen)?.call(fsDoc) : undefined;
+	// Refus du navigateur : rien à faire, le bouton reste dans son état.
+	Promise.resolve(p).catch(() => {}).finally(renderFullscreen);
 }
 $("fullscreen").addEventListener("click", () => {
-	const root = document.documentElement;
-	const p = fsElement()
-		? (fsDoc.exitFullscreen ?? fsDoc.webkitExitFullscreen)?.call(fsDoc)
-		: (root.requestFullscreen ?? root.webkitRequestFullscreen)?.call(root);
-	// Refus du navigateur : rien à faire, le bouton reste dans son état.
-	Promise.resolve(p).catch(() => {});
+	if (fsElement()) return exitFullscreen();
+	enterFullscreen().catch(() => {});
 });
+$("fullscreen-tab").addEventListener("click", () => {
+	if (fsRoot.classList.contains("tab-only")) return exitFullscreen();
+	// Déjà en plein écran « tout » : on passe à l'onglet seul sans quitter le plein écran.
+	enterFullscreen()
+		.then(() => {
+			fsRoot.classList.add("tab-only");
+			renderFullscreen();
+		})
+		.catch(() => {});
+});
+$("fullscreen-exit").addEventListener("click", exitFullscreen);
 for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, renderFullscreen);
 
 function renderOptions() {
