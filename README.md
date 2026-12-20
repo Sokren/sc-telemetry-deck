@@ -20,6 +20,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 ## Contents
 
 - [Demo](#-demo)
+- [What's new in 0.5.3](#whats-new-in-053)
 - [What's new in 0.5.2](#whats-new-in-052)
 - [What's new in 0.5.1](#whats-new-in-051)
 - [What's new in 0.5.0](#whats-new-in-050)
@@ -43,6 +44,14 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 [![SC Telemetry Deck — demo video](https://img.youtube.com/vi/m7dSLhBj_5g/hqdefault.jpg)](https://youtu.be/m7dSLhBj_5g)
 
 ▶️ [Watch on YouTube](https://youtu.be/m7dSLhBj_5g)
+
+## What's new in 0.5.3
+
+- **Foldable cards everywhere**, PC included (**⚙ Options › Display**), with an **Open all / Fold all** button on the right of the tabs.
+- **Phone**: the whole balance on the RPG sheet, a readable Navigation card during a jump, and the mission giver no longer covers the card's title.
+- **Health** read on 100, like in the game.
+
+The details are in the [changelog](CHANGELOG.md).
 
 ## What's new in 0.5.2
 
