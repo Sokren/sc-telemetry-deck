@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { countdown, EMOTE_GROUPS, esc, FAV_MAX, readFavorites, toggleFavorite } from "../../src/web/static/deck.js";
+import { countdown, dialCap, EMOTE_GROUPS, esc, FAV_MAX, readFavorites, toggleFavorite } from "../../src/web/static/deck.js";
 import actions from "../../schema/actions.json" with { type: "json" };
 
 describe("deck: favorite emotes", () => {
@@ -39,5 +39,15 @@ describe("deck: helpers", () => {
 		const grouped = new Set(EMOTE_GROUPS.flatMap(([, , list]: [string, string, [string, string][]]) => list.map(([id]) => `emote_${id}`)));
 		const game = actions.actions.filter((a) => a.category === "player_emotes").map((a) => a.action_name);
 		expect(game.filter((n) => !grouped.has(n))).toEqual([]);
+	});
+});
+
+describe("deck: health cap on the dial", () => {
+	test("drawn only while the game's max is below 100, never under the value", () => {
+		expect(dialCap(87, 95)).toBe(95);
+		expect(dialCap(87, undefined)).toBeNull();
+		expect(dialCap(87, 100)).toBeNull();
+		expect(dialCap(null, 95)).toBeNull();
+		expect(dialCap(97, 95)).toBe(97);
 	});
 });

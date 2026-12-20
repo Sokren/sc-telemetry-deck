@@ -461,6 +461,15 @@
   margin-top: 8px;
 }
 
+/* Health max lowered by an injury: under the label, in the colour of the mark on the dial. */
+#sctd-deck .dt-dialcap {
+  font: 400 clamp(10px,6.2cqw,12px)/1 var(--m);
+  color: var(--warn);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 5px;
+}
+
 #sctd-deck .dt-vitals {
   display: grid;
   align-content: center;

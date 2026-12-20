@@ -27,7 +27,8 @@ export type Level = "ok" | "warn" | "bad" | "none";
 
 export type Reading =
 	| { available: false }
-	| { available: true; kind: "percent"; percent: number; level: Level }
+	/** `cap` (health only): the most health can come back to, in percent, when the game lowers its max (an injury). */
+	| { available: true; kind: "percent"; percent: number; level: Level; cap?: number }
 	| { available: true; kind: "number"; value: number; bar?: number; level: Level }
 	| { available: true; kind: "bool"; value: boolean }
 	| { available: true; kind: "money"; value: string };
@@ -73,6 +74,18 @@ function percentOf(gauge: unknown, scale?: number): Reading {
 }
 
 /**
+ * Health's `max` from the game, in percent of the fixed scale, when it is below 100 (an injury): health can only come
+ * back up to it. No cap when `max` is absent (proto3 drops 0) or at the full scale.
+ */
+function withHealthCap(reading: Reading, gauge: unknown): Reading {
+	if (!reading.available || reading.kind !== "percent") return reading;
+	const max = num(obj(gauge)?.max);
+	if (max <= 0) return reading;
+	const cap = clamp((max / HEALTH_SCALE) * 100, 0, 100);
+	return cap < 100 ? { ...reading, cap: Math.max(cap, reading.percent) } : reading;
+}
+
+/**
  * Lit une donnée dans la section `actor` du flux. `actor` absente (ou périmée, donc `undefined`)
  * → indisponible ; champ scalaire absent dans une section présente → 0 / faux.
  */
@@ -85,7 +98,7 @@ export function readValue(id: DisplayValueId, actor: Obj | undefined): Reading {
 
 	switch (id) {
 		case "health":
-			return percentOf(vitals.health, HEALTH_SCALE);
+			return withHealthCap(percentOf(vitals.health, HEALTH_SCALE), vitals.health);
 		case "oxygen":
 		case "hunger":
 		case "thirst":
