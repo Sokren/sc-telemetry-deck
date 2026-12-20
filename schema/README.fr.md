@@ -6,6 +6,8 @@ CIG ne publie pas le `.proto`. Il est reconstruit à partir des descripteurs pro
 
 **Version actuelle : Star Citizen 5.0.202.35026 PTU (build 13273298)**, extraite le 2026-11-25. Ajouts seulement (56 champs : section `game`, `header`, saut quantique, mode, lieu, contrat suivi, CrimeStat ; `quantum_fuel`, `altitude` et `health` deviennent `optional`) ; 948 noms de commandes identiques au build 13260598. `actions.json` vient du build 5.0.205.26720 (13461600, 18 décembre 2026), le premier qui rouvre l'API locale : 191 actions (79 nouvelles, aucune retirée), dont 5 à maintenir.
 
+Vérifié le 2026-12-20 avec Star Citizen 5.0.205.33738 LIVE (build 13468618) : `sc_extrait.desc` est identique ; la table des noms de commandes compte maintenant 1301 noms (361 nouveaux, 8 disparus), enregistrés dans `command_names.json`.
+
 ## Fichiers
 
 | Fichier | Rôle |
@@ -13,7 +15,7 @@ CIG ne publie pas le `.proto`. Il est reconstruit à partir des descripteurs pro
 | `sc_extrait.desc` | **Référence.** `FileDescriptorSet` binaire (`types.proto` + `api.proto`) : chargé par le plugin, les scripts de `tools/` et `grpcurl -protoset` |
 | `sc_extrait.proto` | Version lisible, pour consultation (les deux fichiers concaténés : non compilable tel quel par `protoc`) |
 | `actions.json` | Instantané de `ListTriggerableActions` (191 actions) : documentation et liste de secours quand le jeu est fermé ; le plugin interroge toujours le jeu d'abord |
-| `command_names.json` | Table des noms de commandes lue dans `StarCitizen.exe` (948 noms, déclenchables ou non) : référence pour repérer les commandes ajoutées par un patch |
+| `command_names.json` | Table des noms de commandes lue dans `StarCitizen.exe` (1301 noms, déclenchables ou non) : référence pour repérer les commandes ajoutées par un patch |
 
 - Package : `sc.game.telemetry.v1`
 - Service : `GameTelemetryService` (`TelemetryStream`, `ListTriggerableActions`, `TriggerGameAction`)
