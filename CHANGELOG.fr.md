@@ -11,6 +11,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Ajouté
+- Appli web, onglet Personnage : le pouls s’affiche comme sur un moniteur médical. Un tracé défile au rythme envoyé par le jeu (un battement toutes les 60/BPM secondes) et l’icône bat avec lui. Le chiffre, l’icône et le tracé passent en orange à partir de 100 bpm et en rouge à partir de 140 bpm. Si Windows ou le téléphone demande de réduire les animations, le tracé reste figé ; sur écran tactile, il tourne à 30 images par seconde.
+- Appli web, onglet Personnage : la température du corps prend une couleur (bleu sous 35 °C, bleu clair de 35 à 35,9 °C, orange de 38 à 39,4 °C, rouge à partir de 39,5 °C) et une petite réglette de 32 à 42 °C montre où elle se situe. Le pouls et la température ont chacun un cadre fin, comme les cartes.
+
 ## [0.5.3] — 2026-12-20
 
 ### Ajouté

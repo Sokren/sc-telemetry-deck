@@ -4,6 +4,7 @@
 // Commands go through the app (`send`, `press`): same rules as the rest of the page (rights, confirmation, journal).
 // Every text from the game (player name, places, mission, action labels) is escaped before it goes into the markup.
 import { iconSvg } from "./deck-icons.js";
+import { createEcgMonitor, pulseLevel, readNumber, tempMarker, tempZone } from "./vitalsign.js";
 
 /** Game emotes (`emote_<id>`) in four groups, with their icon; an emote missing here goes to « Others ». */
 export const EMOTE_GROUPS = [
@@ -94,7 +95,7 @@ export function countdown(endsAt, now) {
 
 /**
  * Brings `from` (on screen) to the content of `to` (freshly built): same nodes kept, so a held button, the keyboard
- * focus and a hover survive the live updates (about 4 per second).
+ * focus and a hover survive the live updates (about 4 per second). An element marked `data-live` is left untouched.
  */
 export function morph(from, to) {
 	for (const { name } of [...from.attributes]) if (!to.hasAttribute(name)) from.removeAttribute(name);
@@ -105,6 +106,8 @@ export function morph(from, to) {
 		const old = a[i];
 		if (!old) return from.append(node);
 		if (old.nodeType !== node.nodeType || old.nodeName !== node.nodeName || (old.nodeType === 1 && old.dataset.key !== node.dataset.key)) return old.replaceWith(node);
+		// A live part (the pulse trace) draws itself: kept as it is.
+		if (old.nodeType === 1 && old.hasAttribute("data-live")) return;
 		if (old.nodeType === 1) return morph(old, node);
 		if (old.nodeValue !== node.nodeValue) old.nodeValue = node.nodeValue;
 	});
@@ -130,6 +133,7 @@ export function createDeck(ctx) {
 	const center = root.querySelector(".dt-center");
 	const context = root.querySelector(".dt-context");
 	const feedback = root.querySelector(".dt-feedback");
+	const ecg = createEcgMonitor(root);
 
 	let view = "actor";
 	let emotesOpen = false;
@@ -253,7 +257,18 @@ export function createDeck(ctx) {
 	const vit = (glyph, name, id) => {
 		const v = vital(id);
 		const ok = v?.available && v.text !== "—";
-		return `<div class="dt-vital"><span>${icon(glyph)}${esc(name)}</span><div>${ok ? `${esc(v.text)}<span class="dt-unit">${esc(v.unit)}</span>` : "—"}</div></div>`;
+		const n = ok ? readNumber(v.text) : null;
+		let more = "";
+		let after = "";
+		// Pulse: ECG trace at the game's rhythm, coloured by level. Body: colour by zone and a scale from 32 to 42 °C.
+		if (id === "heart_rate") {
+			more = ` dt-pulse${n ? ` dt-lvl-${pulseLevel(n)}" data-bpm="${n}` : ""}`;
+			after = '<canvas class="dt-ecg" data-key="ecg" data-live aria-hidden="true"></canvas>';
+		} else if (id === "body_temperature") {
+			more = ` dt-temp${n !== null ? ` dt-t-${tempZone(n)}` : ""}`;
+			after = `<div class="dt-tscale" aria-hidden="true">${n !== null ? `<i class="dt-tmark" style="left:${tempMarker(n)}%"></i>` : ""}</div>`;
+		}
+		return `<div class="dt-vital${more}"><span>${icon(glyph)}${esc(name)}</span><div>${ok ? `<b>${esc(v.text)}</b><span class="dt-unit">${esc(v.unit)}</span>` : "—"}</div>${after}</div>`;
 	};
 
 	// ---------- Buttons ----------
@@ -538,6 +553,7 @@ export function createDeck(ctx) {
 			fb.innerHTML = noteHtml();
 		}
 		morph(feedback, fb);
+		ecg.wake();
 	}
 
 	function say(text, mode = "") {

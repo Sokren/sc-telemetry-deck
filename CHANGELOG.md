@@ -11,6 +11,10 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Added
+- Web app, Character tab: the pulse shows like a medical monitor. A trace sweeps at the rate sent by the game (one beat every 60/BPM seconds) and the icon beats with it. The number, icon and trace turn orange from 100 bpm and red from 140 bpm. When Windows or the phone asks to reduce motion, the trace stays still; on touch screens it runs at 30 frames per second.
+- Web app, Character tab: the body temperature takes a colour (blue below 35 °C, light blue from 35 to 35.9 °C, orange from 38 to 39.4 °C, red from 39.5 °C) and a small 32 to 42 °C scale shows where it stands. Pulse and temperature each get a thin frame, like the cards.
+
 ## [0.5.3] — 2026-12-20
 
 ### Added
