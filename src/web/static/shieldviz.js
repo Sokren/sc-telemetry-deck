@@ -2,7 +2,8 @@
 // Shield faces drawn around the app icon, HUD style. « shield_ring »: a thin ring split into faces, each filled from its
 // centre; « shield_segments »: the same ring in small notches. One face = a bubble all around the ship; two = front and
 // back; four = front, back, left, right. Built once per set of faces, then updated in place (the weakest face keeps
-// blinking). Colours from `level-*` classes and theme variables (style.css): no colour here.
+// blinking). Shields down: a red crossed-out shield under the ship; switched off (NAV mode, generators off): a grey
+// shield and a grey ring. Colours from `level-*` classes and theme variables (style.css): no colour here.
 
 import { compassRing, headingArc, headingFollower, headingOf, headingPill } from "./headingviz.js";
 import { num } from "./numbers.js";
@@ -36,6 +37,34 @@ const point = (r, deg) => {
 	return [C + r * Math.cos(a), C + r * Math.sin(a)];
 };
 const round = (n) => Math.round(n * 100) / 100;
+
+/** Outline of the shield icon (24 × 24). */
+const SHIELD_PATH =
+	"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z";
+
+/**
+ * Shields switched off rather than down: every face at 0 while the ship is in NAV mode or its shield generators are
+ * off. `status` = `/api/v1/ship/status`, `functions` = `/api/v1/ship` (ship functions).
+ * @param {{ shields?: { down?: boolean } | null, masterMode?: string | null } | null | undefined} status
+ * @param {{ id: string, state: string }[] | null | undefined} functions
+ */
+export function shieldsOff(status, functions) {
+	if (!status?.shields?.down) return false;
+	return status.masterMode === "nav" || functions?.find((f) => f.id === "power_shields")?.state === "off";
+}
+
+/**
+ * Shield icon: « down » = red, crossed out; « off » = grey. An `<svg>` that fits in HTML or inside another drawing
+ * (`attrs`: x, y, width, height).
+ * @param {"down" | "off"} kind
+ * @param {Record<string, string | number>} [attrs]
+ */
+export function shieldIcon(kind, attrs = {}) {
+	const icon = svgEl("svg", { viewBox: "0 0 24 24", class: `sv-ico sv-ico-${kind}`, "aria-hidden": "true", ...attrs });
+	icon.append(svgEl("path", { d: SHIELD_PATH }));
+	if (kind === "down") icon.append(svgEl("line", { x1: 3, y1: 3, x2: 21, y2: 21 }));
+	return icon;
+}
 
 /** SVG path of an arc of radius `r` from `a0` to `a1` degrees (clockwise); a full turn draws a circle. */
 export function arcPath(r, a0, a1) {
@@ -86,7 +115,7 @@ function ship(size) {
 
 /**
  * The drawing alone (ring, faces, icon), for a view item or the Shields card of the Ship tab.
- * `set(shields, texts)` with `shields` as in `/api/v1/ship/status` (or `null`: no shields) and `texts.down`.
+ * `set(shields, off)` with `shields` as in `/api/v1/ship/status` (or `null`: no shields) and `off` from `shieldsOff`.
  * `compass`: room around the ring for the heading compass (headingviz.js), added by the caller.
  * @param {"shield_ring" | "shield_segments"} style
  * @param {{compass?: boolean}} [opts]
@@ -102,8 +131,9 @@ export function shieldDrawing(style, opts = {}) {
 	}
 	const faces = svgEl("g");
 	const recharge = svgEl("path", { d: arcPath(R - 6, 0, 360), class: "sv-rch" });
-	const down = svgEl("text", { x: C, y: C + 24, class: "sv-down", "text-anchor": "middle", "dominant-baseline": "middle" });
-	svg.append(ticks, faces, recharge, ship(style === "shield_segments" ? 38 : 42), down);
+	// Down or off: the icon under the ship, where it stays clear of the ring.
+	const state = { down: shieldIcon("down", { x: C - 8, y: C + 18, width: 16, height: 16 }), off: shieldIcon("off", { x: C - 8, y: C + 18, width: 16, height: 16 }) };
+	svg.append(ticks, faces, recharge, ship(style === "shield_segments" ? 38 : 42), state.down, state.off);
 	// Animations keyed to the page clock, set once when the drawing is made: a drawing made again (the Ship tab
 	// rebuilds its cards on every frame) starts at the same phase. Set again on every update, the delay would move the
 	// running animation and make it jump. 4.8 s is a multiple of both cycles (sweep 1.6 s, blink 1.2 s).
@@ -140,22 +170,26 @@ export function shieldDrawing(style, opts = {}) {
 
 	return {
 		node: svg,
-		set(shields, texts = {}) {
+		set(shields, off = false) {
 			const layout = shields ? shieldLayout(shields.faces ?? [], shields.percent ?? 0, shields.level ?? "none") : shieldLayout([], 0, "none");
 			const next = `${layout.map((f) => f.id).join(",")}`;
 			if (next !== key) {
 				key = next;
 				build(layout);
 			}
-			const isDown = !!shields?.down;
+			const isOff = !!shields?.down && off;
+			const isDown = !!shields?.down && !isOff;
 			svg.classList.toggle("sv-none", !shields);
 			svg.classList.toggle("sv-is-down", isDown);
+			svg.classList.toggle("sv-is-off", isOff);
+			state.down.style.display = isDown ? "" : "none";
+			state.off.style.display = isOff ? "" : "none";
 			svg.classList.toggle("sv-recharging", !!shields?.recharging && !isDown);
 			layout.forEach((f, i) => {
 				const part = parts[i];
 				const level = shields ? f.level : "none";
 				// The weakest face blinks, only when it is low and there is something to compare it with.
-				const weak = layout.length > 1 && f.id === shields?.weakest && level !== "ok" && !isDown;
+				const weak = layout.length > 1 && f.id === shields?.weakest && level !== "ok" && !shields?.down;
 				if (part.fill) {
 					const h = fillHalf(f);
 					part.fill.setAttribute("d", h > 0.5 ? arcPath(R, f.centre - h, f.centre + h) : "");
@@ -165,11 +199,10 @@ export function shieldDrawing(style, opts = {}) {
 					part.nodes.forEach((n, j) => n.setAttribute("class", `sv-notch${j >= from && j < from + lit ? ` on level-${level}` : ""}${weak ? " sv-weak" : ""}`));
 				}
 				if (part.num) {
-					part.num.textContent = isDown || !shields ? "" : num(String(Math.round(f.percent)));
+					part.num.textContent = shields?.down || !shields ? "" : num(String(Math.round(f.percent)));
 					part.num.setAttribute("class", `sv-num level-${level}`);
 				}
 			});
-			down.textContent = isDown ? (texts.down ?? "") : "";
 		},
 	};
 }
@@ -177,7 +210,8 @@ export function shieldDrawing(style, opts = {}) {
 /**
  * A view item in a shield style: the drawing alone (no total, no name: the ring says it); from 2× wide with more than
  * one face, one bar per face beside it. Same shape as `renderGauge` (gauges.js).
- * `data` = the Shields instrument plus `shields` (status block) and `downText`; on the Instrument panel tab also
+ * `data` = the Shields instrument plus `shields` (status block), `shieldsOff` (see `shieldsOff`), `downText` and
+ * `offText` (read aloud in place of the icons); on the Instrument panel tab also
  * `headingLook` (« compass » or « arc »: the heading drawn with the ring), `heading` (instrument text) and `west`.
  * @param {"shield_ring" | "shield_segments"} style
  * @param {number} size width in 1× slots
@@ -215,9 +249,10 @@ export function renderShield(style, data, size = 1) {
 
 	const update = (d) => {
 		const sh = d.shields ?? null;
-		const level = sh?.down ? "bad" : (d.level ?? "none");
+		const off = !!d.shieldsOff;
+		const level = sh?.down ? (off ? "none" : "bad") : (d.level ?? "none");
 		root.className = `gauge g-${style} ${wide ? "gs2" : size <= 0.5 ? "gss" : "gs1"} level-${level}`;
-		drawing.set(sh, { down: d.downText });
+		drawing.set(sh, off);
 		heading?.set(headingOf(d.heading));
 		cap.textContent = d.label ?? "";
 		// One face: the bubble says it all, no list.
@@ -234,8 +269,9 @@ export function renderShield(style, data, size = 1) {
 				return row;
 			}),
 		);
-		// Read aloud: name, total (or « Down »), and the faces.
-		const total = sh?.down && d.downText ? d.downText : d.unit === "%" && d.text !== "—" ? `${num(d.text)} %` : num(d.text ?? "—");
+		// Read aloud: name, total (or « Down » / « Off »), and the faces.
+		const stateText = sh?.down ? (off ? d.offText : d.downText) : null;
+		const total = stateText ? stateText : d.unit === "%" && d.text !== "—" ? `${num(d.text)} %` : num(d.text ?? "—");
 		const detail = sh?.faces?.length > 1 ? ` (${sh.faces.map((f) => `${f.label} ${Math.round(f.percent)} %`).join(", ")})` : "";
 		root.setAttribute("aria-label", `${d.label ?? ""} ${total}${detail}`.trim());
 	};

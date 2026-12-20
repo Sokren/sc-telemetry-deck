@@ -17,7 +17,7 @@ import { createSetup } from "./setup.js";
 import { createDebug, failureText } from "./debug.js";
 import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.js";
 import { shipCard } from "./shipcard.js";
-import { shieldDrawing } from "./shieldviz.js";
+import { shieldDrawing, shieldIcon, shieldsOff } from "./shieldviz.js";
 import { HEADING_LOOKS } from "./headingviz.js";
 import { FOLDED_KEY, FOLD_PLACES, LIGHTS_PLACES, foldSummary, readFolded, toggleFolded, withWarningLights } from "./instrument-lights.js";
 import { createView } from "./view.js";
@@ -1383,17 +1383,25 @@ function card(item) {
 }
 
 /**
- * Shields card: « Down » when every face is at 0, « ▲ recharging » under the label, then a small bar per face (front,
- * back, left, right) when the ship has several.
+ * Shields card: a red crossed-out shield when every face is at 0, a grey one when they are switched off (`off`, see
+ * `shieldsOff`), « ▲ recharging » under the label, then the faces drawn around the ship.
  */
-function shieldsCard(item, sh) {
-	const el = card(sh.down ? { ...item, text: t("shieldsDown"), unit: "" } : item);
+function shieldsCard(item, sh, off) {
+	const el = card(sh.down ? { ...item, text: "", unit: "", level: off ? "none" : "bad" } : item);
+	if (sh.down) {
+		const word = t(off ? "shieldsOff" : "shieldsDown");
+		const value = el.querySelector(".value");
+		value.className = "value value-icon";
+		value.title = word;
+		value.setAttribute("aria-label", word);
+		value.append(shieldIcon(off ? "off" : "down"));
+	}
 	if (sh.recharging) el.querySelector(".label").textContent = `${item.label} ▲ ${t("shieldsRecharging")}`;
 	// The faces around the ship of the app icon: a bubble for one face, front / back for two, four quarters for four.
 	const ring = document.createElement("div");
 	ring.className = "shield-ring";
 	const drawing = shieldDrawing("shield_ring");
-	drawing.set(sh, { down: t("shieldsDown") });
+	drawing.set(sh, off);
 	ring.append(drawing.node);
 	el.append(ring);
 	return el;
@@ -1585,7 +1593,7 @@ function renderShip(status, functions) {
 	} else $("ship-head").textContent = t("notInShip");
 	// The faces already sit under the Shields card: their own items are for views only.
 	const cards = status.instruments.filter((i) => !i.id.startsWith("shield_"));
-	$("ship-instruments").replaceChildren(...cards.map((i) => (i.id === "shields" && status.shields ? shieldsCard(i, status.shields) : card(i))));
+	$("ship-instruments").replaceChildren(...cards.map((i) => (i.id === "shields" && status.shields ? shieldsCard(i, status.shields, shieldsOff(status, functions)) : card(i))));
 	$("ship-lights").replaceChildren(
 		...status.annunciators.map((a) => {
 			const el = document.createElement("span");
