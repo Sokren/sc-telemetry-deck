@@ -22,6 +22,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 ## Sommaire
 
 - [Démo](#-démo)
+- [Nouveautés de la 0.5.4](#nouveautés-de-la-054)
 - [Nouveautés de la 0.5.3](#nouveautés-de-la-053)
 - [Nouveautés de la 0.5.2](#nouveautés-de-la-052)
 - [Nouveautés de la 0.5.1](#nouveautés-de-la-051)
@@ -46,6 +47,15 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 [![SC Telemetry Deck — vidéo de démo](https://img.youtube.com/vi/m7dSLhBj_5g/hqdefault.jpg)](https://youtu.be/m7dSLhBj_5g)
 
 ▶️ [Voir sur YouTube](https://youtu.be/m7dSLhBj_5g)
+
+## Nouveautés de la 0.5.4
+
+- **Plein écran d'un onglet** : un second bouton plein écran n'affiche que l'onglet ouvert, sans l'en-tête ni les onglets. **Quitter** (ou Échap) en sort.
+- **Santé récupérable** : quand une blessure baisse le max de santé, la jauge Santé de l'onglet Personnage montre ce max (« MAX 95 % »), ce qui reste récupérable et ce qui est bloqué.
+- **Pouls et température** : dans l'onglet Personnage, le pouls défile comme sur un moniteur médical et passe en orange puis en rouge quand il s'emballe ; la température du corps prend une couleur selon qu'elle est trop basse ou trop haute.
+- **Boucliers** : une icône remplace le mot « Tombés » : bouclier barré rouge quand ils sont tombés, bouclier gris quand ils sont désactivés (mode Navigation ou générateurs coupés).
+
+Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
 
 ## Nouveautés de la 0.5.3
 
