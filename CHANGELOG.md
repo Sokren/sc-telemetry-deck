@@ -13,6 +13,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ### Added
 - Web app: a second full screen button, next to the first one. It shows the open tab only, without the header and the tabs. An **Exit** button at the top right (or Esc) leaves it. The first button still puts the whole app in full screen.
+- Web app: when an injury lowers the game's health max, the health dial in the Character tab shows it. An orange mark sits at the max, the segments up to it are pale (health you can still recover), the ones above it are hatched red (blocked until the injury is treated), and « MAX 95 % » shows under HEALTH. Health stays on a scale of 100. API contract **1.23.0**: `cap` (0 to 100) on the `health` vital in `/api/v1/vitals`, only while the max is below 100.
 
 ## [0.5.3] — 2026-12-20
 
