@@ -11,6 +11,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+## [0.5.4] — 2026-12-20
+
 ### Ajouté
 - Appli web : un second bouton plein écran, à côté du premier. Il n'affiche que l'onglet ouvert, sans l'en-tête ni les onglets. Un bouton **Quitter** en haut à droite (ou Échap) en sort. Le premier bouton met toujours toute l'appli en plein écran.
 - Appli web : quand une blessure baisse le max de santé du jeu, la jauge Santé de l'onglet Personnage le montre. Un trait orange marque le max, les segments jusqu'à lui sont pâles (santé encore récupérable), ceux au-dessus sont hachurés rouge (bloqués tant que la blessure n'est pas soignée), et « MAX 95 % » s'affiche sous SANTÉ. La santé reste sur 100. Contrat d'API **1.23.0** : `cap` (0 à 100) sur la constante `health` de `/api/v1/vitals`, seulement tant que le max est sous 100.
