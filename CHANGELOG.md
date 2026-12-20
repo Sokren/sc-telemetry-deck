@@ -7,7 +7,7 @@ Format inspired by [Keep a Changelog](https://keepachangelog.com/); full release
 and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/releases).
 
 > **Beta** — the game's telemetry API is new; CIG documents it since December 18, 2026, but it may change with any patch.
-> 4.10.3 (LIVE) = display only, 5.0 (PTU) = display + actions.
+> Star Citizen 5.0 (LIVE): display + actions.
 
 ## [Unreleased]
 
