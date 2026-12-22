@@ -24,11 +24,6 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 - [Démo](#-démo)
 - [Nouveautés de la 0.5.5](#nouveautés-de-la-055)
 - [Nouveautés de la 0.5.4](#nouveautés-de-la-054)
-- [Nouveautés de la 0.5.3](#nouveautés-de-la-053)
-- [Nouveautés de la 0.5.2](#nouveautés-de-la-052)
-- [Nouveautés de la 0.5.1](#nouveautés-de-la-051)
-- [Nouveautés de la 0.5.0](#nouveautés-de-la-050)
-- [Nouveautés de la 0.4.0](#nouveautés-de-la-040)
 - [Prérequis](#prérequis)
 - [Installation](#installation)
 - [Plugins](#plugins)
@@ -55,8 +50,6 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 - **Statut du perso** : une pastille dans l'onglet Personnage dit où en est ton perso (à pied, pilote, mitrailleur, EVA, à terre…), avec un avertissement à côté quand l'air est irrespirable.
 - **Réglages des plugins** : un seul onglet réunit les pages qui servent seulement à régler un plugin. L'onglet d'un plugin ne reste plus sur « Ce contenu est bloqué » après un redémarrage de l'appli.
 
-Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
-
 ## Nouveautés de la 0.5.4
 
 - **Plein écran d'un onglet** : un second bouton plein écran n'affiche que l'onglet ouvert, sans l'en-tête ni les onglets. **Quitter** (ou Échap) en sort.
@@ -64,67 +57,7 @@ Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
 - **Pouls et température** : dans l'onglet Personnage, le pouls défile comme sur un moniteur médical et passe en orange puis en rouge quand il s'emballe ; la température du corps prend une couleur selon qu'elle est trop basse ou trop haute.
 - **Boucliers** : une icône remplace le mot « Tombés » : bouclier barré rouge quand ils sont tombés, bouclier gris quand ils sont désactivés (mode Navigation ou générateurs coupés).
 
-Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
-
-## Nouveautés de la 0.5.3
-
-- **Cartes repliables partout**, PC compris (**⚙ Options › Affichage**), avec un bouton **Tout ouvrir / Tout replier** à droite des onglets.
-- **Téléphone** : le solde en entier dans la Fiche RPG, une carte Navigation lisible pendant un saut, et le donneur de mission ne recouvre plus le titre de la carte.
-- **Santé** lue sur 100, comme dans le jeu.
-
-Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
-
-## Nouveautés de la 0.5.2
-
-- **Instrument de bord** : les **voyants** du vaisseau (en haut de l'onglet ou dans la carte Vaisseau, **⚙ Options › Affichage**), une carte **Commandes** (ATC, ATC cargo, Prêt au vol, Éjection), et Portes, Verrous et Vision nocturne dans Fonctions. Voir [Onglets](#onglets).
-- **Téléphone et tablette** : une mise en page sur une colonne lisible en portrait, des cartes qui se replient d'un appui et affichent un résumé.
-- **Intoxication** en toutes lettres : Sobre, Légère, Intoxiqué, Overdose. Contrat d'API **1.22.0**.
-- **Écrire ton propre plugin** : un guide, un petit kit et un deuxième exemple. Voir [Plugins](#plugins).
-- **Jeu connecté** s'affiche au menu principal du jeu.
-- Le fichier VoiceAttack s'appelle maintenant `sc-telemetry-voiceattack-<version>.zip`.
-
-Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
-
-## Nouveautés de la 0.5.1
-
-- **Personnage** redessiné dans un style HUD, aux couleurs de ton thème, et deux nouveaux onglets : **Quick Commands** et **Fiche RPG**. Voir [Onglets](#onglets).
-- **Émotes favorites** : mets une étoile à une émote du menu Émotes pour l'épingler dans Personnage et Quick Commands.
-- Touches **SOS morse** et **Inventaire** dans Personnage et Quick Commands.
-- **🔁 Auto** simplifié à cinq situations (à pied, EVA, pilote, minage, récupération), avec tous les onglets de la barre au choix, pages des plugins comprises.
-- **Ouvrir le dossier** amène l'Explorateur au premier plan.
-- Les étapes d'installation de la 5.0 suivent le guide officiel de CIG.
-
-Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
-
-## Nouveautés de la 0.5.0
-
-- **Passphrase du jeu** : la 5.0 PTU la demande, l'appli l'envoie (**⚙ Options › Jeu**). Voir [Installation](#star-citizen-50-live-options-du-jeu).
-- **HTTPS pour les tablettes et les téléphones**, HTTP gardé en option. Voir [Tablette et téléphone](#tablette-et-téléphone).
-- **Jeu sur un autre PC** ou un autre port. Voir [Jeu sur un autre PC](#jeu-sur-un-autre-pc).
-- **Scan du schéma du jeu** après un patch, et cases **📡 Signal fantôme** pour les champs que l'appli ne connaît pas encore. Voir [Schéma du jeu](#schéma-du-jeu).
-- **Boucliers en détail** : un arc par face (une bulle, avant et arrière, ou quatre faces), la face la plus faible, boucliers tombés, recharge ; styles anneau ou segments, une case de vue par face. Voir [Vues](#vues).
-- **Nouvel Instrument de bord** : la section Vaisseau avec l'anneau de bouclier, puis une carte **Navigation** (où tu es, saut quantique, un bouton pour ouvrir la carte stellaire), les tuiles de fonctions, le perso, la mission suivie, les performances. Nouveau thème **Cyan (HUD)**. Voir [Onglets](#onglets).
-- **Mission suivie** : l'objectif et la progression ne disparaissent plus entre deux mises à jour du jeu.
-- Groupe, droit et modèle de vue **Minage** (modules, type de laser), et les **191 actions** du build 5.0.205.26720 PTU.
-- **Nouveaux interrupteurs vaisseau** lus dans le jeu : limiteur de vitesse, compensation de gravité, stabilité, compensation du vent, IFCS principal, cardans des armes, tir décalé. **Larguer la cargaison volatile** devient une action dangereuse (rester appuyé ou glisser, comme l'éjection).
-- **Cap** dans Instrument de bord : boussole autour des boucliers, arc ou pastille dans le titre (⚙ Options › Affichage).
-- **VoiceAttack** : casque, boucliers par face, mission suivie, « où suis-je », minage, nouvelles alertes de boucliers. Voir [VoiceAttack](#voiceattack).
-- Contrat d'API **1.20.0**. Voir [API publique](#api-publique).
-
-Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
-
-## Nouveautés de la 0.4.0
-
-- **Un jeton par appareil** : chaque tablette ou téléphone se connecte en scannant un QR code d'invitation. Voir [Tablette et téléphone](#tablette-et-téléphone).
-- **Accès externes** : des jetons nommés pour VoiceAttack, un overlay ou un bot, avec un niveau et des droits au choix. Voir [Accès externes](#accès-externes).
-- **Plugins** : des programmes que l'appli lance à côté d'elle, avec leur propre page et leurs propres droits. Voir [Plugins](#plugins-1).
-- **VoiceAttack 2** : un plugin et des profils FR / EN pour piloter le vaisseau à la voix. Voir [VoiceAttack](#voiceattack).
-- **Instrument de bord**, **Fiche RPG** et **Commandes rapides** : de nouveaux modèles de vues. L'onglet Grille disparaît. Voir [Vues](#vues).
-- **Journaux** sur disque et export pour le support. Voir [Journaux](#journaux).
-- **Nouvelles données du jeu 5.0 PTU** (saut quantique, mission suivie, CrimeStat…), prêtes pour le retour de l'API.
-- **Nouvelle icône** et **licence MPL-2.0**.
-
-Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
+Le détail de ces versions et toutes les précédentes sont dans le [journal des modifications](CHANGELOG.fr.md).
 
 ## Prérequis
 
