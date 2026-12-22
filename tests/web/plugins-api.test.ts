@@ -181,7 +181,7 @@ describe("plugin page in an app tab", () => {
 			const r = await srv.call("GET", "/api/v1/plugins/pages", auth ? { auth } : {});
 			expect(r.status).toBe(200);
 			validateResponse("/api/v1/plugins/pages", "GET", 200, r.body);
-			expect(r.body).toEqual({ pages: [{ id: "board", name: "board", state: "running", port, relay: false, answering: true }] });
+			expect(r.body).toEqual({ pages: [{ id: "board", name: "board", state: "running", port, relay: false, tab: "own", answering: true }] });
 		}
 		const made = await srv.call("POST", "/api/v1/access/tokens", { body: { name: "Overlay", level: "pilot_full", lan: false } });
 		const ext = await fetch(`${srv.url}/api/v1/plugins/pages`, { headers: { authorization: `Bearer ${made.body.secret}` } });

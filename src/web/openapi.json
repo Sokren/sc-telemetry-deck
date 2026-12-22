@@ -2,7 +2,7 @@
 	"openapi": "3.1.0",
 	"info": {
 		"title": "SC Telemetry Deck API",
-		"version": "1.23.0",
+		"version": "1.24.0",
 		"description": "Local API of SC Telemetry Deck: read Star Citizen's state and trigger game actions. Send a token with every request: `Authorization: Bearer <token>`.\n\nTokens, levels, rights and refusal codes: [web app API guide](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.md).\n\nAPI locale de SC Telemetry Deck : lire l'état de Star Citizen et déclencher des actions du jeu. Envoyer un jeton avec chaque requête : `Authorization: Bearer <jeton>`.\n\nJetons, niveaux, droits et codes de refus : [guide de l'API de l'appli](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.fr.md).",
 		"license": {
 			"name": "Unofficial community project — projet communautaire non officiel"
@@ -2807,6 +2807,7 @@
 													"state",
 													"port",
 													"relay",
+													"tab",
 													"answering"
 												],
 												"additionalProperties": false,
@@ -2836,6 +2837,13 @@
 													"relay": {
 														"type": "boolean",
 														"description": "Also relayed to tablets and phones through the app — FR : aussi relayée aux tablettes et téléphones par l’appli"
+													},
+													"tab": {
+														"enum": [
+															"own",
+															"settings"
+														],
+														"description": "Where it shows: a tab of its own, or the shared “Plugin settings” tab (since 1.24.0) — FR : où elle s’affiche : son propre onglet, ou l’onglet commun « Réglages des plugins » (depuis 1.24.0)"
 													},
 													"answering": {
 														"type": "boolean",
@@ -3966,6 +3974,13 @@
 									"pageLan": {
 										"type": "boolean",
 										"description": "Also relay its page to tablets and phones through the app (needs page); false = no; absent: the previous choice stays. true without the page consent → 400 — FR : relayer aussi sa page aux tablettes et téléphones par l’appli (demande page) ; false = non ; absent : le choix précédent reste. true sans l’accord de la page → 400"
+									},
+									"pageTab": {
+										"enum": [
+											"own",
+											"settings"
+										],
+										"description": "Plugin with a page: where to show it, own = a tab of its own, settings = the shared “Plugin settings” tab; absent: the previous choice stays, otherwise what the manifest asks for (since 1.24.0) — FR : plugin avec une page : où l’afficher, own = son propre onglet, settings = l’onglet commun « Réglages des plugins » ; absent : le choix précédent reste, sinon celui du manifeste (depuis 1.24.0)"
 									}
 								}
 							}
@@ -8581,6 +8596,12 @@
 										"type": "integer",
 										"minimum": 1024,
 										"maximum": 65535
+									},
+									"tab": {
+										"enum": [
+											"settings"
+										],
+										"description": "A page only used to set the plugin up: shown in the shared “Plugin settings” tab, unless the player chooses otherwise (since 1.24.0; ignored by older apps) — FR : une page qui sert seulement à régler le plugin : affichée dans l’onglet commun « Réglages des plugins », sauf choix contraire du joueur (depuis 1.24.0 ; ignoré par les applis plus anciennes)"
 									}
 								},
 								"description": "Its own web page on this PC (http://127.0.0.1:<port>/), shown in an app tab if the player accepts. Without port (page: {}), the app picks a free port at each launch and gives it in SC_TELEMETRY_PAGE_PORT (since 1.16.0) — FR : sa propre page web sur ce PC (http://127.0.0.1:<port>/), affichée dans un onglet de l’appli si le joueur l’accepte. Sans port (page: {}), l’appli choisit un port libre à chaque lancement et le donne dans SC_TELEMETRY_PAGE_PORT (depuis 1.16.0)"
@@ -8677,6 +8698,13 @@
 					"pageRelay": {
 						"type": "boolean",
 						"description": "Plugin with a page: true when the player also accepted to relay it to tablets and phones (through the app), for the port the manifest announces now — FR : plugin avec une page : true si le joueur a aussi accepté de la relayer aux tablettes et téléphones (par l’appli), pour le port annoncé maintenant"
+					},
+					"pageTab": {
+						"enum": [
+							"own",
+							"settings"
+						],
+						"description": "Plugin with a page: where it shows, the player’s choice or what the manifest asks for (since 1.24.0) — FR : plugin avec une page : où elle s’affiche, selon le choix du joueur ou le manifeste (depuis 1.24.0)"
 					},
 					"pageAnnounced": {
 						"type": "boolean",

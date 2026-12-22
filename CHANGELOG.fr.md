@@ -14,9 +14,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 ### Ajouté
 - Appli web, onglet Personnage : la pastille en haut à droite dit où en est ton perso, avec une icône et une couleur. À pied, Pilote (avec Posé ou En vol), Mitrailleur, Équipage, Assis, EVA, À terre (jaune), Mort (rouge), Menu ouvert, Personnage absent. La même pastille apparaît aussi en tête de la carte « Qui, où, mode » de tes vues, avec le nom du siège.
 - Appli web, changement de vue automatique : les lignes À pied, EVA et Pilote prennent les mêmes icônes que la pastille, et Minage et Récupération ont leur propre icône (pioche, pince) à la place des emojis.
+- Appli web : un onglet **Réglages des plugins** réunit les pages qui servent seulement à régler un plugin, au lieu d’un onglet chacune. La liste des plugins est à gauche, au-dessus de la page sur téléphone. Le plugin l’annonce dans son `plugin.json` (`"page": { "tab": "settings" }`), et tu peux choisir l’autre place dans la fenêtre Plugins (**Où l’afficher**). Contrat d’API **1.24.0** : `tab` dans `/api/v1/plugins/pages`, `pageTab` dans la liste des plugins et à l’activation.
 
 ### Modifié
 - Appli web, onglet Personnage : la carte Signes vitaux a le même fond que les autres cartes.
+
+### Corrigé
+- Appli web : l’onglet d’un plugin pouvait afficher « Ce contenu est bloqué » après un redémarrage de l’appli, page restée ouverte, ou après de nombreuses ouvertures de la page. L’appli s’en rend compte et ouvre l’onglet toute seule, sans passer par **↻ Recharger**. L’icône du plugin revient aussi. Si le plugin ne répond pas encore, l’onglet le dit et réessaie toutes les 5 secondes.
 
 ## [0.5.4] — 2026-12-20
 

@@ -27,10 +27,12 @@ import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-g
 import { partsFor } from "./tab-parts.js";
 import { createDeck } from "./deck.js";
 import { quickCommandsFor } from "./grid-migration.js";
-import { hostMessage, iconHref, iconOk, iconStale, isLocalPage, pageContent, pluginTabId, pluginTabs, renewTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
+import { SETTINGS_TAB, barTab, hostMessage, iconHref, iconOk, iconStale, isLocalPage, openTicket, pageContent, pluginTabId, pluginTabs, renewTarget, settingsPages, settingsTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
 
 const TOKEN_KEY = "sctd-token";
 const LANG_KEY = "sctd-lang";
+/** Plugin last opened in the shared « Plugin settings » tab, on this device. */
+const SETTINGS_KEY = "sctd-plugin-settings";
 /** Format des nombres sur cet appareil : `auto` (selon la langue), `fr` (1 234,5) ou `en` (1,234.5). */
 const NUMBERS_KEY = "sctd-numbers";
 const TAB_KEY = "sctd-tab";
@@ -1056,26 +1058,29 @@ function renderTabs() {
 			return o;
 		}),
 	);
-	select.value = currentTab;
+	select.value = barTab(currentTab, pluginPages ?? []);
 }
 
-/** Every tab of the bar, as [target, label]: app tabs, the player's views, then plugin pages. */
-function tabChoices({ debug = debugOn } = {}) {
+/** Every tab of the bar, as [target, label]: app tabs, the player's views, then plugin pages (`settings`: their shared one). */
+function tabChoices({ debug = debugOn, settings = true } = {}) {
 	return [
 		...TABS.filter((tab) => tab !== "debug" || debug).map((tab) => [tab, t(TAB_TEXT[tab])]),
 		...(viewTabs ?? []).map((v) => [`view:${v.id}`, v.name || t("viewNameEmpty")]),
-		...pluginTabs(pluginPages ?? []).map((p) => [p.tab, p.label]),
+		...pluginTabs(pluginPages ?? [], t("pluginTabSettings")).filter((p) => settings || p.tab !== SETTINGS_TAB).map((p) => [p.tab, p.label]),
 	];
 }
 function showTab(name) {
+	if (name === SETTINGS_TAB) name = settingsTarget(pluginPages ?? [], storageGet(SETTINGS_KEY)) ?? HOME;
 	const id = viewId(name);
 	const plugin = pluginTabId(name);
 	if ((!TABS.includes(name) && id === null && plugin === null) || (name === "debug" && !debugOn)) name = viewTabs?.[0] ? `view:${viewTabs[0].id}` : HOME;
 	// Plugin page no longer shown (consent removed, plugin gone): first view, once the list is known.
-	if (plugin !== null && pluginPages && !pluginPages.some((p) => p.id === plugin)) name = viewTabs?.[0] ? `view:${viewTabs[0].id}` : HOME;
+	// (a plugin of the shared settings tab: another one of that tab first).
+	if (plugin !== null && pluginPages && !pluginPages.some((p) => p.id === plugin)) name = (storageGet(SETTINGS_KEY) === plugin && settingsTarget(pluginPages, null)) || (viewTabs?.[0] ? `view:${viewTabs[0].id}` : HOME);
 	// Vue inconnue (supprimée, lien périmé) : première vue, dès que la liste est connue.
 	if (id !== null && viewTabs && !viewTabs.some((v) => v.id === id)) name = viewTabs[0] ? `view:${viewTabs[0].id}` : "character";
 	currentTab = name;
+	if (barTab(name, pluginPages ?? []) === SETTINGS_TAB) storageSet(SETTINGS_KEY, pluginTabId(name));
 	for (const tab of TABS) {
 		$(`panel-${tab}`).hidden = tab !== name;
 		$(`tab-${tab}`).setAttribute("aria-selected", String(tab === name));
@@ -1185,6 +1190,19 @@ async function relayTicket(id) {
 	}
 }
 
+/** Plugin pages being opened: the tab is drawn again meanwhile (every 5 s, on a click). */
+const pluginOpening = new Set();
+const openPage = (id) =>
+	openTicket({
+		ticket: () => relayTicket(id),
+		forget: () => pluginTickets.delete(id),
+		open: (ticket) =>
+			fetch(`/plugin-pages/${encodeURIComponent(id)}/${ticket}/`, { credentials: "omit" }).then(
+				(r) => r.status,
+				() => 0,
+			),
+	});
+
 /**
  * Icon of each plugin page, `{ port, url }` (object URL of its favicon, through the relay; url null when it has
  * none), looked up while its page runs and can be shown here, again after it stops or changes port. The name next
@@ -1200,7 +1218,7 @@ async function loadPluginIcon(page) {
 	if (pluginIcons.has(page.id) || pageContent(page, { local: LOCAL_PAGE, relayAllowed }).kind !== "relay") return;
 	const entry = { port: page.port, url: null };
 	pluginIcons.set(page.id, entry);
-	const ticket = await relayTicket(page.id);
+	const ticket = await openPage(page.id);
 	if (!ticket) return pluginIcons.delete(page.id);
 	const base = `/plugin-pages/${encodeURIComponent(page.id)}/${ticket}/`;
 	try {
@@ -1233,7 +1251,8 @@ async function loadPluginPages() {
 }
 function renderPluginTabs() {
 	const box = $("plugin-tabs");
-	const tabs = pluginTabs(pluginPages ?? []);
+	const tabs = pluginTabs(pluginPages ?? [], t("pluginTabSettings"));
+	const selected = barTab(currentTab, pluginPages ?? []);
 	if ([...box.children].map((b) => b.dataset.tab).join("\n") !== tabs.map((p) => p.tab).join("\n")) {
 		box.replaceChildren(
 			...tabs.map((p) => {
@@ -1260,8 +1279,57 @@ function renderPluginTabs() {
 				b.replaceChildren(img, document.createTextNode(` ${p.name}`));
 			}
 		} else b.textContent = p.label;
-		b.setAttribute("aria-selected", String(currentTab === p.tab));
+		b.setAttribute("aria-selected", String(selected === p.tab));
 	});
+	renderSettingsList(selected === SETTINGS_TAB);
+}
+
+/** Left of the shared settings tab (above the page on a phone): the plugins set up there, the open one marked. */
+function renderSettingsList(open) {
+	const box = $("plugin-list");
+	box.hidden = !open;
+	$("panel-plugin").classList.toggle("with-list", open);
+	if (!open) return;
+	box.setAttribute("aria-label", t("pluginTabSettings"));
+	const pages = settingsPages(pluginPages ?? []);
+	// Buttons kept while the plugins are the same (the keyboard focus stays on the chosen one).
+	if ([...box.children].map((b) => b.dataset.id).join("\n") !== pages.map((p) => p.id).join("\n")) {
+		box.replaceChildren(
+			...pages.map((p) => {
+				const b = document.createElement("button");
+				b.type = "button";
+				b.dataset.id = p.id;
+				b.addEventListener("click", () => userShowTab(`plugin:${p.id}`));
+				return b;
+			}),
+		);
+	}
+	pages.forEach((p, i) => {
+		const b = box.children[i];
+		b.setAttribute("aria-current", String(pluginTabId(currentTab) === p.id));
+		const url = pluginIcons.get(p.id)?.url;
+		const state = t(`pluginTabState_${p.state}`) || p.state;
+		const drawn = JSON.stringify([url, p.name, p.state, state]);
+		if (b.dataset.drawn === drawn) return;
+		b.dataset.drawn = drawn;
+		const icon = document.createElement(url ? "img" : "span");
+		icon.className = "plugin-list-ico";
+		if (url) Object.assign(icon, { src: url, alt: "" });
+		else icon.textContent = "🧩";
+		const name = document.createElement("b");
+		name.textContent = p.name;
+		const line = document.createElement("small");
+		line.append(pluginDot(p.state), document.createTextNode(` ${state}`));
+		const text = document.createElement("span");
+		text.append(name, line);
+		b.replaceChildren(icon, text);
+	});
+}
+
+function pluginDot(state) {
+	const dot = document.createElement("span");
+	dot.className = `plugin-dot ${state === "running" ? "ok" : state === "failed" ? "bad" : ""}`;
+	return dot;
 }
 
 /** Content of the shown 🧩 tab: strip (state, address, reload) and the frame, or a sentence saying why not. */
@@ -1276,9 +1344,7 @@ function renderPluginPage() {
 		return;
 	}
 	const c = pageContent(page, { local: LOCAL_PAGE, relayAllowed });
-	const dot = document.createElement("span");
-	dot.className = `plugin-dot ${page.state === "running" ? "ok" : page.state === "failed" ? "bad" : ""}`;
-	const parts = [dot, document.createTextNode(` ${t(`pluginTabState_${page.state}`) || page.state}`)];
+	const parts = [pluginDot(page.state), document.createTextNode(` ${t(`pluginTabState_${page.state}`) || page.state}`)];
 	if (LOCAL_PAGE) {
 		const addr = document.createElement("code");
 		addr.textContent = `http://127.0.0.1:${page.port}`;
@@ -1332,8 +1398,15 @@ function renderPluginPage() {
 			if (body.firstChild !== shown || body.childElementCount !== 1) body.replaceChildren(shown);
 			return;
 		}
-		relayTicket(page.id).then((ticket) => {
-			if (!ticket || pluginTabId(currentTab) !== page.id) return;
+		// Never the page of another plugin while this one opens.
+		if (body.firstChild?.nodeName === "IFRAME") body.replaceChildren();
+		if (pluginOpening.has(page.id)) return;
+		pluginOpening.add(page.id);
+		openPage(page.id).then((ticket) => {
+			pluginOpening.delete(page.id);
+			if (pluginTabId(currentTab) !== page.id) return;
+			// Tried again with the next pages list (every 5 s).
+			if (!ticket) return message("⏳", t("pluginTabNoAnswer"), t("pluginTabNoAnswerText"));
 			const frame = document.createElement("iframe");
 			frame.className = "plugin-frame";
 			// Served from the app's own address: fully isolated (no allow-same-origin), so it cannot reach the app's storage.
@@ -1892,7 +1965,7 @@ const autoSwitch = createAutoSwitch({
 	getSettings: () => autoSettings,
 	// Cible : onglet Personnage / Vaisseau, ou une vue (`view:<id>`) qui existe encore.
 	// Target: any tab of the bar (not the debug one). Plugin pages not listed yet: shown once known (showTab checks).
-	viewExists: (target) => tabChoices({ debug: false }).some(([value]) => value === target) || (pluginTabId(target) !== null && !pluginPages),
+	viewExists: (target) => tabChoices({ debug: false, settings: false }).some(([value]) => value === target) || (pluginTabId(target) !== null && !pluginPages),
 	isEditing: () => !!myView?.isEditing(),
 	// Une vue laissée déverrouillée sur un autre onglet est reverrouillée : pas d'ouverture en mode édition.
 	apply: (target) => {
@@ -1956,7 +2029,7 @@ function renderAuto() {
 		const select = el("select");
 		// Mining and salvage: « Same as Pilot » leaves the seated choice in charge.
 		const none = MODES.includes(sit) ? t("autoSameAsPilot") : t("autoNoChange");
-		const targets = [["", none], ...tabChoices({ debug: false })];
+		const targets = [["", none], ...tabChoices({ debug: false, settings: false })];
 		for (const [value, label] of targets) {
 			const o = el("option", "", label);
 			o.value = value;

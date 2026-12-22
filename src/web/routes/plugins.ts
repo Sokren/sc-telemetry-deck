@@ -196,6 +196,7 @@ export function pluginRoutes(deps: {
 					grant: { level: b.level, views: b.views, ...(b.rights !== undefined ? { rights: b.rights } : {}), ...(b.calls !== undefined ? { calls: b.calls } : {}) },
 					...(b.page !== undefined ? { page: b.page } : {}),
 					...(b.pageLan !== undefined ? { pageLan: b.pageLan } : {}),
+					...(b.pageTab !== undefined ? { pageTab: b.pageTab } : {}),
 				});
 				if (r === "invalid") return { status: 400, json: { error: "invalid_plugin_grant" } };
 				return reply(r);

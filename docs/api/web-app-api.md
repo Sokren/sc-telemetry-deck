@@ -10,7 +10,7 @@ The full contract is the OpenAPI file that the app serves.
 | Property | Value |
 |---|---|
 | Base URL | `http://127.0.0.1:8743` |
-| Contract | OpenAPI 3, version **1.23.0** (0.5.4; 0.5.2: 1.22.0; 0.5.1: 1.21.0; 0.4.0: 1.17.0) |
+| Contract | OpenAPI 3, version **1.24.0** (0.5.4: 1.23.0; 0.5.2: 1.22.0; 0.5.1: 1.21.0; 0.4.0: 1.17.0) |
 | Contract file | `GET /api/v1/openapi.json` (no token needed) |
 | Interactive docs | Swagger UI at `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -314,6 +314,7 @@ events.addEventListener("state", (e) => console.log(JSON.parse(e.data).vitals));
 A plugin with its own web page shows it in a 🧩 tab, inside a fully isolated frame (sandbox without `allow-same-origin`, opaque origin) served by the app at `/plugin-pages/{id}/{ticket}/`.
 
 - **Its port**: write `"page": {}` in `plugin.json` and the app picks a free port at each launch, given in the `SC_TELEMETRY_PAGE_PORT` environment variable (since contract 1.16.0): two plugins never fight over a port. A fixed port (`"page": { "port": 8811 }`) still works and is given in the same variable; the Plugins window warns when two plugins declare the same one. Bind `127.0.0.1` on that port, then announce it with `POST /api/v1/plugins/self/page` `{"port": <port>}` and the plugin's token.
+- **Its place**: a page only used to set the plugin up writes `"page": { "tab": "settings" }` (since contract 1.24.0). It goes in the shared **Plugin settings** tab, with the others, instead of a tab of its own. The player can choose the other place in the Plugins window. An older app ignores `tab`: do not raise `contract` for it.
 
 - Buttons send commands with `POST _sct/cmd` (`{ "command", "args" }`); the app checks them against `commands` in `plugin.json`. Its preflight (`OPTIONS`) is always granted to the frame, so a refusal stays readable: `403 ticket_invalid` (ticket ended, for instance after a restart of the app) or `503 page_unavailable` (plugin stopped, page withdrawn).
 - On `403 ticket_invalid`, the page can ask the app for a new ticket: `window.parent.postMessage({ type: "sct.renew" }, "*")`. The app accepts it only from one of its plugin frames, at most once every 10 seconds per plugin, and reloads the frame with a new ticket, like the ↻ Reload button.

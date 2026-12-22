@@ -30,9 +30,10 @@ export type PluginManifest = {
 	contract?: string;
 	/**
 	 * Its own web page on this PC (`http://127.0.0.1:<port>/`), shown in an app tab if the player accepts. Without
-	 * `port`, the app picks a free one at each launch (`SC_TELEMETRY_PAGE_PORT`).
+	 * `port`, the app picks a free one at each launch (`SC_TELEMETRY_PAGE_PORT`). `tab: "settings"`: a page only used
+	 * to set the plugin up, shown in the shared « Plugin settings » tab instead of a tab of its own.
 	 */
-	page?: { port?: number };
+	page?: { port?: number; tab?: "settings" };
 	/** Commands its page may send (`_sct/cmd`): checked by the app before they reach the plugin; none other exists. */
 	commands?: Record<string, PageCommandSpec>;
 	/** Where its new versions are published (a public GitHub repository, `owner/name`): the app shows them. */
@@ -227,7 +228,7 @@ function parseManifest(raw: unknown, contract: string, appPort?: number): Plugin
 	}
 	if (o.page !== undefined) {
 		const page = obj(o.page);
-		if (!page) return invalid(`page: must be {} or { "port": number }, got ${kindOf(o.page)}`);
+		if (!page) return invalid(`page: must be an object such as {} or { "port": number }, got ${kindOf(o.page)}`);
 		// No port: the app picks one. Otherwise a registered port (not a system one), never the app's own port.
 		if (!("port" in page)) m.page = {};
 		else {
@@ -235,6 +236,10 @@ function parseManifest(raw: unknown, contract: string, appPort?: number): Plugin
 			if (!Number.isInteger(port) || (port as number) < 1024 || (port as number) > 65535) return invalid(`page.port: ${shown(port)} must be a whole number from 1024 to 65535`);
 			if (port === appPort) return invalid(`page.port: ${port} is the port the app itself uses: choose another one, or leave "port" out`);
 			m.page = { port: port as number };
+		}
+		if (page.tab !== undefined) {
+			if (page.tab !== "settings") return invalid(`page.tab: ${shown(page.tab)} must be "settings", or left out (a tab of its own)`);
+			m.page.tab = "settings";
 		}
 	}
 	if (o.commands !== undefined) {

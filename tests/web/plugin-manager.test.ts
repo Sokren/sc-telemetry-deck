@@ -391,7 +391,7 @@ describe("plugin page in an app tab: the player's consent", () => {
 		expect(settings.plugins?.p.page).toBe(8791);
 		expect(mgr.pages()).toEqual([]); // not announced by the plugin yet
 		expect(mgr.announcePage("p", 8791)).toBe("ok");
-		expect(mgr.pages()).toEqual([{ id: "p", name: "p", state: "running", port: 8791, relay: false }]);
+		expect(mgr.pages()).toEqual([{ id: "p", name: "p", state: "running", port: 8791, relay: false, tab: "own" }]);
 		r = mgr.enable("p", { hash: info("p").hash!, grant: grant() });
 		expect(info("p").pageShown).toBe(true);
 		mgr.enable("p", { hash: info("p").hash!, grant: grant(), page: false });
@@ -447,6 +447,33 @@ describe("plugin page relayed to tablets and phones: the player's consent (pageL
 		expect(info("p").pageRelay).toBe(false);
 		expect(settings.plugins?.p.pageLan).toBeUndefined();
 		expect(go({ pageLan: "yes" })).toBe("invalid");
+	});
+
+	test("where it shows: the manifest's place, or the player's, forgotten when it is the same or without the page", async () => {
+		write("p", KEEP_ALIVE, { page: { port: 8791, tab: "settings" } });
+		await mgr.startEnabled();
+		const go = (extra: Record<string, unknown>) => mgr.enable("p", { hash: info("p").hash!, grant: grant(), ...extra });
+		go({ page: true });
+		mgr.announcePage("p", 8791);
+		expect(info("p").pageTab).toBe("settings");
+		expect(mgr.pages()[0].tab).toBe("settings");
+		go({ pageTab: "own" });
+		expect(mgr.pages()[0].tab).toBe("own");
+		go({}); // absent: kept
+		expect(settings.plugins?.p.pageTab).toBe("own");
+		expect(parseSavedPlugins(JSON.parse(JSON.stringify(settings.plugins))).p.pageTab).toBe("own");
+		go({ pageTab: "settings" });
+		expect(settings.plugins?.p.pageTab).toBeUndefined();
+		go({ pageTab: "own" });
+		go({ page: false });
+		expect(settings.plugins?.p.pageTab).toBeUndefined();
+		expect(go({ pageTab: "left" })).toBe("invalid");
+	});
+
+	test("where it shows: refused for a plugin without a page", async () => {
+		write("p", KEEP_ALIVE, {});
+		await mgr.startEnabled();
+		expect(mgr.enable("p", { hash: info("p").hash!, grant: grant(), pageTab: "settings" })).toBe("invalid");
 	});
 
 	test("relay port read back from settings.json; dropped without the page port", () => {
@@ -542,7 +569,7 @@ describe("plugin page port chosen by the app (page: {})", () => {
 		expect(portOf("p")).toBe(30001);
 		expect(mgr.announcePage("p", 30002)).toBe("wrong_port");
 		expect(mgr.announcePage("p", 30001)).toBe("ok");
-		expect(mgr.pages()).toEqual([{ id: "p", name: "p", state: "running", port: 30001, relay: false }]);
+		expect(mgr.pages()).toEqual([{ id: "p", name: "p", state: "running", port: 30001, relay: false, tab: "own" }]);
 		expect(mgr.relayTarget("p", { lan: false })).toBe(30001);
 		await mgr.restart("p");
 		await waitFor(() => mgr.output("p").filter((l) => l.text.startsWith("PORT ")).length === 2);
