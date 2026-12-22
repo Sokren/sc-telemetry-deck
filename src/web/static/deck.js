@@ -4,7 +4,7 @@
 // Commands go through the app (`send`, `press`): same rules as the rest of the page (rights, confirmation, journal).
 // Every text from the game (player name, places, mission, action labels) is escaped before it goes into the markup.
 import { iconSvg } from "./deck-icons.js";
-import { playerStatus, statusIcon } from "./playerstatus.js";
+import { airWarning, playerStatus, statusIcon } from "./playerstatus.js";
 import { createEcgMonitor, pulseLevel, readNumber, tempMarker, tempZone } from "./vitalsign.js";
 
 /** Game emotes (`emote_<id>`) in four groups, with their icon; an emote missing here goes to « Others ». */
@@ -344,15 +344,14 @@ export function createDeck(ctx) {
 		const title = sheet ? t("deckFile") : ch?.playerName || t("deckCharacter");
 		const meta = sheet || !ch?.available ? "" : [ch.crewRoleLabel !== "—" ? ch.crewRoleLabel : ch.locomotionLabel, inShip() ? state.shipStatus.name : null].filter((x) => x && x !== "—").join(" · ");
 		const place = sheet || !ch?.available ? "" : ch.place || ch.location?.at(-1) || "";
-		// Player status (playerstatus.js): urgent states first; unbreathable air still wins over the ordinary ones.
+		// Player status (playerstatus.js), always shown; unbreathable air adds a warning next to it.
 		const st = playerStatus(state);
-		const urgent = ["none", "menu", "dead", "downed"].includes(st.id);
-		let status;
-		if (!urgent && breathable() === false) status = chip("triangle-alert", t("deckNoAir"), "dt-alert");
-		else {
-			const extra = st.id === "pilot" && inShip() ? t(state.shipStatus.landed ? "deckLanded" : "deckFlying") : st.id === "on_foot" && ch.armistice ? t("deckArmistice") : "";
-			status = `<span class="dt-inline dt-state dt-status st-${st.mood}">${statusIcon(st.icon)}${esc(extra ? `${t(st.key)} · ${extra}` : t(st.key))}</span>`;
-		}
+		const extra = st.id === "pilot" && inShip() ? t(state.shipStatus.landed ? "deckLanded" : "deckFlying") : st.id === "on_foot" && ch.armistice ? t("deckArmistice") : "";
+		const pill = `<span class="dt-inline dt-state dt-status st-${st.mood}">${statusIcon(st.icon)}${esc(extra ? `${t(st.key)} · ${extra}` : t(st.key))}</span>`;
+		const air = airWarning(st.id, breathable());
+		const noAir = esc(t("deckNoAir"));
+		const warning = air ? `<span class="dt-inline dt-state dt-airwarn dt-${air === "mark" ? "notice dt-mark" : "alert"}" role="img" title="${noAir}" aria-label="${noAir}">${icon("triangle-alert")}<span class="dt-airword">${noAir}</span></span>` : "";
+		const status = `<div class="dt-states">${warning}${pill}</div>`;
 		return `<div class="dt-id"><strong class="dt-name">${esc(title)}</strong>${meta ? `<span class="dt-call">${esc(meta)}</span>` : ""}</div><div class="dt-where">${place ? icon("map-pin") + esc(place) : ""}</div>${status}`;
 	}
 

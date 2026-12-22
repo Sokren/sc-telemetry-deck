@@ -2417,3 +2417,8 @@
 	height: 18px;
 	flex: none;
 }
+
+/* Unbreathable air, next to the status: a small mark in EVA (normal there), icon and words elsewhere (icon only on a phone). */
+#sctd-deck .dt-states { display: flex; align-items: stretch; gap: 6px; }
+#sctd-deck .dt-mark .dt-airword { display: none; }
+@container (max-width:515px) { #sctd-deck .dt-airwarn .dt-airword { display: none; } }

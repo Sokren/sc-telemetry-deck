@@ -45,3 +45,15 @@ export function playerStatus(state) {
 	}
 	return { id: "on_foot", icon: "on_foot", key: "deckOnFoot", mood: "foot" };
 }
+
+/**
+ * Unbreathable air warning, shown next to the status and never in its place. In EVA it is normal: a small orange mark
+ * ("mark"); elsewhere a red pill ("alert"). Nothing for the urgent states or when the air is fine or unknown.
+ * @param {string} id `playerStatus().id`
+ * @param {boolean | null} breathable
+ * @returns {"mark" | "alert" | null}
+ */
+export function airWarning(id, breathable) {
+	if (breathable !== false || ["none", "menu", "dead", "downed"].includes(id)) return null;
+	return id === "eva" ? "mark" : "alert";
+}
