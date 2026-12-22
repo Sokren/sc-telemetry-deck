@@ -31,6 +31,8 @@ export type SavedPlugin = {
 	grant: PluginGrant;
 	page?: PageConsent;
 	pageLan?: PageConsent;
+	/** Where the player wants its page, when it differs from what its manifest asks for. */
+	pageTab?: PageTab;
 	/** What its manifest asked for when the player last accepted it: the next version shows what is new. */
 	asked?: AskedRights;
 	/** Rights the player refused « for good » (until its files change): it may not ask for them again. */
@@ -44,6 +46,9 @@ export type SavedPlugin = {
 export type PluginUpdate = LatestRelease & { skipped?: true };
 /** A fixed page port, or `"auto"`: the page whose port the app picks at each launch. */
 export type PageConsent = number | "auto";
+/** Where a page shows: a tab of its own, or the shared « Plugin settings » tab. */
+export const PAGE_TABS = ["own", "settings"] as const;
+export type PageTab = (typeof PAGE_TABS)[number];
 /** Level and rights a manifest asks for. */
 /** `external`: its commands open to other tools (absent for an older consent). */
 export type AskedRights = { access: AccessLevel; rights: string[]; external?: string[] };
@@ -53,7 +58,7 @@ export type RightsRequestResult = "pending" | "granted" | "not_running" | "bad_r
 /** Rights the player answered about (event `rights.answer` on the plugin's own stream). */
 export type RightsAnswer = { granted: string[]; refused: string[] };
 /** Page of a plugin shown in an app tab (the player accepted it); `relay`: also relayed to tablets and phones. */
-export type PluginPage = { id: string; name: string; state: PluginState; port: number; relay: boolean };
+export type PluginPage = { id: string; name: string; state: PluginState; port: number; relay: boolean; tab: PageTab };
 
 export type PluginState = "new" | "running" | "stopped" | "disabled" | "failed" | "changed" | "invalid";
 export type OutputLine = { at: string; stream: "out" | "err" | "app"; text: string };
@@ -87,6 +92,8 @@ export type PluginInfo = {
 	pageShown?: boolean;
 	/** Its page is also relayed by the app to tablets and phones (accepted for that port). */
 	pageRelay?: boolean;
+	/** Where its page shows: the player's choice, otherwise what its manifest asks for. */
+	pageTab?: PageTab;
 	/** The running process announced its page (`self/page`, after binding its port). */
 	pageAnnounced?: boolean;
 	/** Other plugins declaring the same fixed page port (only one of them can open it). */
@@ -126,6 +133,9 @@ export function pickPagePort(avoid: ReadonlySet<number>, random: () => number = 
 
 /** What the player's page consent is about: the fixed port, or `"auto"`. */
 const pageKey = (m: PluginManifest): PageConsent | undefined => (m.page ? (m.page.port ?? "auto") : undefined);
+/** Where a page shows when the player has not chosen. */
+const defaultTab = (m: PluginManifest): PageTab => m.page?.tab ?? "own";
+const isPageTab = (x: unknown): x is PageTab => (PAGE_TABS as readonly unknown[]).includes(x);
 const consent = (x: unknown): x is PageConsent => x === "auto" || (Number.isInteger(x) && (x as number) >= 1024 && (x as number) <= 65535);
 
 /** Port of the app address given to plugins; `undefined` if it cannot be read. */
@@ -167,6 +177,7 @@ export function parseSavedPlugins(raw: unknown): Record<string, SavedPlugin> {
 		const page = consent(p.page) ? { page: p.page } : {};
 		// Relay only with the page consent for the same port.
 		const pageLan = consent(p.page) && p.pageLan === p.page ? { pageLan: p.page } : {};
+		const pageTab = consent(p.page) && isPageTab(p.pageTab) ? { pageTab: p.pageTab } : {};
 		const askedRaw = obj(p.asked);
 		const rightList = (x: unknown): string[] | undefined => (Array.isArray(x) && x.length <= 100 && x.every((k) => typeof k === "string" && isCustomRight(k)) ? [...new Set(x as string[])] : undefined);
 		const askedRights = rightList(askedRaw?.rights);
@@ -177,7 +188,7 @@ export function parseSavedPlugins(raw: unknown): Record<string, SavedPlugin> {
 		const noAsk = noAskList?.length ? { noAsk: noAskList } : {};
 		const version = typeof p.version === "string" && VERSION.test(p.version) ? { version: p.version } : {};
 		const skipUpdate = typeof p.skipUpdate === "string" && VERSION.test(p.skipUpdate) ? { skipUpdate: p.skipUpdate } : {};
-		out[id] = { enabled: p.enabled, hash: p.hash, grant, ...page, ...pageLan, ...asked, ...noAsk, ...version, ...skipUpdate };
+		out[id] = { enabled: p.enabled, hash: p.hash, grant, ...page, ...pageLan, ...pageTab, ...asked, ...noAsk, ...version, ...skipUpdate };
 	}
 	return out;
 }
@@ -400,6 +411,7 @@ export class PluginManager {
 		if (e.read.manifest.page) {
 			info.pageShown = this.#pageShown(id, e);
 			info.pageRelay = this.#pageRelay(id, e);
+			info.pageTab = this.#pageTab(id, e.read.manifest);
 			info.pageAnnounced = this.#announced(id, e);
 			const fixed = e.read.manifest.page.port;
 			const others = fixed === undefined ? [] : [...this.#entries].filter(([o, x]) => o !== id && x.read.ok && x.read.manifest.page?.port === fixed).map(([o]) => o).sort();
@@ -439,6 +451,10 @@ export class PluginManager {
 	/** Relay to tablets and phones accepted for the port the manifest announces now (needs the page consent). */
 	#pageRelay(id: string, e: Entry): boolean {
 		return this.#pageShown(id, e) && this.#saved(id)?.pageLan === this.#saved(id)?.page;
+	}
+
+	#pageTab(id: string, m: PluginManifest): PageTab {
+		return this.#saved(id)?.pageTab ?? defaultTab(m);
 	}
 
 	/** The running process announced its page port (a squatter on that port announces nothing). */
@@ -601,7 +617,7 @@ export class PluginManager {
 			.sort(([a], [b]) => a.localeCompare(b))
 			.flatMap(([id, e]) =>
 				e.read.ok && e.read.manifest.page && e.pagePort !== undefined && this.#pageShown(id, e) && this.#announced(id, e)
-					? [{ id, name: e.read.manifest.name, state: this.#state(id, e), port: e.pagePort, relay: this.#pageRelay(id, e) }]
+					? [{ id, name: e.read.manifest.name, state: this.#state(id, e), port: e.pagePort, relay: this.#pageRelay(id, e), tab: this.#pageTab(id, e.read.manifest) }]
 					: [],
 			);
 	}
@@ -623,7 +639,7 @@ export class PluginManager {
 	 * Le joueur active le plugin après avoir vu ce qu'il demande : `hash` doit être l'empreinte qu'il a vue (sinon le
 	 * plugin a changé entre-temps), les droits jamais au-dessus de ce que le manifeste demande. Lancé aussitôt.
 	 */
-	enable(id: string, input: { hash: unknown; grant: unknown; page?: unknown; pageLan?: unknown }): PluginInfo | "unknown" | "invalid" | "hash_mismatch" {
+	enable(id: string, input: { hash: unknown; grant: unknown; page?: unknown; pageLan?: unknown; pageTab?: unknown }): PluginInfo | "unknown" | "invalid" | "hash_mismatch" {
 		if (!this.#entries.has(id)) return "unknown";
 		const e = this.#readOne(id);
 		if (!e.read.ok || "error" in e.fp) return "invalid";
@@ -661,6 +677,10 @@ export class PluginManager {
 		if (input.pageLan === true && (page === undefined || page !== pageKey(m))) return "invalid";
 		const lanBefore = this.#saved(id)?.pageLan;
 		const pageLan = page === undefined ? undefined : input.pageLan === true ? page : input.pageLan === false ? undefined : lanBefore === page ? page : undefined;
+		// Where it shows: kept only when it differs from the manifest (otherwise a later version may still move it).
+		if (input.pageTab !== undefined && (!m.page || !isPageTab(input.pageTab))) return "invalid";
+		const wantedTab = input.pageTab ?? this.#saved(id)?.pageTab;
+		const pageTab = page !== undefined && wantedTab !== defaultTab(m) ? wantedTab : undefined;
 		// What it asks for now (the next version shows what is new); « never ask again » lasts until its files change.
 		const askedNow: AskedRights = { access: m.access, rights: [...(m.rights ?? [])], external: Object.keys(externalCommands(m.commands)) };
 		const noAsk = this.#saved(id)?.hash === e.fp.hash ? this.#saved(id)?.noAsk : undefined;
@@ -673,6 +693,7 @@ export class PluginManager {
 				grant,
 				...(page !== undefined ? { page } : {}),
 				...(pageLan !== undefined ? { pageLan } : {}),
+				...(pageTab !== undefined ? { pageTab } : {}),
 				asked: askedNow,
 				...(noAsk?.length ? { noAsk } : {}),
 				version: m.version,

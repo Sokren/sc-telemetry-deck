@@ -4,6 +4,7 @@
 // des vues. Mêmes classes que l'encart « Mon vaisseau » (shipcard.js).
 
 import { num, pageLanguage } from "./numbers.js";
+import { playerStatus, statusIcon } from "./playerstatus.js";
 
 const el = (tag, cls, text) => {
 	const e = document.createElement(tag);
@@ -177,7 +178,9 @@ export function whoCard(state, t) {
 	const top = el("div", "who-top");
 	if (c.playerName) top.append(el("span", "who-name", `🧑‍🚀 ${c.playerName}`));
 	const pills = el("div", "sc-pills");
-	if (c.mode !== "unknown") pills.append(el("span", "sc-pill", `${MODE_ICON[c.mode] ?? "🎮"} ${c.modeLabel}`));
+	pills.append(statusPill(state, t));
+	// « Flight » is the pilot seat's ordinary mode: the status pill already says Pilot, landed or flying.
+	if (c.mode !== "unknown" && c.mode !== "flight") pills.append(el("span", "sc-pill", `${MODE_ICON[c.mode] ?? "🎮"} ${c.modeLabel}`));
 	if (c.armistice) pills.append(el("span", "sc-pill ok", `🛡 ${t("armistice")}`));
 	if (c.crimeStat !== null && (c.crimeStat > 0 || c.playerName)) {
 		pills.append(el("span", `sc-pill ${c.crimeStat > 0 ? "bad" : ""}`, `${t("crimeStat")} ${stars(c.crimeStat)}`));
@@ -190,6 +193,20 @@ export function whoCard(state, t) {
 		box.append(line);
 	} else if (c.jurisdiction) box.append(el("div", "who-where", `${t("jurisdiction")} ${c.jurisdiction}`));
 	return box;
+}
+
+/** Player status pill (playerstatus.js): icon and word, with the seat name when it says more than the role. */
+function statusPill(state, t) {
+	const st = playerStatus(state);
+	const c = state.character;
+	const pill = el("span", `sc-pill st-pill st-${st.mood}`);
+	pill.innerHTML = statusIcon(st.icon);
+	const seat = c.locomotion === "seated" && c.seatLabel && c.seatLabel !== c.crewRoleLabel ? c.seatLabel : null;
+	// Pilot of a ship: landed or flying, as on the Character tab (the seat's « Flight » mode says nothing more).
+	const ship = state.shipStatus;
+	const flight = st.id === "pilot" && ship?.available && ship.landed !== null ? t(ship.landed ? "deckLanded" : "deckFlying") : null;
+	pill.append([t(st.key), seat, flight].filter(Boolean).join(" · "));
+	return pill;
 }
 
 export const MODE_ICON = {

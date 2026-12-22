@@ -20,6 +20,7 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 ## Contents
 
 - [Demo](#-demo)
+- [What's new in 0.5.5](#whats-new-in-055)
 - [What's new in 0.5.4](#whats-new-in-054)
 - [What's new in 0.5.3](#whats-new-in-053)
 - [What's new in 0.5.2](#whats-new-in-052)
@@ -45,6 +46,14 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 [![SC Telemetry Deck — demo video](https://img.youtube.com/vi/m7dSLhBj_5g/hqdefault.jpg)](https://youtu.be/m7dSLhBj_5g)
 
 ▶️ [Watch on YouTube](https://youtu.be/m7dSLhBj_5g)
+
+## What's new in 0.5.5
+
+- **Hologram of your ship**: the ship you fly shows in 3D in the middle of the shields, with its flame, landing gear, wings and hull state; a tap opens it in large. The ships are drawn by hand, from pictures of the ships: there may be mistakes. **⚙ Options › Display** brings the app icon back.
+- **Character status**: a badge in the Character tab says where your character is (on foot, pilot, gunner, EVA, downed…), with a warning next to it when the air is not breathable.
+- **Plugin settings**: one tab holds the pages only used to set a plugin up. A plugin tab no longer stays on « This content is blocked » after the app restarts.
+
+The details are in the [changelog](CHANGELOG.md).
 
 ## What's new in 0.5.4
 
@@ -277,6 +286,8 @@ These tools come from the author of SC Telemetry Deck. They work **with the web 
 | [**WingRock**](https://github.com/Sokren/wingrock) | Mining companion: tells you if a rock breaks with your ship alone, with a gadget, or with several ships. Data from api.star-citizen.wiki. | Available |
 | [**WingPulse**](https://github.com/Sokren/wingpulse) | Share your own vitals (health, condition) with your group through a relay your org hosts. | Public beta |
 | **WingCrew** | Twitch bot: viewers spend channel points to trigger the game actions the streamer ticked. Dangerous actions stay off unless the streamer enables them. | In development |
+| **WingRoom** | Your room follows the game: your lights react to hits, shields going down, low health and more, through Home Assistant or a Philips Hue bridge. Each effect can be turned off, and a gentle mode softens the light changes. | In development, soon |
+| **WingDroid** | A small droid on your screen reacts to your flight with moves, beeps and a voice. It can also show on your stream. ▶️ [Watch the Short](https://youtube.com/shorts/YS-zkVp3RfI) | In development, soon |
 
 ## Web app
 

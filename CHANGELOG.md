@@ -11,6 +11,23 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+## [0.5.5] — 2026-12-22
+
+### Added
+- Web app: a **3D hologram of the ship being flown** in the middle of the shields, in place of the app icon (Instrument panel, Ship tab and views). It takes the colours of the theme. Its flame grows with the speed, turns to the boost colour, then to the quantum travel colour, and goes out when the engines are off. 197 ships are drawn by hand for the app, from pictures of the ships: some details may be wrong. The other ships and the ground vehicles keep the icon.
+- Web app: the hologram shows the hull: its outline turns to the warning colour under 50 %, then the whole ship to the danger colour under 25 %. On most ships, the landing gear unfolds (hidden from above); on the Cutlass and the Prospector, the engines turn down for VTOL; on the Corsair and the Reliant, the wings fold and unfold; on the Arrow, the wings rise with the landing gear and the canopy opens with the door.
+- Web app: a tap on the hologram, on the Instrument panel or in a view, opens it in large. Turn it with the mouse or a finger, with six ready-made views (the underside included) and a slow rotation.
+- ⚙ Options > Display: « Ship in the middle of the shields », hologram or app icon (kept on each device).
+- Web app, Character tab: the badge at the top right says where your character is, with an icon and a colour. On foot, Pilot (with Landed or Flying), Gunner, Crew, Seated, EVA, Downed (yellow), Dead (red), Menu open, No character. When the air is not breathable, a warning shows next to the badge instead of taking its place: a small orange mark in EVA, a red alert elsewhere. The same badge also heads the « Who, where, mode » card of your views, with the seat name.
+- Web app, automatic view switching: the On foot, EVA and Pilot rows get the same icons as the badge, and Mining and Salvage get their own icon (pickaxe, claw) instead of the emojis.
+- Web app: a **Plugin settings** tab holds the pages only used to set a plugin up, instead of one tab each. The plugins are listed on the left, above the page on a phone. The plugin says so in its `plugin.json` (`"page": { "tab": "settings" }`), and you can choose the other place in the Plugins window (**Where to show it**). API contract **1.24.0**: `tab` in `/api/v1/plugins/pages`, `pageTab` in the plugin list and when enabling.
+
+### Changed
+- Web app, Character tab: the Vital signs card has the same background as the other cards.
+
+### Fixed
+- Web app: a plugin tab could show « This content is blocked » after the app restarted with its page left open, or after the page had been opened many times. The app now notices it and opens the tab by itself, without **↻ Reload**. The plugin’s icon comes back too. When the plugin does not answer yet, the tab says so and tries again every 5 seconds.
+
 ## [0.5.4] — 2026-12-20
 
 ### Added
@@ -393,6 +410,8 @@ First release.
 ### Known issues
 - In 5.0 PTU the game accepts the `mobiglas` action but does not open the mobiGlas.
 
+[0.5.5]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.5
+[0.5.4]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.4
 [0.5.3]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.3
 [0.5.2]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.2
 [0.5.1]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.1

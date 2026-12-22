@@ -379,7 +379,6 @@
 
 /* Signes vitaux et environnement */
 #sctd-deck .dt-bio {
-  --base: color-mix(in srgb, var(--cool) 5%, var(--card));
   color: var(--ink);
   display: flex;
   flex-direction: column;
@@ -2406,3 +2405,20 @@
 #sctd-deck details.dt-physio:not([open]) .dt-dash { display: none; }
 #sctd-deck details.dt-physio:not([open]) .dt-sum { display: block; order: 3; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.2 var(--m); letter-spacing: .02em; color: var(--sub); }
 #sctd-deck details.dt-physio .dt-sum b { font-weight: 700; color: var(--ink); }
+
+/* Player status on the top line (playerstatus.js): the icon's colour, on a faint tint of it. */
+#sctd-deck .dt-status {
+	color: var(--st);
+	background: color-mix(in srgb, var(--st) 14%, transparent);
+}
+
+#sctd-deck .dt-status .st-icon {
+	width: 18px;
+	height: 18px;
+	flex: none;
+}
+
+/* Unbreathable air, next to the status: a small mark in EVA (normal there), icon and words elsewhere (icon only on a phone). */
+#sctd-deck .dt-states { display: flex; align-items: stretch; gap: 6px; }
+#sctd-deck .dt-mark .dt-airword { display: none; }
+@container (max-width:515px) { #sctd-deck .dt-airwarn .dt-airword { display: none; } }

@@ -17,6 +17,7 @@ Chaque patch peut la changer.
 | 13273298 | 5.0.202.35026 PTU | **Pas démarrée** | Schéma enrichi (56 nouveaux champs), port `2942` fermé |
 | 13284307 | 5.0.202.46035 PTU | **Pas démarrée** | Schéma identique à 13273298, port `2942` fermé |
 | 13461600 | 5.0.205.26720 PTU | Marche, avec la passphrase du jeu | Schéma identique, 191 actions |
+| 13468618 | 5.0.205.33738 LIVE | Marche, avec la passphrase du jeu | Schéma et 191 actions identiques |
 
 Sur les builds 13273298 et 13284307, le jeu lit les réglages et démarre le composant de télémétrie du joueur, mais n'enregistre pas le service gRPC.
 Rien n'écoute sur `127.0.0.1:2942`.

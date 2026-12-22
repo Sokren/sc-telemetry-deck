@@ -11,6 +11,23 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+## [0.5.5] — 2026-12-22
+
+### Ajouté
+- Appli web : un **hologramme 3D du vaisseau piloté** au centre des boucliers, à la place de l’icône de l’appli (Instrument de bord, onglet Vaisseau et vues). Il prend les couleurs du thème. Sa flamme s’allonge avec la vitesse, passe à la couleur du boost, puis à celle du saut quantique, et s’éteint quand les moteurs sont coupés. 197 vaisseaux sont dessinés à la main pour l’appli, d’après des images des vaisseaux : il peut y avoir des erreurs. Les autres vaisseaux et les véhicules terrestres gardent l’icône.
+- Appli web : l’hologramme montre l’état de la coque : son contour prend la couleur d’attention sous 50 %, puis tout le vaisseau la couleur de danger sous 25 %. Sur la plupart des vaisseaux, le train d’atterrissage se déplie (masqué vu de dessus) ; sur le Cutlass et le Prospector, les réacteurs basculent en VTOL ; sur le Corsair et le Reliant, les ailes se plient et se déplient ; sur l’Arrow, les ailes se relèvent avec le train et la verrière s’ouvre avec la porte.
+- Appli web : un appui sur l’hologramme, dans l’Instrument de bord ou dans une vue, l’ouvre en grand. On le tourne à la souris ou au doigt, avec six vues prêtes (dont le dessous) et une rotation automatique.
+- ⚙ Options > Affichage : « Vaisseau au centre des boucliers », hologramme ou icône de l’appli (choix gardé sur chaque appareil).
+- Appli web, onglet Personnage : la pastille en haut à droite dit où en est ton perso, avec une icône et une couleur. À pied, Pilote (avec Posé ou En vol), Mitrailleur, Équipage, Assis, EVA, À terre (jaune), Mort (rouge), Menu ouvert, Personnage absent. Quand l’air est irrespirable, un avertissement s’affiche à côté de la pastille au lieu de prendre sa place : un petit repère orange en EVA, une alerte rouge ailleurs. La même pastille apparaît aussi en tête de la carte « Qui, où, mode » de tes vues, avec le nom du siège.
+- Appli web, changement de vue automatique : les lignes À pied, EVA et Pilote prennent les mêmes icônes que la pastille, et Minage et Récupération ont leur propre icône (pioche, pince) à la place des emojis.
+- Appli web : un onglet **Réglages des plugins** réunit les pages qui servent seulement à régler un plugin, au lieu d’un onglet chacune. La liste des plugins est à gauche, au-dessus de la page sur téléphone. Le plugin l’annonce dans son `plugin.json` (`"page": { "tab": "settings" }`), et tu peux choisir l’autre place dans la fenêtre Plugins (**Où l’afficher**). Contrat d’API **1.24.0** : `tab` dans `/api/v1/plugins/pages`, `pageTab` dans la liste des plugins et à l’activation.
+
+### Modifié
+- Appli web, onglet Personnage : la carte Signes vitaux a le même fond que les autres cartes.
+
+### Corrigé
+- Appli web : l’onglet d’un plugin pouvait afficher « Ce contenu est bloqué » après un redémarrage de l’appli, page restée ouverte, ou après de nombreuses ouvertures de la page. L’appli s’en rend compte et ouvre l’onglet toute seule, sans passer par **↻ Recharger**. L’icône du plugin revient aussi. Si le plugin ne répond pas encore, l’onglet le dit et réessaie toutes les 5 secondes.
+
 ## [0.5.4] — 2026-12-20
 
 ### Ajouté
@@ -400,6 +417,8 @@ Première version.
 ### Problèmes connus
 - En 5.0 PTU, le jeu accepte l'action `mobiglas` mais n'ouvre pas le mobiGlas.
 
+[0.5.5]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.5
+[0.5.4]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.4
 [0.5.3]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.3
 [0.5.2]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.2
 [0.5.1]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.1

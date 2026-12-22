@@ -22,6 +22,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 ## Sommaire
 
 - [Démo](#-démo)
+- [Nouveautés de la 0.5.5](#nouveautés-de-la-055)
 - [Nouveautés de la 0.5.4](#nouveautés-de-la-054)
 - [Nouveautés de la 0.5.3](#nouveautés-de-la-053)
 - [Nouveautés de la 0.5.2](#nouveautés-de-la-052)
@@ -47,6 +48,14 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 [![SC Telemetry Deck — vidéo de démo](https://img.youtube.com/vi/m7dSLhBj_5g/hqdefault.jpg)](https://youtu.be/m7dSLhBj_5g)
 
 ▶️ [Voir sur YouTube](https://youtu.be/m7dSLhBj_5g)
+
+## Nouveautés de la 0.5.5
+
+- **Hologramme de ton vaisseau** : le vaisseau que tu pilotes s'affiche en 3D au centre des boucliers, avec sa flamme, son train, ses ailes et l'état de sa coque ; un appui l'ouvre en grand. Les vaisseaux sont dessinés à la main, d'après des images des vaisseaux : il peut y avoir des erreurs. **⚙ Options › Affichage** remet l'icône de l'appli.
+- **Statut du perso** : une pastille dans l'onglet Personnage dit où en est ton perso (à pied, pilote, mitrailleur, EVA, à terre…), avec un avertissement à côté quand l'air est irrespirable.
+- **Réglages des plugins** : un seul onglet réunit les pages qui servent seulement à régler un plugin. L'onglet d'un plugin ne reste plus sur « Ce contenu est bloqué » après un redémarrage de l'appli.
+
+Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
 
 ## Nouveautés de la 0.5.4
 
@@ -279,6 +288,8 @@ Ces outils viennent de l'auteur de SC Telemetry Deck. Ils marchent **avec l'appl
 | [**WingRock**](https://github.com/Sokren/wingrock) | Compagnon de minage : te dit si une roche se casse avec ton vaisseau seul, avec un gadget ou à plusieurs. Données de api.star-citizen.wiki. | Disponible |
 | [**WingPulse**](https://github.com/Sokren/wingpulse) | Partager tes propres constantes (santé, état) avec ton groupe via un relais hébergé par ton org. | Bêta publique |
 | **WingCrew** | Bot Twitch : les viewers dépensent des points de chaîne pour déclencher les actions du jeu que le streamer a cochées. Les actions dangereuses restent coupées sauf si le streamer les active. | En développement |
+| **WingRoom** | Ta pièce suit le jeu : tes lampes réagissent aux impacts, aux boucliers qui tombent, à la santé basse et à d'autres moments, avec Home Assistant ou un pont Philips Hue. Chaque effet se désactive, et un mode doux adoucit les variations de lumière. | En développement, bientôt |
+| **WingDroid** | Un petit droïde à l'écran réagit à ton vol avec des gestes, des bips et une voix. Il peut aussi s'afficher sur ton stream. ▶️ [Voir le Short (en anglais)](https://youtube.com/shorts/YS-zkVp3RfI) | En développement, bientôt |
 
 ## Appli web
 

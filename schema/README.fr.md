@@ -6,7 +6,7 @@ CIG ne publie pas le `.proto`. Il est reconstruit à partir des descripteurs pro
 
 **Version actuelle : Star Citizen 5.0.202.35026 PTU (build 13273298)**, extraite le 2026-11-25. Ajouts seulement (56 champs : section `game`, `header`, saut quantique, mode, lieu, contrat suivi, CrimeStat ; `quantum_fuel`, `altitude` et `health` deviennent `optional`) ; 948 noms de commandes identiques au build 13260598. `actions.json` vient du build 5.0.205.26720 (13461600, 18 décembre 2026), le premier qui rouvre l'API locale : 191 actions (79 nouvelles, aucune retirée), dont 5 à maintenir.
 
-Vérifié le 2026-12-20 avec Star Citizen 5.0.205.33738 LIVE (build 13468618) : `sc_extrait.desc` est identique ; la table des noms de commandes compte maintenant 1301 noms (361 nouveaux, 8 disparus), enregistrés dans `command_names.json`.
+Vérifié le 2026-12-20 avec Star Citizen 5.0.205.33738 LIVE (build 13468618) : `sc_extrait.desc` est identique ; la table des noms de commandes compte maintenant 1301 noms (361 nouveaux, 8 disparus), enregistrés dans `command_names.json`. Le 2026-12-22, le jeu lancé a donné les mêmes 191 actions déclenchables que `actions.json`.
 
 ## Fichiers
 

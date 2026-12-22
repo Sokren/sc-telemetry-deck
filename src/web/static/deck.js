@@ -4,6 +4,7 @@
 // Commands go through the app (`send`, `press`): same rules as the rest of the page (rights, confirmation, journal).
 // Every text from the game (player name, places, mission, action labels) is escaped before it goes into the markup.
 import { iconSvg } from "./deck-icons.js";
+import { airWarning, playerStatus, statusIcon } from "./playerstatus.js";
 import { createEcgMonitor, pulseLevel, readNumber, tempMarker, tempZone } from "./vitalsign.js";
 
 /** Game emotes (`emote_<id>`) in four groups, with their icon; an emote missing here goes to « Others ». */
@@ -343,13 +344,14 @@ export function createDeck(ctx) {
 		const title = sheet ? t("deckFile") : ch?.playerName || t("deckCharacter");
 		const meta = sheet || !ch?.available ? "" : [ch.crewRoleLabel !== "—" ? ch.crewRoleLabel : ch.locomotionLabel, inShip() ? state.shipStatus.name : null].filter((x) => x && x !== "—").join(" · ");
 		const place = sheet || !ch?.available ? "" : ch.place || ch.location?.at(-1) || "";
-		let status;
-		if (!ch?.available) status = chip("wifi-off", t("deckNotSpawned"), "dt-neutral");
-		else if (breathable() === false) status = chip("triangle-alert", t("deckNoAir"), "dt-alert");
-		else if (ch.locomotion === "seated" && inShip()) status = chip(state.shipStatus.landed ? "plane-landing" : "navigation", state.shipStatus.landed ? t("deckLanded") : t("deckFlying"));
-		else if (ch.locomotion === "eva") status = chip("orbit", t("deckEva"), "dt-notice");
-		else if (ch.armistice) status = chip("shield-check", t("deckArmistice"));
-		else status = chip("footprints", ch.locomotionLabel !== "—" ? ch.locomotionLabel : t("deckOnFoot"), "dt-neutral");
+		// Player status (playerstatus.js), always shown; unbreathable air adds a warning next to it.
+		const st = playerStatus(state);
+		const extra = st.id === "pilot" && inShip() ? t(state.shipStatus.landed ? "deckLanded" : "deckFlying") : st.id === "on_foot" && ch.armistice ? t("deckArmistice") : "";
+		const pill = `<span class="dt-inline dt-state dt-status st-${st.mood}">${statusIcon(st.icon)}${esc(extra ? `${t(st.key)} · ${extra}` : t(st.key))}</span>`;
+		const air = airWarning(st.id, breathable());
+		const noAir = esc(t("deckNoAir"));
+		const warning = air ? `<span class="dt-inline dt-state dt-airwarn dt-${air === "mark" ? "notice dt-mark" : "alert"}" role="img" title="${noAir}" aria-label="${noAir}">${icon("triangle-alert")}<span class="dt-airword">${noAir}</span></span>` : "";
+		const status = `<div class="dt-states">${warning}${pill}</div>`;
 		return `<div class="dt-id"><strong class="dt-name">${esc(title)}</strong>${meta ? `<span class="dt-call">${esc(meta)}</span>` : ""}</div><div class="dt-where">${place ? icon("map-pin") + esc(place) : ""}</div>${status}`;
 	}
 
