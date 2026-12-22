@@ -63,7 +63,7 @@ Les messages du kit sont en anglais : ils vont dans le journal du plugin.
 | `views` | droits sur les vues : `read`, `edit`, `create` (facultatif) |
 | `rights` | droits un par un, clés de `can` (ex. `["read.status", "actions.lights_controller"]`). Le joueur en accorde une partie, jamais au-dessus de `access` |
 | `contract` | version minimale du contrat d'API (sinon refus lisible `contract_too_new`) |
-| `page` | `{}` pour une page (port choisi par l'appli à chaque lancement), ou `{ "port": 8811 }` pour un port fixe (1024–65535) |
+| `page` | `{}` pour une page (port choisi par l'appli à chaque lancement), ou `{ "port": 8811 }` pour un port fixe (1024–65535). Une page qui sert seulement à régler le plugin ajoute `"tab": "settings"` : elle va dans l'onglet commun **Réglages des plugins** (contrat 1.24.0 ; une appli plus ancienne l'ignore et lui donne son onglet). Le joueur peut choisir l'autre place |
 | `commands` | commandes que sa page peut envoyer : `{ "nom": { "args": { "x": "number" } } }`. Avec `"external": true` (et une `description` d'une ligne), d'autres outils peuvent les appeler |
 | `updates` | `{ "github": "propriétaire/dépôt" }` d'un dépôt GitHub **public** (facultatif), pour signaler les nouvelles versions |
 

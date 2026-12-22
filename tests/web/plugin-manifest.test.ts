@@ -189,6 +189,15 @@ describe("plugin page shown in the app (« page »)", () => {
 		expect(none.ok && none.manifest.page).toBeUndefined();
 	});
 
+	test("page.tab: « settings » kept, with or without a port; anything else refused", () => {
+		const read = (id: string, page: unknown) => readPlugin(plugin(id, { ...ok, page }), { finder, contract: CONTRACT, appPort: 8743 });
+		const a = read("t1", { tab: "settings" });
+		expect(a.ok && a.manifest.page).toEqual({ tab: "settings" });
+		const b = read("t2", { port: 8791, tab: "settings" });
+		expect(b.ok && b.manifest.page).toEqual({ port: 8791, tab: "settings" });
+		expect(read("t3", { tab: "own" })).toMatchObject({ ok: false, detail: 'page.tab: "own" must be "settings", or left out (a tab of its own)' });
+	});
+
 	test("page: {} = port chosen by the app at each launch", () => {
 		const r = readPlugin(plugin("p3", { ...ok, page: {} }), { finder, contract: CONTRACT, appPort: 8743 });
 		expect(r.ok && r.manifest.page).toEqual({});

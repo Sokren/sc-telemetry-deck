@@ -10,7 +10,7 @@ Le contrat complet est le fichier OpenAPI servi par l'appli.
 | Propriété | Valeur |
 |---|---|
 | URL de base | `http://127.0.0.1:8743` |
-| Contrat | OpenAPI 3, version **1.23.0** (0.5.4 ; 0.5.2 : 1.22.0 ; 0.5.1 : 1.21.0 ; 0.4.0 : 1.17.0) |
+| Contrat | OpenAPI 3, version **1.24.0** (0.5.4 : 1.23.0 ; 0.5.2 : 1.22.0 ; 0.5.1 : 1.21.0 ; 0.4.0 : 1.17.0) |
 | Fichier du contrat | `GET /api/v1/openapi.json` (sans jeton) |
 | Doc interactive | Swagger UI sur `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -314,6 +314,7 @@ events.addEventListener("state", (e) => console.log(JSON.parse(e.data).vitals));
 Un plugin qui a sa propre page web l'affiche dans un onglet 🧩, dans un cadre totalement isolé (sandbox sans `allow-same-origin`, origine opaque) servi par l'appli en `/plugin-pages/{id}/{billet}/`.
 
 - **Son port** : écris `"page": {}` dans `plugin.json` et l'appli choisit un port libre à chaque lancement, donné dans la variable d'environnement `SC_TELEMETRY_PAGE_PORT` (depuis le contrat 1.16.0) : deux plugins ne se disputent jamais un port. Un port fixe (`"page": { "port": 8811 }`) marche toujours et est donné dans la même variable ; la fenêtre Plugins prévient quand deux plugins déclarent le même. Ouvre ce port sur `127.0.0.1`, puis annonce-le par `POST /api/v1/plugins/self/page` `{"port": <port>}` avec le jeton du plugin.
+- **Sa place** : une page qui sert seulement à régler le plugin écrit `"page": { "tab": "settings" }` (depuis le contrat 1.24.0). Elle va dans l'onglet commun **Réglages des plugins**, avec les autres, au lieu d'avoir son onglet. Le joueur peut choisir l'autre place dans la fenêtre Plugins. Une appli plus ancienne ignore `tab` : n'augmente pas `contract` pour ça.
 
 - Les boutons envoient leurs commandes par `POST _sct/cmd` (`{ "command", "args" }`) ; l'appli les vérifie d'après `commands` dans `plugin.json`. Sa vérification préalable (`OPTIONS`) est toujours accordée au cadre : un refus reste donc lisible, `403 ticket_invalid` (billet terminé, par exemple après un redémarrage de l'appli) ou `503 page_unavailable` (plugin arrêté, page retirée).
 - Sur `403 ticket_invalid`, la page peut demander un nouveau billet à l'appli : `window.parent.postMessage({ type: "sct.renew" }, "*")`. L'appli ne l'accepte que d'un de ses cadres de plugin, au plus une fois toutes les 10 secondes par plugin, et recharge le cadre avec un nouveau billet, comme le bouton ↻ Recharger.

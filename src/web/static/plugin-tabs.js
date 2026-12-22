@@ -2,12 +2,31 @@
 // 🧩 tabs: the web page of a plugin the player accepted to show in the app, in an isolated frame, always through the
 // app's relay (PC, tablet, phone: same path, same errors).
 
+/** Shared tab of the pages that only set a plugin up. Opening it opens one of them (`plugin:<id>`). */
+export const SETTINGS_TAB = "plugin-settings";
+
+/** Pages listed in the shared settings tab. */
+export const settingsPages = (pages) => pages.filter((p) => p.tab === "settings");
+
 /**
- * One tab per accepted plugin page; the name is written by the app (never by the plugin).
- * @param {{ id: string, name: string }[]} pages
+ * Tabs of the bar: one per accepted plugin page, then a single one for all the settings pages (none: no such tab).
+ * The names are written by the app (never by the plugin).
+ * @param {{ id: string, name: string, tab?: string }[]} pages
+ * @param {string} settingsName name of the shared tab
  */
-export function pluginTabs(pages) {
-	return pages.map((p) => ({ tab: `plugin:${p.id}`, label: `🧩 ${p.name}`, name: p.name }));
+export function pluginTabs(pages, settingsName) {
+	const own = pages.filter((p) => p.tab !== "settings").map((p) => ({ tab: `plugin:${p.id}`, label: `🧩 ${p.name}`, name: p.name }));
+	return settingsPages(pages).length ? [...own, { tab: SETTINGS_TAB, label: `🧩 ${settingsName}`, name: settingsName }] : own;
+}
+
+/** Tab of the bar that holds the open one: the shared tab for a settings page, otherwise itself. */
+export const barTab = (tab, pages) => (settingsPages(pages).some((p) => `plugin:${p.id}` === tab) ? SETTINGS_TAB : tab);
+
+/** Page the shared tab opens: the last one used when it is still there, otherwise the first; `null` without any. */
+export function settingsTarget(pages, last) {
+	const list = settingsPages(pages);
+	const page = list.find((p) => p.id === last) ?? list[0];
+	return page ? `plugin:${page.id}` : null;
 }
 
 /**
@@ -66,6 +85,26 @@ export function pageContent(page, { local, relayAllowed = false }) {
 export function ticketNeedsRenewal(expiresAt, now) {
 	const end = Date.parse(expiresAt);
 	return !Number.isFinite(end) || end - now < 5 * 60_000;
+}
+
+/**
+ * Ticket that opens the page now, checked just before its frame is made: the held one may have ended without the app
+ * page knowing (app restarted, many app pages opened since). A frame on a refused address would show the browser's
+ * « content blocked » page until the player reloads it. Refused (404): one new ticket, tried once. `null`: the page
+ * cannot be opened for now (plugin or app not answering).
+ * @param {{ ticket: () => Promise<string | null>, forget: () => void, open: (ticket: string) => Promise<number> }} o
+ *   `open`: HTTP status of the page with this ticket
+ */
+export async function openTicket({ ticket, forget, open }) {
+	for (let tries = 0; tries < 2; tries++) {
+		const held = await ticket();
+		if (!held) return null;
+		const status = await open(held);
+		if (status === 200) return held;
+		forget();
+		if (status !== 404) return null;
+	}
+	return null;
 }
 
 /** App colors sent to plugin pages (CSS variable `--<key>`). */

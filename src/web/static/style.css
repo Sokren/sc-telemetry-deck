@@ -6497,6 +6497,92 @@ nav button.fold-all-top.fold-all-close svg {
 	font-size: 30px;
 }
 
+/* Shared « Plugin settings » tab: the plugins on the left (above on a phone), the open one's page on the right. */
+.plugin-strip button {
+	font: inherit;
+	color: var(--text);
+	background: transparent;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	padding: 4px 10px;
+	cursor: pointer;
+}
+#panel-plugin.with-list:not([hidden]) {
+	display: grid;
+	grid-template-columns: 220px minmax(0, 1fr);
+	gap: 14px;
+	align-items: start;
+}
+.plugin-list:not([hidden]) {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.plugin-list button {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 12px;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.plugin-list button:hover {
+	background: var(--panel);
+}
+.plugin-list button[aria-current="true"] {
+	background: var(--panel);
+	border-color: var(--accent);
+}
+.plugin-list b {
+	display: block;
+	overflow-wrap: anywhere;
+}
+.plugin-list small {
+	color: var(--muted);
+	font-size: 12px;
+}
+.plugin-list-ico {
+	flex: none;
+	width: 26px;
+	height: 26px;
+	object-fit: contain;
+	font-size: 20px;
+	line-height: 26px;
+	text-align: center;
+}
+@media (max-width: 799px) {
+	#panel-plugin.with-list:not([hidden]) {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 10px;
+	}
+	.plugin-list:not([hidden]) {
+		flex-direction: row;
+		overflow-x: auto;
+	}
+	.plugin-list button {
+		flex: 1 0 auto;
+		padding: 7px 10px;
+		border-color: var(--line);
+	}
+	.plugin-list small {
+		display: none;
+	}
+	.plugin-list-ico {
+		width: 20px;
+		height: 20px;
+		font-size: 16px;
+		line-height: 20px;
+	}
+}
+.plg-where {
+	margin-bottom: 8px;
+}
+
 /* Plugin tab: its page's own icon (favicon) instead of 🧩. */
 .plugin-ico {
 	width: 18px;

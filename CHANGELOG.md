@@ -11,6 +11,12 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Added
+- Web app: a **Plugin settings** tab holds the pages only used to set a plugin up, instead of one tab each. The plugins are listed on the left, above the page on a phone. The plugin says so in its `plugin.json` (`"page": { "tab": "settings" }`), and you can choose the other place in the Plugins window (**Where to show it**). API contract **1.24.0**: `tab` in `/api/v1/plugins/pages`, `pageTab` in the plugin list and when enabling.
+
+### Fixed
+- Web app: a plugin tab could show « This content is blocked » after the app restarted with its page left open, or after the page had been opened many times. The app now notices it and opens the tab by itself, without **↻ Reload**. The plugin’s icon comes back too. When the plugin does not answer yet, the tab says so and tries again every 5 seconds.
+
 ## [0.5.4] — 2026-12-20
 
 ### Added

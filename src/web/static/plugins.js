@@ -328,7 +328,7 @@ export function createPlugins(ctx) {
 	/** Indicateur « 🧩 N plugins » : vert, orange (erreurs non vues), rouge (un plugin en échec). */
 	function renderPill() {
 		// États changés (démarré, arrêté…) : la vue d'un plugin affiche le sien.
-		const states = JSON.stringify((data?.plugins ?? []).map((p) => [p.id, p.state]));
+		const states = JSON.stringify((data?.plugins ?? []).map((p) => [p.id, p.state, p.pageTab]));
 		if (states !== lastStates) {
 			lastStates = states;
 			ctx.onChange?.();
@@ -433,6 +433,8 @@ export function createPlugins(ctx) {
 			// Its page in an app tab: ticked by default (kept as is when only editing rights).
 			page: startPage(p),
 			pageLan: p.pageRelay === true,
+			// Where it shows: the player's choice, otherwise what the plugin asks for.
+			pageTab: p.pageTab ?? "own",
 			// Plugins it may query (ticked one by one, never by a level).
 			calls: [...(p.grant?.calls ?? [])],
 		};
@@ -478,7 +480,7 @@ export function createPlugins(ctx) {
 					level: g.level,
 					...(g.rights ? { rights: g.rights } : {}),
 					views: { read: c.read, edit: c.edit === false || (Array.isArray(c.edit) && !c.edit.length) ? false : c.edit, create: c.create },
-					...(c.p.manifest.page ? { page: c.page, pageLan: c.page && c.pageLan } : {}),
+					...(c.p.manifest.page ? { page: c.page, pageLan: c.page && c.pageLan, pageTab: c.pageTab } : {}),
 					calls: callsToSend(callChoices(data?.plugins, c.calls, c.p.id), c.calls),
 				}),
 			});
@@ -933,6 +935,21 @@ export function createPlugins(ctx) {
 			// Also on tablets and phones, through the app (only on top of the page).
 			if (c.page) {
 				const sub = el("div", "plg-sub");
+				const where = el("div", "plg-where");
+				where.setAttribute("role", "radiogroup");
+				where.setAttribute("aria-label", t("pluginsPageTab"));
+				where.append(el("b", "", t("pluginsPageTab")));
+				for (const tab of ["own", "settings"]) {
+					const line = el("label", "opt-check plg-check");
+					const i = el("input");
+					i.type = "radio";
+					i.name = "plg-page-tab";
+					i.checked = c.pageTab === tab;
+					i.addEventListener("change", () => (c.pageTab = tab));
+					line.append(i, el("span", "", ` ${t(`pluginsPageTab_${tab}`)}`));
+					where.append(line);
+				}
+				sub.append(where);
 				sub.append(checkLine(t("pluginsPageLan"), c.pageLan, (v) => (c.pageLan = v)), el("p", "acc-muted", t("pluginsPageLanHelp")));
 				box.append(sub);
 			}

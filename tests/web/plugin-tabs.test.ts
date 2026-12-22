@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { hostMessage, iconHref, iconOk, iconStale, isLocalPage, pageContent, pluginTabId, pluginTabs, renewTarget, ticketNeedsRenewal } from "../../src/web/static/plugin-tabs.js";
+import { SETTINGS_TAB, barTab, hostMessage, iconHref, iconOk, iconStale, isLocalPage, openTicket, pageContent, pluginTabId, pluginTabs, renewTarget, settingsPages, settingsTarget, ticketNeedsRenewal } from "../../src/web/static/plugin-tabs.js";
 
 const page = (over: Record<string, unknown> = {}) => ({ id: "board", name: "Board", state: "running", port: 18791, ...over });
 
@@ -12,6 +12,25 @@ describe("plugin tabs: one 🧩 tab per accepted plugin page", () => {
 		]);
 		expect(pluginTabId("plugin:board")).toBe("board");
 		expect(pluginTabId("view:main")).toBeNull();
+	});
+
+	test("settings pages share one tab, last; none: no such tab", () => {
+		const pages = [page({ id: "room", name: "Room", tab: "settings" }), page({ tab: "own" }), page({ id: "droid", name: "Droid", tab: "settings" })];
+		expect(pluginTabs(pages, "Plugin settings").map((p: { tab: string; label: string }) => [p.tab, p.label])).toEqual([
+			["plugin:board", "🧩 Board"],
+			[SETTINGS_TAB, "🧩 Plugin settings"],
+		]);
+		expect(settingsPages(pages).map((p: { id: string }) => p.id)).toEqual(["room", "droid"]);
+		expect(pluginTabs([page({ tab: "own" })], "Plugin settings")).toHaveLength(1);
+		expect(pluginTabId(SETTINGS_TAB)).toBeNull();
+		// The bar marks the shared tab for a settings page, the tab itself otherwise.
+		expect(barTab("plugin:droid", pages)).toBe(SETTINGS_TAB);
+		expect(barTab("plugin:board", pages)).toBe("plugin:board");
+		expect(barTab("ship", pages)).toBe("ship");
+		// Opened: the last one used, or the first one when it is gone.
+		expect(settingsTarget(pages, "droid")).toBe("plugin:droid");
+		expect(settingsTarget(pages, "gone")).toBe("plugin:room");
+		expect(settingsTarget([page()], "droid")).toBeNull();
 	});
 
 	test("the page on this PC only: 127.0.0.1 or localhost", () => {
@@ -141,5 +160,55 @@ describe("plugin tabs: the icon is looked up again after a restart", () => {
 		expect(iconStale(held, page({ port: 32900 }))).toBe(true);
 		expect(iconStale(held, page({ port: 32785, state: "stopped" }))).toBe(true);
 		expect(iconStale(undefined, page())).toBe(false);
+	});
+});
+
+describe("ticket checked before the frame is made", () => {
+	const setup = (statuses: number[], tickets: (string | null)[] = ["old", "new", "newer"]) => {
+		let held: string | null = null;
+		const opened: string[] = [];
+		const run = () =>
+			openTicket({
+				ticket: async () => (held ??= tickets.shift() ?? null),
+				forget: () => {
+					held = null;
+				},
+				open: async (ticket: string) => {
+					opened.push(ticket);
+					return statuses.shift() ?? 0;
+				},
+			});
+		return { run, opened };
+	};
+
+	test("still good: used as it is", async () => {
+		const { run, opened } = setup([200]);
+		expect(await run()).toBe("old");
+		expect(opened).toEqual(["old"]);
+	});
+
+	test("ended (the app restarted): a new one, without a click", async () => {
+		const { run, opened } = setup([404, 200]);
+		expect(await run()).toBe("new");
+		expect(opened).toEqual(["old", "new"]);
+	});
+
+	test("still refused with a new ticket: stops there", async () => {
+		const { run, opened } = setup([404, 404]);
+		expect(await run()).toBeNull();
+		expect(opened).toEqual(["old", "new"]);
+	});
+
+	test("the plugin does not answer: no frame, and a later try can work", async () => {
+		const { run, opened } = setup([502, 200]);
+		expect(await run()).toBeNull();
+		expect(opened).toEqual(["old"]);
+		expect(await run()).toBe("new");
+	});
+
+	test("no ticket: nothing opened", async () => {
+		const { run, opened } = setup([], [null]);
+		expect(await run()).toBeNull();
+		expect(opened).toEqual([]);
 	});
 });
