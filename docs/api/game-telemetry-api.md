@@ -17,6 +17,7 @@ Any patch can change it.
 | 13273298 | 5.0.202.35026 PTU | **Not started** | Schema grows (56 new fields), port `2942` closed |
 | 13284307 | 5.0.202.46035 PTU | **Not started** | Schema identical to 13273298, port `2942` closed |
 | 13461600 | 5.0.205.26720 PTU | Works, with the game passphrase | Schema identical, 191 actions |
+| 13468618 | 5.0.205.33738 LIVE | Works, with the game passphrase | Schema and 191 actions identical |
 
 On builds 13273298 and 13284307, the game reads the settings and starts the telemetry component of the player, but it does not register the gRPC service.
 Nothing listens on `127.0.0.1:2942`.
