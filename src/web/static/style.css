@@ -6980,3 +6980,58 @@ nav button.fold-all-top.fold-all-close svg {
 #instrument-view .vsec[data-id="mission"] .missioncard > .sc-l:first-child:not(.mission-head) {
 	display: none;
 }
+
+/* ---------- Player status (playerstatus.js): icon colours, dark themes then the light one ---------- */
+:root {
+	--st-foot: #5aeaff;
+	--st-seated: #81bfff;
+	--st-downed: #ffd23f;
+	--st-dead: #ff4d4f;
+	--st-menu: #a3adba;
+	--st-none: #7d8896;
+	--st-eva: #b79cff;
+}
+:root[data-theme="light"] {
+	--st-foot: #0a7f99;
+	--st-seated: #1f5fbf;
+	--st-downed: #9a6f00;
+	--st-dead: #c62f2e;
+	--st-menu: #5d6876;
+	--st-none: #6b7380;
+	--st-eva: #6a48c4;
+}
+.st-foot { --st: var(--st-foot); }
+.st-seated { --st: var(--st-seated); }
+.st-downed { --st: var(--st-downed); }
+.st-dead { --st: var(--st-dead); }
+.st-menu { --st: var(--st-menu); }
+.st-none { --st: var(--st-none); }
+.st-eva { --st: var(--st-eva); }
+.sc-pill.st-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 700;
+	color: var(--st);
+	border-color: color-mix(in srgb, var(--st) 45%, transparent);
+}
+.st-pill .st-icon {
+	width: 16px;
+	height: 16px;
+	flex: none;
+}
+.auto-sit {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+.st-mark {
+	display: inline-flex;
+	width: 20px;
+	justify-content: center;
+	color: var(--st);
+}
+.st-mark .st-icon {
+	width: 20px;
+	height: 20px;
+}

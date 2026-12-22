@@ -11,6 +11,13 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Added
+- Web app, Character tab: the badge at the top right says where your character is, with an icon and a colour. On foot, Pilot (with Landed or Flying), Gunner, Crew, Seated, EVA, Downed (yellow), Dead (red), Menu open, No character. The same badge also heads the « Who, where, mode » card of your views, with the seat name.
+- Web app, automatic view switching: the On foot, EVA and Pilot rows get the same icons as the badge, and Mining and Salvage get their own icon (pickaxe, claw) instead of the emojis.
+
+### Changed
+- Web app, Character tab: the Vital signs card has the same background as the other cards.
+
 ## [0.5.4] — 2026-12-20
 
 ### Added

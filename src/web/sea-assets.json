@@ -37,6 +37,7 @@
 	"static/deck.js",
 	"static/deck-icons.js",
 	"static/vitalsign.js",
+	"static/playerstatus.js",
 	"static/deck.css",
 	"static/SpaceGrotesk_400Regular.woff",
 	"static/SpaceGrotesk_700Bold.woff",
