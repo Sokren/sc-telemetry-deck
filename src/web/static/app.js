@@ -3,6 +3,7 @@
 // (Server-Sent Events), appuis. Utilise uniquement l'API publique v1 (la même que n'importe quel autre logiciel).
 import { I18N } from "./i18n.js";
 import { createAutoSwitch, MODES, parseAutoSettings, SITUATIONS, situationOf } from "./autoswitch.js";
+import { statusIcon } from "./playerstatus.js";
 import { perfSection, quantumCard } from "./situation.js";
 import { createLan } from "./lan.js";
 import { createAccess } from "./access.js";
@@ -1942,9 +1943,16 @@ function renderAuto() {
 	box.append(sw);
 	const rows = el("div", "auto-rows");
 	const labels = { on_foot: "posOnFoot", eva: "posEva", seated: "posPilot", mining: "modeMining", salvage: "modeSalvage" };
+	// Same icons as the player status (playerstatus.js); mining and salvage have their own.
+	const marks = { on_foot: ["on_foot", "foot"], eva: ["eva", "eva"], seated: ["pilot", "seated"], mining: ["mining", "seated"], salvage: ["salvage", "seated"] };
 	for (const sit of SITUATIONS) {
 		const row = el("label", "auto-row");
-		row.append(el("span", "", t(labels[sit])));
+		const name = el("span", "auto-sit");
+		const mark = el("span", `st-mark st-${marks[sit][1]}`);
+		mark.innerHTML = statusIcon(marks[sit][0]);
+		name.append(mark);
+		name.append(t(labels[sit]));
+		row.append(name);
 		const select = el("select");
 		// Mining and salvage: « Same as Pilot » leaves the seated choice in charge.
 		const none = MODES.includes(sit) ? t("autoSameAsPilot") : t("autoNoChange");

@@ -11,6 +11,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Ajouté
+- Appli web, onglet Personnage : la pastille en haut à droite dit où en est ton perso, avec une icône et une couleur. À pied, Pilote (avec Posé ou En vol), Mitrailleur, Équipage, Assis, EVA, À terre (jaune), Mort (rouge), Menu ouvert, Personnage absent. La même pastille apparaît aussi en tête de la carte « Qui, où, mode » de tes vues, avec le nom du siège.
+- Appli web, changement de vue automatique : les lignes À pied, EVA et Pilote prennent les mêmes icônes que la pastille, et Minage et Récupération ont leur propre icône (pioche, pince) à la place des emojis.
+
+### Modifié
+- Appli web, onglet Personnage : la carte Signes vitaux a le même fond que les autres cartes.
+
 ## [0.5.4] — 2026-12-20
 
 ### Ajouté
