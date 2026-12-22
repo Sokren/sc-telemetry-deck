@@ -287,7 +287,7 @@ These tools come from the author of SC Telemetry Deck. They work **with the web 
 | [**WingPulse**](https://github.com/Sokren/wingpulse) | Share your own vitals (health, condition) with your group through a relay your org hosts. | Public beta |
 | **WingCrew** | Twitch bot: viewers spend channel points to trigger the game actions the streamer ticked. Dangerous actions stay off unless the streamer enables them. | In development |
 | **WingRoom** | Your room follows the game: your lights react to hits, shields going down, low health and more, through Home Assistant or a Philips Hue bridge. Each effect can be turned off, and a gentle mode softens the light changes. | In development, soon |
-| **WingDroid** | A small droid on your screen reacts to your flight with moves, beeps and a voice. It can also show on your stream. | In development, soon |
+| **WingDroid** | A small droid on your screen reacts to your flight with moves, beeps and a voice. It can also show on your stream. ▶️ [Watch the Short](https://youtube.com/shorts/YS-zkVp3RfI) | In development, soon |
 
 ## Web app
 
