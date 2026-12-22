@@ -460,7 +460,7 @@ export function createView(ctx) {
 		// dans la langue de la page, comme les textes de l'appli : le format des nombres choisi s'applique ensuite.
 		const text = (found.amount !== undefined && moneyText(found.amount, item.display?.length, ctx.lang())) || found.text;
 		// Shields: the faces too, for the shield styles (ring, notches).
-		const shields = item.kind === "instrument" && item.ref === "shields" ? { shields: state.shipStatus.shields ?? null, shieldsOff: shieldsOff(state.shipStatus, state.ship), downText: t("shieldsDown"), offText: t("shieldsOff"), ...headingData("compass", "arc") } : {};
+		const shields = item.kind === "instrument" && item.ref === "shields" ? { shields: state.shipStatus.shields ?? null, shieldsOff: shieldsOff(state.shipStatus, state.ship), downText: t("shieldsDown"), offText: t("shieldsOff"), hologram: ctx.hologram?.(state) ?? null, openHologram: ctx.openHologram, hologramText: t("holoOpen"), ...headingData("compass", "arc") } : {};
 		return { ...found, text, label: item.label ?? found.label, ...shields };
 	}
 

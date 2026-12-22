@@ -26,6 +26,7 @@
 	--bad-strong: #a32d2d;
 	--bad-text: #f09595;
 	color-scheme: dark;
+	--quantum: #9a8cff;
 }
 /* ---------- Thèmes tout faits (choisis par appareil : static/themes.js, theme-boot.js) ---------- */
 :root[data-theme="green"] {
@@ -55,6 +56,7 @@
 	--bad: #ff5a4f;
 	--bad-strong: #a8302a;
 	--bad-text: #ff9b94;
+	--quantum: #6fd6ff;
 }
 :root[data-theme="amber"] {
 	color-scheme: dark;
@@ -83,6 +85,7 @@
 	--bad: #ff5e3a;
 	--bad-strong: #a8341c;
 	--bad-text: #ffa08a;
+	--quantum: #fff0b8;
 }
 :root[data-theme="blue"] {
 	color-scheme: dark;
@@ -111,6 +114,7 @@
 	--bad: #f2545b;
 	--bad-strong: #a3303a;
 	--bad-text: #f8a0a4;
+	--quantum: #a58cff;
 }
 /* Cyan HUD: night blue, cyan instruments (Instrument panel mockup, 18/12). */
 :root[data-theme="cyan"] {
@@ -140,6 +144,7 @@
 	--bad: #f2545b;
 	--bad-strong: #a3303a;
 	--bad-text: #f8a0a4;
+	--quantum: #a093ff;
 }
 :root[data-theme="light"] {
 	color-scheme: light;
@@ -168,6 +173,7 @@
 	--bad: #c62f2e;
 	--bad-strong: #a32d2d;
 	--bad-text: #b02a2a;
+	--quantum: #6a45c9;
 }
 
 * {
@@ -405,6 +411,79 @@ h2 {
 .sv-none .sv-ship,
 .sv-is-down .sv-ship {
 	opacity: 0.45;
+}
+/* Hologram of the ship (static/holo.js) in place of the app icon: a canvas under the ring, centred on it. */
+.sv-stage {
+	position: relative;
+	width: 100%;
+}
+.sv-stage .sv {
+	position: relative;
+	width: 100%;
+	pointer-events: none;
+}
+.has-holo .sv-ship {
+	display: none;
+}
+.holo[hidden] {
+	display: none;
+}
+.sv-stage .holo {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: var(--holo);
+	aspect-ratio: 1;
+	transform: translate(-50%, -50%);
+}
+.sv-stage .holo-open {
+	border-radius: 50%;
+	cursor: zoom-in;
+}
+.editing .sv-stage .holo-open {
+	pointer-events: none;
+}
+.sv-stage:has(.sv-is-down) .holo {
+	opacity: 0.6;
+}
+.shield-ring .sv-stage {
+	max-width: 96px;
+}
+/* Large view of the hologram (static/holo-view.js). */
+dialog.holo-view:focus {
+	outline: none;
+}
+dialog.holo-view {
+	width: min(620px, calc(100vw - 24px));
+	max-width: none;
+	max-height: calc(100dvh - 24px);
+	padding: 16px;
+}
+.holo-large {
+	display: block;
+	width: min(100%, 100dvh - 260px);
+	min-width: 220px;
+	aspect-ratio: 1;
+	margin: 0 auto 12px;
+	cursor: grab;
+	touch-action: none;
+}
+.holo-large:active {
+	cursor: grabbing;
+}
+.holo-views {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px;
+}
+.holo-btn[aria-pressed="true"] {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+.holo-view .hint {
+	margin: 10px 0;
+	text-align: center;
 }
 /* Shield icon: red and crossed out when down, grey when switched off (NAV mode, generators off). */
 .sv-ico {

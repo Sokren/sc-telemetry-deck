@@ -18,7 +18,9 @@ import { createSetup } from "./setup.js";
 import { createDebug, failureText } from "./debug.js";
 import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.js";
 import { shipCard } from "./shipcard.js";
-import { shieldDrawing, shieldIcon, shieldsOff } from "./shieldviz.js";
+import { ringHologram, shieldDrawing, shieldIcon, shieldsOff, withHologram } from "./shieldviz.js";
+import { hologramData, SHIP_PICTURES } from "./holo.js";
+import { createHologramView } from "./holo-view.js";
 import { HEADING_LOOKS } from "./headingviz.js";
 import { FOLDED_KEY, FOLD_PLACES, LIGHTS_PLACES, foldSummary, readFolded, toggleFolded, withWarningLights } from "./instrument-lights.js";
 import { createView } from "./view.js";
@@ -423,6 +425,37 @@ function renderLightsOption() {
 	);
 }
 
+// Ship in the middle of the shields (per device): its hologram (default) or the app icon.
+const PICTURE_KEY = "sctd-ship-picture";
+let shipPicture = SHIP_PICTURES.includes(storageGet(PICTURE_KEY)) ? storageGet(PICTURE_KEY) : SHIP_PICTURES[0];
+function renderPictureOption() {
+	$("opt-h-ship").textContent = t("optShip");
+	$("opt-ship-hint").textContent = t("optShipHint");
+	$("opt-ship").replaceChildren(
+		...SHIP_PICTURES.map((id) => {
+			const b = document.createElement("button");
+			b.type = "button";
+			b.className = "opt-theme";
+			b.setAttribute("role", "radio");
+			b.setAttribute("aria-checked", String(shipPicture === id));
+			b.textContent = t(`ship_${id}`);
+			b.addEventListener("click", () => {
+				if (id === shipPicture) return;
+				shipPicture = id;
+				storageSet(PICTURE_KEY, id);
+				renderPictureOption();
+				if (lastState) renderState(lastState);
+			});
+			return b;
+		}),
+	);
+}
+/** Hologram of the ship being flown, `null` when the app icon is shown instead. */
+const hologramOf = (status, functions) => (shipPicture === "holo" ? hologramData(status, functions) : null);
+const hologramView = createHologramView({ dialog: $("holo"), t: (k) => t(k) });
+/** One hologram for the Shields card of the Ship tab, which is built again on every frame. */
+const shipTabHologram = ringHologram();
+
 // Where cards fold (per device): on a phone or a tablet only (default), or on a PC too. The `can-fold` class on the
 // page turns folding on (view.js, deck.js, style.css, deck.css).
 const FOLD_KEY = "sctd-instrument-fold";
@@ -739,6 +772,7 @@ function renderOptions() {
 	renderNumbersOption();
 	renderHeadingOption();
 	renderLightsOption();
+	renderPictureOption();
 	renderFoldOption();
 	$("opt-h-danger").textContent = t("optDanger");
 	$("opt-danger-label").textContent = t("optDangerLabel");
@@ -1460,7 +1494,7 @@ function card(item) {
  * Shields card: a red crossed-out shield when every face is at 0, a grey one when they are switched off (`off`, see
  * `shieldsOff`), « ▲ recharging » under the label, then the faces drawn around the ship.
  */
-function shieldsCard(item, sh, off) {
+function shieldsCard(item, sh, off, hologram) {
 	const el = card(sh.down ? { ...item, text: "", unit: "", level: off ? "none" : "bad" } : item);
 	if (sh.down) {
 		const word = t(off ? "shieldsOff" : "shieldsDown");
@@ -1476,7 +1510,9 @@ function shieldsCard(item, sh, off) {
 	ring.className = "shield-ring";
 	const drawing = shieldDrawing("shield_ring");
 	drawing.set(sh, off);
-	ring.append(drawing.node);
+	const stage = withHologram(drawing, shipTabHologram);
+	ring.append(stage.el);
+	stage.set(hologram);
 	el.append(ring);
 	return el;
 }
@@ -1506,6 +1542,7 @@ function renderSituation(s, parts) {
 
 /** Draws the live state, only for the shown tab (the header always); a tab is drawn again when it is opened. */
 function renderState(s) {
+	hologramView.update(hologramOf(s.shipStatus, s.ship));
 	const parts = partsFor(currentTab);
 	if (parts.has("deck")) deck.setState(s);
 	if (parts.has("ship")) {
@@ -1667,7 +1704,7 @@ function renderShip(status, functions) {
 	} else $("ship-head").textContent = t("notInShip");
 	// The faces already sit under the Shields card: their own items are for views only.
 	const cards = status.instruments.filter((i) => !i.id.startsWith("shield_"));
-	$("ship-instruments").replaceChildren(...cards.map((i) => (i.id === "shields" && status.shields ? shieldsCard(i, status.shields, shieldsOff(status, functions)) : card(i))));
+	$("ship-instruments").replaceChildren(...cards.map((i) => (i.id === "shields" && status.shields ? shieldsCard(i, status.shields, shieldsOff(status, functions), hologramOf(status, functions)) : card(i))));
 	$("ship-lights").replaceChildren(
 		...status.annunciators.map((a) => {
 			const el = document.createElement("span");
@@ -1889,6 +1926,8 @@ const viewCtx = {
 	showRefused: () => showRefused(),
 	showMessage,
 	storage: { get: storageGet, set: storageSet },
+	hologram: (s) => hologramOf(s?.shipStatus, s?.ship),
+	openHologram: () => hologramView.open(),
 };
 const myView = createView({
 	...viewCtx,

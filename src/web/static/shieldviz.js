@@ -6,6 +6,7 @@
 // shield and a grey ring. Colours from `level-*` classes and theme variables (style.css): no colour here.
 
 import { compassRing, headingArc, headingFollower, headingOf, headingPill } from "./headingviz.js";
+import { createHologram } from "./holo.js";
 import { num } from "./numbers.js";
 
 export const SHIELD_STYLES = ["shield_ring", "shield_segments"];
@@ -207,11 +208,39 @@ export function shieldDrawing(style, opts = {}) {
 	};
 }
 
+/** Width of the hologram's picture, in SVG units: the ship stays inside the ring, a long flame runs over it. */
+const HOLO = 88;
+
+/**
+ * The drawing with the hologram of the ship in place of the app icon. `set(data)` with `data` from `hologramData`
+ * (holo.js), or `null`: the icon.
+ * @param {{ node: SVGSVGElement }} drawing from `shieldDrawing`
+ * @param {ReturnType<typeof createHologram>} holo
+ * @param {{ compass?: boolean }} [opts] same as `shieldDrawing`
+ */
+export function withHologram(drawing, holo, opts = {}) {
+	const stage = el("div", "sv-stage");
+	stage.style.setProperty("--holo", `${round((HOLO / (120 + 2 * (opts.compass ? COMPASS.pad : 0))) * 100)}%`);
+	stage.append(holo.canvas, drawing.node);
+	return { el: stage, set: (data) => stage.classList.toggle("has-holo", holo.set(data)) };
+}
+
+/** Hologram for a shield ring, seen from above, nose up like the ring; smaller and higher over the « down » icon. */
+export function ringHologram() {
+	let low = 0;
+	return createHologram((d, dt) => {
+		const goal = d.shields?.down ? 1 : 0;
+		low = Math.abs(goal - low) < 0.01 ? goal : low + (goal - low) * (1 - Math.exp(-dt * 8));
+		return { lite: true, zoom: 0.62 - 0.2 * low, lift: 0.02 + 0.09 * low, busy: low !== goal };
+	});
+}
+
 /**
  * A view item in a shield style: the drawing alone (no total, no name: the ring says it); from 2× wide with more than
  * one face, one bar per face beside it. Same shape as `renderGauge` (gauges.js).
  * `data` = the Shields instrument plus `shields` (status block), `shieldsOff` (see `shieldsOff`), `downText` and
- * `offText` (read aloud in place of the icons); on the Instrument panel tab also
+ * `offText` (read aloud in place of the icons), `hologram` (`hologramData`, or `null`: the app icon) and `openHologram`
+ * (a click on the hologram; `hologramText` names it); on the Instrument panel tab also
  * `headingLook` (« compass » or « arc »: the heading drawn with the ring), `heading` (instrument text) and `west`.
  * @param {"shield_ring" | "shield_segments"} style
  * @param {number} size width in 1× slots
@@ -223,7 +252,14 @@ export function renderShield(style, data, size = 1) {
 	const look = data.headingLook;
 	const drawing = shieldDrawing(style, { compass: look === "compass" });
 	const draw = el("div", "sv-draw");
-	draw.append(drawing.node);
+	const holo = ringHologram();
+	const stage = withHologram(drawing, holo, { compass: look === "compass" });
+	draw.append(stage.el);
+	if (data.openHologram) {
+		holo.canvas.classList.add("holo-open");
+		holo.canvas.title = data.hologramText ?? "";
+		holo.canvas.addEventListener("click", () => data.openHologram());
+	}
 	// Heading: the compass turns around the ring under its value, or the arc sits over it.
 	let heading = null;
 	if (look === "compass") {
@@ -253,6 +289,7 @@ export function renderShield(style, data, size = 1) {
 		const level = sh?.down ? (off ? "none" : "bad") : (d.level ?? "none");
 		root.className = `gauge g-${style} ${wide ? "gs2" : size <= 0.5 ? "gss" : "gs1"} level-${level}`;
 		drawing.set(sh, off);
+		stage.set(d.hologram ?? null);
 		heading?.set(headingOf(d.heading));
 		cap.textContent = d.label ?? "";
 		// One face: the bubble says it all, no list.
