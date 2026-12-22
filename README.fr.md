@@ -22,6 +22,7 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 ## Sommaire
 
 - [Démo](#-démo)
+- [Nouveautés de la 0.5.5](#nouveautés-de-la-055)
 - [Nouveautés de la 0.5.4](#nouveautés-de-la-054)
 - [Nouveautés de la 0.5.3](#nouveautés-de-la-053)
 - [Nouveautés de la 0.5.2](#nouveautés-de-la-052)
@@ -47,6 +48,14 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
 [![SC Telemetry Deck — vidéo de démo](https://img.youtube.com/vi/m7dSLhBj_5g/hqdefault.jpg)](https://youtu.be/m7dSLhBj_5g)
 
 ▶️ [Voir sur YouTube](https://youtu.be/m7dSLhBj_5g)
+
+## Nouveautés de la 0.5.5
+
+- **Hologramme de ton vaisseau** : le vaisseau que tu pilotes s'affiche en 3D au centre des boucliers, avec sa flamme, son train, ses ailes et l'état de sa coque ; un appui l'ouvre en grand. Les vaisseaux sont dessinés à la main, d'après des images des vaisseaux : il peut y avoir des erreurs. **⚙ Options › Affichage** remet l'icône de l'appli.
+- **Statut du perso** : une pastille dans l'onglet Personnage dit où en est ton perso (à pied, pilote, mitrailleur, EVA, à terre…), avec un avertissement à côté quand l'air est irrespirable.
+- **Réglages des plugins** : un seul onglet réunit les pages qui servent seulement à régler un plugin. L'onglet d'un plugin ne reste plus sur « Ce contenu est bloqué » après un redémarrage de l'appli.
+
+Le détail est dans le [journal des modifications](CHANGELOG.fr.md).
 
 ## Nouveautés de la 0.5.4
 

@@ -11,6 +11,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+## [0.5.5] — 2026-12-22
+
 ### Ajouté
 - Appli web : un **hologramme 3D du vaisseau piloté** au centre des boucliers, à la place de l’icône de l’appli (Instrument de bord, onglet Vaisseau et vues). Il prend les couleurs du thème. Sa flamme s’allonge avec la vitesse, passe à la couleur du boost, puis à celle du saut quantique, et s’éteint quand les moteurs sont coupés. 197 vaisseaux sont dessinés à la main pour l’appli, d’après des images des vaisseaux : il peut y avoir des erreurs. Les autres vaisseaux et les véhicules terrestres gardent l’icône.
 - Appli web : l’hologramme montre l’état de la coque : son contour prend la couleur d’attention sous 50 %, puis tout le vaisseau la couleur de danger sous 25 %. Sur la plupart des vaisseaux, le train d’atterrissage se déplie (masqué vu de dessus) ; sur le Cutlass et le Prospector, les réacteurs basculent en VTOL ; sur le Corsair et le Reliant, les ailes se plient et se déplient ; sur l’Arrow, les ailes se relèvent avec le train et la verrière s’ouvre avec la porte.
@@ -415,6 +417,8 @@ Première version.
 ### Problèmes connus
 - En 5.0 PTU, le jeu accepte l'action `mobiglas` mais n'ouvre pas le mobiGlas.
 
+[0.5.5]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.5
+[0.5.4]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.4
 [0.5.3]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.3
 [0.5.2]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.2
 [0.5.1]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.1
