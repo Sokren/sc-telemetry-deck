@@ -22,11 +22,6 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 - [Demo](#-demo)
 - [What's new in 0.5.5](#whats-new-in-055)
 - [What's new in 0.5.4](#whats-new-in-054)
-- [What's new in 0.5.3](#whats-new-in-053)
-- [What's new in 0.5.2](#whats-new-in-052)
-- [What's new in 0.5.1](#whats-new-in-051)
-- [What's new in 0.5.0](#whats-new-in-050)
-- [What's new in 0.4.0](#whats-new-in-040)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Plugins](#plugins)
@@ -53,8 +48,6 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 - **Character status**: a badge in the Character tab says where your character is (on foot, pilot, gunner, EVA, downed…), with a warning next to it when the air is not breathable.
 - **Plugin settings**: one tab holds the pages only used to set a plugin up. A plugin tab no longer stays on « This content is blocked » after the app restarts.
 
-The details are in the [changelog](CHANGELOG.md).
-
 ## What's new in 0.5.4
 
 - **Full screen on one tab**: a second full screen button shows the open tab only, without the header and the tabs. **Exit** (or Esc) leaves it.
@@ -62,67 +55,7 @@ The details are in the [changelog](CHANGELOG.md).
 - **Pulse and temperature**: in the Character tab, the pulse sweeps like a medical monitor and turns orange then red when it races; the body temperature takes a colour when it is too low or too high.
 - **Shields**: an icon replaces the « Down » word: a red crossed-out shield when they are down, a grey shield when they are switched off (NAV mode or generators off).
 
-The details are in the [changelog](CHANGELOG.md).
-
-## What's new in 0.5.3
-
-- **Foldable cards everywhere**, PC included (**⚙ Options › Display**), with an **Open all / Fold all** button on the right of the tabs.
-- **Phone**: the whole balance on the RPG sheet, a readable Navigation card during a jump, and the mission giver no longer covers the card's title.
-- **Health** read on 100, like in the game.
-
-The details are in the [changelog](CHANGELOG.md).
-
-## What's new in 0.5.2
-
-- **Instrument panel**: the ship's **warning lights** (top of the tab or in the Ship card, **⚙ Options › Display**), a **Commands** card (ATC, ATC cargo, Flight ready, Eject), and Doors, Locks and Night vision in Functions. See [Tabs](#tabs).
-- **Phone and tablet**: a readable one-column layout upright, cards that fold with a tap and show a summary.
-- **Intoxication** in words: Sober, Mild, Intoxicated, Overdose. API contract **1.22.0**.
-- **Write your own plugin**: a guide, a small kit and a second example. See [Plugins](#plugins).
-- **Game connected** shows at the game's main menu.
-- The VoiceAttack file is now `sc-telemetry-voiceattack-<version>.zip`.
-
-The details are in the [changelog](CHANGELOG.md).
-
-## What's new in 0.5.1
-
-- **Character** redrawn in a HUD style, in the colours of your theme, and two new tabs: **Quick Commands** and **RPG sheet**. See [Tabs](#tabs).
-- **Favourite emotes**: star an emote in the Emotes menu to pin it in Character and Quick Commands.
-- **SOS in Morse** and **Inventory** keys in Character and Quick Commands.
-- **🔁 Auto** simplified to five situations (on foot, EVA, pilot, mining, salvage), with every tab of the bar to choose from, plugin pages included.
-- **Open the folder** brings Explorer to the front.
-- Install steps for 5.0 follow CIG's official guide.
-
-The details are in the [changelog](CHANGELOG.md).
-
-## What's new in 0.5.0
-
-- **Game passphrase**: the 5.0 PTU asks for it, the app sends it (**⚙ Options › Game**). See [Installation](#star-citizen-50-live-game-options).
-- **HTTPS for tablets and phones**, HTTP kept as an option. See [Tablet and phone](#tablet-and-phone).
-- **Game on another PC** or another port. See [Game on another PC](#game-on-another-pc).
-- **Game schema scan** after a patch, and **📡 Ghost signal** items for the fields the app does not know yet. See [Game schema](#game-schema).
-- **Shields in detail**: one arc per face (one bubble, front and back, or four faces), the weakest face, shields down, recharging; ring or segments styles, one view item per face. See [Views](#views).
-- **New Instrument panel**: the Ship section with the shield ring, then a **Navigation** card (where you are, quantum drive, a button to open the star map), function tiles, character, tracked mission, performance. New **Cyan (HUD)** theme. See [Tabs](#tabs).
-- **Tracked mission**: the objective and progress no longer disappear between two game updates.
-- **Mining** group, right and view template (modules, laser type), and the **191 actions** of build 5.0.205.26720 PTU.
-- **New ship switches** read from the game: speed limiter, gravity compensation, stability, wind compensation, IFCS core, weapon gimbals, staggered fire. **Jettison volatile cargo** is a dangerous action (hold or slide, like eject).
-- **Heading** on the Instrument panel: compass around the shields, arc or title badge (⚙ Options › Display).
-- **VoiceAttack**: helmet, shields by face, tracked mission, "where am I", mining, new shield alerts. See [VoiceAttack](#voiceattack).
-- API contract **1.20.0**. See [Public API](#public-api).
-
-Details are in the [changelog](CHANGELOG.md).
-
-## What's new in 0.4.0
-
-- **One token per device**: each tablet or phone connects by scanning an invitation QR code. See [Tablet and phone](#tablet-and-phone).
-- **External access**: named tokens for VoiceAttack, an overlay or a bot, with a level and rights you choose. See [External access](#external-access).
-- **Plugins**: programs the app starts next to itself, with their own page and their own rights. See [Plugins](#plugins-1).
-- **VoiceAttack 2**: a plugin and FR / EN profiles to fly the ship by voice. See [VoiceAttack](#voiceattack).
-- **Instrument panel**, **RPG sheet** and **Quick commands**: new view templates. The Grid tab is gone. See [Views](#views).
-- **Logs** on disk and an export for support. See [Logs](#logs).
-- **New 5.0 PTU game data** (quantum travel, tracked mission, CrimeStat…), ready for when the API comes back.
-- **New icon** and **MPL-2.0 license**.
-
-Details are in the [changelog](CHANGELOG.md).
+The details of these versions and all the earlier ones are in the [changelog](CHANGELOG.md).
 
 ## Requirements
 
