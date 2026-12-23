@@ -140,7 +140,7 @@ Official references from CIG:
 
 #### Linux (Wine / LUG)
 
-Thanks to [u173487](https://github.com/u173487) for the first Linux steps ([issue #1](../../issues/1)). The game options or the `user.cfg` lines above should be enough, since the file is in the game folder, inside the Wine prefix (not tested on Linux yet). The Stream Deck plugin is Windows only. On Linux, use the web app: run `sc-telemetry-web.exe` with Wine, in the same prefix.
+Thanks to [u173487](https://github.com/u173487) for the first Linux steps ([issue #1](../../issues/1)). The game options or the `user.cfg` lines above should be enough, since the file is in the game folder, inside the Wine prefix. A community member tested it on Linux and it worked for them. The Stream Deck plugin is Windows only. On Linux, use the web app: run `sc-telemetry-web.exe` with Wine, in the same prefix.
 
 ### 2. Download the plugin or the web app
 
@@ -220,7 +220,7 @@ These tools come from the author of SC Telemetry Deck. They work **with the web 
 | [**WingPulse**](https://github.com/Sokren/wingpulse) | Share your own vitals (health, condition) with your group through a relay your org hosts. | Public beta |
 | **WingCrew** | Twitch bot: viewers spend channel points to trigger the game actions the streamer ticked. Dangerous actions stay off unless the streamer enables them. | In development |
 | **WingRoom** | Your room follows the game: your lights react to hits, shields going down, low health and more, through Home Assistant or a Philips Hue bridge. Each effect can be turned off, and a gentle mode softens the light changes. | In development, soon |
-| **WingDroid** | A small droid on your screen reacts to your flight with moves, beeps and a voice. It can also show on your stream. ▶️ [Watch the Short](https://youtube.com/shorts/YS-zkVp3RfI) | In development, soon |
+| **WingDroid** | A small droid on your screen reacts to your flight with moves, beeps and a voice. It can also show on your stream. ▶️ [Watch the Short](https://youtube.com/shorts/-89o1dSi50A) | In development, soon |
 
 ## Web app
 

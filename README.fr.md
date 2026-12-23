@@ -142,7 +142,7 @@ Références officielles de CIG (en anglais) :
 
 #### Linux (Wine / LUG)
 
-Merci à [u173487](https://github.com/u173487) pour les premières étapes sous Linux ([issue n°1](../../issues/1)). Les options du jeu ou les lignes de `user.cfg` ci-dessus devraient suffire, puisque le fichier est dans le dossier du jeu, à l'intérieur du préfixe Wine (pas encore testé sous Linux). Le plugin Stream Deck est réservé à Windows. Sous Linux, utilise l'appli web : lance `sc-telemetry-web.exe` avec Wine, dans le même préfixe.
+Merci à [u173487](https://github.com/u173487) pour les premières étapes sous Linux ([issue n°1](../../issues/1)). Les options du jeu ou les lignes de `user.cfg` ci-dessus devraient suffire, puisque le fichier est dans le dossier du jeu, à l'intérieur du préfixe Wine. Une personne de la communauté l'a testé sous Linux et ça a marché chez elle. Le plugin Stream Deck est réservé à Windows. Sous Linux, utilise l'appli web : lance `sc-telemetry-web.exe` avec Wine, dans le même préfixe.
 
 ### 2. Télécharger le plugin ou l'appli web
 
@@ -222,7 +222,7 @@ Ces outils viennent de l'auteur de SC Telemetry Deck. Ils marchent **avec l'appl
 | [**WingPulse**](https://github.com/Sokren/wingpulse) | Partager tes propres constantes (santé, état) avec ton groupe via un relais hébergé par ton org. | Bêta publique |
 | **WingCrew** | Bot Twitch : les viewers dépensent des points de chaîne pour déclencher les actions du jeu que le streamer a cochées. Les actions dangereuses restent coupées sauf si le streamer les active. | En développement |
 | **WingRoom** | Ta pièce suit le jeu : tes lampes réagissent aux impacts, aux boucliers qui tombent, à la santé basse et à d'autres moments, avec Home Assistant ou un pont Philips Hue. Chaque effet se désactive, et un mode doux adoucit les variations de lumière. | En développement, bientôt |
-| **WingDroid** | Un petit droïde à l'écran réagit à ton vol avec des gestes, des bips et une voix. Il peut aussi s'afficher sur ton stream. ▶️ [Voir le Short (en anglais)](https://youtube.com/shorts/YS-zkVp3RfI) | En développement, bientôt |
+| **WingDroid** | Un petit droïde à l'écran réagit à ton vol avec des gestes, des bips et une voix. Il peut aussi s'afficher sur ton stream. ▶️ [Voir le Short (en anglais)](https://youtube.com/shorts/-89o1dSi50A) | En développement, bientôt |
 
 ## Appli web
 
