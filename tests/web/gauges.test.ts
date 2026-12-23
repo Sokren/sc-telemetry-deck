@@ -54,10 +54,16 @@ describe("jauges : segments allumés", () => {
 
 describe("jauges : modèle", () => {
 	test("pourcentage reçu", () => {
-		expect(gaugeModel({ text: "82", unit: "%", percent: 82, level: "ok" })).toEqual({ pct: 82, text: "82", level: "ok" });
+		expect(gaugeModel({ text: "82", unit: "%", percent: 82, level: "ok" })).toEqual({ pct: 82, cap: null, text: "82", level: "ok" });
 	});
 	test("pas de pourcentage : « — »", () => {
-		expect(gaugeModel({ text: "—", unit: "", level: "none" })).toEqual({ pct: null, text: "—", level: "none" });
+		expect(gaugeModel({ text: "—", unit: "", level: "none" })).toEqual({ pct: null, cap: null, text: "—", level: "none" });
+	});
+	test("lowered max (injury): cap in percent, never under the value, none at a full max", () => {
+		expect(gaugeModel({ text: "60", percent: 60, cap: 80 }).cap).toBe(80);
+		expect(gaugeModel({ text: "90", percent: 90, cap: 80 }).cap).toBe(90);
+		expect(gaugeModel({ text: "60", percent: 60, cap: 100 }).cap).toBeNull();
+		expect(gaugeModel({ text: "—", cap: 80 }).cap).toBeNull();
 	});
 	test("bornes et valeurs invalides", () => {
 		expect(gaugeModel({ text: "0", unit: "%", percent: -5, level: "bad" }).pct).toBe(0);

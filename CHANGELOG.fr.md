@@ -11,6 +11,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Ajouté
+- Contrat d’API **1.25.0** : `health`, `oxygen`, `hunger`, `thirst` et `body_temperature` portent `current` et `max` tels que le jeu les envoie, et `cap` (le max baissé, en pourcentage) existe aussi pour l’oxygène, la faim et la soif.
+- Appli web : une jauge dont le jeu baisse le max, par exemple la santé à 80 % au plus après une blessure grave, le montre partout : la partie hors d’atteinte est hachurée en rouge et le nom indique « max 80 % ». Avant, seul le cadran Santé de l’onglet Personnage le faisait. Pas dessiné sur l’apparence « touche » d’une vue.
+- API : **`hold_ms`** sur `POST /api/v1/actions/{name}/trigger` garde l’action appuyée, 10 secondes au plus, pour les actions que le jeu marque `holdable` (par exemple un ping chargé).
+
+### Modifié
+- API : les textes sont en **anglais** par défaut, comme l’API du jeu. La langue du navigateur (`Accept-Language`) n’est plus lue : ajoute `?lang=fr` pour le français. L’appli web reste dans la langue que tu as choisie.
+- API et appli web : les mots d’état sont **ceux du jeu** : COUPLED / DECOUPLED (COUPLÉ / DÉCOUPLÉ en français), LOCKED / UNLOCKED pour les cardans (BLOQUÉ / DÉBLOQUÉ en français), DEPLOYED / RETRACTED pour le train, le VTOL et la transformation, CLOSED / OPENED pour les portes, LOCKED / UNLOCKED pour leurs verrous (BLOQUÉ / DÉBLOQUÉ en français), ON / OFF quand le jeu dit seulement oui ou non. `state` ne change pas.
+
+### Corrigé
+- Sur un vaisseau sans réservoir quantique, le carburant quantique affiche « — », et non plus 0 % en rouge.
+- En mode furtif, la fonction NAV / SCM indique FURTIF, et non plus « — ». Un appui passe en NAV.
+- Doc de l’API : l’API du jeu est documentée par CIG, demande une passphrase et envoie 20 trames par seconde ; 25 fonctions vaisseau, `game` dans l’événement `state`.
+
 ## [0.5.5] — 2026-12-22
 
 ### Ajouté

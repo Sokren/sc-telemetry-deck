@@ -168,10 +168,10 @@ describe("shipStatusOf", () => {
 		const by = Object.fromEntries(s.instruments.map((i) => [i.id, i]));
 		expect(by.weapons_ready).toMatchObject({ label: "Armes prêtes", text: "1 / 2", unit: "", percent: 50, level: "warn" });
 		expect(by.weapon_group).toMatchObject({ label: "Groupe d'armes", text: "Toutes", level: "none" });
-		expect(by.gimbals).toMatchObject({ label: "Cardans", text: "Fixes", level: "none" });
+		expect(by.gimbals).toMatchObject({ label: "Cardans", text: "Bloqués", level: "none" });
 		const en = shipStatusOf(titan.vehicle, titan.actor, "en", { weapons: { preset_name: "Missiles", weapons: [gun(true)] }, tracker });
 		expect(en.instruments.find((i) => i.id === "weapon_group")).toMatchObject({ label: "Weapon group", text: "Missiles" });
-		expect(en.instruments.find((i) => i.id === "gimbals")).toMatchObject({ text: "Free" });
+		expect(en.instruments.find((i) => i.id === "gimbals")).toMatchObject({ label: "Gimbals", text: "Unlocked" });
 		const none = shipStatusOf(titan.vehicle, titan.actor, "fr", { tracker });
 		for (const id of ["weapons_ready", "weapon_group", "gimbals"]) expect(none.instruments.find((i) => i.id === id)).toMatchObject({ text: "—" });
 	});
@@ -206,11 +206,21 @@ describe("shipStatusOf", () => {
 			const f = st.flight as Obj;
 			const instr = { ...(f.instruments as Obj), boost: { critical: true, reserves: 0.9 } } as Obj;
 			delete instr.hydrogen_fuel;
+			delete instr.quantum_fuel;
 			f.instruments = instr;
 		});
 		const by = Object.fromEntries(shipStatusOf(v, titan.actor, "fr").instruments.map((i) => [i.id, i]));
 		expect(by.hydrogen).toMatchObject({ text: "—", level: "none" });
+		expect(by.quantum).toMatchObject({ text: "—", level: "none" });
 		expect(by.boost).toMatchObject({ text: "90", level: "bad" });
+	});
+
+	test("quantum tank present but empty → 0 % in red, not « — »", () => {
+		const v = withVehicle((st) => {
+			const f = st.flight as Obj;
+			f.instruments = { ...(f.instruments as Obj), quantum_fuel: 0 };
+		});
+		expect(shipStatusOf(v, titan.actor, "en").instruments.find((i) => i.id === "quantum")).toMatchObject({ text: "0", level: "bad" });
 	});
 
 	test("coque absente (ancienne version du jeu) → « — » plutôt que 0 % rouge", () => {

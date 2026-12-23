@@ -26,8 +26,8 @@ export type StreamSubscription = { cancel(): void };
 export interface GameApi {
 	/** Rejette si le jeu ne répond pas dans le délai. */
 	listActions(timeoutMs: number): Promise<GameAction[]>;
-	/** Ne rejette jamais. */
-	trigger(name: string, timeoutMs: number): Promise<TriggerResult>;
+	/** Ne rejette jamais. `holdMs` : the game keeps the action pressed that long (`holdable` actions only). */
+	trigger(name: string, timeoutMs: number, holdMs?: number): Promise<TriggerResult>;
 	/** Ouvre `TelemetryStream`. `onEnd` est appelé une seule fois (fin, erreur, jeu injoignable), jamais après `cancel()`. */
 	openStream(onFrame: (frame: TelemetryFrame) => void, onEnd: (err?: Error) => void): StreamSubscription;
 	close(): void;

@@ -1485,6 +1485,14 @@ function card(item) {
 		bar.className = "bar";
 		bar.innerHTML = "<i></i>";
 		bar.firstChild.style.width = `${Math.round(item.percent)}%`;
+		// The game lowered the max (an injury): the part out of reach is hatched, and the label says the max.
+		if (typeof item.cap === "number" && item.cap < 100) {
+			const blocked = document.createElement("b");
+			blocked.className = "gblock";
+			blocked.style.width = `${100 - item.cap}%`;
+			bar.append(blocked);
+			el.querySelector(".label").textContent = `${item.label} · ${t("deckCap").replace("{0}", `${Math.floor(item.cap)} %`)}`;
+		}
 		el.append(bar);
 	}
 	return el;

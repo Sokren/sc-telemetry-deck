@@ -207,7 +207,7 @@ export function createDeck(ctx) {
 		const v = vital(id);
 		return v?.available && typeof v.percent === "number" ? v.percent : null;
 	};
-	/** Health only: the most health can come back to while an injury lowers the game's max (`null` otherwise). */
+	/** The most a gauge can come back to while the game lowers its max, e.g. health after an injury (`null` otherwise). */
 	const cap = (id) => dialCap(pct(id), vital(id)?.cap);
 	const measure = (id) => {
 		const v = vital(id);
@@ -281,8 +281,8 @@ export function createDeck(ctx) {
 			<div class="dt-diallabel">${esc(name)}</div>${limit === null ? "" : `<div class="dt-dialcap">${esc(t("deckCap").replace("{0}", fmtPct(limit)))}</div>`}</div></div>`;
 	}
 	const tint = (v, good) => (v === null ? "sub" : v < 25 ? "red" : v < 50 ? "warn" : good);
-	const bar = (glyph, name, v, good = "cool") =>
-		`<div class="dt-resource" style="--tint:var(--${tint(v, good)})"><div class="dt-values">${inline(glyph, name)}<span class="dt-code">${esc(fmtPct(v))}</span></div><span class="dt-meter" aria-hidden="true"><span style="width:${v ?? 0}%"></span></span></div>`;
+	const bar = (glyph, name, v, good = "cool", limit = null) =>
+		`<div class="dt-resource" style="--tint:var(--${tint(v, good)})"><div class="dt-values">${inline(glyph, name)}<span class="dt-code">${esc(fmtPct(v))}${limit === null ? "" : ` · ${esc(t("deckCap").replace("{0}", fmtPct(limit)))}`}</span></div><span class="dt-meter" aria-hidden="true"><span style="width:${v ?? 0}%"></span>${limit === null ? "" : `<b style="width:${100 - limit}%"></b>`}</span></div>`;
 	const vit = (glyph, name, id) => {
 		const v = vital(id);
 		const ok = v?.available && v.text !== "—";
@@ -414,8 +414,8 @@ export function createDeck(ctx) {
 			<div class="dt-box dt-bio${foldBox("vitals")}">${foldCaption("vitals", "activity", t("deckVitals"), [sumPart(t("deckHealth"), fmtPct(pct("health"))), sumPart(t("deckOxygen"), fmtPct(pct("oxygen")))].join(" · "))}
 				<div class="dt-instruments">${dial(t("deckHealth"), pct("health"), "heart-pulse", "ok", cap("health"))}
 					<div class="dt-vitals">${vit("activity", t("deckPulse"), "heart_rate")}${vit("thermometer", t("deckBody"), "body_temperature")}</div>
-					${dial(t("deckOxygen"), pct("oxygen"), "wind", "cool")}</div>
-				<div class="dt-resources">${bar("utensils", t("deckFood"), pct("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"))}</div>
+					${dial(t("deckOxygen"), pct("oxygen"), "wind", "cool", cap("oxygen"))}</div>
+				<div class="dt-resources">${bar("utensils", t("deckFood"), pct("hunger"), "cool", cap("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"), "cool", cap("thirst"))}</div>
 			</div>
 			<div class="dt-box dt-env${foldBox("env")}">${foldCaption("env", "scan", t("deckEnvironment"), breathable() === null ? "" : sumPart("", t(breathable() ? "deckAir" : "deckNoAir")))}<div class="dt-rows">${airChip()}${environment()}</div></div>
 		</div>
@@ -524,7 +524,7 @@ export function createDeck(ctx) {
 			</div>
 			<div class="dt-stack">
 				<div class="dt-box dt-quest${foldBox("mission")}">${foldCaption("mission", "crosshair", t("deckMission"), questSum())}${mission(false)}</div>
-				<div class="dt-box${foldBox("resources")}">${foldCaption("resources", "activity", t("deckResources"), sumPart(t("deckHealth"), fmtPct(pct("health"))))}<div class="dt-gaugelist">${bar("heart-pulse", t("deckHealth"), pct("health"), "ok")}${bar("wind", t("deckOxygen"), pct("oxygen"))}${bar("utensils", t("deckFood"), pct("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"))}</div></div>
+				<div class="dt-box${foldBox("resources")}">${foldCaption("resources", "activity", t("deckResources"), sumPart(t("deckHealth"), fmtPct(pct("health"))))}<div class="dt-gaugelist">${bar("heart-pulse", t("deckHealth"), pct("health"), "ok", cap("health"))}${bar("wind", t("deckOxygen"), pct("oxygen"), "cool", cap("oxygen"))}${bar("utensils", t("deckFood"), pct("hunger"), "cool", cap("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"), "cool", cap("thirst"))}</div></div>
 			</div>
 		</div>
 		<details class="dt-box dt-physio"${physioOpen() ? " open" : ""} data-fold-box=""><summary class="cursor-interaction dt-caption" data-fold="deck:sheet-physio" data-fold-open="" title="${esc(t("foldHint"))}">${icon("sliders-horizontal")}${esc(t("deckPhysiology"))}<span aria-hidden="true" class="dt-dash"></span><span class="dt-sum">${sumPart(t("deckAirLine"), breathable() === null ? "—" : breathable() ? t("deckYes") : t("deckNo"))}</span><span aria-hidden="true" class="dt-chev"></span></summary>

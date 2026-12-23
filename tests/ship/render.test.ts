@@ -31,7 +31,7 @@ describe("libellés", () => {
 describe("toShipView", () => {
 	test("mots d'état selon la fonction et la langue", () => {
 		expect(toShipView("gear", "on", "fr")).toEqual({ id: "gear", label: "Train", word: "SORTI", tone: "on" });
-		expect(toShipView("gear", "off", "en")).toMatchObject({ word: "UP", tone: "off" });
+		expect(toShipView("gear", "off", "en")).toMatchObject({ word: "RETRACTED", tone: "off" });
 		expect(toShipView("master_nav", "off", "fr")).toMatchObject({ word: "SCM", tone: "off" });
 		expect(toShipView("decoupled", "off", "en")).toMatchObject({ word: "COUPLED" });
 		expect(toShipView("lights", "on", "fr")).toMatchObject({ word: "ON", tone: "on" });

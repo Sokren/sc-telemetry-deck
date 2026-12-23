@@ -10,10 +10,11 @@ Le contrat complet est le fichier OpenAPI servi par l'appli.
 | Propriété | Valeur |
 |---|---|
 | URL de base | `http://127.0.0.1:8743` |
-| Contrat | OpenAPI 3, version **1.24.0** (0.5.4 : 1.23.0 ; 0.5.2 : 1.22.0 ; 0.5.1 : 1.21.0 ; 0.4.0 : 1.17.0) |
+| Contrat | OpenAPI 3, version **1.25.0** (0.5.5 : 1.24.0 ; 0.5.4 : 1.23.0 ; 0.5.2 : 1.22.0 ; 0.5.1 : 1.21.0 ; 0.4.0 : 1.17.0) |
 | Fichier du contrat | `GET /api/v1/openapi.json` (sans jeton) |
 | Doc interactive | Swagger UI sur `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
+| Langue | Textes en anglais. Ajoute `?lang=fr` pour le français (depuis le contrat 1.25.0, `Accept-Language` n’est plus lu) |
 | Temps réel | Server-Sent Events (SSE) sur `/api/v1/events` |
 
 ## Prérequis
@@ -143,15 +144,17 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | Méthode | Chemin | Rôle |
 |---|---|---|
 | `GET` | `/api/v1/character` | Position, rôle d'équipage, état (vivant, à terre, mort), mode, lieu, zone d'armistice, CrimeStat, mission suivie |
-| `GET` | `/api/v1/vitals` | Toutes les constantes avec texte, unité, niveau (`ok`, `warn`, `bad`) et pourcentage |
+| `GET` | `/api/v1/vitals` | Toutes les constantes avec texte, unité, niveau (`ok`, `warn`, `bad`) et pourcentage. Les jauges (`health`, `oxygen`, `hunger`, `thirst`, `body_temperature`) portent aussi `current` et `max` tels que le jeu les envoie (depuis le contrat 1.25.0) |
 | `GET` | `/api/v1/vitals/{id}` | Une constante (`health`, `oxygen`, `hunger`, `thirst`, `body_temperature`…) |
+
+`percent` est sur l’échelle complète. Quand le jeu baisse le `max` d’une jauge, par exemple la santé après une blessure grave, `cap` dit jusqu’où elle peut remonter : une santé à 80 avec un max de 80 donne `percent: 80` et `cap: 80`, pas 100 %.
 
 ### Vaisseau
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
 | `GET` | `/api/v1/ship/status` | Fiche du vaisseau, instruments, voyants, saut quantique, boucliers en détail (`shields` : faces, tombés, face la plus faible, recharge, depuis 1.20.0) |
-| `GET` | `/api/v1/ship/functions` | Les 18 fonctions vaisseau et leur état |
+| `GET` | `/api/v1/ship/functions` | Les 25 fonctions vaisseau et leur état |
 | `GET` | `/api/v1/ship/functions/{id}` | Une fonction (`gear`, `lights`, `vtol`, `decoupled`, `master_nav`, `power_engines`…) |
 | `POST` | `/api/v1/ship/functions/{id}/press` | Appuyer sur une fonction. Corps : `{"mode": "toggle" \| "on" \| "off"}` |
 
@@ -160,6 +163,7 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 - `toggle` envoie la commande opposée à l'état lu.
 - `on` et `off` n'envoient rien si la fonction est déjà dans cet état (`decision: "noop"`).
 - `409` si le vaisseau n'a pas la fonction (`code: "unavailable"`) ou si aucune commande ne convient à l'état lu (`code: "no_command"` : état inconnu sans bascule, croisière en lecture seule).
+- En mode furtif, `master_nav` est `off` avec le mot `STEALTH` (`FURTIF` avec `?lang=fr`, depuis le contrat 1.25.0) : `toggle` et `on` envoient NAV, `off` envoie SCM.
 - Puissance générale, portes et verrous marchent dans les deux sens : couper, ouvrir et déverrouiller sont envoyés.
 
 ### Actions
@@ -167,7 +171,9 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | Méthode | Chemin | Rôle |
 |---|---|---|
 | `GET` | `/api/v1/actions` | Actions acceptées par le jeu, groupées par catégorie, avec leurs libellés |
-| `POST` | `/api/v1/actions/{name}/trigger` | Déclencher une action par son nom (`v_lights_on`, `emote_wave`…) |
+| `POST` | `/api/v1/actions/{name}/trigger` | Déclencher une action par son nom (`v_lights_on`, `emote_wave`…). Corps facultatif : `{"hold_ms": 1500}` |
+
+`hold_ms` (depuis le contrat 1.25.0) garde l'action appuyée, comme le champ du jeu : de 0 à 10 000 ms, seulement pour les actions listées avec `holdable: true`. Par exemple, `v_invoke_ping` maintenu envoie un ping chargé. Une valeur hors limites donne `400 invalid_hold_ms` ; le jeu refuse l'appui maintenu sur une autre action (`502`, `TRIGGER_GAME_ACTION_STATUS_HOLD_NOT_ALLOWED`).
 
 ### Morse
 
@@ -240,7 +246,7 @@ curl -H "Authorization: Bearer <JETON>" http://127.0.0.1:8743/api/v1/ship/functi
 ```
 
 ```json
-{"id":"gear","name":"Landing gear","label":"Gear","state":"on","word":"DOWN","words":{"on":"DOWN","off":"UP"}}
+{"id":"gear","name":"Landing gear","label":"Gear","state":"on","word":"DEPLOYED","words":{"on":"DEPLOYED","off":"RETRACTED"}}
 ```
 
 `state` vaut `on`, `off`, `moving-on`, `moving-off`, `unavailable` (le vaisseau n'a pas la fonction) ou `unknown` (pas de donnée fiable).
@@ -297,7 +303,7 @@ data: {"views":[…]}
 | Événement | Quand | Contenu |
 |---|---|---|
 | `status` | À la connexion, puis à chaque changement | Même objet que `GET /api/v1/status` |
-| `state` | Quand une valeur change, 4 fois par seconde au plus | `vitals`, `ship`, `character`, `shipStatus`, `morse` |
+| `state` | Quand une valeur change, 4 fois par seconde au plus | `vitals`, `ship`, `character`, `shipStatus`, `game`, `morse` |
 | `views` | À la connexion, puis à chaque création, enregistrement ou suppression d'une vue | Même objet que `GET /api/v1/views` |
 
 Le serveur envoie un commentaire `: ping` toutes les 15 secondes.

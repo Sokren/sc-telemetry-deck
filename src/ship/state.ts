@@ -40,6 +40,13 @@ function enumPair(x: unknown, on: string, off: string): ShipState {
 
 const NAV = "VEHICLE_MASTER_MODE_NAVIGATION";
 const SCM = "VEHICLE_MASTER_MODE_SCM";
+const STEALTH = "VEHICLE_MASTER_MODE_STEALTH";
+
+/** Third master mode, neither NAV nor SCM: `readShipState` says `unknown`, the web app and its API name it. */
+export function isStealthMode(vehicle: Obj | undefined, actor: Obj | undefined): boolean {
+	if (actor && obj(actor.state)?.locomotion !== "ACTOR_LOCOMOTION_STATE_SEATED") return false;
+	return obj(obj(vehicle?.state)?.master_mode)?.mode === STEALTH;
+}
 
 /**
  * Lit l'état d'une fonction. `vehicle` : section `vehicle` du flux (état sous `.state`), `undefined`
