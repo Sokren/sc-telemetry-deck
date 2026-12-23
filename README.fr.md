@@ -392,7 +392,7 @@ La première fois, Windows peut demander d'autoriser l'appli dans le pare-feu :
 
 L'appli web expose une API REST documentée pour des overlays de stream, des bots, des tableaux de bord ou de la domotique.
 
-- Ouvre la Swagger UI sur `http://127.0.0.1:8743/api/docs` pour lire le contrat OpenAPI (version **1.24.0**) et essayer chaque requête. Le contrat est aussi sur `/api/v1/openapi.json`.
+- Ouvre la Swagger UI sur `http://127.0.0.1:8743/api/docs` pour lire le contrat OpenAPI (version **1.25.0**) et essayer chaque requête. Le contrat est aussi sur `/api/v1/openapi.json`.
 - Lis le perso, les instruments du vaisseau, les voyants et les fonctions du vaisseau.
 - Déclenche des actions, appuie sur les fonctions du vaisseau et gère les vues.
 - Reçois les mises à jour en temps réel avec les Server-Sent Events (SSE) sur `/api/v1/events`.
@@ -417,7 +417,8 @@ Tous les points d'accès, avec des exemples : [référence de l'API de l'appli 
 - Le droit **Minage** (modules, type de laser) fait partie du niveau Pilotage.
 - Choisis si le jeton marche aussi depuis le réseau local.
 - Le jeton n'est montré qu'une fois. Ensuite, tu peux le **renouveler** (l'ancien cesse aussitôt de marcher), le **stopper** 15 min, 1 h ou jusqu'à reprise, ou le **révoquer**.
-- Un **journal en direct** montre ses derniers appels ; chaque action dangereuse y est marquée « action sensible ».
+- Un **journal en direct** montre ses derniers appels, les identiques regroupés sur une ligne. Ceux qui demandent ton attention sont surlignés, avec la raison ; chaque action dangereuse y est marquée « action sensible ».
+- Après **5 appels refusés** en 10 minutes, l'appli met l'accès **en pause** et te le signale en haut de la page. Vérifie ses droits, puis clique sur **Reprendre**.
 - Un outil connaît ses propres droits avec `GET /api/v1/access/me`.
 
 ### VoiceAttack

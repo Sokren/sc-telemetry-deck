@@ -68,6 +68,8 @@ export async function startTestServer(opts: { game?: FakeHandlers | null; extra?
 		logsOpenFolder: () => {},
 		// Schema scan routes exist (built-in schema, empty store in the temp folder).
 		schema: schemaDeps(dir),
+		// Tests chain refused calls on purpose: no automatic pause unless the test asks for it.
+		pauseAfter: 0,
 		...opts.extra,
 	};
 	// Les plugins de test appellent l'API de ce serveur (port connu seulement après l'écoute).

@@ -10,7 +10,7 @@ Le contrat complet est le fichier OpenAPI servi par l'appli.
 | Propriété | Valeur |
 |---|---|
 | URL de base | `http://127.0.0.1:8743` |
-| Contrat | OpenAPI 3, version **1.24.0** (0.5.4 : 1.23.0 ; 0.5.2 : 1.22.0 ; 0.5.1 : 1.21.0 ; 0.4.0 : 1.17.0) |
+| Contrat | OpenAPI 3, version **1.25.0** (0.5.5 : 1.24.0 ; 0.5.4 : 1.23.0 ; 0.5.2 : 1.22.0 ; 0.5.1 : 1.21.0 ; 0.4.0 : 1.17.0) |
 | Fichier du contrat | `GET /api/v1/openapi.json` (sans jeton) |
 | Doc interactive | Swagger UI sur `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -60,6 +60,8 @@ Une catégorie d'actions apparue après un patch du jeu reste fermée pour ce je
 
 `GET /api/v1/access/me` répond à tout jeton en marche, quel que soit son niveau.
 Un jeton stoppé, ou utilisé hors du PC sans son option `lan`, reste refusé.
+
+Après **5 appels refusés** (`401`, `403`) en 10 minutes, l'appli met le jeton externe **en pause** : chaque appel reçoit `403` avec la raison `stopped`, jusqu'à ce que le joueur le reprenne. Un outil qui reçoit `level` doit donc cesser de répéter l'appel. Le jeton d'un plugin n'est jamais mis en pause.
 
 - Les droits sont vérifiés à chaque appel : lis-les au démarrage, puis de nouveau après un 403.
 - Teste les droits dans `can`, pas le nom du niveau. Ignore les clés que tu ne connais pas.

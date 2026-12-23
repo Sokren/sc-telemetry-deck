@@ -11,6 +11,14 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Added
+- External access: after **5 refused calls within 10 minutes**, the app **pauses** the access and closes its connections. The top bar and the External access window say so. Check its rights, then click **Resume**. Plugins are not concerned.
+- API contract **1.25.0**: `stopped.reason` is `refused` when the app paused the token itself.
+
+### Changed
+- Logs of external access and plugins: **identical calls take a single line**, with their count (“× 42”) and the time of the last one. Hover the count to see when the first one came. A tool that retries in a loop no longer fills the log.
+- In these logs, calls that need your attention are **highlighted**, with the reason in plain words: red for a refusal or an error, orange for a plugin out of reach (404). The latter also counts in the ⚠ alerts.
+
 ## [0.5.5] — 2026-12-22
 
 ### Added

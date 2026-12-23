@@ -11,6 +11,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Ajouté
+- Accès externes : après **5 appels refusés en 10 minutes**, l'appli met l'accès **en pause** et coupe ses connexions. La barre du haut et la fenêtre Accès externes le signalent. Vérifie ses droits, puis clique sur **Reprendre**. Les plugins ne sont pas concernés.
+- Contrat de l'API **1.25.0** : `stopped.reason` vaut `refused` quand l'appli a mis le jeton en pause.
+
+### Modifié
+- Journaux des accès externes et des plugins : les **appels identiques tiennent sur une seule ligne**, avec leur nombre (« × 42 ») et l'heure du dernier. L'heure du premier s'affiche au survol. Un outil qui réessaie en boucle ne remplit plus le journal.
+- Dans ces journaux, les appels qui demandent ton attention sont **surlignés**, avec la raison en clair : rouge pour un refus ou une erreur, orange pour un plugin injoignable (404). Ce dernier compte aussi dans les alertes ⚠.
+
 ## [0.5.5] — 2026-12-22
 
 ### Ajouté

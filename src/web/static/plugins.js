@@ -3,7 +3,7 @@
 // (dossier `plugins` à côté de l'appli). Sur le PC seulement (l'API répond 403 ailleurs). Un plugin nouveau ou modifié
 // ne se lance qu'après la fenêtre de consentement, qui montre la commande exacte, les fichiers et ce qu'il demande.
 
-import { isAlert } from "./access.js";
+import { attentionOf, groupCalls } from "./log-groups.js";
 import { createRedrawGuard } from "./redraw-guard.js";
 import { callChoices, callsToSend, canTick, capRights, ceilingOf, detectLevel, groupsFor, labelKey, presetRights, renderCallGroup, renderRights } from "./rights-ui.js";
 
@@ -311,7 +311,7 @@ export function createPlugins(ctx) {
 		const l = logs[id];
 		if (!l) return 0;
 		const since = seen[id] ?? "";
-		return l.calls.entries.filter((e) => isAlert(e.status) && e.at > since).length + l.output.filter((o) => o.stream === "err" && o.at > since).length;
+		return l.calls.entries.filter((e) => attentionOf(e) && e.at > since).length + l.output.filter((o) => o.stream === "err" && o.at > since).length;
 	};
 	function markSeen(id) {
 		const l = logs[id];
@@ -620,10 +620,18 @@ export function createPlugins(ctx) {
 			else {
 				if (l.calls.refused) box.append(el("p", "acc-refused", fmt("accessRefused", l.calls.refused)));
 				const list = el("ol", "acc-entries");
-				for (const e of [...l.calls.entries].reverse()) {
-					const li = el("li", isAlert(e.status) ? "bad" : "");
-					li.append(el("span", "acc-at", time(e.at)), el("code", "", `${e.method} ${e.path}`), el("span", "acc-status", String(e.status)));
+				for (const { last: e, first, count } of groupCalls(l.calls.entries)) {
+					const why = attentionOf(e);
+					const li = el("li", why?.level ?? "");
+					li.append(el("span", "acc-at", time(e.at)), el("code", "", `${e.method} ${e.path}`));
+					if (count > 1) {
+						const n = el("span", "acc-count", `× ${count}`);
+						n.title = fmt("accessLogSame", count, time(first), time(e.at));
+						li.append(n);
+					}
+					li.append(el("span", "acc-status", String(e.status)));
 					if (e.sensitive) li.append(el("span", "acc-sensitive", `⚠ ${t("accessSensitive")}`));
+					if (why) li.append(el("span", "acc-why", `⚠ ${t(why.key)}`));
 					list.append(li);
 				}
 				box.append(list);

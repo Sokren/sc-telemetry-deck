@@ -12,6 +12,9 @@ import { capRights, cleanRights, parseRightsInput, type RightsMap } from "./righ
 export type AccessLevel = "read" | "pilot" | "pilot_full";
 export const ACCESS_LEVELS: readonly AccessLevel[] = ["read", "pilot", "pilot_full"];
 
+/** `reason: "refused"`: paused by the app itself, after too many refused calls (absent: stopped by the player). */
+export type Stopped = { until: string | null; reason?: "refused" };
+
 export type AccessToken = {
 	id: string;
 	name: string;
@@ -21,7 +24,7 @@ export type AccessToken = {
 	last4: string;
 	created: string;
 	/** Jeton stoppé : sans limite (`until: null`) ou jusqu'à cette date ; absent = en marche. */
-	stopped?: { until: string | null };
+	stopped?: Stopped;
 	/** Jeton d'un plugin lancé par l'appli (en mémoire seulement) : son dossier et ses droits sur les vues. */
 	plugin?: { id: string; views: ViewGrant };
 	/** Droits choisis un par un (absent = ceux du niveau), toujours plafonnés par le niveau. */
@@ -53,6 +56,9 @@ export const MAX_STOP_MINUTES = 1440;
 export const MAX_TOKEN_NAME = 32;
 export const TOKEN_PREFIX = "sct_ext_";
 export const PLUGIN_PREFIX = "sct_plg_";
+/** So many refused calls (401, 403) within this time: the app pauses the token until the player resumes it. */
+export const PAUSE_AFTER_REFUSALS = 5;
+export const PAUSE_WINDOW_MS = 10 * 60_000;
 const LOG_SIZE = 100;
 /** Appels en alerte, et actions sensibles, gardés en plus (chacun jusqu'à 50) quand d'autres appels les chassent des 100 derniers. */
 const KEPT_ALERTS = 50;
@@ -104,7 +110,7 @@ export function parseAccess(raw: unknown): AccessToken[] {
 		if (!name || !isLevel(o.level) || typeof o.lan !== "boolean") continue;
 		if (typeof o.hash !== "string" || !HASH.test(o.hash) || typeof o.last4 !== "string" || typeof o.created !== "string") continue;
 		const stop = obj(o.stopped);
-		const stopped = stop && (stop.until === null || (typeof stop.until === "string" && !Number.isNaN(Date.parse(stop.until)))) ? { until: stop.until as string | null } : undefined;
+		const stopped = stop && (stop.until === null || (typeof stop.until === "string" && !Number.isNaN(Date.parse(stop.until)))) ? { until: stop.until as string | null, ...(stop.reason === "refused" ? { reason: "refused" as const } : {}) } : undefined;
 		const rights = cleanRights(o.rights);
 		out.push({ id: o.id, name, level: o.level, lan: o.lan, hash: o.hash, last4: o.last4, created: o.created, ...(stopped ? { stopped } : {}), ...(rights ? { rights } : {}), ...withCalls(cleanCalls(o.calls)) });
 	}
@@ -134,10 +140,14 @@ export class AccessStore {
 	readonly #logs = new Map<string, { entries: AccessLogEntry[]; kept: AccessLogEntry[]; keptSensitive: AccessLogEntry[]; refused: number }>();
 	/** Jetons des plugins en marche, par dossier de plugin : jamais enregistrés. */
 	readonly #plugins = new Map<string, AccessToken>();
+	/** Times of the recent refused calls of each external token (ms). */
+	readonly #refusals = new Map<string, number[]>();
 
 	constructor(
 		private readonly settings: WebSettings,
 		private readonly save: () => void,
+		/** `pauseAfter`: refused calls before the automatic pause (0 = never); `onPaused`: a token was just paused. */
+		private readonly o: { pauseAfter?: number; onPaused?: (id: string) => void } = {},
 	) {}
 
 	list(): AccessToken[] {
@@ -180,6 +190,7 @@ export class AccessStore {
 		const given = parseCalls(patch.calls);
 		if (given === "invalid") return "invalid";
 		if (nameTaken(tokens, name, id)) return "name_taken";
+		this.#refusals.delete(id); // its rights may have changed: count again
 		const { rights: _old, calls: oldCalls, ...rest } = current;
 		const token: AccessToken = { ...rest, name, level, lan, ...(rights ? { rights } : {}), ...withCalls(given ?? oldCalls) };
 		this.settings.access = tokens.map((t) => (t.id === id ? token : t));
@@ -214,6 +225,7 @@ export class AccessStore {
 		const tokens = this.list();
 		const current = tokens.find((t) => t.id === id);
 		if (!current) return "unknown";
+		this.#refusals.delete(id);
 		const { stopped: _stopped, ...rest } = current;
 		return this.#replace(tokens, rest);
 	}
@@ -224,6 +236,25 @@ export class AccessStore {
 		return token;
 	}
 
+	/**
+	 * Refused call of an external token: the fifth within ten minutes pauses it, like a stop without limit. A plugin's
+	 * token is never paused (the app manages the plugin itself), nor one already stopped.
+	 */
+	#refusal(id: string, at: number): void {
+		const limit = this.o.pauseAfter ?? PAUSE_AFTER_REFUSALS;
+		const tokens = this.list();
+		const current = tokens.find((t) => t.id === id);
+		if (!limit || !current || isStopped(current, at)) return;
+		const recent = [...(this.#refusals.get(id) ?? []).filter((t) => at - t < PAUSE_WINDOW_MS), at];
+		if (recent.length < limit) {
+			this.#refusals.set(id, recent);
+			return;
+		}
+		this.#refusals.delete(id);
+		this.#replace(tokens, { ...current, stopped: { until: null, reason: "refused" } });
+		this.o.onPaused?.(id);
+	}
+
 	remove(id: string): boolean {
 		const tokens = this.list();
 		if (!tokens.some((t) => t.id === id)) return false;
@@ -231,6 +262,7 @@ export class AccessStore {
 		if (rest.length) this.settings.access = rest;
 		else delete this.settings.access;
 		this.#logs.delete(id);
+		this.#refusals.delete(id);
 		this.save();
 		return true;
 	}
@@ -288,8 +320,10 @@ export class AccessStore {
 				if (reserve.length > KEPT_ALERTS) reserve.shift();
 			}
 		}
-		if (entry.status === 401 || entry.status === 403) log.refused++;
+		const refused = entry.status === 401 || entry.status === 403;
+		if (refused) log.refused++;
 		this.#logs.set(id, log);
+		if (refused) this.#refusal(id, Date.parse(entry.at));
 	}
 
 	log(id: string): { entries: AccessLogEntry[]; refused: number; lastUsed: string | null } {

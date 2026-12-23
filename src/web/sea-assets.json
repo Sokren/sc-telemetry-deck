@@ -10,6 +10,7 @@
 	"static/game-address.js",
 	"static/options-tabs.js",
 	"static/rights-ui.js",
+	"static/log-groups.js",
 	"static/redraw-guard.js",
 	"static/schema-scan.js",
 	"static/schema-report.js",

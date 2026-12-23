@@ -95,6 +95,8 @@ export type AppDeps = {
 	debugSchema?: SchemaField[] | null;
 	/** Le jeu accepte-t-il les actions ? (par défaut : vérifié sur `game` toutes les 30 s). */
 	capability?: ActionCapability;
+	/** Refused calls before an external token is paused (0 = never); `PAUSE_AFTER_REFUSALS` by default. */
+	pauseAfter?: number;
 	/** Émission morse (par défaut : créée sur `game`). */
 	morse?: MorseControl;
 	/** Dossier de `swagger-ui-dist` (par défaut : résolu depuis node_modules). */
@@ -275,7 +277,13 @@ export function createApp(deps: AppDeps): App {
 	const devices = new DeviceStore({ settings: deps.settings, save });
 	const views = new ViewStore(deps.viewFile);
 	// Jetons externes (empreintes dans settings.json) ; « sur le PC » = même règle que les routes du réseau local.
-	const access = new AccessStore(deps.settings, save);
+	const access = new AccessStore(deps.settings, save, {
+		...(deps.pauseAfter !== undefined ? { pauseAfter: deps.pauseAfter } : {}),
+		onPaused: (id) => {
+			journal.audit("token_paused", "app", { data: { token: id } });
+			events.closeFor(id);
+		},
+	});
 	const isLocal = deps.isLocal ?? ((req: IncomingMessage) => isLoopback(req.socket.remoteAddress));
 	const gameAuth = deps.gameAuth ?? gameAuthFromSettings(deps.settings, save);
 	const events = new EventHub({ hub: deps.hub, morse, status, countermeasures, shields, condition, views: (lang) => ({ views: views.list(lang) }) });

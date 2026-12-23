@@ -390,7 +390,7 @@ The first time, Windows can ask you to allow the app in the firewall: tick **Pri
 
 The web app exposes a documented REST API for stream overlays, bots, dashboards or home automation.
 
-- Open the Swagger UI at `http://127.0.0.1:8743/api/docs` to read the OpenAPI contract (version **1.24.0**) and try each request. The contract is also at `/api/v1/openapi.json`.
+- Open the Swagger UI at `http://127.0.0.1:8743/api/docs` to read the OpenAPI contract (version **1.25.0**) and try each request. The contract is also at `/api/v1/openapi.json`.
 - Read the character, the ship instruments, the warning lights and the ship functions.
 - Trigger actions, press ship functions and manage views.
 - Get real-time updates with Server-Sent Events (SSE) on `/api/v1/events`.
@@ -415,7 +415,8 @@ Every endpoint, with examples: [web app API reference](docs/api/web-app-api.md).
 - The **Mining** right (modules, laser type) is part of the Pilot level.
 - Choose whether the token also works from the local network.
 - The token is shown once. Afterwards, you can **renew** it (the old one stops working at once), **stop** it for 15 min, 1 h or until resumed, or **revoke** it.
-- A **live log** shows its latest calls; each dangerous action is marked "sensitive action".
+- A **live log** shows its latest calls, identical ones on one line. Those that need your attention are highlighted, with the reason; each dangerous action is marked "sensitive action".
+- After **5 refused calls** within 10 minutes, the app **pauses** the access and tells you at the top of the page. Check its rights, then click **Resume**.
 - A tool learns its own rights with `GET /api/v1/access/me`.
 
 ### VoiceAttack

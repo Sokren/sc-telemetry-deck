@@ -10,7 +10,7 @@ The full contract is the OpenAPI file that the app serves.
 | Property | Value |
 |---|---|
 | Base URL | `http://127.0.0.1:8743` |
-| Contract | OpenAPI 3, version **1.24.0** (0.5.4: 1.23.0; 0.5.2: 1.22.0; 0.5.1: 1.21.0; 0.4.0: 1.17.0) |
+| Contract | OpenAPI 3, version **1.25.0** (0.5.5: 1.24.0; 0.5.4: 1.23.0; 0.5.2: 1.22.0; 0.5.1: 1.21.0; 0.4.0: 1.17.0) |
 | Contract file | `GET /api/v1/openapi.json` (no token needed) |
 | Interactive docs | Swagger UI at `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -60,6 +60,8 @@ An action category added by a game patch stays closed for such a token, unless i
 
 `GET /api/v1/access/me` answers every running token, whatever its level.
 A stopped token, or one used off the PC without its `lan` option, is still refused.
+
+After **5 refused calls** (`401`, `403`) within 10 minutes, the app **pauses** the external token: every call gets `403` with the reason `stopped`, until the player resumes it. A tool that gets `level` should therefore stop repeating the call. A plugin's token is never paused.
 
 - Rights are checked on every call: read them at start, and again after a 403.
 - Test the rights in `can`, not the level name. Ignore keys you do not know.
