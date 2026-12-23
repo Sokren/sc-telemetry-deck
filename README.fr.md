@@ -243,7 +243,7 @@ Une petite appli locale sert la page à ton navigateur. Lance `sc-telemetry-web.
 - **Personnage** : nom, rôle ou vaisseau, lieu et pastille de statut (à pied, pilote, mitrailleur, EVA, à terre…), constantes (santé, pouls, température du corps, oxygène, nourriture, eau), environnement (air respirable, température extérieure, pression, gravité, radiations, intoxication), mission suivie, une ligne **Actions** (carte stellaire, mobiGlas, torche, casque, visière, inventaire, SOS morse) et le menu **Émotes** avec ses 34 émotes. L'étoile à côté d'une émote l'épingle dans **Émotes favorites** (12 au plus, gardées sur cet appareil).
 - **Quick Commands** : des touches façon Stream Deck pour le pilotage (train, phares, VTOL, découplage, G-safe, vision nocturne, limiteur, stabilité), la navigation (ATC, appontage, ping, quantique), les actions perso, l'alimentation (prêt au vol, coupure maintenue 1,5 s, boucliers, armes) et tes émotes favorites.
 - **Fiche RPG** : identité, solde, lieu, juridiction, zone d'armistice, CrimeStat, effets, mission suivie, ressources et physiologie.
-- **Vaisseau** : un résumé du perso sur une ligne, l'encart **Mon vaisseau** (modèle, constructeur, en vol ou posé, mode, boost, anneau de bouclier avec un arc par face et l'hologramme du vaisseau au centre), l'encart **Navigation**, un gros bouton **✈ Prêt au vol**, les instruments, les voyants et les 25 fonctions, cliquables sauf la croisière.
+- **Vaisseau** : un résumé du perso sur une ligne, l'encart **Mon vaisseau** (modèle, constructeur, en vol ou posé, mode, boost), l'encart **Navigation**, un gros bouton **✈ Prêt au vol**, les instruments (avec l'anneau de bouclier, un arc par face, et l'hologramme du vaisseau au centre), les voyants et les 25 fonctions, cliquables sauf la croisière.
 - **🧭 Instrument de bord** : une vue toute faite pour une tablette posée à côté du clavier. Les voyants viennent en premier, puis la section Vaisseau (hologramme dans l'anneau de bouclier, vitesse, altitude radar, jauges à crans pour la coque, l'hydrogène, le carburant quantique et le boost, interrupteur NAV), **Navigation** (système, ce dont tu es près, le lieu, juridiction, zone d'armistice, puis le saut quantique et un bouton **Ouvrir carte stellaire** : l'API ne peut pas choisir de destination), les tuiles de fonctions, l'encart **Commandes** (ATC, prêt au vol, éjection en maintenant…), le perso, la mission suivie et les performances. Elle ne se modifie pas et ne compte pas dans tes 10 vues.
 - **Tes vues** : voir [Vues](#vues).
 - **Onglets des plugins** : un plugin peut afficher sa page dans son propre onglet. Les pages qui servent seulement à régler un plugin partagent l'onglet **Réglages des plugins**. Voir [Installer et gérer les plugins](#installer-et-gérer-les-plugins).
@@ -347,7 +347,7 @@ Ils ne contiennent jamais de jeton, ni pseudo, lieu, solde, mission ou sortie de
 Utilise ton téléphone ou une vieille tablette comme panneau tactile pour le jeu. Tu n'installes rien sur l'appareil.
 
 <p align="center">
-  <img src="docs/images/phone.png" height="420" alt="Appli web sur un téléphone, onglet Vaisseau">
+  <img src="docs/images/phone.png" height="420" alt="Appli web sur un téléphone, onglet Instrument de bord">
   <img src="docs/images/tablet-qr.png" height="420" alt="Fenêtre Tablette / téléphone sur le PC, avec son QR code">
 </p>
 

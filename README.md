@@ -241,7 +241,7 @@ A small local app serves the page to your browser. Run `sc-telemetry-web.exe`: t
 - **Character**: name, role or ship, place and status badge (on foot, pilot, gunner, EVA, downed…), vitals (health, pulse, body temperature, oxygen, food, water), environment (breathable air, outside temperature, pressure, gravity, radiation, intoxication), tracked mission, an **Actions** row (star map, mobiGlas, flashlight, helmet, visor, inventory, SOS in Morse) and the **Emotes** menu with its 34 emotes. The star next to an emote pins it in **Favorite emotes** (12 at most, kept on this device).
 - **Quick Commands**: Stream Deck-like keys for piloting (gear, lights, VTOL, decoupled, G-safe, night vision, speed limiter, stability), navigation (ATC, docking, ping, quantum), personal actions, power (flight ready, power cut held 1.5 s, shields, weapons) and your favorite emotes.
 - **RPG sheet**: identity, balance, place, jurisdiction, armistice zone, CrimeStat, effects, tracked mission, resources and physiology.
-- **Ship**: a one-line character summary, the **My ship** card (model, manufacturer, flying or landed, mode, boost, shield ring with one arc per face and the hologram of the ship in the middle), the **Navigation** card, a large **✈ Flight ready** button, the instruments, the warning lights and the 25 functions, clickable except cruise.
+- **Ship**: a one-line character summary, the **My ship** card (model, manufacturer, flying or landed, mode, boost), the **Navigation** card, a large **✈ Flight ready** button, the instruments (with the shield ring, one arc per face, and the hologram of the ship in the middle), the warning lights and the 25 functions, clickable except cruise.
 - **🧭 Instrument panel**: a ready-made view for a tablet next to the keyboard. The warning lights come first, then the Ship section (hologram in the shield ring, speed, radar altitude, notched gauges for hull, hydrogen, quantum fuel and boost, NAV switch), **Navigation** (system, what you are near, the place, jurisdiction, armistice zone, then the quantum drive and an **Open the star map** button: the API cannot choose a destination), the function tiles, the **Commands** card (ATC, flight ready, eject by holding…), the character, the tracked mission and the performance. It cannot be edited and does not count in your 10 views.
 - **Your views**: see [Views](#views).
 - **Plugin tabs**: a plugin can show its page in its own tab. The pages only used to set a plugin up share the **Plugin settings** tab. See [Install and manage plugins](#install-and-manage-plugins).
@@ -345,7 +345,7 @@ They never contain a token, nor player name, location, balance, mission or plugi
 Use your phone or an old tablet as a touch panel for the game. You install nothing on the device.
 
 <p align="center">
-  <img src="docs/images/phone.png" height="420" alt="Web app on a phone, Ship tab">
+  <img src="docs/images/phone.png" height="420" alt="Web app on a phone, Instrument panel tab">
   <img src="docs/images/tablet-qr.png" height="420" alt="Tablet / phone window on the PC, with its QR code">
 </p>
 
