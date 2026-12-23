@@ -359,7 +359,9 @@ La première fois, Windows peut demander d'autoriser l'appli dans le pare-feu :
 - Un jeton n'est pas attaché au matériel : quelqu'un qui le copie depuis le navigateur de l'appareil peut s'en servir. Un appareil perdu ? Retire-le sur le PC.
 - Un appareil a les droits de la page, sans les réglages : seul le PC change le réseau local, les jetons, les plugins et les mises à jour. Le jeton admin de l'appli ne marche que sur le PC.
 - Le QR code et l'adresse IP restent masqués jusqu'à ce que tu cliques **👁 Afficher** : tu peux streamer sans risque. **Copier le lien** marche même masqué.
-- La connexion **n'est pas chiffrée** : utilise-la chez toi, pas sur un Wi-Fi public. Un appareil inconnu dans la liste ? Retire-le.
+- La connexion est **chiffrée (HTTPS)** par défaut. La première fois, l'appareil affiche un avertissement de sécurité, car le certificat est créé sur ton PC : c'est normal, accepte-le une fois.
+- **Non chiffrée (HTTP)** est une option. Elle peut être encore active si tu as associé des appareils avant la version 0.5.0 : décoche-la une fois qu'ils utilisent tous HTTPS. En HTTP, tout passe en clair sur le Wi-Fi, y compris le jeton de l'appareil.
+- Même en HTTPS, utilise l'appli chez toi, pas sur un Wi-Fi public. Un appareil inconnu dans la liste ? Retire-le.
 - Option avancée, **à tes risques** : **Écouter sur toutes les interfaces (0.0.0.0)** expose l'appli sur toutes les cartes réseau du PC. N'importe qui sur ces réseaux qui obtient le lien peut piloter le jeu.
 
 ### La page ne se charge pas sur l'appareil

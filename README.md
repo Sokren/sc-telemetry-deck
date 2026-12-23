@@ -357,7 +357,9 @@ The first time, Windows can ask you to allow the app in the firewall: tick **Pri
 - A token is not tied to the hardware: someone who copies it from the device's browser can use it. Lost a device? Remove it on the PC.
 - A device has the page's rights, without the settings: only the PC changes the local network, tokens, plugins and updates. The app's admin token only works on the PC.
 - The QR code and the IP address stay hidden until you click **👁 Show**: you can stream safely. **Copy link** works even when hidden.
-- The connection is **not encrypted**: use it at home, not on public Wi-Fi. An unknown device in the list? Remove it.
+- The connection is **encrypted (HTTPS)** by default. The first time, the device shows a security warning because the certificate is made on your PC: that is expected, accept it once.
+- **Unencrypted (HTTP)** is an option. It can still be on if you paired devices before version 0.5.0: untick it once they all use HTTPS. With HTTP, everything crosses the Wi-Fi in clear text, including the device's token.
+- Even with HTTPS, use the app at home, not on public Wi-Fi. An unknown device in the list? Remove it.
 - Advanced option, **at your own risk**: **Listen on all interfaces (0.0.0.0)** exposes the app on every network adapter of the PC. Anyone on those networks who gets the link can control the game.
 
 ### The page does not load on the device
