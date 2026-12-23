@@ -2,13 +2,14 @@
 
 **EN** [English](README.md) · 🇫🇷 **Français** · 📜 [Journal des modifications](CHANGELOG.fr.md)
 
-Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l'API de télémétrie locale du jeu (gRPC, `127.0.0.1:2942`).
+**Appli web** pour **Star Citizen**, basée sur l'API de télémétrie locale du jeu (gRPC, `127.0.0.1:2942`) : ton vaisseau, ton perso et tes commandes dans un navigateur, sur le PC, une tablette ou un téléphone.
 
-- Déclenche les actions exposées par le jeu (émotes, torche, phares, train, master mode…) et vois l'état réel du vaisseau sur la touche.
-- Affiche les constantes du personnage sur les touches et les molettes du Stream Deck + (oxygène, santé, températures…).
-- Pas de Stream Deck ? Les mêmes boutons dans ton navigateur, sur le PC, une tablette ou un téléphone.
+- Vois en direct l'état de ton vaisseau et de ton perso : boucliers, coque, carburant, vitesse, santé, oxygène, températures…
+- Déclenche les actions exposées par le jeu (émotes, torche, phares, train, master mode…) et vois l'état réel du vaisseau sur le bouton.
+- Compose tes propres vues, une par écran.
 - Ouvre le jeu à tes autres outils : API documentée, VoiceAttack, plugins.
 - Aucune modification du jeu, aucune lecture de sa mémoire : uniquement l'API locale fournie par le client.
+- Tu as un Stream Deck ? Utilise [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), le plugin officiel de CIG. Le plugin Stream Deck de ce projet est [obsolète](#plugin-stream-deck).
 
 > [!NOTE]
 > **Star Citizen 5.0 est en LIVE.** L'API locale du jeu demande une **passphrase** : copie-la dans les options du jeu et colle-la dans l'appli (voir [Installation](#star-citizen-50-live-options-du-jeu)).
@@ -30,8 +31,17 @@ Plugin Stream Deck **et appli web autonome** pour **Star Citizen**, basés sur l
   - [Plugin Stream Deck](#plugin-stream-deck) (obsolète)
   - [Plugins du même auteur](#plugins-du-même-auteur)
 - [Appli web](#appli-web)
+  - [Onglets](#onglets)
+  - [Vues](#vues)
+  - [Options](#options)
+  - [Jeu sur un autre PC](#jeu-sur-un-autre-pc)
+  - [Schéma du jeu](#schéma-du-jeu)
 - [Tablette et téléphone](#tablette-et-téléphone)
 - [Brancher d'autres outils](#brancher-dautres-outils)
+  - [API publique](#api-publique)
+  - [Accès externes](#accès-externes)
+  - [VoiceAttack](#voiceattack)
+  - [Installer et gérer les plugins](#installer-et-gérer-les-plugins)
 - [L'API du jeu en bref](#lapi-du-jeu-en-bref)
 - [Limites connues](#limites-connues)
 - [Développement](#développement)
@@ -64,7 +74,7 @@ Le détail de ces versions et toutes les précédentes sont dans le [journal des
 | | Version minimale |
 |---|---|
 | Star Citizen | **5.0 (LIVE)** : affichage et actions |
-| Logiciel Stream Deck | 7.1 (pour le plugin seulement) |
+| Logiciel Stream Deck | 7.1 (seulement pour le plugin Stream Deck obsolète) |
 | Windows | 10 ou 11 (l'appli web marche aussi sous Linux avec Wine) |
 | Node.js | 24 (développement seulement) |
 
@@ -113,7 +123,7 @@ Ces étapes suivent le guide officiel de CIG, [Telemetry API › Enable the Serv
    server.game.telemetry.debug.displayinfo = 1
    ```
 
-   Pour choisir toi-même la passphrase, ajoute `server.game.telemetry.passphrase = <PASSPHRASE>`, où `<PASSPHRASE>` compte jusqu'à 128 caractères ASCII imprimables, sans espace au début ni à la fin. Sans cette ligne, le jeu en crée une et l'enregistre dans ton profil. Les mêmes lignes marchent dans la console du jeu, sans le `=`, par exemple `server.game.telemetry.enabled 1`.
+   Pour choisir toi-même la passphrase, ajoute `server.game.telemetry.passphrase = <PASSPHRASE>`, où `<PASSPHRASE>` compte jusqu'à 128 caractères ASCII imprimables. N'y mets aucune espace, ni de tiret au début ou à la fin : l'appli refuse une passphrase qui contient une espace, ou qui commence ou finit par `-`. Sans cette ligne, le jeu en crée une et l'enregistre dans ton profil. Les mêmes lignes marchent dans la console du jeu, sans le `=`, par exemple `server.game.telemetry.enabled 1`.
 1. Lance le jeu, puis copie la passphrase comme à l'étape 6 ci-dessus.
 
 ##### Dépannage
@@ -144,7 +154,7 @@ Références officielles de CIG (en anglais) :
 
 Merci à [u173487](https://github.com/u173487) pour les premières étapes sous Linux ([issue n°1](../../issues/1)). Les options du jeu ou les lignes de `user.cfg` ci-dessus devraient suffire, puisque le fichier est dans le dossier du jeu, à l'intérieur du préfixe Wine. Une personne de la communauté l'a testé sous Linux et ça a marché chez elle. Le plugin Stream Deck est réservé à Windows. Sous Linux, utilise l'appli web : lance `sc-telemetry-web.exe` avec Wine, dans le même préfixe.
 
-### 2. Télécharger le plugin ou l'appli web
+### 2. Télécharger l'appli web
 
 Prends les fichiers de la dernière [release](../../releases/latest) :
 
@@ -191,7 +201,7 @@ Sur **Actor Display** et **Ship Display** :
 - Le jeu n'envoie pas le stock maximal des contre-mesures et de l'hydrogène : 100 % = le plus grand stock vu pour ce modèle de vaisseau pendant qu'un afficheur est visible.
 - Les G subis n'ont pas de limite connue, donc pas de couleur.
 - Affichage seulement : le jeu ne permet ni de lancer des contre-mesures, ni de changer de groupe d'armes, ni de verrouiller les cardans depuis une touche.
-- Les FPS et le ping demandent peut-être `server.game.telemetry.debug.displayinfo` dans le jeu.
+- Les FPS et le ping demandent **Game Telemetry Debug Info** dans les options du jeu (`server.game.telemetry.debug.displayinfo`).
 
 Sur **Ship Action** :
 
@@ -226,26 +236,31 @@ Ces outils viennent de l'auteur de SC Telemetry Deck. Ils marchent **avec l'appl
 
 ## Appli web
 
-Les mêmes boutons et afficheurs que le Stream Deck, dans un navigateur, servis par une petite appli locale. Lance `sc-telemetry-web.exe` : la page `http://127.0.0.1:8743/` s'ouvre avec ton jeton d'accès.
+Une petite appli locale sert la page à ton navigateur. Lance `sc-telemetry-web.exe` : la page `http://127.0.0.1:8743/` s'ouvre avec ton jeton d'accès.
 
 ### Onglets
 
-- **Personnage** : constantes (santé, pouls, température du corps, oxygène, nourriture, eau), environnement (air respirable, température extérieure, pression, gravité, radiations), mission suivie, une ligne **Actions** (carte stellaire, mobiGlas, torche, casque, visière, inventaire, SOS morse) et le menu **Émotes** avec ses 34 émotes. L'étoile à côté d'une émote l'épingle dans **Émotes favorites** (12 au plus, gardées sur cet appareil).
+- **Personnage** : nom, rôle ou vaisseau, lieu et pastille de statut (à pied, pilote, mitrailleur, EVA, à terre…), constantes (santé, pouls, température du corps, oxygène, nourriture, eau), environnement (air respirable, température extérieure, pression, gravité, radiations, intoxication), mission suivie, une ligne **Actions** (carte stellaire, mobiGlas, torche, casque, visière, inventaire, SOS morse) et le menu **Émotes** avec ses 34 émotes. L'étoile à côté d'une émote l'épingle dans **Émotes favorites** (12 au plus, gardées sur cet appareil).
 - **Quick Commands** : des touches façon Stream Deck pour le pilotage (train, phares, VTOL, découplage, G-safe, vision nocturne, limiteur, stabilité), la navigation (ATC, appontage, ping, quantique), les actions perso, l'alimentation (prêt au vol, coupure maintenue 1,5 s, boucliers, armes) et tes émotes favorites.
 - **Fiche RPG** : identité, solde, lieu, juridiction, zone d'armistice, CrimeStat, effets, mission suivie, ressources et physiologie.
-- **Vaisseau** : un gros bouton **✈ Prêt au vol**, un résumé du perso sur une ligne, l'encart **Mon vaisseau** (modèle, constructeur, en vol ou posé, mode, boost, anneau de bouclier avec un arc par face), les instruments, les voyants et les 18 fonctions, cliquables sauf la croisière.
-- **🧭 Instrument de bord** : une vue toute faite pour une tablette posée à côté du clavier. La section Vaisseau vient en premier (anneau de bouclier, vitesse, altitude radar, jauges à crans), puis **Navigation** (système, ce dont tu es près, le lieu, juridiction, zone d'armistice, puis le saut quantique et un bouton **Ouvrir carte stellaire** : l'API ne peut pas choisir de destination), les tuiles de fonctions, le perso, la mission suivie et les performances. Elle ne se modifie pas et ne compte pas dans tes 10 vues.
+- **Vaisseau** : un résumé du perso sur une ligne, l'encart **Mon vaisseau** (modèle, constructeur, en vol ou posé, mode, boost, anneau de bouclier avec un arc par face et l'hologramme du vaisseau au centre), l'encart **Navigation**, un gros bouton **✈ Prêt au vol**, les instruments, les voyants et les 25 fonctions, cliquables sauf la croisière.
+- **🧭 Instrument de bord** : une vue toute faite pour une tablette posée à côté du clavier. Les voyants viennent en premier, puis la section Vaisseau (hologramme dans l'anneau de bouclier, vitesse, altitude radar, jauges à crans pour la coque, l'hydrogène, le carburant quantique et le boost, interrupteur NAV), **Navigation** (système, ce dont tu es près, le lieu, juridiction, zone d'armistice, puis le saut quantique et un bouton **Ouvrir carte stellaire** : l'API ne peut pas choisir de destination), les tuiles de fonctions, l'encart **Commandes** (ATC, prêt au vol, éjection en maintenant…), le perso, la mission suivie et les performances. Elle ne se modifie pas et ne compte pas dans tes 10 vues.
 - **Tes vues** : voir [Vues](#vues).
+- **Onglets des plugins** : un plugin peut afficher sa page dans son propre onglet. Les pages qui servent seulement à régler un plugin partagent l'onglet **Réglages des plugins**. Voir [Installer et gérer les plugins](#installer-et-gérer-les-plugins).
+- **🐞 Debug** : désactivé par défaut, voir [Onglet Debug](#onglet-debug).
+
+Un clic sur le titre d'une carte la replie ou la rouvre. Le bouton à droite des onglets le fait pour toutes les cartes : **Tout ouvrir** ou **Tout replier**. Deux boutons en haut affichent la page en plein écran : toute l'appli, ou seulement l'onglet ouvert (ils sont cachés quand le navigateur ne le permet pas, par exemple sur iPhone).
 
 ### Vues
 
 Une vue est ta propre disposition de cases. Tu peux en avoir 10, par exemple une par écran (PC, tablette, téléphone).
 
 - **Créer** : **＋ Nouvelle vue**, vierge ou depuis un modèle :
-  - *Commandes rapides* : les boutons de l'ancien onglet Grille et d'autres commandes courantes, dessinés comme des touches Stream Deck ;
+  - *Commandes rapides* : les commandes courantes, dessinées comme des touches Stream Deck ;
   - *Fiche RPG* : personnage, solde, barres de ressources, effets et quête en cours ;
   - *Instrument de bord* : une copie modifiable de l'onglet du même nom ;
-  - *Xeneon Edge – pilote* : un poste de pilotage pour écran tactile large 2560×720.
+  - *Xeneon Edge – pilote* : un poste de pilotage pour écran tactile large 2560×720 ;
+  - *Minage* : type de laser, consommables, module, scan et largage de la cargaison volatile, pour un vaisseau de minage.
 - **Modifier** : ouvre le cadenas, puis ajoute des cases avec le menu **Ajouter** (constantes, instruments, voyants, fonctions du vaisseau, actions, émotes, morse) et déplace-les par glisser-déposer, à la souris ou au doigt. Range-les dans des sections nommées : pleine largeur, moitié ou tiers, hautes ou non. Ferme le cadenas pour utiliser la vue.
 - **Personnaliser** : choisis l'**habillage** de la vue (*Standard*, *HUD vaisseau*, *Cockpit*, *Instrument de bord*, *Fiche RPG*). Le bouton **⚙** d'une case change son nom affiché et son style : carte, anneau, arc, barre, segments, chiffre en gros, ligne, règle de cap, interrupteur, touche Stream Deck… Les boucliers ont leurs propres styles **anneau** et **segments** (un arc par face, la recharge est animée), et chaque face peut être une case à part. Les actions sensibles peuvent demander de **glisser** ou de **maintenir 1,5 s**. La largeur d'une case va de 1 à 16 emplacements (boutons **−** / **+**).
 - **Morse** (une macro pour le jeu de rôle, voir **Morse Code** dans [Plugin Stream Deck](#plugin-stream-deck)) : une case envoie un message enregistré (texte, torche ou phares, vitesse, répétitions, réglés avec ✏️), ou un message tapé sur le moment.
@@ -259,13 +274,13 @@ Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et s
 
 **⚙ Options** a cinq onglets :
 
-- **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Cyan (HUD), Clair) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), résumé du perso en haut de l'onglet Vaisseau, contour rouge en état dangereux, vue automatique.
+- **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Cyan (HUD), Clair (jour)) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), résumé du perso en haut de l'onglet Vaisseau, place du cap et des voyants dans l'Instrument de bord, hologramme ou icône de l'appli au centre des boucliers, cartes repliables, contour rouge en état dangereux, vue automatique.
 - **Jeu** : la passphrase du jeu (PC seulement), l'[adresse du jeu](#jeu-sur-un-autre-pc) (PC seulement) et le [schéma du jeu](#schéma-du-jeu) (scan sur le PC seulement, lecture seule ailleurs). Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu refuse la passphrase.
 - **Connexions** : Tablette / téléphone, Accès externes et Plugins (PC seulement).
 - **Système** : mises à jour, Journaux (PC seulement), Avancé (mode debug et 📡 Signal fantôme, cet appareil).
 - **Aide** : premiers pas, À propos, API.
 
-Les Options s'ouvrent sur le dernier onglet utilisé.
+Les Options s'ouvrent sur le dernier onglet utilisé, ou sur **Jeu** quand le jeu refuse la passphrase.
 
 **Mises à jour** : l'appli vérifie sur GitHub au démarrage, puis chaque jour, s'il existe une version principale plus récente (préversions ignorées). Elle n'envoie aucune donnée et ne télécharge rien : un badge **⬆ x.y.z disponible** mène à la page de la version. Tu peux désactiver la vérification.
 
@@ -284,7 +299,7 @@ Le plugin Stream Deck parle toujours au jeu de son propre PC (`127.0.0.1:2942`).
 
 ### Schéma du jeu
 
-L'appli lit les données du jeu avec un schéma intégré à chaque version. Après un patch, le jeu peut envoyer des champs que ce schéma ne connaît pas encore. **⚙ Options › Jeu › Scanner le jeu…** (PC seulement) lit le schéma contenu dans `StarCitizen.exe` :
+L'appli lit les données du jeu avec un schéma intégré à chaque version. Après un patch, le jeu peut envoyer des champs que ce schéma ne connaît pas encore. **⚙ Options › Jeu › Scanner le jeu…** (PC seulement) lit le schéma contenu dans `StarCitizen.exe` :
 
 1. Choisis le dossier LIVE ou PTU (trouvé tout seul la plupart du temps).
 1. Le scan lit l'exe (quelques secondes) et le compare au schéma utilisé.
@@ -298,7 +313,9 @@ L'appli affiche ces données quand le jeu les envoie. Elles sont arrivées avec 
 
 - Barre du haut : **état du jeu** (menu principal, chargement, en jeu, menu ouvert).
 - Onglet Vaisseau : encart **Navigation** (où tu es, puis le saut quantique : destination, temps restant, distance, charge, calibrage). Assis dans un vaisseau, le jeu n'envoie que le système ; à pied, il envoie aussi la planète ou la station et le lieu.
-- Onglet Personnage : pseudo, **mode** (vol, combat, minage, récupération…), lieu et juridiction, zone d'armistice, **CrimeStat** et **mission suivie**.
+- Onglet Personnage : pseudo, lieu, zone d'armistice (à pied) et **mission suivie**.
+- Fiche RPG : juridiction, zone d'armistice et **CrimeStat**.
+- Cases de vue seulement : le **mode** (vol, combat, minage, récupération…).
 - Onglet Debug : rubrique **Performances** (FPS, temps CPU, rendu et GPU, mémoire vidéo, ping, perte de paquets, serveur, shard).
 
 Toutes ces données existent aussi en cases de vue (menu **Ajouter**, onglet **Jeu**).
@@ -316,7 +333,7 @@ L'onglet Debug affiche tout ce que le jeu envoie. Sers-t'en pour vérifier ce qu
 
 ### Journaux
 
-L'appli tient deux journaux sur disque, dans `%APPDATA%\SC Telemetry Deck\logs\` :
+L'appli tient deux journaux sur disque, dans `%APPDATA%\SC Telemetry Deck\logs\` :
 
 - l'**historique** (`audit.jsonl`) dit qui a fait quoi : appli démarrée ou arrêtée, jetons créés ou révoqués, accès réseau local, plugins, actions dangereuses envoyées, accès refusés ;
 - le **diagnostic** (`app.jsonl`) suit les erreurs : données du jeu perdues ou retrouvées, port occupé, erreurs internes.
@@ -327,7 +344,7 @@ Ils ne contiennent jamais de jeton, ni pseudo, lieu, solde, mission ou sortie de
 
 ## Tablette et téléphone
 
-Pas de Stream Deck ? Utilise ton téléphone ou une vieille tablette comme panneau tactile pour le jeu. Tu n'installes rien sur l'appareil.
+Utilise ton téléphone ou une vieille tablette comme panneau tactile pour le jeu. Tu n'installes rien sur l'appareil.
 
 <p align="center">
   <img src="docs/images/phone.png" height="420" alt="Appli web sur un téléphone, onglet Vaisseau">
@@ -375,7 +392,7 @@ La première fois, Windows peut demander d'autoriser l'appli dans le pare-feu :
 
 L'appli web expose une API REST documentée pour des overlays de stream, des bots, des tableaux de bord ou de la domotique.
 
-- Ouvre la Swagger UI sur `http://127.0.0.1:8743/api/docs` pour lire le contrat OpenAPI (version **1.20.0**) et essayer chaque requête. Le contrat est aussi sur `/api/v1/openapi.json`.
+- Ouvre la Swagger UI sur `http://127.0.0.1:8743/api/docs` pour lire le contrat OpenAPI (version **1.24.0**) et essayer chaque requête. Le contrat est aussi sur `/api/v1/openapi.json`.
 - Lis le perso, les instruments du vaisseau, les voyants et les fonctions du vaisseau.
 - Déclenche des actions, appuie sur les fonctions du vaisseau et gère les vues.
 - Reçois les mises à jour en temps réel avec les Server-Sent Events (SSE) sur `/api/v1/events`.
@@ -414,7 +431,7 @@ Le zip `sc-telemetry-voiceattack-<version>.zip` contient un plugin **VoiceAttack
 
 Installation et commandes : [guide VoiceAttack](examples/voiceattack/README.fr.md).
 
-### Plugins
+### Installer et gérer les plugins
 
 **⚙ Options > Connexions > Plugins** (sur le PC) gère des **programmes** que l'appli lance à côté d'elle : Node, Python ou `.exe`.
 
@@ -426,19 +443,19 @@ Installation et commandes : [guide VoiceAttack](examples/voiceattack/README.fr.
 1. Coche la case de confiance et active-le.
 
 > [!CAUTION]
-> **Un plugin est un programme qui tourne avec tes droits Windows.** N'active que du code que tu peux lire, d'une source que tu connais. Un plugin Node ne lit que son propre dossier ; les autres n'ont pas cette protection. Le niveau limite ce qu'un plugin fait avec l'API de l'appli, pas avec le jeu : l'API locale du jeu n'a pas de jeton.
+> **Un plugin est un programme qui tourne avec tes droits Windows.** N'active que du code que tu peux lire, d'une source que tu connais. Un plugin Node ne lit que son propre dossier ; les autres n'ont pas cette protection. Les droits limitent ce qu'un plugin fait avec l'API de l'appli, pas avec le jeu : l'appli garde la passphrase du jeu en clair dans `settings.json`, et un plugin qui n'est pas en Node peut la lire et parler directement au jeu.
 
 **Ce que l'appli garantit**
 
 - Un plugin **nouveau ou modifié ne se lance jamais tout seul** : tu le revois d'abord.
 - Chaque plugin a son propre jeton (`sct_plg_…`), qui n'existe que pendant qu'il tourne et ne marche que depuis ce PC.
-- Un plugin n'a que les droits que tu as cochés. Il peut en demander d'autres pendant qu'il tourne : tu accordes, tu refuses, ou « Ne plus me le demander ». Une nouvelle version qui demande un nouveau droit est revue, avec ce droit marqué « Nouveau » et jamais coché pour toi.
+- Un plugin n'a que les droits que tu as cochés. Il peut en demander d'autres pendant qu'il tourne : tu accordes, tu refuses, ou « Ne plus me le demander ». Une nouvelle version qui demande un nouveau droit est revue, avec ce droit marqué « Ajouté dans cette version » et jamais coché pour toi.
 - La section **Demande ton attention** regroupe ce qui attend ta décision : nouvelle version, mise à jour disponible sur la page GitHub du plugin (rien n'est téléchargé pour toi), demande de droits, plugin en échec.
 - Dans la barre du haut, **🧩 N plugins** est vert, orange s'il y a des erreurs non vues, rouge si un plugin est **en échec** (3 erreurs en 1 minute).
 
 **Page d'un plugin**
 
-Un plugin peut avoir sa propre page web sur ce PC et l'afficher dans un **onglet** de l'appli, si tu coches *Afficher sa page dans l'appli*. Avec *Aussi sur tablette et téléphone*, l'appli relaie sa page aux appareils connectés ; le plugin, lui, reste fermé au réseau.
+Un plugin peut avoir sa propre page web sur ce PC et l'afficher dans un **onglet** de l'appli, si tu coches *Afficher sa page dans l'appli*. Une page qui sert seulement à régler le plugin va dans l'onglet commun **Réglages des plugins**. Avec *Aussi sur tablette et téléphone*, l'appli relaie sa page aux appareils connectés ; le plugin, lui, reste fermé au réseau.
 
 **Interroger un plugin**
 
@@ -450,21 +467,23 @@ Un autre outil (VoiceAttack, un bot, un autre plugin) peut appeler les commandes
 
 Page complète (état selon la version du jeu, sections du flux, chemins utiles, limites) : [API de télémétrie locale de Star Citizen](docs/api/game-telemetry-api.fr.md).
 
-Service `sc.game.telemetry.v1.GameTelemetryService` :
+Service `sc.game.telemetry.v1.GameTelemetryService` :
 
 | RPC | Rôle |
 |---|---|
-| `TelemetryStream` | Flux continu (20 trames/s par défaut) : personnage, vaisseau, armes, événements, retour de force, tourelle. |
-| `ListTriggerableActions` | Liste des actions déclenchables (191 au build 5.0.205.26720, voir [schema/actions.json](schema/actions.json)). |
+| `TelemetryStream` | Flux continu (20 trames/s par défaut) : personnage, vaisseau, armes, événements, tourelle, état du jeu. La section du retour de force existe, mais le jeu ne la remplit pas encore. |
+| `ListTriggerableActions` | Liste des actions déclenchables (191 au build 5.0.205.33738, voir [schema/actions.json](schema/actions.json)). |
 | `TriggerGameAction` | Déclenche une action par son nom (`action_name`, `hold_ms` optionnel). |
 
-Le serveur ne supporte pas la réflexion gRPC : il faut le schéma (`.proto` ou `.desc`). Le schéma est embarqué dans `StarCitizen.exe` ; `tools/sc_extract_proto.py` le reconstruit (voir [schema/](schema/README.fr.md)).
+Le serveur ne supporte pas la réflexion gRPC : il faut le schéma (`.proto` ou `.desc`). Le schéma est embarqué dans `StarCitizen.exe` ; `tools/sc_extract_proto.py` le reconstruit (voir [schema/](schema/README.fr.md)).
 
 Test rapide avec [grpcurl](https://github.com/fullstorydev/grpcurl) :
 
 ```cmd
-grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/ListTriggerableActions
+grpcurl -plaintext -protoset schema/sc_extrait.desc -H "authorization: Bearer <PASSPHRASE>" -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/ListTriggerableActions
 ```
+
+Remplace `<PASSPHRASE>` par celle copiée dans les options du jeu. `Bearer` prend une majuscule.
 
 ## Limites connues
 
@@ -474,7 +493,7 @@ grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.ga
 - L'état de la **torche** n'est pas exposé : seule l'action `toggle_flashlight` existe.
 - Les événements de mort et de réapparition sont irréguliers : l'appli se base aussi sur la santé.
 - Une trame peut ne contenir qu'une partie des sections, et les valeurs nulles (`0`, `false`) ne sont pas envoyées (proto3).
-- Certaines actions du jeu sont **dangereuses** (`v_self_destruct`, `v_eject`, `v_power_set_off`, déverrouillage des portes…) et le jeu les exécute sans confirmation. Les touches et l'appli web les envoient en un appui, sauf l'éjection (rester appuyé 1,5 s). Les scripts de `tools/` ne les filtrent pas.
+- Certaines actions du jeu sont **dangereuses** (`v_self_destruct`, `v_eject`, `v_power_set_off`, déverrouillage des portes…) et le jeu les exécute sans confirmation. Sur le PC, l'appli web les envoie en un appui, sauf l'éjection, le largage de la cargaison volatile et la coupure d'alimentation de l'onglet Quick Commands (rester appuyé 1,5 s). Depuis une tablette ou un téléphone, l'appli demande une confirmation par défaut. Les scripts de `tools/` ne les filtrent pas.
 
 ## Développement
 
@@ -496,15 +515,11 @@ npm run build:voiceattack  # fabrique dist\sc-telemetry-voiceattack-<version>.zi
 
 ### Publier une release
 
-1. Mets à jour `VERSION` dans `src/web/server-core.ts` et `Version` dans le manifeste du plugin.
+1. Mets à jour `VERSION` dans `src/web/server-core.ts`.
+1. Mets à jour `schema/actions.json` pour la version actuelle du jeu, dans un commit séparé qui nomme cette version.
+1. Relis les README en entier, en anglais et en français, et compare-les au code et au journal des modifications.
 1. Écris les notes dans `docs/releases/vX.Y.Z.md`, en anglais puis en français, séparés par une ligne `---`.
 1. Lance les tests et les constructions ci-dessus, puis `npm run license:check`.
-1. Empaquette le plugin :
-
-   ```powershell
-   npx streamdeck pack com.sokren.sc-telemetry.sdPlugin -o dist/release -f
-   ```
-
 1. Copie dans `dist/release` l'exe, le zip portable, le zip VoiceAttack et `dist-web/THIRD_PARTY_NOTICES.txt`.
 1. Écris les empreintes SHA-256 de ces fichiers dans `dist/release/SHA256SUMS.txt` et dans les notes.
 1. Crée le tag et la release :
@@ -516,7 +531,10 @@ npm run build:voiceattack  # fabrique dist\sc-telemetry-voiceattack-<version>.zi
 
 ### Outils (`tools/`)
 
-Scripts Python autonomes (`pip install grpcio protobuf`) :
+Scripts Python autonomes (`pip install grpcio protobuf`).
+
+> [!NOTE]
+> Ces scripts n'envoient pas encore la passphrase du jeu. Depuis le build 5.0.205.26720, le jeu refuse ceux qui lui parlent : `sc_champs_inconnus.py`, `sc_bridge.py`, `sc_morse.py`, `toggle_flashlight.pyw` et la partie en direct de `sc_actions_diff.py`. Ceux qui lisent `StarCitizen.exe` marchent.
 
 | Script | Rôle |
 |---|---|
@@ -531,11 +549,14 @@ Scripts Python autonomes (`pip install grpcio protobuf`) :
 
 Signalements, idées et pull requests sont les bienvenus : lis d'abord [CONTRIBUTING.fr.md](CONTRIBUTING.fr.md).
 
+**Règle des README :** les deux README, anglais et français, ont toujours un sommaire. À chaque version, relis-les en entier
+et compare chaque partie au code et au journal des modifications, pas seulement les nouveautés.
+
 ## Licence
 
 SC Telemetry Deck est distribué sous la [Mozilla Public License 2.0](LICENSE) (MPL-2.0), à partir de la version 0.4.0. Tu peux l'utiliser, le modifier et le redistribuer, y compris dans un projet plus large sous une autre licence. Les fichiers de ce projet que tu modifies et redistribues doivent rester sous MPL-2.0, avec leur code source disponible.
 
-Les **exemples** ([`examples/`](examples/) : plugin d'exemple, plugin VoiceAttack) sont sous **licence MIT**, chacun avec son `LICENSE` : copie-les comme point de départ, même pour un plugin fermé, en gardant l'avis de copyright.
+Les **exemples** ([`examples/`](examples/) : plugin d'exemple, plugin VoiceAttack) sont sous **licence MIT**, chacun avec son `LICENSE` : copie-les comme point de départ, même pour un plugin fermé, en gardant l'avis de copyright.
 
 **Forks, en bref** : un fichier repris de ce projet garde son en-tête de licence (MPL 2.0 §3.4) ; les fichiers neufs que tu écris sont à toi, sous la licence de ton choix. Les licences des logiciels tiers livrés dans le plugin, l'appli web et l'exe sont dans `THIRD_PARTY_NOTICES.txt`, à côté d'eux.
 

@@ -2,13 +2,14 @@
 
 **EN** English · 🇫🇷 [Français](README.fr.md) · 📜 [Changelog](CHANGELOG.md)
 
-Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the game's local telemetry API (gRPC, `127.0.0.1:2942`).
+**Web app** for **Star Citizen**, built on the game's local telemetry API (gRPC, `127.0.0.1:2942`): your ship, your character and your commands in a browser, on the PC, a tablet or a phone.
 
-- Trigger the actions the game exposes (emotes, flashlight, lights, landing gear, master mode…) and see the real ship state on the key.
-- Show your character's vitals on Stream Deck keys and Stream Deck + dials (oxygen, health, temperatures…).
-- No Stream Deck? Use the same buttons in your browser, on the PC, a tablet or a phone.
+- See the state of your ship and your character live: shields, hull, fuel, speed, health, oxygen, temperatures…
+- Trigger the actions the game exposes (emotes, flashlight, lights, landing gear, master mode…) and see the real ship state on the button.
+- Build your own views, one per screen.
 - Open the game to your other tools: documented API, VoiceAttack, plugins.
 - No game modification, no memory reading: only the local API the client provides.
+- You have a Stream Deck? Use [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), CIG's official plugin. The Stream Deck plugin of this project is [deprecated](#stream-deck-plugin).
 
 > [!NOTE]
 > **Star Citizen 5.0 is LIVE.** The game's local API needs a **passphrase**: copy it from the game's options and paste it in the app (see [Installation](#star-citizen-50-live-game-options)).
@@ -28,8 +29,17 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
   - [Stream Deck plugin](#stream-deck-plugin) (deprecated)
   - [Plugins by the same author](#plugins-by-the-same-author)
 - [Web app](#web-app)
+  - [Tabs](#tabs)
+  - [Views](#views)
+  - [Options](#options)
+  - [Game on another PC](#game-on-another-pc)
+  - [Game schema](#game-schema)
 - [Tablet and phone](#tablet-and-phone)
 - [Connect other tools](#connect-other-tools)
+  - [Public API](#public-api)
+  - [External access](#external-access)
+  - [VoiceAttack](#voiceattack)
+  - [Install and manage plugins](#install-and-manage-plugins)
 - [The game API at a glance](#the-game-api-at-a-glance)
 - [Known limitations](#known-limitations)
 - [Development](#development)
@@ -46,14 +56,14 @@ Stream Deck plugin **and standalone web app** for **Star Citizen**, built on the
 
 - **Hologram of your ship**: the ship you fly shows in 3D in the middle of the shields, with its flame, landing gear, wings and hull state; a tap opens it in large. The ships are drawn by hand, from pictures of the ships: there may be mistakes. **⚙ Options › Display** brings the app icon back.
 - **Character status**: a badge in the Character tab says where your character is (on foot, pilot, gunner, EVA, downed…), with a warning next to it when the air is not breathable.
-- **Plugin settings**: one tab holds the pages only used to set a plugin up. A plugin tab no longer stays on « This content is blocked » after the app restarts.
+- **Plugin settings**: one tab holds the pages only used to set a plugin up. A plugin tab no longer stays on "This content is blocked" after the app restarts.
 
 ## What's new in 0.5.4
 
 - **Full screen on one tab**: a second full screen button shows the open tab only, without the header and the tabs. **Exit** (or Esc) leaves it.
-- **Recoverable health**: when an injury lowers the health max, the health dial in the Character tab shows that max (« MAX 95 % »), what you can still recover and what is blocked.
+- **Recoverable health**: when an injury lowers the health max, the health dial in the Character tab shows that max ("MAX 95 %"), what you can still recover and what is blocked.
 - **Pulse and temperature**: in the Character tab, the pulse sweeps like a medical monitor and turns orange then red when it races; the body temperature takes a colour when it is too low or too high.
-- **Shields**: an icon replaces the « Down » word: a red crossed-out shield when they are down, a grey shield when they are switched off (NAV mode or generators off).
+- **Shields**: an icon replaces the word "Down": a red crossed-out shield when they are down, a grey shield when they are switched off (NAV mode or generators off).
 
 The details of these versions and all the earlier ones are in the [changelog](CHANGELOG.md).
 
@@ -62,7 +72,7 @@ The details of these versions and all the earlier ones are in the [changelog](CH
 | | Minimum version |
 |---|---|
 | Star Citizen | **5.0 (LIVE)**: display and actions |
-| Stream Deck software | 7.1 (for the plugin only) |
+| Stream Deck software | 7.1 (only for the deprecated Stream Deck plugin) |
 | Windows | 10 or 11 (the web app also runs on Linux with Wine) |
 | Node.js | 24 (development only) |
 
@@ -111,7 +121,7 @@ These steps follow CIG's official guide, [Telemetry API › Enable the Service](
    server.game.telemetry.debug.displayinfo = 1
    ```
 
-   To choose the passphrase yourself, add `server.game.telemetry.passphrase = <PASSPHRASE>`, where `<PASSPHRASE>` is up to 128 printable ASCII characters, with no space at either end. Without this line, the game makes one and saves it in your profile. The same lines work in the game console, without the `=`, for example `server.game.telemetry.enabled 1`.
+   To choose the passphrase yourself, add `server.game.telemetry.passphrase = <PASSPHRASE>`, where `<PASSPHRASE>` is up to 128 printable ASCII characters. Use no space and no hyphen at either end: the app refuses a passphrase that contains a space, or that starts or ends with `-`. Without this line, the game makes one and saves it in your profile. The same lines work in the game console, without the `=`, for example `server.game.telemetry.enabled 1`.
 1. Start the game, then copy the passphrase as in step 6 above.
 
 ##### Troubleshooting
@@ -142,7 +152,7 @@ Official references from CIG:
 
 Thanks to [u173487](https://github.com/u173487) for the first Linux steps ([issue #1](../../issues/1)). The game options or the `user.cfg` lines above should be enough, since the file is in the game folder, inside the Wine prefix. A community member tested it on Linux and it worked for them. The Stream Deck plugin is Windows only. On Linux, use the web app: run `sc-telemetry-web.exe` with Wine, in the same prefix.
 
-### 2. Download the plugin or the web app
+### 2. Download the web app
 
 Get the files from the latest [release](../../releases/latest):
 
@@ -189,7 +199,7 @@ On **Actor Display** and **Ship Display**:
 - The game does not send the maximum stock of countermeasures and hydrogen: 100 % = the largest stock seen for this ship model while a display is visible.
 - G-force has no known limit, so no color.
 - Display only: the game does not allow firing countermeasures, changing the weapon group or locking gimbals from a key.
-- FPS and ping may need `server.game.telemetry.debug.displayinfo` in the game.
+- FPS and ping need **Game Telemetry Debug Info** in the game options (`server.game.telemetry.debug.displayinfo`).
 
 On **Ship Action**:
 
@@ -224,30 +234,35 @@ These tools come from the author of SC Telemetry Deck. They work **with the web 
 
 ## Web app
 
-The same buttons and displays as the Stream Deck, in a browser, served by a small local app. Run `sc-telemetry-web.exe`: the page `http://127.0.0.1:8743/` opens with your access token.
+A small local app serves the page to your browser. Run `sc-telemetry-web.exe`: the page `http://127.0.0.1:8743/` opens with your access token.
 
 ### Tabs
 
-- **Character**: vitals (health, pulse, body temperature, oxygen, food, water), environment (breathable air, outside temperature, pressure, gravity, radiation), tracked mission, an **Actions** row (star map, mobiGlas, flashlight, helmet, visor, inventory, SOS in Morse) and the **Emotes** menu with its 34 emotes. The star next to an emote pins it in **Favourite emotes** (12 at most, kept on this device).
-- **Quick Commands**: Stream Deck-like keys for piloting (gear, lights, VTOL, decoupled, G-safe, night vision, speed limiter, stability), navigation (ATC, docking, ping, quantum), personal actions, power (flight ready, power cut held 1.5 s, shields, weapons) and your favourite emotes.
+- **Character**: name, role or ship, place and status badge (on foot, pilot, gunner, EVA, downed…), vitals (health, pulse, body temperature, oxygen, food, water), environment (breathable air, outside temperature, pressure, gravity, radiation, intoxication), tracked mission, an **Actions** row (star map, mobiGlas, flashlight, helmet, visor, inventory, SOS in Morse) and the **Emotes** menu with its 34 emotes. The star next to an emote pins it in **Favorite emotes** (12 at most, kept on this device).
+- **Quick Commands**: Stream Deck-like keys for piloting (gear, lights, VTOL, decoupled, G-safe, night vision, speed limiter, stability), navigation (ATC, docking, ping, quantum), personal actions, power (flight ready, power cut held 1.5 s, shields, weapons) and your favorite emotes.
 - **RPG sheet**: identity, balance, place, jurisdiction, armistice zone, CrimeStat, effects, tracked mission, resources and physiology.
-- **Ship**: a large **✈ Flight ready** button, a one-line character summary, the **My ship** card (model, manufacturer, flying or landed, mode, boost, shield ring with one arc per face), the instruments, the indicators and the 18 functions, clickable except cruise.
-- **🧭 Instrument panel**: a ready-made view for a tablet next to the keyboard. The Ship section comes first (shield ring, speed, radar altitude, notched gauges), then **Navigation** (system, what you are near, the place, jurisdiction, armistice zone, then the quantum drive and an **Open the star map** button: the API cannot choose a destination), the function tiles, the character, the tracked mission and the performance. It cannot be edited and does not count in your 10 views.
+- **Ship**: a one-line character summary, the **My ship** card (model, manufacturer, flying or landed, mode, boost, shield ring with one arc per face and the hologram of the ship in the middle), the **Navigation** card, a large **✈ Flight ready** button, the instruments, the warning lights and the 25 functions, clickable except cruise.
+- **🧭 Instrument panel**: a ready-made view for a tablet next to the keyboard. The warning lights come first, then the Ship section (hologram in the shield ring, speed, radar altitude, notched gauges for hull, hydrogen, quantum fuel and boost, NAV switch), **Navigation** (system, what you are near, the place, jurisdiction, armistice zone, then the quantum drive and an **Open the star map** button: the API cannot choose a destination), the function tiles, the **Commands** card (ATC, flight ready, eject by holding…), the character, the tracked mission and the performance. It cannot be edited and does not count in your 10 views.
 - **Your views**: see [Views](#views).
+- **Plugin tabs**: a plugin can show its page in its own tab. The pages only used to set a plugin up share the **Plugin settings** tab. See [Install and manage plugins](#install-and-manage-plugins).
+- **🐞 Debug**: off by default, see [Debug tab](#debug-tab).
+
+A click on a card's title folds it or opens it again. The button on the right of the tabs does it for every card: **Open all** or **Fold all**. Two buttons at the top show the page in full screen: the whole app, or the open tab only (they are hidden when the browser does not allow it, for example on iPhone).
 
 ### Views
 
 A view is your own layout of items. You can have 10, for example one per screen (PC, tablet, phone).
 
 - **Create**: **＋ New view**, blank or from a template:
-  - *Quick commands*: the buttons of the former Grid tab and other common commands, drawn like Stream Deck keys;
+  - *Quick commands*: common commands, drawn like Stream Deck keys;
   - *RPG sheet*: character, balance, resource bars, effects and current quest;
   - *Instrument panel*: an editable copy of the tab of the same name;
-  - *Xeneon Edge – pilot*: a cockpit for a wide 2560×720 touch screen.
-- **Edit**: open the padlock, then add items with the **Add** menu (vitals, instruments, indicators, ship functions, actions, emotes, Morse) and move them by drag and drop, with the mouse or a finger. Arrange them in named sections: full width, half or third, tall or not. Close the padlock to use the view.
+  - *Xeneon Edge – pilot*: a cockpit for a wide 2560×720 touch screen;
+  - *Mining*: laser type, consumables, module, scan and jettison of volatile cargo, for a mining ship.
+- **Edit**: open the padlock, then add items with the **Add** menu (vitals, instruments, warning lights, ship functions, actions, emotes, Morse) and move them by drag and drop, with the mouse or a finger. Arrange them in named sections: full width, half or third, tall or not. Close the padlock to use the view.
 - **Customize**: pick the view's **look** (*Standard*, *Ship HUD*, *Cockpit*, *Instrument panel*, *RPG sheet*). The **⚙** button of an item changes its display name and its style: card, ring, arc, bar, segments, large number, line, heading tape, switch, Stream Deck key… Shields have their own **ring** and **segments** styles (one arc per face, the recharge animates), and each face can be its own item. Sensitive actions can require a **slide** or a **1.5 s hold**. An item's width goes from 1 to 16 slots (**−** / **+** buttons).
 - **Morse** (a role-play macro, see **Morse Code** in [Stream Deck plugin](#stream-deck-plugin)): an item sends a saved message (text, flashlight or lights, speed, repeats, set with ✏️), or a message typed on the spot.
-- **📡 Ghost signal** (⚙ Options › System › Advanced, this device): the **📡 Ghost** tab of the **Add** menu puts any game field in an item, read as is. The game gives no name or unit: you choose them, and a text or gauge display. The new fields of the last [schema scan](#game-schema) come first. A raw item has a dashed border and a « raw » tag.
+- **📡 Ghost signal** (⚙ Options › System › Advanced, this device): the **📡 Ghost** tab of the **Add** menu puts any game field in an item, read as is. The game gives no name or unit: you choose them, and a text or gauge display. The new fields of the last [schema scan](#game-schema) come first. A raw item has a dashed border and a "raw" tag.
 - **Share**: **⇪ Export** and **📥 Import** one view or all your views, as a `.json` file or as an `SCTD1:…` code to copy and paste (Discord, Reddit…). The import preview lists the items your version cannot read; imported views are added to yours. Views ready to import are in [`docs/vues/`](docs/vues/).
 - **🔁 Auto** (⚙ Options, per device): opens the chosen tab by itself when your character is on foot, in EVA, piloting (seated in a ship), mining or salvaging, after 2 s in the same situation and never while you edit a view. Every tab of the bar can be chosen, plugin pages included. Mining and salvage follow Pilot unless you pick a tab for them.
 
@@ -257,13 +272,13 @@ Views are saved in `view.json`, next to `settings.json`, and survive an app rest
 
 **⚙ Options** has five tabs:
 
-- **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Cyan (HUD), Light) and accent color, language, number format (`1 234,5` or `1,234.5`), character summary at the top of the Ship tab, red outline in a dangerous state, automatic view.
+- **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Cyan (HUD), Light (day)) and accent color, language, number format (`1 234,5` or `1,234.5`), character summary at the top of the Ship tab, position of the heading and the warning lights on the Instrument panel, hologram or app icon in the middle of the shields, foldable cards, red outline in a dangerous state, automatic view.
 - **Game**: the game passphrase (PC only), the [game address](#game-on-another-pc) (PC only) and the [game schema](#game-schema) (scan on the PC only, read-only elsewhere). A red **!** on **⚙ Options** and on this tab means the game refuses the passphrase.
 - **Connections**: Tablet / phone, External access and Plugins (PC only).
 - **System**: updates, Logs (PC only), Advanced (Debug mode and 📡 Ghost signal, this device).
 - **Help**: getting started, About, API.
 
-Options opens on the last tab used.
+Options opens on the last tab used, or on **Game** when the game refuses the passphrase.
 
 **Updates**: the app checks GitHub at startup, then every day, for a newer main version (pre-releases ignored). It sends no data and downloads nothing: a **⬆ x.y.z available** badge leads to the version's page. You can turn the check off.
 
@@ -296,7 +311,9 @@ The app shows this data when the game sends it. It came with build 13273298 and 
 
 - Top bar: **game state** (main menu, loading, in game, menu open).
 - Ship tab: **Navigation** card (where you are, then quantum travel: destination, time left, distance, charge, calibration). Seated in a ship, the game sends only the system; on foot, it also sends the planet or station and the place.
-- Character tab: player name, **mode** (flight, combat, mining, salvage…), location and jurisdiction, armistice zone, **CrimeStat** and **tracked mission**.
+- Character tab: player name, place, armistice zone (on foot) and **tracked mission**.
+- RPG sheet: jurisdiction, armistice zone and **CrimeStat**.
+- View items only: the **mode** (flight, combat, mining, salvage…).
 - Debug tab: **Performance** section (FPS, CPU, render and GPU times, video memory, ping, packet loss, server, shard).
 
 All this data also exists as view items (**Add** menu, **Game** tab).
@@ -317,7 +334,7 @@ The Debug tab shows everything the game sends. Use it to check what your ship re
 The app keeps two logs on disk, in `%APPDATA%\SC Telemetry Deck\logs\`:
 
 - the **history** (`audit.jsonl`) says who did what: app started or stopped, tokens created or revoked, local network access, plugins, dangerous actions sent, refused access;
-- the **diagnostics** (`app.jsonl`) track errors: game data lost or back, port in use, internal errors.
+- the **diagnostic** (`app.jsonl`) tracks errors: game data lost or back, port in use, internal errors.
 
 They never contain a token, nor player name, location, balance, mission or plugin output. An IP address only appears truncated (`192.168.1.0/24`). They take 11 MB at most.
 
@@ -325,7 +342,7 @@ They never contain a token, nor player name, location, balance, mission or plugi
 
 ## Tablet and phone
 
-No Stream Deck? Use your phone or an old tablet as a touch panel for the game. You install nothing on the device.
+Use your phone or an old tablet as a touch panel for the game. You install nothing on the device.
 
 <p align="center">
   <img src="docs/images/phone.png" height="420" alt="Web app on a phone, Ship tab">
@@ -373,8 +390,8 @@ The first time, Windows can ask you to allow the app in the firewall: tick **Pri
 
 The web app exposes a documented REST API for stream overlays, bots, dashboards or home automation.
 
-- Open the Swagger UI at `http://127.0.0.1:8743/api/docs` to read the OpenAPI contract (version **1.20.0**) and try each request. The contract is also at `/api/v1/openapi.json`.
-- Read the character, the ship instruments, the indicators and the ship functions.
+- Open the Swagger UI at `http://127.0.0.1:8743/api/docs` to read the OpenAPI contract (version **1.24.0**) and try each request. The contract is also at `/api/v1/openapi.json`.
+- Read the character, the ship instruments, the warning lights and the ship functions.
 - Trigger actions, press ship functions and manage views.
 - Get real-time updates with Server-Sent Events (SSE) on `/api/v1/events`.
 - Each request needs a token (`Authorization: Bearer …`). The app's admin token, saved in `%APPDATA%\SC Telemetry Deck\settings.json`, only works on the PC.
@@ -412,7 +429,7 @@ The `sc-telemetry-voiceattack-<version>.zip` file contains a **VoiceAttack 2** p
 
 Installation and commands: [VoiceAttack guide](examples/voiceattack/README.md).
 
-### Plugins
+### Install and manage plugins
 
 **⚙ Options > Connections > Plugins** (on the PC) manages **programs** that the app starts next to itself: Node, Python or `.exe`.
 
@@ -424,19 +441,19 @@ Installation and commands: [VoiceAttack guide](examples/voiceattack/README.md).
 1. Tick the trust box and enable it.
 
 > [!CAUTION]
-> **A plugin is a program that runs with your Windows rights.** Only enable code you can read, from a source you know. A Node plugin can only read its own folder; the others do not have this protection. The level limits what a plugin does with the app's API, not with the game: the game's local API has no token.
+> **A plugin is a program that runs with your Windows rights.** Only enable code you can read, from a source you know. A Node plugin can only read its own folder; the others do not have this protection. The rights limit what a plugin does with the app's API, not with the game: the app keeps the game passphrase in clear text in `settings.json`, and a plugin that is not Node can read it and talk to the game directly.
 
 **What the app guarantees**
 
 - A **new or changed plugin never starts on its own**: you review it first.
 - Each plugin has its own token (`sct_plg_…`), which only exists while it runs and only works from this PC.
-- A plugin only has the rights you ticked. It can ask for more while it runs: you grant, refuse, or "Do not ask me again". A new version that asks for a new right is reviewed again, with this right marked "New" and never ticked for you.
+- A plugin only has the rights you ticked. It can ask for more while it runs: you grant, refuse, or "Do not ask me again". A new version that asks for a new right is reviewed again, with this right marked "Added in this version" and never ticked for you.
 - The **Needs your attention** section gathers what waits for your decision: a new version, an update available on the plugin's GitHub page (nothing is downloaded for you), a rights request, a failed plugin.
 - In the top bar, **🧩 N plugins** is green, orange if there are unseen errors, red if a plugin has **failed** (3 errors in 1 minute).
 
 **A plugin's page**
 
-A plugin can have its own web page on this PC and show it in an app **tab**, if you tick *Show its page in the app*. With *Also on tablets and phones*, the app relays its page to the connected devices; the plugin itself stays closed to the network.
+A plugin can have its own web page on this PC and show it in an app **tab**, if you tick *Show its page in the app*. A page only used to set the plugin up goes in the shared **Plugin settings** tab. With *Also on tablets and phones*, the app relays its page to the connected devices; the plugin itself stays closed to the network.
 
 **Query a plugin**
 
@@ -452,8 +469,8 @@ Service `sc.game.telemetry.v1.GameTelemetryService`:
 
 | RPC | Role |
 |---|---|
-| `TelemetryStream` | Continuous stream (20 frames/s by default): character, ship, weapons, events, force feedback, turret. |
-| `ListTriggerableActions` | List of triggerable actions (191 in build 5.0.205.26720, see [schema/actions.json](schema/actions.json)). |
+| `TelemetryStream` | Continuous stream (20 frames/s by default): character, ship, weapons, events, turret, game state. The force feedback section exists but the game does not fill it yet. |
+| `ListTriggerableActions` | List of triggerable actions (191 in build 5.0.205.33738, see [schema/actions.json](schema/actions.json)). |
 | `TriggerGameAction` | Triggers an action by name (`action_name`, optional `hold_ms`). |
 
 The server does not support gRPC reflection: you need the schema (`.proto` or `.desc`). The schema is embedded in `StarCitizen.exe`; `tools/sc_extract_proto.py` rebuilds it (see [schema/](schema/README.md)).
@@ -461,8 +478,10 @@ The server does not support gRPC reflection: you need the schema (`.proto` or `.
 Quick test with [grpcurl](https://github.com/fullstorydev/grpcurl):
 
 ```cmd
-grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/ListTriggerableActions
+grpcurl -plaintext -protoset schema/sc_extrait.desc -H "authorization: Bearer <PASSPHRASE>" -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/ListTriggerableActions
 ```
+
+Replace `<PASSPHRASE>` with the one copied from the game options. `Bearer` takes a capital B.
 
 ## Known limitations
 
@@ -472,7 +491,7 @@ grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.ga
 - The **flashlight** state is not exposed: only the `toggle_flashlight` action exists.
 - Death and respawn events are irregular: the app also relies on health.
 - A frame can contain only some sections, and zero values (`0`, `false`) are not sent (proto3).
-- Some game actions are **dangerous** (`v_self_destruct`, `v_eject`, `v_power_set_off`, unlocking doors…) and the game runs them without confirmation. The keys and the web app send them on one press, except eject (1.5 s hold). The scripts in `tools/` do not filter them.
+- Some game actions are **dangerous** (`v_self_destruct`, `v_eject`, `v_power_set_off`, unlocking doors…) and the game runs them without confirmation. On the PC, the web app sends them on one press, except eject, jettison of volatile cargo and the power cut of the Quick Commands tab (1.5 s hold). From a tablet or a phone, the app asks for a confirmation by default. The scripts in `tools/` do not filter them.
 
 ## Development
 
@@ -494,15 +513,11 @@ npm run build:voiceattack  # makes dist\sc-telemetry-voiceattack-<version>.zip (
 
 ### Publish a release
 
-1. Update `VERSION` in `src/web/server-core.ts` and `Version` in the plugin manifest.
+1. Update `VERSION` in `src/web/server-core.ts`.
+1. Update `schema/actions.json` for the current game version, in a separate commit that names that version.
+1. Read the README files again in full, in English and French, and compare them with the code and the changelog.
 1. Write the notes in `docs/releases/vX.Y.Z.md`, in English then French, separated by a `---` line.
 1. Run the tests and builds above, then `npm run license:check`.
-1. Pack the plugin:
-
-   ```powershell
-   npx streamdeck pack com.sokren.sc-telemetry.sdPlugin -o dist/release -f
-   ```
-
 1. Copy the exe, the portable zip, the VoiceAttack zip and `dist-web/THIRD_PARTY_NOTICES.txt` into `dist/release`.
 1. Write the SHA-256 fingerprints of these files into `dist/release/SHA256SUMS.txt` and into the notes.
 1. Create the tag and the release:
@@ -514,7 +529,10 @@ npm run build:voiceattack  # makes dist\sc-telemetry-voiceattack-<version>.zip (
 
 ### Tools (`tools/`)
 
-Standalone Python scripts (`pip install grpcio protobuf`):
+Standalone Python scripts (`pip install grpcio protobuf`).
+
+> [!NOTE]
+> These scripts do not send the game passphrase yet. Since build 5.0.205.26720, the game refuses the ones that talk to it: `sc_champs_inconnus.py`, `sc_bridge.py`, `sc_morse.py`, `toggle_flashlight.pyw` and the live part of `sc_actions_diff.py`. The ones that read `StarCitizen.exe` work.
 
 | Script | Role |
 |---|---|
@@ -528,6 +546,9 @@ Standalone Python scripts (`pip install grpcio protobuf`):
 ## Contributing
 
 Reports, ideas and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+
+**README rule:** both README files, English and French, always have a table of contents. At each release, read them again
+in full and compare every part with the code and the changelog, not only the new features.
 
 ## License
 
