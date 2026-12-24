@@ -17,8 +17,8 @@ const MISSED = 2;
 /** Tries to come in front of the game when placing starts, and time between them. */
 const FRONT_TRIES = 10;
 const FRONT_MS = 150;
-/** App silent for this long: it was closed. */
-const GONE_MS = 15_000;
+/** App silent for this long: it was closed. Only when its process is not known (`appRuns`), which tells at once. */
+const GONE_MS = 6000;
 const RETRY_MS = 3000;
 const FR = {
 	place: "Placer les overlays (Home)",
@@ -111,6 +111,7 @@ async function poll() {
 		const next = await call("POST", "/api/v1/overlays/program", { running: true });
 		lastAnswer = Date.now();
 		missed = 0;
+		if (!appRuns()) appPid = undefined;
 		if (offline) log("app answers again");
 		offline = false;
 		if (asked === changes) apply(next);
@@ -121,9 +122,25 @@ async function poll() {
 			log(`hidden: app does not answer (${e.message})`);
 			for (const w of windows.values()) w.win.hide();
 		}
-		if (Date.now() - lastAnswer > GONE_MS) return app.quit();
+		if (!appRuns() || Date.now() - lastAnswer > GONE_MS) {
+			log("closed: the app stopped");
+			return leave();
+		}
 	}
 	setTimeout(poll, POLL_MS);
+}
+
+/** Process of the app that started this program; forgotten once it ended while another app answers in its place. */
+let appPid = Number(process.env.SCTD_APP_PID) || undefined;
+function appRuns() {
+	if (!appPid) return true;
+	try {
+		process.kill(appPid, 0);
+		return true;
+	} catch (e) {
+		// Still there, but of another user.
+		return e.code === "EPERM";
+	}
 }
 
 function apply(next) {
@@ -325,7 +342,13 @@ function menu() {
 /** Closed by the player: the app's window offers to start it again. */
 async function quit() {
 	await call("POST", "/api/v1/overlays/program", { running: false }).catch(() => {});
-	app.quit();
+	leave();
+}
+
+/** Not `app.quit`: a page that does not close must not keep the program running. */
+function leave() {
+	tray?.destroy();
+	app.exit();
 }
 
 function start() {

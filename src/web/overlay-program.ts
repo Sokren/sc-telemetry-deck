@@ -19,7 +19,7 @@ export function overlayProgram(dir: string | undefined, onError: (message: strin
 			// Electron would run as plain Node.js with this variable set (some development tools set it).
 			const { ELECTRON_RUN_AS_NODE: _node, ...env } = process.env;
 			try {
-				const child = run(file, [], { cwd: dir, env, detached: true, stdio: "ignore" });
+				const child = run(file, [], { cwd: dir, env: { ...env, SCTD_APP_PID: String(process.pid) }, detached: true, stdio: "ignore" });
 				child.on("error", (e) => onError(e.message));
 				child.unref();
 				return true;

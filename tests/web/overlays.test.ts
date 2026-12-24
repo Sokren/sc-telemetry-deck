@@ -113,6 +113,8 @@ describe("overlay program", () => {
 		delete process.env.ELECTRON_RUN_AS_NODE;
 		expect(calls[0].file).toBe(path.join(dir, OVERLAY_EXE));
 		expect(calls[0].env).not.toHaveProperty("ELECTRON_RUN_AS_NODE");
+		// It closes with this process.
+		expect(calls[0].env.SCTD_APP_PID).toBe(String(process.pid));
 		fs.rmSync(dir, { recursive: true, force: true });
 	});
 });
