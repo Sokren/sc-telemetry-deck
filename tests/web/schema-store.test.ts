@@ -13,7 +13,7 @@ const builtinInfo = "schema/schema-info.json";
 const builtinBytes = fs.readFileSync(builtinDesc);
 const meta = (o: Partial<SchemaMeta> = {}): SchemaMeta => ({
 	channel: "PTU",
-	changelist: 13359551,
+	changelist: 13500000,
 	version: "5.0.203.55743",
 	scannedAt: "2026-12-08T07:00:00.000Z",
 	exeSize: 190_000_000,
@@ -34,22 +34,22 @@ beforeEach(() => {
 
 describe("pickSchema", () => {
 	it("built-in when nothing was scanned", () => {
-		expect(pickSchema(o())).toMatchObject({ source: "builtin", path: builtinDesc, builtin: { changelist: 13273298, channel: "PTU" } });
+		expect(pickSchema(o())).toMatchObject({ source: "builtin", path: builtinDesc, builtin: { changelist: 13468618, channel: "LIVE" } });
 		expect(pickSchema(o()).notice).toBeUndefined();
 	});
 	it("a scanned schema wins over the built-in one", () => {
 		store.save(builtinBytes, meta());
-		expect(pickSchema(o())).toMatchObject({ source: "scanned", path: path.join(dir, "current.desc"), meta: { changelist: 13359551 } });
+		expect(pickSchema(o())).toMatchObject({ source: "scanned", path: path.join(dir, "current.desc"), meta: { changelist: 13500000 } });
 	});
 	it("a scanned schema older than the app is ignored", () => {
 		store.save(builtinBytes, meta({ changelist: 13000000 }));
 		expect(pickSchema(o())).toMatchObject({ source: "builtin", notice: "older_than_app" });
 	});
 	it("a damaged current file falls back to previous, then to the built-in one", () => {
-		store.save(builtinBytes, meta({ changelist: 13300000 }));
-		store.save(builtinBytes, meta({ changelist: 13359551 }));
+		store.save(builtinBytes, meta({ changelist: 13480000 }));
+		store.save(builtinBytes, meta({ changelist: 13500000 }));
 		fs.writeFileSync(path.join(dir, "current.desc"), "garbage");
-		expect(pickSchema(o())).toMatchObject({ source: "scanned", meta: { changelist: 13300000 }, notice: "fallback" });
+		expect(pickSchema(o())).toMatchObject({ source: "scanned", meta: { changelist: 13480000 }, notice: "fallback" });
 		fs.rmSync(path.join(dir, "previous.desc"));
 		expect(pickSchema(o())).toMatchObject({ source: "builtin", notice: "fallback" });
 		expect(logs.length).toBeGreaterThan(0);
@@ -85,13 +85,13 @@ describe("SchemaStore", () => {
 		expect(store.previous()?.meta.changelist).toBe(2);
 	});
 	it("after « back to the built-in schema » the next start uses the built-in one, not the previous", () => {
-		store.save(builtinBytes, meta({ changelist: 13359551 }));
+		store.save(builtinBytes, meta({ changelist: 13500000 }));
 		store.revertBuiltin();
 		expect(pickSchema(o())).toMatchObject({ source: "builtin" });
 		expect(pickSchema(o()).notice).toBeUndefined();
 		// Back to previous again: the scanned schema comes back.
 		store.revertPrevious();
-		expect(pickSchema(o())).toMatchObject({ source: "scanned", meta: { changelist: 13359551 } });
+		expect(pickSchema(o())).toMatchObject({ source: "scanned", meta: { changelist: 13500000 } });
 		expect(store.previous()).toBeNull();
 	});
 	it("nothing stored: no current, no previous", () => {

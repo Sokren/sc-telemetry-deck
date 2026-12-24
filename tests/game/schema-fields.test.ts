@@ -32,6 +32,6 @@ describe("USED_PATHS", () => {
 
 describe("schema-info.json", () => {
 	it("names the built-in build", () => {
-		expect(JSON.parse(fs.readFileSync("schema/schema-info.json", "utf-8"))).toEqual({ channel: "PTU", changelist: 13273298, version: "5.0.202.35026" });
+		expect(JSON.parse(fs.readFileSync("schema/schema-info.json", "utf-8"))).toEqual({ channel: "LIVE", changelist: 13468618, version: "5.0.205.33738" });
 	});
 });

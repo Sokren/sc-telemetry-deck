@@ -4,9 +4,9 @@
 
 CIG does not publish the `.proto`. It is rebuilt from the protobuf descriptors embedded in `StarCitizen.exe`.
 
-**Current version: Star Citizen 5.0.202.35026 PTU (build 13273298)**, extracted on 2026-11-25. Additions only (56 fields: `game` section, `header`, quantum travel, operator mode, location, tracked contract, CrimeStat; `quantum_fuel`, `altitude` and `health` become `optional`); 948 command names identical to build 13260598. `actions.json` comes from build 5.0.205.26720 (13461600, December 18, 2026), the first build that opens the local API again: 191 actions (79 new, none removed), 5 of them holdable.
+**Current version: Star Citizen 5.0.205.33738 LIVE (build 13468618)**. The descriptor was extracted from 5.0.202.35026 PTU (build 13273298) on 2026-11-25 and has not changed since. Additions only (56 fields: `game` section, `header`, quantum travel, operator mode, location, tracked contract, CrimeStat; `quantum_fuel`, `altitude` and `health` become `optional`); 948 command names identical to build 13260598. `actions.json` comes from build 5.0.205.26720 (13461600, December 18, 2026), the first build that opens the local API again: 191 actions (79 new, none removed), 5 of them holdable.
 
-Checked on 2026-12-20 against Star Citizen 5.0.205.33738 LIVE (build 13468618): `sc_extrait.desc` is identical; the command name table now reads 1301 names (361 new, 8 gone), saved in `command_names.json`. On 2026-12-22, the running game listed the same 191 triggerable actions as `actions.json`.
+Checked on 2026-12-20 against Star Citizen 5.0.205.33738 LIVE (build 13468618): `sc_extrait.desc` is identical; the command name table now reads 1301 names (361 new, 8 gone), saved in `command_names.json`; `schema-info.json`, shown in the app under ⚙ Options > Game, names this build. On 2026-12-22, the running game listed the same 191 triggerable actions as `actions.json`.
 
 ## Files
 

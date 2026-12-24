@@ -114,7 +114,7 @@ describe("game schema in use: read-only for a phone", () => {
 		const r = await server.call("GET", "/api/v1/status", { auth: "mobile" });
 		expect(r.status).toBe(200);
 		validateResponse("/api/v1/status", "GET", 200, r.body);
-		expect(r.body.schemaInUse).toEqual({ source: "builtin", builtin: { channel: "PTU", version: "5.0.202.35026", changelist: 13273298 } });
+		expect(r.body.schemaInUse).toEqual({ source: "builtin", builtin: { channel: "LIVE", version: "5.0.205.33738", changelist: 13468618 } });
 		expect(JSON.stringify(r.body.schemaInUse)).not.toMatch(/[\/]/);
 	});
 });

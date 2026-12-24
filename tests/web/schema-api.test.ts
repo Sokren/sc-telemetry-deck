@@ -79,7 +79,7 @@ describe("schema routes", () => {
 		const { call } = setup();
 		const r = await call("GET", "/api/v1/schema");
 		expect(r.status).toBe(200);
-		expect(r.json).toMatchObject({ source: "builtin", builtin: { changelist: 13273298 }, pendingRestart: false, newPaths: [], defaultChannel: "ptu", scan: { state: "idle" } });
+		expect(r.json).toMatchObject({ source: "builtin", builtin: { changelist: 13468618 }, pendingRestart: false, newPaths: [], defaultChannel: "ptu", scan: { state: "idle" } });
 		expect(r.json.folders.ptu).toMatchObject({ path: path.join(root, "nowhere", "PTU"), found: false });
 	});
 
@@ -111,7 +111,7 @@ describe("schema routes", () => {
 		const { call, scanned } = setup();
 		await call("PUT", "/api/v1/schema/folders", { ptu: gameFolder(root) });
 		expect((await call("POST", "/api/v1/schema/scan", { channel: "ptu" })).status).toBe(202);
-		expect(await scanned()).toMatchObject({ state: "done", result: { kind: "same", build: { changelist: 13359551 } } });
+		expect(await scanned()).toMatchObject({ state: "done", result: { kind: "same", build: { changelist: 13500000 } } });
 		expect(await call("POST", "/api/v1/schema/apply")).toEqual({ status: 409, json: { error: "nothing_to_apply" } });
 	});
 
@@ -126,8 +126,8 @@ describe("schema routes", () => {
 		expect(s.result.diff.brokenUsed).toEqual([]);
 		const a = await call("POST", "/api/v1/schema/apply");
 		expect(a.status).toBe(200);
-		expect(store.current()?.meta).toMatchObject({ channel: "PTU", changelist: 13359551, added: ["actor.vitals.stamina"] });
-		expect((await call("GET", "/api/v1/schema")).json).toMatchObject({ pendingRestart: true, saved: { changelist: 13359551 } });
+		expect(store.current()?.meta).toMatchObject({ channel: "PTU", changelist: 13500000, added: ["actor.vitals.stamina"] });
+		expect((await call("GET", "/api/v1/schema")).json).toMatchObject({ pendingRestart: true, saved: { changelist: 13500000 } });
 		expect(journal.audits.some((e) => e.event === "schema_applied")).toBe(true);
 	});
 
@@ -212,13 +212,13 @@ describe("schema routes", () => {
 		const desc = fs.readFileSync("schema/sc_extrait.desc");
 		const { call } = setup({
 			prepare: (store) => {
-				store.save(desc, m(13300000, "2026-12-01T00:00:00.000Z"));
-				store.save(desc, m(13359551, "2026-12-08T00:00:00.000Z"));
+				store.save(desc, m(13480000, "2026-12-01T00:00:00.000Z"));
+				store.save(desc, m(13500000, "2026-12-08T00:00:00.000Z"));
 				fs.writeFileSync(path.join(store.dir, "current.desc"), "garbage");
 			},
 		});
 		const s = (await call("GET", "/api/v1/schema")).json;
-		expect(s).toMatchObject({ source: "scanned", active: { changelist: 13300000 }, saved: { changelist: 13300000 }, pendingRestart: false });
+		expect(s).toMatchObject({ source: "scanned", active: { changelist: 13480000 }, saved: { changelist: 13480000 }, pendingRestart: false });
 		const r = await call("POST", "/api/v1/schema/revert", { to: "builtin" });
 		expect(r.status).toBe(200);
 		expect(r.json.pendingRestart).toBe(true);
@@ -232,7 +232,7 @@ describe("schema routes", () => {
 		expect(await call("POST", "/api/v1/schema/revert", { to: "other" })).toEqual({ status: 400, json: { error: "bad_request" } });
 		store.save(fs.readFileSync("schema/sc_extrait.desc"), {
 			channel: "PTU",
-			changelist: 13359551,
+			changelist: 13500000,
 			version: "x",
 			scannedAt: "2026-12-08T00:00:00.000Z",
 			exeSize: 1,
