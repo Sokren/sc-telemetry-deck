@@ -18,26 +18,22 @@ describe("modèles de vues", () => {
 		const t = templateById("xeneon_pilot")!;
 		const fr = t.build("fr");
 		const en = t.build("en");
-		expect(fr.sections.map((s) => s.title)).toEqual(["Vaisseau", "Vol · IFCS", "Quantique · Énergie", "Atterrissage · Aux", "Personnage"]);
-		expect(en.sections.map((s) => s.title)).toEqual(["Ship", "Flight · IFCS", "Quantum · Power", "Landing · Aux", "Character"]);
-		expect(fr.sections.map((s) => s.width)).toEqual(["full", "third", "third", "third", "third"]);
-		expect(fr.sections.map((s) => !!s.tall)).toEqual([false, true, true, false, false]);
+		expect(fr.sections.map((s) => s.title)).toEqual(["Vaisseau · Vol", "Cap · Voyants", "Quantique · Énergie", "Atterrissage · Aux", "Personnage"]);
+		expect(en.sections.map((s) => s.title)).toEqual(["Ship · Flight", "Heading · Lights", "Quantum · Power", "Landing · Aux", "Character"]);
+		expect(fr.sections.map((s) => s.width)).toEqual(["third", "two_thirds", "third", "third", "third"]);
+		expect(fr.sections.map((s) => !!s.tall)).toEqual([true, false, true, false, false]);
 		const styleOf = (id: string) => fr.sections.flatMap((s) => s.items).find((i) => i.id === id)?.display?.style;
 		expect([styleOf("heading"), styleOf("master_nav"), styleOf("self_destruct"), styleOf("eject")]).toEqual(["tape", "switch", "slide", undefined]);
 		expect(fr.look).toBe("cockpit");
 		const items = (id: string) => fr.sections.find((s) => s.id === id)!.items;
 		const find = (sec: string, id: string) => items(sec).find((i) => i.id === id)!;
-		// The heading in the middle of the top bar: as much room on its left as on its right. Shields first; noise is
-		// not counted, as it goes on the second row, under decoys.
-		expect([items("ship")[0].ref, items("ship")[0].display?.style]).toEqual(["shields", "shield_ring"]);
-		expect(find("ship", "noise").col).toBe(3);
-		const bar = items("ship").filter((i) => i.id !== "noise");
-		const at = bar.findIndex((i) => i.id === "heading");
-		const room = (list: typeof bar) => list.reduce((n, i) => n + i.size, 0);
-		expect([room(bar.slice(0, at)), room(bar.slice(at + 1))]).toEqual([1.5, 1.5]);
-		// Leurres et bruit sur une ligne (nom + nombre restant) ; NAV centré ; un vide avant l'éjection.
+		// Large ship screen: the shield ring on the left half, the readings on the right half beside it.
+		expect([find("ship", "shield_ring").display?.style, find("ship", "shield_ring").size]).toEqual(["shield_ring", 1]);
+		expect(["vertical_speed", "decoys", "noise", "boost_light"].map((id) => find("ship", id).col)).toEqual([5, 5, 5, 5]);
+		expect(items("heading").map((i) => [i.id, i.size])).toEqual([["heading", 2], ["annunciators", 2]]);
+		// Leurres et bruit sur une ligne (nom + nombre restant)  ; NAV à droite de « Prêt au vol » ; un vide avant l'éjection.
 		expect([find("ship", "decoys").display?.style, find("ship", "noise").display?.style]).toEqual(["line", "line"]);
-		expect([find("flight", "master_nav").size, find("flight", "master_nav").col]).toEqual([1, 3]);
+		expect([find("ship", "flight_ready").col, find("ship", "master_nav").size]).toEqual([1, 1]);
 		expect(find("aux", "eject").col).toBe(7);
 		expect(fr.sections.flatMap((s) => s.items).some((i) => (i.kind as string) === "spacer")).toBe(false);
 	});

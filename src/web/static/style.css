@@ -4790,7 +4790,7 @@ dialog .opt-back {
 	width: 100%;
 	max-width: none;
 }
-@container (max-width: 620px) {
+@container (max-width: 540px) {
 	:is(#myview, #instrument-view).cockpit .lights {
 		grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
 	}
@@ -4806,6 +4806,13 @@ dialog .opt-back {
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
+/* Just wide enough for five names in smaller letters. */
+@container (min-width: 540.01px) and (max-width: 620px) {
+	:is(#myview, #instrument-view).cockpit .vitem .card > .lights > .light {
+		font-size: 11px;
+		letter-spacing: -0.02em;
+	}
+}
 @container (max-width: 260px) {
 	:is(#myview, #instrument-view).cockpit .lights {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4814,10 +4821,21 @@ dialog .opt-back {
 :is(#myview, #instrument-view).cockpit .vhint {
 	display: none;
 }
-/* Ship bar with the shield ring: two rows, so decoys and noise stand one above the other beside it. */
-@media (min-width: 1021px) {
-	#myview.cockpit .vsec:not(.half, .third)[data-id="ship"] .vgrid:has(> .vitem[data-id="shield_ring"]) > .vitem:is([data-id="shield_ring"], [data-id="boost_light"], [data-id="heading"], [data-id="annunciators"]) {
-		grid-row: span 2;
+/* Large ship section of the Xeneon Edge template: beside a two-thirds bar, it goes down past the two rows of
+   sections under that bar. Its shield ring takes the five rows of readings beside it. */
+@media (min-width: 1000px) {
+	#myview .vsec.third.tall[data-id="ship"]:has(+ .vsec.two_thirds) {
+		grid-row: span 3;
+	}
+	#myview .vsec.third.tall[data-id="ship"] .vitem.w4[data-id="shield_ring"] {
+		grid-row: span 5;
+	}
+	#myview:not(.editing) .vsec.third.tall[data-id="ship"] .vitem.w4[data-id="shield_ring"] .gauge.g-shield_ring .sv-draw {
+		width: 92%;
+		max-width: 350px;
+	}
+	#myview .vsec.third.tall[data-id="ship"] .vitem.w4[data-id="shield_ring"] .sv-num {
+		font-size: 7px;
 	}
 }
 :is(#myview, #instrument-view).cockpit .vcontent > .card.red {
@@ -7881,7 +7899,7 @@ dialog.vnew-dlg {
 		padding: 0 4px;
 		font-size: 15px;
 	}
-	/* Shield ring: as large as a two-row ship bar allows. */
+	/* Shield ring: no spare space around it. */
 	#myview:not(:has(.tab-laid), .editing) .gauge.g-shield_ring:not(.gs2) {
 		min-height: 0;
 		padding: 2px;

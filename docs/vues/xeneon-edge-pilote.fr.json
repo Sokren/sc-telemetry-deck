@@ -9,23 +9,72 @@
 			"sections": [
 				{
 					"id": "ship",
-					"title": "Vaisseau",
-					"width": "full",
+					"title": "Vaisseau · Vol",
+					"width": "third",
+					"tall": true,
 					"items": [
 						{
 							"id": "shield_ring",
 							"kind": "instrument",
 							"ref": "shields",
-							"size": 0.5,
+							"size": 1,
 							"display": {
 								"style": "shield_ring"
+							}
+						},
+						{
+							"id": "speed",
+							"kind": "instrument",
+							"ref": "speed",
+							"size": 0.5,
+							"display": {
+								"style": "number"
+							}
+						},
+						{
+							"id": "radar_altitude",
+							"kind": "instrument",
+							"ref": "radar_altitude",
+							"size": 0.5,
+							"display": {
+								"style": "number"
+							}
+						},
+						{
+							"id": "vertical_speed",
+							"kind": "instrument",
+							"ref": "vertical_speed",
+							"size": 0.5,
+							"col": 5,
+							"display": {
+								"style": "number"
+							}
+						},
+						{
+							"id": "g_force",
+							"kind": "instrument",
+							"ref": "g_force",
+							"size": 0.5,
+							"display": {
+								"style": "number"
 							}
 						},
 						{
 							"id": "decoys",
 							"kind": "instrument",
 							"ref": "decoys",
-							"size": 0.5,
+							"size": 1,
+							"col": 5,
+							"display": {
+								"style": "line"
+							}
+						},
+						{
+							"id": "noise",
+							"kind": "instrument",
+							"ref": "noise",
+							"size": 1,
+							"col": 5,
 							"display": {
 								"style": "line"
 							}
@@ -34,52 +83,21 @@
 							"id": "boost_light",
 							"kind": "ship_info",
 							"ref": "boost",
-							"size": 0.5
-						},
-						{
-							"id": "heading",
-							"kind": "instrument",
-							"ref": "heading",
 							"size": 1,
-							"display": {
-								"style": "tape"
-							}
+							"col": 5
 						},
-						{
-							"id": "annunciators",
-							"kind": "annunciators",
-							"size": 1.5
-						},
-						{
-							"id": "noise",
-							"kind": "instrument",
-							"ref": "noise",
-							"size": 0.5,
-							"col": 3,
-							"display": {
-								"style": "line"
-							}
-						}
-					]
-				},
-				{
-					"id": "flight",
-					"title": "Vol · IFCS",
-					"width": "third",
-					"tall": true,
-					"items": [
 						{
 							"id": "flight_ready",
 							"kind": "action",
 							"ref": "v_flightready",
-							"size": 2
+							"size": 1,
+							"col": 1
 						},
 						{
 							"id": "master_nav",
 							"kind": "ship_function",
 							"ref": "master_nav",
 							"size": 1,
-							"col": 3,
 							"display": {
 								"style": "switch"
 							}
@@ -108,42 +126,27 @@
 							"kind": "ship_function",
 							"ref": "esp",
 							"size": 0.5
-						},
+						}
+					]
+				},
+				{
+					"id": "heading",
+					"title": "Cap · Voyants",
+					"width": "two_thirds",
+					"items": [
 						{
-							"id": "speed",
+							"id": "heading",
 							"kind": "instrument",
-							"ref": "speed",
-							"size": 0.5,
+							"ref": "heading",
+							"size": 2,
 							"display": {
-								"style": "number"
+								"style": "tape"
 							}
 						},
 						{
-							"id": "radar_altitude",
-							"kind": "instrument",
-							"ref": "radar_altitude",
-							"size": 0.5,
-							"display": {
-								"style": "number"
-							}
-						},
-						{
-							"id": "vertical_speed",
-							"kind": "instrument",
-							"ref": "vertical_speed",
-							"size": 0.5,
-							"display": {
-								"style": "number"
-							}
-						},
-						{
-							"id": "g_force",
-							"kind": "instrument",
-							"ref": "g_force",
-							"size": 0.5,
-							"display": {
-								"style": "number"
-							}
+							"id": "annunciators",
+							"kind": "annunciators",
+							"size": 2
 						}
 					]
 				},

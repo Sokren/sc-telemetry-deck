@@ -49,8 +49,8 @@ const XENEON_TEXT = {
 		fr: "Poste de pilotage pour écran tactile large (Corsair Xeneon Edge) : vol, énergie, quantique, atterrissage et personnage.",
 		en: "Pilot station for a wide touch screen (Corsair Xeneon Edge): flight, power, quantum, landing and character.",
 	},
-	ship: { fr: "Vaisseau", en: "Ship" },
-	flight: { fr: "Vol · IFCS", en: "Flight · IFCS" },
+	ship: { fr: "Vaisseau · Vol", en: "Ship · Flight" },
+	heading: { fr: "Cap · Voyants", en: "Heading · Lights" },
 	energy: { fr: "Quantique · Énergie", en: "Quantum · Power" },
 	aux: { fr: "Atterrissage · Aux", en: "Landing · Aux" },
 	character: { fr: "Personnage", en: "Character" },
@@ -68,32 +68,30 @@ function xeneonPilot(lang: Lang): ViewInput {
 	return {
 		name: t("name"),
 		look: "cockpit",
-		// Comme la maquette : barre Vaisseau en haut ; Vol et Quantique · Énergie en sections hautes ; Aux et
-		// Personnage empilés dans la 3e colonne. Une ligne pleine = 4×, une ligne de tiers = 2×.
+		// Ship and flight in one large section on the left, over the full height (style.css). On its right, the heading
+		// and lights, then power, with landing and character stacked. A full row is 4×, a row of a third is 2×.
 		sections: [
-			section("ship", t("ship"), "full", [
-				// Two rows (style.css): the shields, boost, heading and lights take both; noise goes under decoys (column 3).
-				item("shield_ring", "instrument", "shields", 0.5, "shield_ring"),
-				item("decoys", "instrument", "decoys", 0.5, "line"),
-				item("boost_light", "ship_info", "boost", 0.5),
-				// In the middle of the screen: 6 columns out of 16 on each side.
-				item("heading", "instrument", "heading", 1, "tape"),
-				item("annunciators", "annunciators", undefined, 1.5),
-				item("noise", "instrument", "noise", 0.5, "line", 3),
-			]),
-			section("flight", t("flight"), "third", [
-				item("flight_ready", "action", "v_flightready", 2),
-				// SCM / NAV centré (colonnes 3 à 6 sur 8) ; la suite repart en colonne 1.
-				item("master_nav", "ship_function", "master_nav", 1, "switch", 3),
+			section("ship", t("ship"), "third", [
+				// Large shield ring on five rows (style.css); the readings go beside it, then the controls below.
+				item("shield_ring", "instrument", "shields", 1, "shield_ring"),
+				item("speed", "instrument", "speed", 0.5, "number"),
+				item("radar_altitude", "instrument", "radar_altitude", 0.5, "number"),
+				item("vertical_speed", "instrument", "vertical_speed", 0.5, "number", 5),
+				item("g_force", "instrument", "g_force", 0.5, "number"),
+				item("decoys", "instrument", "decoys", 1, "line", 5),
+				item("noise", "instrument", "noise", 1, "line", 5),
+				item("boost_light", "ship_info", "boost", 1, undefined, 5),
+				item("flight_ready", "action", "v_flightready", 1, undefined, 1),
+				item("master_nav", "ship_function", "master_nav", 1, "switch"),
 				item("decoupled", "ship_function", "decoupled", 0.5, undefined, 1),
 				item("gsafe", "ship_function", "gsafe", 0.5),
 				item("proximity", "ship_function", "proximity", 0.5),
 				item("esp", "ship_function", "esp", 0.5),
-				item("speed", "instrument", "speed", 0.5, "number"),
-				item("radar_altitude", "instrument", "radar_altitude", 0.5, "number"),
-				item("vertical_speed", "instrument", "vertical_speed", 0.5, "number"),
-				item("g_force", "instrument", "g_force", 0.5, "number"),
 			], true),
+			section("heading", t("heading"), "two_thirds", [
+				item("heading", "instrument", "heading", 2, "tape"),
+				item("annunciators", "annunciators", undefined, 2),
+			]),
 			section("energy", t("energy"), "third", [
 				item("power_main", "ship_function", "power_main", 0.5),
 				item("power_weapons", "ship_function", "power_weapons", 0.5),

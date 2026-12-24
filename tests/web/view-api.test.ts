@@ -79,7 +79,7 @@ describe("/api/v1/views", () => {
 		expect(made.status).toBe(201);
 		validateResponse("/api/v1/views", "POST", 201, made.body);
 		expect(made.body).toMatchObject({ name: "Xeneon Edge – pilote", look: "cockpit" });
-		expect(made.body.sections.map((x: any) => x.width)).toEqual(["full", "third", "third", "third", "third"]);
+		expect(made.body.sections.map((x: any) => x.width)).toEqual(["third", "two_thirds", "third", "third", "third"]);
 		const renamed = await s.call("POST", "/api/v1/views?lang=fr", { body: { template: "xeneon_pilot", name: "Mon Xeneon" } });
 		expect(renamed.body.name).toBe("Mon Xeneon");
 		const nope = await s.call("POST", "/api/v1/views", { body: { template: "nope" } });
