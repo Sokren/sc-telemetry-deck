@@ -17,6 +17,8 @@
 > ⚠️ Unofficial community project, not affiliated with Cloud Imperium Games or Elgato. CIG documents the game's telemetry API since December 18, 2026, without any guarantee that it stays the same: it can change with any patch. Problems or ideas: [Issues](../../issues).
 >
 > This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners. Official website: [robertsspaceindustries.com](https://robertsspaceindustries.com).
+>
+> Some ships of the hologram are drawn by eye with the help of CIG's official Fankit. This site is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.. Star Citizen®, Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.
 
 ## Contents
 
@@ -59,6 +61,7 @@
 - **External access under watch**: after 5 refused calls within 10 minutes, the app pauses the access and tells you. In the logs, identical calls take a single line, and those that need your attention are highlighted.
 - **Lowered gauges**: when the game lowers the max of a gauge, for example health after a serious injury, the part out of reach is hatched red.
 - **API in English**: the texts of the app's API are in English by default, with the game's own words (COUPLED, DEPLOYED…). Add `?lang=fr` for French. The app stays in the language you chose.
+- **Ships redrawn**: nine ships of the hologram look more like the real ones (Defender, Khartu-al, Hornet Mk I, Constellation, Merlin, Blade, Mustang, Sabre, MPUV).
 - The app always opens on the **Character** tab.
 
 ## What's new in 0.5.5

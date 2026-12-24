@@ -18,6 +18,8 @@
 >
 > Ceci est un site de fans de Star Citizen non officiel, sans lien avec le groupe de sociétés Cloud Imperium. Tout contenu de ce site qui n'est pas écrit par son hébergeur ou ses utilisateurs appartient à ses propriétaires respectifs. Site officiel : [robertsspaceindustries.com](https://robertsspaceindustries.com).
 >
+> Quelques vaisseaux de l'hologramme sont dessinés à l'œil en s'appuyant sur le Fankit officiel de CIG, dont voici la mention : This site is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.. Star Citizen®, Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.
+>
 > *This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.*
 
 ## Sommaire
@@ -61,6 +63,7 @@
 - **Accès externes surveillés** : après 5 appels refusés en 10 minutes, l'appli met l'accès en pause et te le signale. Dans les journaux, les appels identiques tiennent sur une ligne, et ceux qui demandent ton attention sont surlignés.
 - **Jauges au max baissé** : quand le jeu baisse le max d'une jauge, par exemple la santé après une blessure grave, la partie hors d'atteinte est hachurée en rouge.
 - **API en anglais** : les textes de l'API de l'appli sont en anglais par défaut, avec les mots du jeu (COUPLED, DEPLOYED…). Ajoute `?lang=fr` pour le français. L'appli reste dans la langue que tu as choisie.
+- **Vaisseaux redessinés** : neuf vaisseaux de l'hologramme ressemblent plus aux vrais (Defender, Khartu-al, Hornet Mk I, Constellation, Merlin, Blade, Mustang, Sabre, MPUV).
 - L'appli s'ouvre toujours sur l'onglet **Personnage**.
 
 ## Nouveautés de la 0.5.5

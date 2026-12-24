@@ -28,6 +28,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - Dans ces journaux, les appels qui demandent ton attention sont **surlignés**, avec la raison en clair : rouge pour un refus ou une erreur, orange pour un plugin injoignable (404). Ce dernier compte aussi dans les alertes ⚠.
 - API : les textes sont en **anglais** par défaut, comme l’API du jeu. La langue du navigateur (`Accept-Language`) n’est plus lue : ajoute `?lang=fr` pour le français. L’appli web reste dans la langue que tu as choisie.
 - API et appli web : les mots d’état sont **ceux du jeu** : COUPLED / DECOUPLED (COUPLÉ / DÉCOUPLÉ en français), LOCKED / UNLOCKED pour les cardans (BLOQUÉ / DÉBLOQUÉ en français), DEPLOYED / RETRACTED pour le train, le VTOL et la transformation, CLOSED / OPENED pour les portes, LOCKED / UNLOCKED pour leurs verrous (BLOQUÉ / DÉBLOQUÉ en français), ON / OFF quand le jeu dit seulement oui ou non. `state` ne change pas.
+- Appli web, hologramme : neuf vaisseaux redessinés pour mieux ressembler aux vrais (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin et P-72 Archimedes, Blade, Mustang, Sabre, MPUV), toujours à la main, en s’appuyant sur le Fankit officiel de CIG. Sa mention est dans la fenêtre À propos et le README.
 
 ### Corrigé
 - Sur un vaisseau sans réservoir quantique, le carburant quantique affiche « — », et non plus 0 % en rouge.

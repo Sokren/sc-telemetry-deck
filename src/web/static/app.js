@@ -344,7 +344,7 @@ function renderAbout() {
 		}),
 	);
 	$("about-notes").replaceChildren(
-		...["aboutAi", "aboutBeta", "aboutLocal", "aboutUnofficial"].map((k) => {
+		...["aboutAi", "aboutBeta", "aboutLocal", "aboutUnofficial", "aboutFankit"].map((k) => {
 			const li = document.createElement("li");
 			li.textContent = t(k);
 			return li;
