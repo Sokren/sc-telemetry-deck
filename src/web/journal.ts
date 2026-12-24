@@ -15,6 +15,7 @@ export const AUDIT_EVENTS = [
 	"token_renewed",
 	"token_revoked",
 	"token_level_changed",
+	"token_paused",
 	"lan_enabled",
 	"lan_disabled",
 	"lan_https_on",

@@ -1724,6 +1724,14 @@ ul.lan-steps li + li {
 	border-color: var(--bad);
 	color: var(--bad-text);
 }
+.acc-paused {
+	margin: 8px 0 0;
+	padding: 6px 8px;
+	border-left: 3px solid var(--warn);
+	background: color-mix(in srgb, var(--warn) 14%, transparent);
+	color: var(--warn);
+	font-size: 13px;
+}
 .acc-stop {
 	align-items: center;
 	margin: 8px 0 0;
@@ -1983,8 +1991,26 @@ ul.lan-steps li + li {
 	padding: 3px 0;
 	border-bottom: 1px solid var(--line);
 }
-.acc-entries li.bad .acc-status {
+.acc-entries li.bad,
+.acc-entries li.warn {
+	padding: 5px 8px;
+	border-left: 3px solid var(--bad);
+	background: color-mix(in srgb, var(--bad) 16%, transparent);
+}
+.acc-entries li.warn {
+	border-left-color: var(--warn);
+	background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+.acc-entries li.bad .acc-status,
+.acc-entries li.bad .acc-why {
 	color: var(--bad-text);
+}
+.acc-entries li.warn .acc-status,
+.acc-entries li.warn .acc-why {
+	color: var(--warn);
+}
+.acc-why {
+	flex-basis: 100%;
 }
 .acc-at {
 	color: var(--muted);
@@ -1992,6 +2018,11 @@ ul.lan-steps li + li {
 .acc-entries code {
 	flex: 1;
 	word-break: break-all;
+}
+.acc-count {
+	color: var(--accent);
+	font-weight: 700;
+	white-space: nowrap;
 }
 .acc-sensitive {
 	color: var(--bad-text);

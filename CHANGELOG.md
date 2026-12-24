@@ -16,9 +16,13 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - **Overlays visible or not in OBS**: each overlay can be left out of screen captures (OBS, Discord, screenshots), so that only you see it.
 - **OBS links**: each overlay has an address to paste in an OBS Browser source, without the overlay program. It works on this PC only and can only read.
 - Plugins: a plugin can offer its own overlay page (`"overlay"` in `plugin.json`), listed with the others if you accept it when turning on the plugin. This page has no access to the keyboard, the microphone, the camera or the Internet. API contract **1.25.0**: `/api/v1/overlays`.
+- External access: after **5 refused calls within 10 minutes**, the app **pauses** the access and closes its connections. The top bar and the External access window say so. Check its rights, then click **Resume**. Plugins are not concerned.
+- API contract **1.25.0**: `stopped.reason` is `refused` when the app paused the token itself.
 
 ### Changed
 - The app always opens on the **Character** tab. Reloading the page keeps the current tab, and a `?view=<id>` link still opens its view.
+- Logs of external access and plugins: **identical calls take a single line**, with their count (“× 42”) and the time of the last one. Hover the count to see when the first one came. A tool that retries in a loop no longer fills the log.
+- In these logs, calls that need your attention are **highlighted**, with the reason in plain words: red for a refusal or an error, orange for a plugin out of reach (404). The latter also counts in the ⚠ alerts.
 
 ## [0.5.5] — 2026-12-22
 

@@ -62,6 +62,8 @@ An action category added by a game patch stays closed for such a token, unless i
 `GET /api/v1/access/me` answers every running token, whatever its level.
 A stopped token, or one used off the PC without its `lan` option, is still refused.
 
+After **5 refused calls** (`401`, `403`) within 10 minutes, the app **pauses** the external token: every call gets `403` with the reason `stopped`, until the player resumes it. A tool that gets `level` should therefore stop repeating the call. A plugin's token is never paused.
+
 - Rights are checked on every call: read them at start, and again after a 403.
 - Test the rights in `can`, not the level name. Ignore keys you do not know.
 - `rev` changes when the rights change. The events stream sends it first, in an `access` event.

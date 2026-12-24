@@ -450,7 +450,8 @@ Tous les points d'accès, avec des exemples : [référence de l'API de l'appli 
 - Le droit **Minage** (modules, type de laser) fait partie du niveau Pilotage.
 - Choisis si le jeton marche aussi depuis le réseau local.
 - Le jeton n'est montré qu'une fois. Ensuite, tu peux le **renouveler** (l'ancien cesse aussitôt de marcher), le **stopper** 15 min, 1 h ou jusqu'à reprise, ou le **révoquer**.
-- Un **journal en direct** montre ses derniers appels ; chaque action dangereuse y est marquée « action sensible ».
+- Un **journal en direct** montre ses derniers appels, les identiques regroupés sur une ligne. Ceux qui demandent ton attention sont surlignés, avec la raison ; chaque action dangereuse y est marquée « action sensible ».
+- Après **5 appels refusés** en 10 minutes, l'appli met l'accès **en pause** et te le signale en haut de la page. Vérifie ses droits, puis clique sur **Reprendre**.
 - Un outil connaît ses propres droits avec `GET /api/v1/access/me`.
 
 ### VoiceAttack

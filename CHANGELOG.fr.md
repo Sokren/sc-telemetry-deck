@@ -16,9 +16,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - **Overlays visibles ou non dans OBS** : chaque overlay peut être retiré des captures d'écran (OBS, Discord, captures Windows), pour que toi seul le voies.
 - **Liens OBS** : chaque overlay a une adresse à coller dans une source Navigateur d'OBS, sans le programme d'overlay. Elle ne marche que sur ce PC et ne permet que de lire.
 - Plugins : un plugin peut proposer sa propre page d'overlay (`"overlay"` dans `plugin.json`), listée avec les autres si tu l'acceptes en activant le plugin. Cette page n'a accès ni au clavier, ni au micro, ni à la caméra, ni à Internet. Contrat d'API **1.25.0** : `/api/v1/overlays`.
+- Accès externes : après **5 appels refusés en 10 minutes**, l'appli met l'accès **en pause** et coupe ses connexions. La barre du haut et la fenêtre Accès externes le signalent. Vérifie ses droits, puis clique sur **Reprendre**. Les plugins ne sont pas concernés.
+- Contrat de l'API **1.25.0** : `stopped.reason` vaut `refused` quand l'appli a mis le jeton en pause.
 
 ### Modifié
 - L'appli s'ouvre toujours sur l'onglet **Personnage**. Recharger la page garde l'onglet en cours, et un lien `?view=<id>` ouvre toujours sa vue.
+- Journaux des accès externes et des plugins : les **appels identiques tiennent sur une seule ligne**, avec leur nombre (« × 42 ») et l'heure du dernier. L'heure du premier s'affiche au survol. Un outil qui réessaie en boucle ne remplit plus le journal.
+- Dans ces journaux, les appels qui demandent ton attention sont **surlignés**, avec la raison en clair : rouge pour un refus ou une erreur, orange pour un plugin injoignable (404). Ce dernier compte aussi dans les alertes ⚠.
 
 ## [0.5.5] — 2026-12-22
 

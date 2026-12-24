@@ -3,8 +3,11 @@
 // un niveau (Lecture, Pilotage, Pilotage complet) et l'option réseau local. Sur le PC seulement (l'API répond
 // 403 ailleurs). Un jeton n'est montré qu'une fois, juste après sa création.
 
+import { attentionOf, groupCalls } from "./log-groups.js";
 import { createRedrawGuard } from "./redraw-guard.js";
 import { bodyFor, callChoices, callsToSend, capRights, groupsFor, labelKey, presetRights, renderCallGroup, renderRights } from "./rights-ui.js";
+
+export { isAlert } from "./log-groups.js";
 
 /** Rafraîchissement de la liste et des journaux pendant que la fenêtre est ouverte. */
 const POLL_MS = 2000;
@@ -40,12 +43,6 @@ const button = (cls, text) => {
  * @param {() => string} ctx.token jeton de l'appli
  * @param {() => string} ctx.lang langue de la page (dates)
  */
-/**
- * Appel à signaler (rouge et ⚠) : refusé (401, 403), requête invalide (400) ou erreur de l'appli ou du jeu (5xx).
- * Une réponse normale comme 404 (aucune donnée du jeu) ou 409 (rien à arrêter) reste neutre.
- */
-export const isAlert = (status) => status === 400 || status === 401 || status === 403 || status >= 500;
-
 export function createAccess(ctx) {
 	const { t } = ctx;
 	const openBtn = document.getElementById("access-open");
@@ -237,8 +234,11 @@ export function createAccess(ctx) {
 		if (tok.stopped.until === null) return null;
 		return Math.max(0, Math.ceil((Date.parse(tok.stopped.until) - Date.now()) / 60_000));
 	};
+	/** Paused by the app itself, after too many refused calls. */
+	const paused = (tok) => tok.stopped?.reason === "refused";
 	const stopText = (tok) => {
 		const left = stopLeft(tok);
+		if (paused(tok)) return `⏸ ${t("accessPaused")}`;
 		return left === 0 ? t("accessRunning") : left === null ? `⏹ ${t("accessStopped")}` : `⏹ ${fmt("accessStoppedFor", left < 60 ? `${left} min` : `${Math.floor(left / 60)} h ${String(left % 60).padStart(2, "0")}`)}`;
 	};
 
@@ -356,14 +356,22 @@ export function createAccess(ctx) {
 	function renderPill() {
 		const fresh = (tokens ?? []).map((tok) => ({ tok, calls: unseenCalls(tok.id) })).filter((x) => x.calls.length);
 		const calls = fresh.reduce((n, x) => n + x.calls.length, 0);
-		pill.hidden = !calls;
-		if (!calls) return;
-		const errors = fresh.reduce((n, x) => n + x.calls.filter((e) => isAlert(e.status)).length, 0);
+		const halted = (tokens ?? []).filter(paused);
+		pill.hidden = !calls && !halted.length;
+		if (pill.hidden) return;
+		// A paused access needs the player: shown until it is resumed, before the count of new calls.
+		if (halted.length) {
+			pill.className = "plg-pill warn";
+			pill.textContent = `🔑 ⏸ ${fmt("accessPillPaused", halted.length === 1 ? halted[0].name : String(halted.length))}`;
+			pill.title = halted.map((tok) => `${tok.name} : ${t("accessPausedWhy")}`).join("\n");
+			return;
+		}
+		const errors = fresh.reduce((n, x) => n + x.calls.filter(attentionOf).length, 0);
 		pill.className = `plg-pill ${errors ? "warn" : "ok"}`;
 		pill.textContent = `🔑 ${fmt(calls === 1 ? "accessPillOne" : "accessPillMany", calls)}${errors ? ` · ⚠ ${errors}` : ""}`;
 		pill.title = fresh
 			.map(({ tok, calls: c }) => {
-				const bad = c.filter((e) => isAlert(e.status)).length;
+				const bad = c.filter(attentionOf).length;
 				return fmt(bad ? "accessPillTokenErr" : "accessPillToken", tok.name, c.length, bad);
 			})
 			.join(" · ");
@@ -376,8 +384,8 @@ export function createAccess(ctx) {
 		barTimer = setTimeout(pollBar, POLL_BAR_MS);
 	}
 
-	/** Erreurs (statut 400 ou plus) arrivées depuis la dernière ouverture du journal. */
-	const unseenErrors = (id) => (logs[id]?.entries ?? []).filter((e) => isAlert(e.status) && (!seen[id] || e.at > seen[id])).length;
+	/** Appels à signaler arrivés depuis la dernière ouverture du journal. */
+	const unseenErrors = (id) => (logs[id]?.entries ?? []).filter((e) => attentionOf(e) && (!seen[id] || e.at > seen[id])).length;
 
 	/** How a call from another machine came: 🔒 HTTPS (green) or 🔓 HTTP (red). */
 	function viaBadge(via, cls) {
@@ -397,11 +405,19 @@ export function createAccess(ctx) {
 		box.append(el("p", "acc-livebadge", `● ${t("accessLive")}`));
 		if (log.refused) box.append(el("p", "acc-refused", fmt("accessRefused", log.refused)));
 		const list = el("ol", "acc-entries");
-		for (const e of [...log.entries].reverse()) {
-			const li = el("li", isAlert(e.status) ? "bad" : "");
-			li.append(el("span", "acc-at", when(e.at, "medium")), el("code", "", `${e.method} ${e.path}`), el("span", "acc-status", String(e.status)));
+		for (const { last: e, first, count } of groupCalls(log.entries)) {
+			const why = attentionOf(e);
+			const li = el("li", why?.level ?? "");
+			li.append(el("span", "acc-at", when(e.at, "medium")), el("code", "", `${e.method} ${e.path}`));
+			if (count > 1) {
+				const n = el("span", "acc-count", `× ${count}`);
+				n.title = fmt("accessLogSame", count, when(first, "medium"), when(e.at, "medium"));
+				li.append(n);
+			}
+			li.append(el("span", "acc-status", String(e.status)));
 			if (e.via) li.append(viaBadge(e.via, ""));
 			if (e.sensitive) li.append(el("span", "acc-sensitive", `⚠ ${t("accessSensitive")}`));
+			if (why) li.append(el("span", "acc-why", `⚠ ${t(why.key)}`));
 			list.append(li);
 		}
 		box.append(list, el("p", "acc-muted acc-live", t("accessLogNote")));
@@ -465,7 +481,9 @@ export function createAccess(ctx) {
 			render();
 		});
 		row.append(power, logBtn, edit, again, del);
-		item.append(head, meta, row);
+		item.append(head, meta);
+		if (paused(tok)) item.append(el("p", "acc-paused", `⏸ ${t("accessPausedWhy")}`));
+		item.append(row);
 		if (stopping === tok.id && left === 0) {
 			const choice = el("div", "lan-row acc-stop");
 			choice.append(el("span", "acc-muted", t("accessStopFor")));

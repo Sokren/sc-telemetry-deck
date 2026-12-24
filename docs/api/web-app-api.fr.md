@@ -62,6 +62,8 @@ Une catégorie d'actions apparue après un patch du jeu reste fermée pour ce je
 `GET /api/v1/access/me` répond à tout jeton en marche, quel que soit son niveau.
 Un jeton stoppé, ou utilisé hors du PC sans son option `lan`, reste refusé.
 
+Après **5 appels refusés** (`401`, `403`) en 10 minutes, l'appli met le jeton externe **en pause** : chaque appel reçoit `403` avec la raison `stopped`, jusqu'à ce que le joueur le reprenne. Un outil qui reçoit `level` doit donc cesser de répéter l'appel. Le jeton d'un plugin n'est jamais mis en pause.
+
 - Les droits sont vérifiés à chaque appel : lis-les au démarrage, puis de nouveau après un 403.
 - Teste les droits dans `can`, pas le nom du niveau. Ignore les clés que tu ne connais pas.
 - `rev` change quand les droits changent. Le flux d'événements l'envoie en premier, dans un événement `access`.

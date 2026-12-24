@@ -8699,6 +8699,13 @@
 									"null"
 								],
 								"format": "date-time"
+							},
+							"reason": {
+								"type": "string",
+								"enum": [
+									"refused"
+								],
+								"description": "Present when the app paused the token itself, after 5 refused calls within 10 minutes (since 1.25.0) — FR : présent quand l’appli a mis le jeton en pause elle-même, après 5 appels refusés en 10 minutes (depuis la 1.25.0)"
 							}
 						}
 					}

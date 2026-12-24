@@ -250,3 +250,68 @@ describe("calls: plugins a token may query (never part of rights)", () => {
 		expect(store.find(secret)?.calls).toBeUndefined();
 	});
 });
+
+describe("external tokens: automatic pause after refused calls", () => {
+	const T0 = Date.parse("2026-12-23T10:00:00.000Z");
+	function make(pauseAfter?: number) {
+		const s = settings();
+		const paused: string[] = [];
+		const store = new AccessStore(s, () => {}, { ...(pauseAfter !== undefined ? { pauseAfter } : {}), onPaused: (id) => paused.push(id) });
+		const r = store.create({ name: "VA", level: "read", lan: false });
+		if (typeof r === "string") throw new Error(r);
+		const { id } = r.token;
+		const call = (status: number, seconds: number) => store.record(id, { at: new Date(T0 + seconds * 1000).toISOString(), method: "GET", path: "/x", status });
+		return { s, store, id, paused, call, token: () => store.list()[0] };
+	}
+
+	test("the fifth refused call pauses it, accepted calls in between or not; kept in settings.json", () => {
+		const m = make();
+		for (let i = 0; i < 4; i++) {
+			m.call(i % 2 ? 401 : 403, i * 30);
+			m.call(200, i * 30 + 1);
+		}
+		expect(isStopped(m.token())).toBe(false);
+		m.call(403, 120);
+		expect(m.token().stopped).toEqual({ until: null, reason: "refused" });
+		expect(m.paused).toEqual([m.id]);
+		expect(parseAccess(JSON.parse(JSON.stringify(m.s.access)))[0].stopped).toEqual({ until: null, reason: "refused" });
+		// Calls refused because it is paused change nothing more.
+		for (let i = 0; i < 6; i++) m.call(403, 130 + i);
+		expect(m.paused).toHaveLength(1);
+	});
+
+	test("only refusals count: neither 404, 400 nor 503", () => {
+		const m = make();
+		for (let i = 0; i < 30; i++) m.call([404, 400, 503][i % 3], i);
+		expect(m.token()).not.toHaveProperty("stopped");
+	});
+
+	test("refusals spread over more than ten minutes do not pause it", () => {
+		const m = make();
+		for (let i = 0; i < 12; i++) m.call(403, i * 151);
+		expect(m.token()).not.toHaveProperty("stopped");
+	});
+
+	test("resumed: it works again and the count starts over", () => {
+		const m = make();
+		for (let i = 0; i < 5; i++) m.call(403, i);
+		m.store.start(m.id);
+		for (let i = 0; i < 4; i++) m.call(403, 10 + i);
+		expect(m.token()).not.toHaveProperty("stopped");
+		m.call(403, 20);
+		expect(isStopped(m.token())).toBe(true);
+	});
+
+	test("a stop by the player has no reason; a plugin and a limit of 0 are never paused", () => {
+		const m = make();
+		const off = m.store.stop(m.id);
+		if (typeof off === "string") throw new Error(off);
+		expect(off.stopped).toEqual({ until: null });
+		const none = make(0);
+		for (let i = 0; i < 9; i++) none.call(403, i);
+		expect(none.token()).not.toHaveProperty("stopped");
+		m.store.issuePlugin("P", "P", { level: "read", views: { read: false, edit: false, create: false } });
+		for (let i = 0; i < 9; i++) m.store.record("plugin:P", { at: new Date(T0 + i).toISOString(), method: "GET", path: "/x", status: 403 });
+		expect(m.paused).toEqual([]);
+	});
+});

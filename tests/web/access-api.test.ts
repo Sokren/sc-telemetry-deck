@@ -300,6 +300,31 @@ describe("gestion des jetons externes (jeton principal, PC)", () => {
 		}
 	});
 
+	test("five refused calls: token paused, its streams closed, then resumed by the player", async () => {
+		const srv = await startTestServer({ game: null, extra: { pauseAfter: undefined } });
+		try {
+			const c = await srv.call("POST", "/api/v1/access/tokens", { body: { name: "VA", level: "read", lan: false } });
+			const { id } = c.body.token;
+			const secret = c.body.secret as string;
+			const res = await fetch(`${srv.url}/api/v1/events`, { headers: { authorization: `Bearer ${secret}` } });
+			const reader = res.body!.getReader();
+			await reader.read();
+			const ended = (async () => {
+				for (;;) if ((await reader.read()).done) return true;
+			})();
+			for (let i = 0; i < 5; i++) expect((await statusOf("GET", "/api/v1/access/tokens", secret, srv)).body.reason).toBe("level");
+			expect(await Promise.race([ended, new Promise<boolean>((ok) => setTimeout(() => ok(false), 2000))])).toBe(true);
+			expect((await statusOf("GET", "/api/v1/status", secret, srv)).body).toEqual({ error: "forbidden", reason: "stopped" });
+			const list = await srv.call("GET", "/api/v1/access/tokens");
+			validateResponse("/api/v1/access/tokens", "GET", 200, list.body);
+			expect(list.body.tokens[0].stopped).toEqual({ until: null, reason: "refused" });
+			await srv.call("POST", `/api/v1/access/tokens/${id}/start`);
+			expect((await statusOf("GET", "/api/v1/status", secret, srv)).status).toBe(200);
+		} finally {
+			await srv.close();
+		}
+	});
+
 	test("stop : 403 stopped (journal), flux fermés, durée invalide 400, reprise", async () => {
 		const srv = await startTestServer({ game: null });
 		try {
