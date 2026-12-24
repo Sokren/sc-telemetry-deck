@@ -16,6 +16,7 @@
         "build:voiceattack": "node scripts/build-voiceattack.mjs",
         "templates:export": "node scripts/export-templates.mjs",
         "news:build": "node scripts/whats-new.mjs",
+        "api-comparison:build": "node scripts/api-comparison.mjs",
         "license:check": "node scripts/license-headers.mjs",
         "license:fix": "node scripts/license-headers.mjs --fix"
     },

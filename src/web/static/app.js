@@ -906,7 +906,10 @@ function renderOptions() {
 	$("opt-h-news").textContent = t("newsOpen");
 	$("opt-h-about").textContent = t("about");
 	$("opt-h-api").textContent = t("api");
-	for (const id of ["auto", "lan", "plugins", "access", "overlays", "logs", "help", "news", "about", "api"]) $(`opt-${id}-hint`).textContent = t(`optHint_${id}`);
+	$("opt-h-compare").textContent = t("apiCompare");
+	$("compare-open").textContent = t("optOpen");
+	$("compare-open").href = `api-comparison.${lang}.html`;
+	for (const id of ["auto", "lan", "plugins", "access", "overlays", "logs", "help", "news", "about", "api", "compare"]) $(`opt-${id}-hint`).textContent = t(`optHint_${id}`);
 	$("opt-search").placeholder = t("optSearch");
 	$("opt-search").setAttribute("aria-label", t("optSearch"));
 	$("opt-setup").textContent = t("optSetupOpen");

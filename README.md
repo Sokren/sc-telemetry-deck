@@ -444,6 +444,8 @@ The web app exposes a documented REST API for stream overlays, bots, dashboards 
 
 Every endpoint, with examples: [web app API reference](docs/api/web-app-api.md).
 
+To find a value of CIG's API in ours: [our API next to CIG's API](docs/api/api-comparison.md), also in ⚙ Options › Help › Our API next to CIG's.
+
 <p align="center"><img src="docs/images/api-swagger.png" width="800" alt="Swagger UI of the web app API"></p>
 
 ### External access

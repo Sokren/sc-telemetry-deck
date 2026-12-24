@@ -446,6 +446,8 @@ L'appli web expose une API REST documentée pour des overlays de stream, des bot
 
 Tous les points d'accès, avec des exemples : [référence de l'API de l'appli web](docs/api/web-app-api.fr.md).
 
+Pour retrouver une donnée de l'API de CIG dans la nôtre : [notre API face à l'API de CIG](docs/api/api-comparison.fr.md), aussi dans ⚙ Options › Aide › Notre API face à celle de CIG.
+
 <p align="center"><img src="docs/images/api-swagger.png" width="800" alt="Swagger UI de l'API de l'appli web"></p>
 
 ### Accès externes

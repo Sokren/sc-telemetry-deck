@@ -32,7 +32,7 @@ export const OPT_TABS = [
 	{ id: "game", icon: "🎮", key: "optTabGame", device: false, groups: [{ sections: ["opt-pass", "opt-addr", "opt-schema"] }] },
 	{ id: "links", icon: "📱", key: "optTabLinks", device: false, groups: [{ sections: ["opt-s-lan", "opt-overlays", "opt-plugins", "opt-access"] }] },
 	{ id: "system", icon: "🛠️", key: "optTabSystem", device: false, groups: [{ sections: ["opt-s-update", "opt-logs", "opt-s-advanced"] }] },
-	{ id: "help", icon: "❓", key: "optTabHelp", device: false, groups: [{ sections: ["opt-s-help", "opt-s-news", "opt-s-about", "opt-s-api"] }] },
+	{ id: "help", icon: "❓", key: "optTabHelp", device: false, groups: [{ sections: ["opt-s-help", "opt-s-news", "opt-s-about", "opt-s-api", "opt-s-compare"] }] },
 ];
 
 /** Every section of a tab, in order. */

@@ -30,6 +30,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - API : **`hold_ms`** sur `POST /api/v1/actions/{name}/trigger` garde l’action appuyée, 10 secondes au plus, pour les actions que le jeu marque `holdable` (par exemple un ping chargé).
 - Appli web : une **page avec tous les vaisseaux de l'hologramme** (⚙ Options > Vaisseau > Tous les vaisseaux en 3D) : tourne et zoome chacun en 3D, et essaie son train, son VTOL, ses ailes, sa porte, ses moteurs (vitesse, boost, quantique), ses boucliers et l’état de sa coque, sans le jeu. Les couleurs de l’appli s’essaient aussi sur la page. La liste et les noms sont vérifiés pour Star Citizen 5.0, et les vaisseaux encore en projet sont marqués « concept ».
 - Quick Commands : trois boutons de **ping chargé**. Un appui lance la charge tout de suite, et le jeu envoie le ping à la fin. La durée de chaque bouton se règle en secondes dans ⚙ Options > Vaisseau, 10 au plus (limite du jeu). Une option les remplace par un seul bouton à maintenir : la charge dure alors le temps de ton appui, mais le jeu ne la commence que quand tu relâches.
+- **Comparaison avec l'API de CIG** (⚙ Options > Aide > Notre API face à celle de CIG) : chaque donnée de l'API du jeu et son nom dans l'API de l'appli, avec un menu et une recherche, sans le jeu. Aussi dans [`docs/api/`](docs/api/api-comparison.fr.md).
 
 ### Modifié
 - **À propos** remis à jour : l'adresse du jeu peut être réglée, ce que l'appli lit sur Internet, les crédits du logo, la licence, et des liens vers le mode d'emploi et la doc de CIG.

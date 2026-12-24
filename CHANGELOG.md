@@ -30,6 +30,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - API: **`hold_ms`** on `POST /api/v1/actions/{name}/trigger` keeps the action pressed, up to 10 seconds, for the actions the game lists as `holdable` (for example a charged ping).
 - Web app: a **page with every ship of the hologram** (⚙ Options > Ship > Every ship in 3D): turn and zoom each one in 3D, and try its landing gear, VTOL, wings, door, engines (speed, boost, quantum), shields and hull damage, without the game. The colours of the app can be tried on the page too. The list and the names are checked for Star Citizen 5.0, and ships not in the game yet are marked "concept".
 - Quick Commands: three **charged ping** buttons. A press starts the charge at once, and the game sends the ping when it ends. The time of each button is set in seconds in ⚙ Options > Ship, 10 at most (the game's limit). An option replaces them with a single button to hold: the charge then lasts as long as your press, but the game only starts it when you let go.
+- **Comparison with CIG's API** (⚙ Options > Help > Our API next to CIG's): each value of the game's API and its name in the app's API, with a menu and a search, without the game. Also in [`docs/api/`](docs/api/api-comparison.md).
 
 ### Changed
 - **About** brought up to date: the game address can be set, what the app reads on the Internet, the credits of the logo, the license, and links to the user guide and CIG's documentation.
