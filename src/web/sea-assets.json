@@ -11,6 +11,7 @@
 	"static/passphrase.js",
 	"static/game-address.js",
 	"static/options-tabs.js",
+	"static/options-icons.js",
 	"static/rights-ui.js",
 	"static/log-groups.js",
 	"static/redraw-guard.js",

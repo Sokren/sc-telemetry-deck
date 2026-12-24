@@ -64,7 +64,7 @@
 - **Tabs and views your way**: change the app's own tabs, copy them into a view, pick your colors, and go back to the original when you like. See [Views](#views).
 - **Ship tab redrawn** in the style of Character and Quick Commands, with every ship function as a key.
 - **Xeneon Edge – pilot view redrawn**: a large Ship · Flight screen on the left, the same sizes in every look and more modern bars. A view already made keeps its items: make a new one to get them.
-- **Charged pings**: three buttons in Quick Commands, with the time you choose (⚙ Options › Display).
+- **Charged pings**: three buttons in Quick Commands, with the time you choose (⚙ Options › Ship).
 - **Ships with 1 or 2 shields**: an option always shows them as four sides.
 - **Coupling, G-Safe, speed limiter, proximity**: their tiles show the right state, and their buttons work again. ESP and Stability are display only, because the game ignores their commands.
 - **External access under watch**: after 5 refused calls within 10 minutes, the app pauses the access and tells you. In the logs, identical calls take a single line, and those that need your attention are highlighted.
@@ -75,7 +75,7 @@
 
 ## What's new in 0.5.5
 
-- **Hologram of your ship**: the ship you fly shows in 3D in the middle of the shields, with its flame, landing gear, wings and hull state; a tap opens it in large. The ships are drawn by hand, from pictures of the ships: there may be mistakes. **⚙ Options › Display** brings the app icon back.
+- **Hologram of your ship**: the ship you fly shows in 3D in the middle of the shields, with its flame, landing gear, wings and hull state; a tap opens it in large. The ships are drawn by hand, from pictures of the ships: there may be mistakes. **⚙ Options › Ship** brings the app icon back.
 - **Character status**: a badge in the Character tab says where your character is (on foot, pilot, gunner, EVA, downed…), with a warning next to it when the air is not breathable.
 - **Plugin settings**: one tab holds the pages only used to set a plugin up. A plugin tab no longer stays on "This content is blocked" after the app restarts.
 
@@ -313,15 +313,16 @@ The overlay program only shows pages of the app and of the plugins you accepted,
 
 ### Options
 
-**⚙ Options** has five tabs:
+**⚙ Options** has six tabs:
 
-- **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Cyan (HUD), Light (day)) and accent color, language, number format (`1 234,5` or `1,234.5`), character summary at the top of the Ship tab, position of the heading on the Instrument panel and Ship tabs, position of the warning lights on the Instrument panel, hologram or app icon in the middle of the shields, four sides for ships with 1 or 2 shields, charge time of the pings in seconds, foldable cards, red outline in a dangerous state, automatic view.
+- **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Cyan (HUD), Light (day)) and accent color, language, number format (`1 234,5` or `1,234.5`), automatic view, foldable cards.
+- **Ship** (this device): four sides for ships with 1 or 2 shields, hologram or app icon in the middle of the shields, position of the heading on the Instrument panel and Ship tabs, position of the warning lights on the Instrument panel, character summary at the top of the Ship tab, red outline in a dangerous state, charge time of the pings in seconds.
 - **Game**: the game passphrase (PC only), the [game address](#game-on-another-pc) (PC only) and the [game schema](#game-schema) (scan on the PC only, read-only elsewhere). A red **!** on **⚙ Options** and on this tab means the game refuses the passphrase.
 - **Connections**: Tablet / phone, External access, Plugins and [Overlays](#overlays) (PC only).
 - **System**: updates, Logs (PC only), Advanced (Debug mode and 📡 Ghost signal, this device).
 - **Help**: getting started, About, API.
 
-Options opens on the last tab used, or on **Game** when the game refuses the passphrase.
+**Find an option…**, at the top of the window, searches every tab: type “shield” or “ping”, for example. Options opens on the last tab used, or on **Game** when the game refuses the passphrase.
 
 **Updates**: the app checks GitHub at startup, then every day, for a newer main version (pre-releases ignored). It sends no data and downloads nothing: a **⬆ x.y.z available** badge leads to the version's page. You can turn the check off.
 

@@ -1,32 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, expect, test } from "vitest";
+import { readFileSync } from "node:fs";
 import { I18N } from "../../src/web/static/i18n.js";
 // @ts-expect-error page JS module, no types
-import { OPT_TABS, needsAttention, startTab, tabOfSection, visibleTabs } from "../../src/web/static/options-tabs.js";
+import { OPT_TABS, matchesSearch, needsAttention, sectionsOf, startTab, tabOfSection, visibleTabs } from "../../src/web/static/options-tabs.js";
 
-type Tab = { id: string; icon: string; key: string; device: boolean; sections: string[] };
+type Tab = { id: string; icon: string; key: string; device: boolean; groups: { key?: string; sections: string[] }[] };
 const TABS = OPT_TABS as Tab[];
 const ALL = TABS.map((t) => t.id);
 
 describe("Options in tabs", () => {
-	test("five tabs, every section in exactly one", () => {
-		expect(ALL).toEqual(["display", "game", "links", "system", "help"]);
-		const sections = TABS.flatMap((t) => t.sections);
+	test("six tabs, every section of the page in exactly one", () => {
+		expect(ALL).toEqual(["display", "ship", "game", "links", "system", "help"]);
+		const sections = TABS.flatMap(sectionsOf) as string[];
+		const html = readFileSync(new URL("../../src/web/static/index.html", import.meta.url), "utf8");
+		const inPage = [...html.matchAll(/<section class="opt-section[^"]*" id="([^"]+)"/g)].map((m) => m[1]);
+		expect([...sections].sort()).toEqual(inPage.sort());
 		expect(new Set(sections).size).toBe(sections.length);
 		for (const id of ["opt-pass", "opt-plugins", "opt-access", "opt-overlays", "opt-logs"]) expect(sections).toContain(id);
 	});
 
 	test("the Game tab holds the passphrase, the game address, then the game schema", () => {
-		expect(TABS.find((t) => t.id === "game")!.sections).toEqual(["opt-pass", "opt-addr", "opt-schema"]);
+		expect(sectionsOf(TABS.find((t) => t.id === "game"))).toEqual(["opt-pass", "opt-addr", "opt-schema"]);
 	});
 
-	test("ship summary and red outline are display choices", () => {
-		expect(TABS[0].sections).toEqual(["opt-s-look", "opt-s-lang", "opt-s-numbers", "opt-s-recap", "opt-s-heading", "opt-s-lights", "opt-s-ship", "opt-s-sides", "opt-s-ping", "opt-s-fold", "opt-s-danger", "opt-s-auto"]);
-		for (const lang of ["fr", "en"] as const) expect(I18N[lang].optRecap).toBeTruthy();
+	test("ship settings have their own tab, kept on this device like Display", () => {
+		const ship = TABS.find((t) => t.id === "ship")!;
+		expect(sectionsOf(ship)).toEqual(["opt-s-sides", "opt-s-ship", "opt-s-heading", "opt-s-lights", "opt-s-recap", "opt-s-danger", "opt-s-ping"]);
+		expect(TABS.filter((t) => t.device).map((t) => t.id)).toEqual(["display", "ship"]);
 	});
 
 	test.each(["fr", "en"] as const)("every tab name exists (%s)", (lang) => {
 		for (const tab of TABS) expect(I18N[lang][tab.key], tab.key).toBeTruthy();
+		for (const g of TABS.flatMap((tab) => tab.groups)) if (g.key) expect(I18N[lang][g.key], g.key).toBeTruthy();
+		for (const id of TABS.flatMap(sectionsOf)) expect(I18N[lang][`optFind_${id}`], id).toBeTruthy();
 		expect(I18N[lang].optThisDevice).toBeTruthy();
 		expect(I18N[lang].optNeedsAttention).toBeTruthy();
 	});
@@ -47,7 +54,7 @@ describe("Options in tabs", () => {
 
 	test("empty tabs are hidden", () => {
 		const hidden = ["opt-pass", "opt-addr", "opt-schema", "opt-s-lan", "opt-overlays", "opt-access", "opt-plugins"];
-		expect(visibleTabs((id: string) => !hidden.includes(id))).toEqual(["display", "system", "help"]);
+		expect(visibleTabs((id: string) => !hidden.includes(id))).toEqual(["display", "ship", "system", "help"]);
 	});
 
 	test("opening tab", () => {
@@ -62,5 +69,13 @@ describe("Options in tabs", () => {
 		expect(tabOfSection("opt-plugins")).toBe("links");
 		expect(tabOfSection("opt-logs")).toBe("system");
 		expect(tabOfSection("nope")).toBeUndefined();
+	});
+
+	test("search: start of words, any order, no accents", () => {
+		const text = `${I18N.fr.optSides} ${I18N.fr.sides_four}`;
+		for (const q of ["bouclier", "4 cotes", "CÔTÉS boucl", " "]) expect(matchesSearch(q, text), q).toBe(true);
+		expect(matchesSearch("ouclier", text)).toBe(false);
+		expect(matchesSearch("bouclier zzz", text)).toBe(false);
+		expect(matchesSearch("cap", "capture")).toBe(true);
 	});
 });

@@ -66,7 +66,7 @@
 - **Onglets et vues à ton goût** : modifie les onglets de l'appli, copie-les dans une vue, choisis tes couleurs, et reviens au départ quand tu veux. Voir [Vues](#vues).
 - **Onglet Vaisseau refait** dans le style de Personnage et Quick Commands, avec toutes les fonctions du vaisseau en touches.
 - **Vue Xeneon Edge – pilote refaite** : un grand écran Vaisseau · Vol à gauche, les mêmes dimensions dans tous les habillages et des barres plus modernes. Une vue déjà créée garde ses cases : crée-en une nouvelle pour les avoir.
-- **Pings chargés** : trois boutons dans Quick Commands, avec la durée de ton choix (⚙ Options › Affichage).
+- **Pings chargés** : trois boutons dans Quick Commands, avec la durée de ton choix (⚙ Options › Vaisseau).
 - **Vaisseaux à 1 ou 2 boucliers** : une option les montre toujours avec 4 côtés.
 - **Couplage, G-Safe, limiteur, proximité** : leurs cases montrent le bon état, et leurs boutons marchent de nouveau. ESP et Stabilité sont en affichage seul, car le jeu ignore leurs commandes.
 - **Accès externes surveillés** : après 5 appels refusés en 10 minutes, l'appli met l'accès en pause et te le signale. Dans les journaux, les appels identiques tiennent sur une ligne, et ceux qui demandent ton attention sont surlignés.
@@ -77,7 +77,7 @@
 
 ## Nouveautés de la 0.5.5
 
-- **Hologramme de ton vaisseau** : le vaisseau que tu pilotes s'affiche en 3D au centre des boucliers, avec sa flamme, son train, ses ailes et l'état de sa coque ; un appui l'ouvre en grand. Les vaisseaux sont dessinés à la main, d'après des images des vaisseaux : il peut y avoir des erreurs. **⚙ Options › Affichage** remet l'icône de l'appli.
+- **Hologramme de ton vaisseau** : le vaisseau que tu pilotes s'affiche en 3D au centre des boucliers, avec sa flamme, son train, ses ailes et l'état de sa coque ; un appui l'ouvre en grand. Les vaisseaux sont dessinés à la main, d'après des images des vaisseaux : il peut y avoir des erreurs. **⚙ Options › Vaisseau** remet l'icône de l'appli.
 - **Statut du perso** : une pastille dans l'onglet Personnage dit où en est ton perso (à pied, pilote, mitrailleur, EVA, à terre…), avec un avertissement à côté quand l'air est irrespirable.
 - **Réglages des plugins** : un seul onglet réunit les pages qui servent seulement à régler un plugin. L'onglet d'un plugin ne reste plus sur « Ce contenu est bloqué » après un redémarrage de l'appli.
 
@@ -315,15 +315,16 @@ Le programme d'overlay affiche seulement des pages de l'appli et des plugins que
 
 ### Options
 
-**⚙ Options** a cinq onglets :
+**⚙ Options** a six onglets :
 
-- **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Cyan (HUD), Clair (jour)) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), résumé du perso en haut de l'onglet Vaisseau, place du cap dans l'Instrument de bord et l'onglet Vaisseau, place des voyants dans l'Instrument de bord, hologramme ou icône de l'appli au centre des boucliers, 4 côtés pour les vaisseaux à 1 ou 2 boucliers, durée de charge des pings en secondes, cartes repliables, contour rouge en état dangereux, vue automatique.
+- **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Cyan (HUD), Clair (jour)) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), vue automatique, cartes repliables.
+- **Vaisseau** (cet appareil) : 4 côtés pour les vaisseaux à 1 ou 2 boucliers, hologramme ou icône de l'appli au centre des boucliers, place du cap dans l'Instrument de bord et l'onglet Vaisseau, place des voyants dans l'Instrument de bord, résumé du perso en haut de l'onglet Vaisseau, contour rouge en état dangereux, durée de charge des pings en secondes.
 - **Jeu** : la passphrase du jeu (PC seulement), l'[adresse du jeu](#jeu-sur-un-autre-pc) (PC seulement) et le [schéma du jeu](#schéma-du-jeu) (scan sur le PC seulement, lecture seule ailleurs). Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu refuse la passphrase.
 - **Connexions** : Tablette / téléphone, Accès externes, Plugins et [Overlays](#overlays) (PC seulement).
 - **Système** : mises à jour, Journaux (PC seulement), Avancé (mode debug et 📡 Signal fantôme, cet appareil).
 - **Aide** : premiers pas, À propos, API.
 
-Les Options s'ouvrent sur le dernier onglet utilisé, ou sur **Jeu** quand le jeu refuse la passphrase.
+**Chercher une option…**, en haut de la fenêtre, cherche dans tous les onglets : tape « bouclier » ou « ping », par exemple. Les Options s'ouvrent sur le dernier onglet utilisé, ou sur **Jeu** quand le jeu refuse la passphrase.
 
 **Mises à jour** : l'appli vérifie sur GitHub au démarrage, puis chaque jour, s'il existe une version principale plus récente (préversions ignorées). Elle n'envoie aucune donnée et ne télécharge rien : un badge **⬆ x.y.z disponible** mène à la page de la version. Tu peux désactiver la vérification.
 

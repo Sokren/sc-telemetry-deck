@@ -12,7 +12,8 @@ import { createLogs } from "./logs.js";
 import { createPassphrase } from "./passphrase.js";
 import { createGameAddress } from "./game-address.js";
 import { createSchemaScan } from "./schema-scan.js";
-import { OPT_TABS, OPT_TAB_KEY, needsAttention, startTab, tabOfSection, visibleTabs } from "./options-tabs.js";
+import { optionIcon } from "./options-icons.js";
+import { OPT_TABS, OPT_TAB_KEY, matchesSearch, needsAttention, sectionsOf, startTab, tabOfSection, visibleTabs } from "./options-tabs.js";
 import { holdToPress, HOLD_ACTIONS } from "./hold.js";
 import { createSetup } from "./setup.js";
 import { createDebug, failureText } from "./debug.js";
@@ -278,7 +279,7 @@ function applyTexts() {
 	document.documentElement.lang = lang;
 	$("title").textContent = t("title");
 	renderLangOption();
-	$("api").textContent = t("api");
+	$("api").textContent = t("optOpenPage");
 	$("tab-character").textContent = t("tabCharacter");
 	$("tab-quick").textContent = t("tabQuick");
 	$("tab-rpg").textContent = t("tabRpg");
@@ -293,7 +294,7 @@ function applyTexts() {
 	$("h-lights").textContent = t("warningLights");
 	$("h-functions").textContent = t("functions");
 	renderFoldAll();
-	$("about-open").textContent = t("about");
+	$("about-open").textContent = t("optOpen");
 	$("about-close").textContent = t("close");
 	renderAbout();
 	$("setup-open").textContent = t("setupOpen");
@@ -414,7 +415,7 @@ function renderHeadingOption() {
 			b.className = "opt-theme";
 			b.setAttribute("role", "radio");
 			b.setAttribute("aria-checked", String(headingLook === id));
-			b.textContent = t(`heading_${id}`);
+			b.append(optionIcon(`heading_${id}`) ?? "", t(`heading_${id}`));
 			b.addEventListener("click", () => {
 				if (id === headingLook) return;
 				headingLook = id;
@@ -448,7 +449,7 @@ function renderLightsOption() {
 			b.className = "opt-theme";
 			b.setAttribute("role", "radio");
 			b.setAttribute("aria-checked", String(lightsPlace === id));
-			b.textContent = t(`lights_${id}`);
+			b.append(optionIcon(`lights_${id}`) ?? "", t(`lights_${id}`));
 			b.addEventListener("click", () => {
 				if (id === lightsPlace) return;
 				lightsPlace = id;
@@ -500,7 +501,7 @@ function renderSidesOption() {
 			b.className = "opt-theme";
 			b.setAttribute("role", "radio");
 			b.setAttribute("aria-checked", String(shieldSides === id));
-			b.textContent = t(`sides_${id}`);
+			b.append(optionIcon(`sides_${id}`) ?? "", t(`sides_${id}`));
 			b.addEventListener("click", () => {
 				if (id === shieldSides) return;
 				shieldSides = id;
@@ -856,8 +857,13 @@ function renderOptions() {
 	$("opt-ghost").checked = storageGet(GHOST_KEY) === "1";
 	$("opt-h-auto").textContent = t("optAuto");
 	$("opt-h-lan").textContent = t("optLan");
-	$("opt-h-help").textContent = t("optHelp");
-	$("opt-setup").textContent = t("setupOpen");
+	$("opt-h-help").textContent = t("optSetup");
+	$("opt-h-about").textContent = t("about");
+	$("opt-h-api").textContent = t("api");
+	for (const id of ["auto", "lan", "plugins", "access", "overlays", "logs", "help", "about", "api"]) $(`opt-${id}-hint`).textContent = t(`optHint_${id}`);
+	$("opt-search").placeholder = t("optSearch");
+	$("opt-search").setAttribute("aria-label", t("optSearch"));
+	$("opt-setup").textContent = t("optSetupOpen");
 	$("options-close").textContent = t("close");
 	$("opt-themes").setAttribute("aria-label", t("optLook"));
 	$("opt-themes").replaceChildren(
@@ -896,25 +902,39 @@ for (const tab of OPT_TABS) {
 	panel.setAttribute("role", "tabpanel");
 	panel.setAttribute("aria-labelledby", `opt-tab-${tab.id}`);
 	panel.hidden = true;
+	const head = document.createElement("p");
+	head.className = "opt-panel-head";
+	const name = document.createElement("span");
+	name.className = "opt-panel-name";
+	head.append(name);
 	if (tab.device) {
-		const row = document.createElement("p");
-		row.className = "opt-device-row";
 		const tag = document.createElement("span");
 		tag.className = "opt-device";
-		row.append(tag);
-		panel.append(row);
+		head.append(tag);
 	}
-	for (const id of tab.sections) {
-		const section = $(id);
-		if (section) panel.append(section);
+	panel.append(head);
+	for (const group of tab.groups) {
+		const box = document.createElement("div");
+		box.className = "opt-group";
+		if (group.key) {
+			const title = document.createElement("p");
+			title.className = "opt-group-name";
+			title.dataset.key = group.key;
+			box.append(title);
+		}
+		for (const id of group.sections) {
+			const section = $(id);
+			if (section) box.append(section);
+		}
+		panel.append(box);
 	}
 	$("opt-panels").append(panel);
 	optPanels.set(tab.id, panel);
 }
-/** Shown = present, not `hidden`, not hidden by CSS (the LAN section is hidden by `:has`). */
+/** Shown on this device: present and not `hidden` (Tablet / phone hides its button instead). A search changes nothing here. */
 const sectionShown = (id) => {
 	const s = $(id);
-	return !!s && !s.hidden && getComputedStyle(s).display !== "none";
+	return !!s && !s.hidden && !s.querySelector("#lan-open[hidden]");
 };
 
 function attentionBadge() {
@@ -952,12 +972,15 @@ let shownTabs = "";
 
 function renderOptionTabs() {
 	const visible = visibleTabs(sectionShown);
+	const query = $("opt-search").value.trim();
+	const searching = query !== "";
 	shownTabs = visible.join();
 	if (!visible.includes(optionsTab)) optionsTab = visible[0] ?? "display";
 	for (const tab of OPT_TABS) {
 		const b = optTabButtons.get(tab.id);
 		const on = tab.id === optionsTab;
-		b.setAttribute("aria-selected", String(on));
+		// While searching, the results come from every tab: none is marked as open.
+		b.setAttribute("aria-selected", String(on && !searching));
 		b.tabIndex = on ? 0 : -1;
 		b.hidden = !visible.includes(tab.id);
 		b.title = t(tab.key);
@@ -968,18 +991,37 @@ function renderOptionTabs() {
 		else if (!want && badge) badge.remove();
 		else if (badge) badge.title = t("optNeedsAttention");
 	}
-	for (const [id, panel] of optPanels) {
-		if (panel.hidden !== (id !== optionsTab)) panel.hidden = id !== optionsTab;
-		const tag = panel.querySelector(".opt-device-row .opt-device");
+	let found = 0;
+	for (const tab of OPT_TABS) {
+		const panel = optPanels.get(tab.id);
+		panel.querySelector(".opt-panel-name").textContent = t(tab.key);
+		const tag = panel.querySelector(".opt-panel-head .opt-device");
 		if (tag) tag.textContent = t("optThisDevice");
+		for (const title of panel.querySelectorAll(".opt-group-name")) title.textContent = t(title.dataset.key);
+		let inTab = 0;
+		for (const id of sectionsOf(tab)) {
+			const match = !searching || matchesSearch(query, `${$(id)?.textContent} ${t(`optFind_${id}`)}`);
+			$(id)?.classList.toggle("opt-nomatch", !match);
+			if (match && sectionShown(id)) inTab++;
+		}
+		for (const box of panel.querySelectorAll(".opt-group")) {
+			box.classList.toggle("opt-nomatch", ![...box.querySelectorAll(".opt-section")].some((s) => sectionShown(s.id) && !s.classList.contains("opt-nomatch")));
+		}
+		found += inTab;
+		const hide = searching ? !inTab : tab.id !== optionsTab;
+		if (panel.hidden !== hide) panel.hidden = hide;
 	}
+	$("opt-search-none").hidden = !searching || found > 0;
+	$("opt-search-none").textContent = t("optSearchNone").replace("{0}", query);
 	$("opt-advanced-device").textContent = t("optThisDevice");
 }
 
 function selectOptionTab(id, focus = false) {
 	optionsTab = id;
 	storageSet(OPT_TAB_KEY, id);
+	$("opt-search").value = "";
 	renderOptionTabs();
+	$("opt-panels").scrollTop = 0;
 	if (focus) $(`opt-tab-${id}`)?.focus();
 }
 
@@ -997,6 +1039,18 @@ $("opt-tablist").addEventListener("keydown", (e) => {
 	selectOptionTab(next, true);
 });
 
+$("opt-search").addEventListener("input", () => {
+	renderOptionTabs();
+	$("opt-panels").scrollTop = 0;
+});
+// Esc empties the search first; a second one closes Options.
+$("opt-search").addEventListener("keydown", (e) => {
+	if (e.key !== "Escape" || !e.target.value) return;
+	e.preventDefault();
+	e.target.value = "";
+	renderOptionTabs();
+});
+
 // A section hidden or shown later (plugins, access, logs answer after a delay): update the tabs.
 new MutationObserver((records) => {
 	if (!$("options").open) return;
@@ -1010,8 +1064,12 @@ new MutationObserver((records) => {
 function showOptions(tab) {
 	const visible = visibleTabs(sectionShown);
 	optionsTab = tab && visible.includes(tab) ? tab : startTab(storageGet(OPT_TAB_KEY), visible, gameAttention);
+	$("opt-search").value = "";
 	renderOptions();
 	$("options").showModal();
+	// Not the search field: on a phone it would open the keyboard.
+	$(`opt-tab-${optionsTab}`)?.focus();
+	$("opt-panels").scrollTop = 0;
 }
 
 /** Passphrase state read by static/passphrase.js (every 5 s, 2 s while Options is open). */

@@ -109,11 +109,14 @@
 		<dialog id="setup" class="setup" aria-labelledby="setup-title"></dialog>
 		<dialog id="holo" class="holo-view" aria-labelledby="holo-title"></dialog>
 		<dialog id="options" class="options" aria-labelledby="options-title">
-			<h2 id="options-title"></h2>
+			<div class="opt-head">
+				<h2 id="options-title"></h2>
+				<input type="search" id="opt-search" class="opt-search" autocomplete="off" spellcheck="false" />
+			</div>
 			<!-- Tabs built by app.js from static/options-tabs.js; the sections below are moved into their panel at start. -->
 			<div class="opt-tabs">
 				<div id="opt-tablist" class="opt-tablist" role="tablist"></div>
-				<div id="opt-panels" class="opt-panels"></div>
+				<div id="opt-panels" class="opt-panels"><p id="opt-search-none" class="hint" role="status" hidden></p></div>
 			</div>
 			<section class="opt-section" id="opt-s-look">
 				<h3 id="opt-h-look"></h3>
@@ -126,34 +129,34 @@
 			</section>
 			<section class="opt-section" id="opt-s-heading">
 				<h3 id="opt-h-heading"></h3>
-				<div class="opt-row" id="opt-heading" role="radiogroup"></div>
 				<p class="hint" id="opt-heading-hint"></p>
+				<div class="opt-row" id="opt-heading" role="radiogroup"></div>
 			</section>
 			<section class="opt-section" id="opt-s-lights">
 				<h3 id="opt-h-lights"></h3>
-				<div class="opt-row" id="opt-lights" role="radiogroup"></div>
 				<p class="hint" id="opt-lights-hint"></p>
+				<div class="opt-row" id="opt-lights" role="radiogroup"></div>
 			</section>
 			<section class="opt-section" id="opt-s-ship">
 				<h3 id="opt-h-ship"></h3>
-				<div class="opt-row" id="opt-ship" role="radiogroup"></div>
 				<p class="hint" id="opt-ship-hint"></p>
+				<div class="opt-row" id="opt-ship" role="radiogroup"></div>
 			</section>
 			<section class="opt-section" id="opt-s-sides">
 				<h3 id="opt-h-sides"></h3>
-				<div class="opt-row" id="opt-sides" role="radiogroup"></div>
 				<p class="hint" id="opt-sides-hint"></p>
+				<div class="opt-row" id="opt-sides" role="radiogroup"></div>
 			</section>
 			<section class="opt-section" id="opt-s-ping">
 				<h3 id="opt-h-ping"></h3>
+				<p class="hint" id="opt-ping-hint"></p>
 				<div class="opt-row" id="opt-ping"></div>
 				<label class="opt-check"><input type="checkbox" id="opt-ping-press" /> <span id="opt-ping-press-label"></span></label>
-				<p class="hint" id="opt-ping-hint"></p>
 			</section>
 			<section class="opt-section" id="opt-s-fold">
 				<h3 id="opt-h-fold"></h3>
-				<div class="opt-row" id="opt-fold" role="radiogroup"></div>
 				<p class="hint" id="opt-fold-hint"></p>
+				<div class="opt-row" id="opt-fold" role="radiogroup"></div>
 			</section>
 			<section class="opt-section" id="opt-s-danger">
 				<h3 id="opt-h-danger"></h3>
@@ -181,28 +184,34 @@
 				<h3 id="opt-h-numbers"></h3>
 				<div class="opt-row" id="opt-numbers" role="radiogroup"></div>
 			</section>
-			<section class="opt-section" id="opt-s-auto">
+			<section class="opt-section opt-launch" id="opt-s-auto">
 				<h3 id="opt-h-auto"></h3>
+				<p class="hint" id="opt-auto-hint"></p>
 				<div class="opt-row"><button id="auto-open" class="auto-open" type="button" data-leave="auto"></button></div>
 			</section>
-			<section class="opt-section opt-lan" id="opt-s-lan">
+			<section class="opt-section opt-launch opt-lan" id="opt-s-lan">
 				<h3 id="opt-h-lan"></h3>
+				<p class="hint" id="opt-lan-hint"></p>
 				<div class="opt-row"><button id="lan-open" class="lan-open" type="button" data-leave="lan" hidden></button></div>
 			</section>
-			<section class="opt-section" id="opt-plugins" hidden>
+			<section class="opt-section opt-launch" id="opt-plugins" hidden>
 				<h3 id="opt-h-plugins"></h3>
+				<p class="hint" id="opt-plugins-hint"></p>
 				<div class="opt-row"><button id="plugins-open" type="button" data-leave="plugins" hidden></button></div>
 			</section>
-			<section class="opt-section" id="opt-access" hidden>
+			<section class="opt-section opt-launch" id="opt-access" hidden>
 				<h3 id="opt-h-access"></h3>
+				<p class="hint" id="opt-access-hint"></p>
 				<div class="opt-row"><button id="access-open" type="button" data-leave="access" hidden></button></div>
 			</section>
-			<section class="opt-section" id="opt-overlays" hidden>
+			<section class="opt-section opt-launch" id="opt-overlays" hidden>
 				<h3 id="opt-h-overlays"></h3>
+				<p class="hint" id="opt-overlays-hint"></p>
 				<div class="opt-row"><button id="overlays-open" type="button" data-leave="overlays" hidden></button></div>
 			</section>
-			<section class="opt-section" id="opt-logs" hidden>
+			<section class="opt-section opt-launch" id="opt-logs" hidden>
 				<h3 id="opt-h-logs"></h3>
+				<p class="hint" id="opt-logs-hint"></p>
 				<div class="opt-row"><button id="logs-open" type="button" data-leave="logs" hidden></button></div>
 			</section>
 			<section class="opt-section" id="opt-s-advanced">
@@ -219,13 +228,20 @@
 				</div>
 				<label class="opt-check"><input type="checkbox" id="opt-update-auto" /> <span id="opt-update-auto-label"></span></label>
 			</section>
-			<section class="opt-section" id="opt-s-help">
+			<section class="opt-section opt-launch" id="opt-s-help">
 				<h3 id="opt-h-help"></h3>
-				<div class="opt-row">
-					<button id="opt-setup" type="button" data-leave="setup"></button>
-					<button id="about-open" type="button" data-leave="about"></button>
-					<a id="api" href="/api/docs" target="_blank" rel="noopener"></a>
-				</div>
+				<p class="hint" id="opt-help-hint"></p>
+				<div class="opt-row"><button id="opt-setup" type="button" data-leave="setup"></button></div>
+			</section>
+			<section class="opt-section opt-launch" id="opt-s-about">
+				<h3 id="opt-h-about"></h3>
+				<p class="hint" id="opt-about-hint"></p>
+				<div class="opt-row"><button id="about-open" type="button" data-leave="about"></button></div>
+			</section>
+			<section class="opt-section opt-launch" id="opt-s-api">
+				<h3 id="opt-h-api"></h3>
+				<p class="hint" id="opt-api-hint"></p>
+				<div class="opt-row"><a id="api" href="/api/docs" target="_blank" rel="noopener"></a></div>
 			</section>
 			<form method="dialog"><button id="options-close" type="submit"></button></form>
 		</dialog>

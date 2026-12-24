@@ -2909,15 +2909,49 @@ nav button.fullscreen[hidden] {
 	border-color: var(--accent) !important;
 	color: var(--accent) !important;
 }
+/* Same size on every tab: the title, the search and « Close » stay in place, only the panel scrolls. */
 dialog.options {
 	box-sizing: border-box;
-	width: min(760px, calc(100vw - 32px));
+	width: min(880px, calc(100vw - 32px));
 	max-width: none;
+	height: min(720px, calc(100dvh - 32px));
+	max-height: none;
+	overflow: hidden;
+}
+dialog.options[open] {
+	display: flex;
+	flex-direction: column;
+}
+.opt-head {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	margin-bottom: 14px;
+}
+.opt-head h2 {
+	margin: 0;
+	flex: 1;
+}
+.opt-search {
+	box-sizing: border-box;
+	flex: 0 1 280px;
+	min-width: 0;
+	padding: 8px 12px;
+	border: 1px solid var(--line-strong);
+	border-radius: 8px;
+	background: var(--field);
+	color: var(--text);
+	font: inherit;
+	font-size: 14px;
+}
+.opt-search::placeholder {
+	color: var(--muted);
+	opacity: 1;
 }
 /* Tabs: list on the left, one panel shown (static/options-tabs.js). */
 .opt-tabs {
 	display: flex;
-	gap: 0;
+	flex: 1;
 	min-height: 0;
 }
 .opt-tablist {
@@ -2925,7 +2959,7 @@ dialog.options {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	padding-right: 8px;
+	padding-right: 12px;
 	border-right: 1px solid var(--line);
 }
 .opt-tab {
@@ -2933,7 +2967,7 @@ dialog.options {
 	align-items: center;
 	gap: 8px;
 	text-align: left;
-	padding: 8px 10px;
+	padding: 9px 10px;
 	border: none !important;
 	border-radius: 6px;
 	background: none;
@@ -2960,16 +2994,36 @@ dialog.options {
 .opt-panels {
 	flex: 1;
 	min-width: 0;
-	padding-left: 16px;
-	height: min(560px, 70vh);
+	padding: 0 6px 0 18px;
 	overflow: auto;
 }
-.opt-panel > .opt-section:first-of-type {
-	border-top: none;
-	padding-top: 0;
+.opt-panel:not([hidden]) ~ .opt-panel {
+	margin-top: 22px;
 }
-.opt-device-row {
+.opt-panel-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 12px;
+}
+.opt-panel-name {
+	font-size: 17px;
+	font-weight: 600;
+}
+.opt-group + .opt-group {
+	margin-top: 20px;
+}
+.opt-group-name {
 	margin: 0 0 8px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--accent);
+}
+.opt-nomatch {
+	display: none !important;
+}
+dialog.options > form {
+	margin-top: 14px;
 }
 .opt-device {
 	display: inline-block;
@@ -3006,27 +3060,92 @@ dialog.options {
 	top: -8px;
 	right: -8px;
 }
+/* One card per setting. */
+.opt-section {
+	background: var(--raised);
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	padding: 12px 14px;
+}
+.opt-section + .opt-section {
+	margin-top: 8px;
+}
+.opt-section h3 {
+	margin: 0 0 8px;
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--text);
+}
+.opt-section h3 + .hint {
+	margin: -4px 0 10px;
+	line-height: 1.45;
+}
+/* A card is as light as a plain button: darker button, clearer outline. */
+.opt-section button:not([aria-checked="true"]),
+.opt-section .opt-row a {
+	background: var(--panel);
+}
+.opt-section button:not([aria-checked="true"], .lan-open, .acc-primary),
+.opt-section .opt-row a {
+	border-color: var(--line-strong);
+}
+.opt-section .opt-row a:hover,
+.opt-section button:not(:disabled):hover {
+	background: var(--hover);
+}
+/* Opens a window: title and description on the left, button on the right. */
+.opt-launch:not([hidden]) {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	column-gap: 16px;
+	align-items: center;
+}
+.opt-launch h3 {
+	margin: 0 0 4px;
+}
+.opt-launch h3 + .hint {
+	margin: 0;
+}
+.opt-launch .opt-row {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+}
 @media (max-width: 599px) {
+	dialog.options {
+		width: calc(100vw - 16px);
+		height: calc(100dvh - 16px);
+		padding: 14px;
+	}
+	.opt-head {
+		gap: 10px;
+		margin-bottom: 10px;
+	}
+	.opt-head h2 {
+		flex: none;
+	}
+	.opt-search {
+		flex: 1;
+		/* Under 16px, a phone zooms into the field. */
+		font-size: 16px;
+	}
 	.opt-tabs {
 		flex-direction: column;
 	}
+	/* Every tab with its name, on two rows. */
 	.opt-tablist {
 		flex: none;
-		flex-direction: row;
-		overflow-x: auto;
-		padding: 0 0 6px;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 4px;
+		padding: 0 0 10px;
 		border-right: none;
 		border-bottom: 1px solid var(--line);
 	}
 	.opt-tab {
-		white-space: nowrap;
-		padding: 6px 9px;
-	}
-	.opt-tab .opt-tab-name {
-		display: none;
-	}
-	.opt-tab[aria-selected="true"] .opt-tab-name {
-		display: inline;
+		min-height: 44px;
+		padding: 6px;
+		gap: 6px;
+		font-size: 13px;
 	}
 	.opt-tab[aria-selected="true"] {
 		box-shadow: inset 0 -3px 0 var(--accent);
@@ -3035,19 +3154,14 @@ dialog.options {
 		margin-left: 2px;
 	}
 	.opt-panels {
-		padding: 10px 0 0;
-		height: min(560px, 65vh);
+		padding: 12px 0 0;
 	}
-}
-.opt-section {
-	border-top: 1px solid var(--line);
-	padding: 12px 0;
-}
-.opt-section h3 {
-	margin: 0 0 8px;
-	font-size: 13px;
-	font-weight: 600;
-	color: var(--muted);
+	.opt-launch:not([hidden]) {
+		display: block;
+	}
+	.opt-launch h3 + .hint {
+		margin: 0 0 10px;
+	}
 }
 .opt-lan:has(#lan-open[hidden]) {
 	display: none;
@@ -3058,10 +3172,6 @@ dialog.options {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
-}
-/* Hint under a row of buttons: room between them, also when the buttons wrap. */
-.opt-row + .hint {
-	margin: 8px 0 0;
 }
 .opt-row a {
 	color: var(--text);
@@ -3101,9 +3211,6 @@ dialog.options {
 #opt-ping + .opt-check {
 	margin-top: 10px;
 }
-#opt-ping-hint {
-	margin: 8px 0 0;
-}
 .opt-row input[type="color"] {
 	width: 44px;
 	height: 32px;
@@ -3121,6 +3228,17 @@ dialog.options {
 .opt-theme[aria-checked="true"] {
 	border-color: var(--accent);
 	box-shadow: 0 0 0 1px var(--accent) inset;
+}
+/* Small drawing of the choice (static/options-icons.js). */
+.opt-pic {
+	display: inline-flex;
+	color: var(--muted);
+}
+.opt-theme[aria-checked="true"] .opt-pic {
+	color: var(--accent);
+}
+.opt-themes + .opt-row {
+	margin-top: 10px;
 }
 .opt-dot {
 	width: 12px;
