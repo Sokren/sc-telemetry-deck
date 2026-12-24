@@ -482,8 +482,7 @@ export function createView(ctx) {
 	 */
 	function headingData(...looks) {
 		// The Xeneon Edge view already has its heading tape: its ring stays as large as in the other looks.
-		const taped = view?.sections.some((s) => s.id === "ship" && s.width === "third");
-		const drawn = (view?.look === "deck" && !taped) || (view?.look === "instrument" && (fixed || view.tab || view.sections.some(isLaid)));
+		const drawn = (view?.look === "deck" && !isXeneon()) || (view?.look === "instrument" && (fixed || view.tab || view.sections.some(isLaid)));
 		const look = drawn ? ctx.headingLook?.() : undefined;
 		if (!looks.includes(look)) return {};
 		const h = state?.shipStatus?.instruments.find((x) => x.id === "heading");
@@ -1391,6 +1390,16 @@ export function createView(ctx) {
 		return el("p", "vplugin", `🧩 ${fmt("viewPluginOwned", name)}`);
 	}
 
+	/** The Xeneon Edge view: its large ship section is a third of the width. */
+	const isXeneon = () => Boolean(view?.sections.some((s) => s.id === "ship" && s.width === "third"));
+
+	/** « Large screen » drawing of a view (style.css): from 1800 px, and as soon as its three columns fit for the Xeneon Edge view. */
+	const largeScreen = matchMedia("(min-width: 1800px), (min-width: 1400px) and (max-height: 820px) and (min-aspect-ratio: 3)");
+	const threeColumns = matchMedia("(min-width: 1000px)");
+	const paintRoomy = () => root.classList.toggle("roomy", largeScreen.matches || (threeColumns.matches && isXeneon()));
+	largeScreen.addEventListener("change", paintRoomy);
+	threeColumns.addEventListener("change", paintRoomy);
+
 	function render() {
 		closeMenu();
 		updaters = new Map();
@@ -1402,6 +1411,7 @@ export function createView(ctx) {
 		root.classList.toggle("instrument", view?.look === "instrument");
 		root.classList.toggle("rpg", view?.look === "rpg");
 		root.classList.toggle("deck", view?.look === "deck");
+		paintRoomy();
 		paintColors();
 		if (!view) return root.replaceChildren(el("p", "hint", t("connecting")));
 		const list = el("div", "vsections");
