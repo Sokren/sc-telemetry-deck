@@ -15,7 +15,7 @@ import { SwitchableGame } from "../game/switchable.js";
 import { gameAuthFromSettings } from "./routes/game-auth.js";
 import { TelemetryHub } from "../telemetry/hub.js";
 import { createApp } from "./app.js";
-import { pickSchema, SchemaStore } from "./schema-store.js";
+import { gameVersion, pickSchema, SchemaStore } from "./schema-store.js";
 import { Journal } from "./journal.js";
 import { loadSettings, saveSettings } from "./config.js";
 import { overlayProgram } from "./overlay-program.js";
@@ -225,12 +225,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	const game = new SwitchableGame(createGameApi(schemaChoice.path, o.log, gameAddress, gameAuth));
 	const hub = new TelemetryHub(game);
 	const snapshotFile = path.join(o.dataDir, "actions.json");
-	let schemaVersion = "?";
-	try {
-		schemaVersion = String(JSON.parse(fs.readFileSync(snapshotFile, "utf-8")).game_version ?? "?");
-	} catch {
-		/* instantané absent : version inconnue */
-	}
+	const schemaVersion = gameVersion(schemaChoice.builtin);
 	const openapi = JSON.parse(fs.readFileSync(o.openapiFile, "utf-8"));
 	const label = instanceLabel(process.env);
 	// Première ligne, avant tout ce qui peut échouer (port occupé…) : de quoi s'y retrouver dans une capture.

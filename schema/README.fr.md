@@ -6,7 +6,7 @@ CIG ne publie pas le `.proto`. Il est reconstruit à partir des descripteurs pro
 
 **Version actuelle : Star Citizen 5.0.205.33738 LIVE (build 13468618)**. Le descripteur a été extrait de la 5.0.202.35026 PTU (build 13273298) le 2026-11-25 et n'a pas changé depuis. Ajouts seulement (56 champs : section `game`, `header`, saut quantique, mode, lieu, contrat suivi, CrimeStat ; `quantum_fuel`, `altitude` et `health` deviennent `optional`) ; 948 noms de commandes identiques au build 13260598. `actions.json` vient du build 5.0.205.26720 (13461600, 18 décembre 2026), le premier qui rouvre l'API locale : 191 actions (79 nouvelles, aucune retirée), dont 5 à maintenir.
 
-Vérifié le 2026-12-20 avec Star Citizen 5.0.205.33738 LIVE (build 13468618) : `sc_extrait.desc` est identique ; la table des noms de commandes compte maintenant 1301 noms (361 nouveaux, 8 disparus), enregistrés dans `command_names.json` ; `schema-info.json`, affiché dans l'appli sous ⚙ Options > Jeu, indique ce build. Le 2026-12-22, le jeu lancé a donné les mêmes 191 actions déclenchables que `actions.json`.
+Vérifié le 2026-12-20 avec Star Citizen 5.0.205.33738 LIVE (build 13468618) : `sc_extrait.desc` est identique ; la table des noms de commandes compte maintenant 1301 noms (361 nouveaux, 8 disparus), enregistrés dans `command_names.json`. Le 2026-12-22, le jeu lancé a donné les mêmes 191 actions déclenchables que `actions.json`.
 
 ## Fichiers
 
@@ -16,6 +16,7 @@ Vérifié le 2026-12-20 avec Star Citizen 5.0.205.33738 LIVE (build 13468618) :
 | `sc_extrait.proto` | Version lisible, pour consultation (les deux fichiers concaténés : non compilable tel quel par `protoc`) |
 | `actions.json` | Instantané de `ListTriggerableActions` (191 actions) : documentation et liste de secours quand le jeu est fermé ; le plugin interroge toujours le jeu d'abord |
 | `command_names.json` | Table des noms de commandes lue dans `StarCitizen.exe` (1301 noms, déclenchables ou non) : référence pour repérer les commandes ajoutées par un patch |
+| `schema-info.json` | Version du jeu de ce schéma (canal, build, version) : le seul endroit où l'appli la lit |
 
 - Package : `sc.game.telemetry.v1`
 - Service : `GameTelemetryService` (`TelemetryStream`, `ListTriggerableActions`, `TriggerGameAction`)
@@ -24,6 +25,8 @@ Les scripts de `tools/` cherchent `sc_extrait.desc` à côté d'eux, puis dans `
 Le plugin copie `sc_extrait.desc` et `actions.json` dans son dossier `data/` à chaque construction.
 
 ## Mettre à jour après un patch
+
+Écrire d'abord la nouvelle version du jeu dans `schema-info.json`. L'appli et ses journaux ne la lisent que là. Mettre ensuite à jour la version actuelle ci-dessus et le build dans les deux README principaux : un test échoue tant qu'ils sont différents.
 
 Depuis le dossier `schema/` :
 
@@ -38,7 +41,7 @@ Repérer les nouvelles commandes (sans le jeu), puis enregistrer la nouvelle ré
 
 ```powershell
 python ..\tools\sc_actions_diff.py exe $exe --compare command_names.json
-python ..\tools\sc_actions_diff.py exe $exe --save command_names.json --version "5.0 PTU build XXXXX"
+python ..\tools\sc_actions_diff.py exe $exe --save command_names.json
 ```
 
 Puis, jeu lancé et perso spawné :
@@ -46,7 +49,7 @@ Puis, jeu lancé et perso spawné :
 ```powershell
 python ..\tools\sc_champs_inconnus.py   # doit ne rien afficher si le schéma est complet
 python ..\tools\sc_actions_diff.py live  # actions déclenchables ajoutées / retirées
-python ..\tools\sc_actions_diff.py live --update --version "5.0 PTU build XXXXX"   # met à jour actions.json
+python ..\tools\sc_actions_diff.py live --update   # met à jour actions.json
 ```
 
 Les nouvelles actions apparaissent seules dans le plugin (la liste vient du jeu) ; ajouter leurs libellés FR / EN dans `src/catalog/labels.*.json`.

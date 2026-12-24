@@ -42,7 +42,7 @@ export function fakeExe(dir: string, files: ProtoFile[] = builtinFiles(), { befo
 }
 
 /** A game channel folder: `Bin64/StarCitizen.exe` + `build_manifest.id`. */
-export function gameFolder(root: string, files: ProtoFile[] = builtinFiles(), changelist = 13500000): string {
+export function gameFolder(root: string, files: ProtoFile[] = builtinFiles(), changelist = 99000000): string {
 	const dir = fs.mkdtempSync(path.join(root, "game-"));
 	fs.mkdirSync(path.join(dir, "Bin64"));
 	fs.renameSync(fakeExe(dir, files), path.join(dir, "Bin64", "StarCitizen.exe"));

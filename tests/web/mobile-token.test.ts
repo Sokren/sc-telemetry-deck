@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { startTestServer, validateResponse, type TestServer } from "./harness.js";
 
@@ -114,7 +115,7 @@ describe("game schema in use: read-only for a phone", () => {
 		const r = await server.call("GET", "/api/v1/status", { auth: "mobile" });
 		expect(r.status).toBe(200);
 		validateResponse("/api/v1/status", "GET", 200, r.body);
-		expect(r.body.schemaInUse).toEqual({ source: "builtin", builtin: { channel: "LIVE", version: "5.0.205.33738", changelist: 13468618 } });
+		expect(r.body.schemaInUse).toEqual({ source: "builtin", builtin: JSON.parse(fs.readFileSync("schema/schema-info.json", "utf-8")) });
 		expect(JSON.stringify(r.body.schemaInUse)).not.toMatch(/[\/]/);
 	});
 });

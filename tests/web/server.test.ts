@@ -38,8 +38,8 @@ describe("serveur", () => {
 		const lines: string[] = [];
 		await start((m) => lines.push(m));
 		const api = JSON.parse(fs.readFileSync(path.join(root, "src/web/openapi.json"), "utf-8")).info.version;
-		const schema = JSON.parse(fs.readFileSync(path.join(root, "schema/actions.json"), "utf-8")).game_version;
 		const info = JSON.parse(fs.readFileSync(path.join(root, "schema/schema-info.json"), "utf-8"));
+		const schema = `${info.version} ${info.channel} (build ${info.changelist})`;
 		const built = `${info.channel} ${info.version} (build ${info.changelist})`;
 		expect(lines[0]).toBe(`SC Telemetry Deck ${VERSION} — API ${api} — schéma / schema ${schema} (intégré / built-in ${built})`);
 	});

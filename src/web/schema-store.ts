@@ -18,6 +18,8 @@ export type SchemaMeta = {
 export type StoredSchema = { desc: string; meta: SchemaMeta };
 export type SchemaSource = "override" | "scanned" | "builtin";
 export type BuiltinInfo = { channel: string; changelist: number; version: string };
+/** Game version of the built-in schema, as written everywhere in the app. Its only source is `schema-info.json`. */
+export const gameVersion = (b: BuiltinInfo): string => (b.changelist ? `${b.version} ${b.channel} (build ${b.changelist})` : "?");
 export type SchemaChoice = {
 	/** File to load. */
 	path: string;
