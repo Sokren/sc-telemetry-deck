@@ -812,6 +812,214 @@ dialog button {
 	cursor: pointer;
 }
 
+/* Title, content that scrolls, buttons: the last ones stay in view. */
+dialog.news[open],
+#about[open] {
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	max-height: min(820px, calc(100dvh - 32px));
+	padding: 0;
+	overflow: hidden;
+}
+#about {
+	width: min(680px, calc(100vw - 32px));
+	max-width: none;
+}
+dialog.news {
+	width: min(900px, calc(100vw - 32px));
+	max-width: none;
+	font-size: 14px;
+	line-height: 1.5;
+}
+.news-head,
+.about-head {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 18px 22px;
+	border-bottom: 1px solid var(--line);
+	flex: none;
+}
+.news-head img,
+.about-head img {
+	width: 44px;
+	height: 44px;
+	flex: none;
+}
+.news-head h2,
+.about-head h2 {
+	margin: 0;
+	font-size: 20px;
+	line-height: 1.25;
+	color: var(--text);
+}
+.about-head p {
+	margin: 4px 0 0;
+	font-size: 14px;
+	line-height: 1.45;
+	color: var(--muted);
+}
+.news-eyebrow {
+	margin: 0 0 2px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--accent);
+}
+.news-body,
+.about-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 18px 22px;
+}
+.news-foot,
+#about > form {
+	flex: none;
+	padding: 12px 22px;
+	border-top: 1px solid var(--line);
+}
+.news-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+}
+.news-foot form {
+	margin-left: auto;
+}
+.news-foot a,
+.news-body a {
+	color: var(--link);
+}
+.news-where {
+	margin: 0;
+	color: var(--muted);
+}
+.news-summary {
+	margin: 0 0 16px;
+	font-size: 16px;
+}
+.news-body h3,
+.about-body h3 {
+	margin: 0 0 10px;
+	font-size: 15px;
+}
+.news-body h2.news-v {
+	margin: 0 0 6px;
+	color: var(--accent);
+}
+.news-version + .news-version {
+	margin-top: 26px;
+	padding-top: 20px;
+	border-top: 1px solid var(--line);
+}
+/* Two columns filled from top to bottom: cards of very different heights leave no hole. */
+.news-cards {
+	columns: 2 340px;
+	column-gap: 12px;
+	margin-bottom: 4px;
+}
+.news-cards .news-group {
+	break-inside: avoid;
+	margin: 0 0 12px;
+	padding: 12px 14px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--inset);
+}
+.news-group h4 {
+	margin: 0 0 6px;
+	font-size: 14px;
+	color: var(--accent);
+}
+.news-body ul {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--text);
+}
+.news-body li + li {
+	margin-top: 5px;
+}
+.news-group p {
+	margin: 6px 0 0;
+	color: var(--muted);
+}
+.news-body code {
+	overflow-wrap: anywhere;
+	font-size: 13px;
+}
+.news-more {
+	margin: 0 0 8px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+}
+.news-more > summary {
+	padding: 10px 14px;
+	font-weight: 600;
+	cursor: pointer;
+	border-radius: 10px;
+}
+.news-more > summary:hover {
+	background: var(--hover);
+}
+.news-more > :not(summary) {
+	margin: 0;
+	padding: 4px 14px 12px;
+}
+.news-count {
+	margin-left: 4px;
+	font-weight: 400;
+	color: var(--muted);
+}
+.news-old-part .news-group + .news-group {
+	margin-top: 12px;
+}
+.news-body h3.news-others {
+	margin: 22px 0 10px;
+}
+.about-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 0 20px;
+}
+.about-links > * {
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	box-sizing: border-box;
+	padding: 6px 12px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	font-size: 14px;
+	color: var(--text);
+	text-decoration: none;
+}
+.about-links > *:hover {
+	background: var(--hover);
+}
+#about-notes ul:last-child {
+	margin-bottom: 0;
+}
+@media (max-width: 599px) {
+	.news-head,
+	.about-head,
+	.news-body,
+	.about-body,
+	.news-foot,
+	#about > form {
+		padding-left: 14px;
+		padding-right: 14px;
+	}
+	.about-links > *,
+	.news-foot button,
+	#about > form button {
+		min-height: 44px;
+	}
+}
+
 /* ---------- Ma vue ---------- */
 .lock.open {
 	border-color: var(--warn);

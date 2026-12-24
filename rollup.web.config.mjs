@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { thirdPartyNotices } from "./scripts/third-party-notices.mjs";
+import { writeNews } from "./scripts/whats-new.mjs";
 
 const out = "dist-web";
 const require = createRequire(import.meta.url);
@@ -19,7 +20,7 @@ const copies = [
 	["schema/sc_extrait.desc", `${out}/data/sc_extrait.desc`],
 	["schema/actions.json", `${out}/data/actions.json`],
 	["schema/schema-info.json", `${out}/data/schema-info.json`],
-	...["index.html", "app.js", "view.js", "lan.js", "access.js", "plugins.js", "rights-ui.js", "log-groups.js", "redraw-guard.js", "schema-scan.js", "schema-report.js", "logs.js", "overlay.js", "overlays.js", "passphrase.js", "game-address.js", "options-tabs.js", "options-icons.js", "autoswitch.js", "shipcard.js", "situation.js", "effects.js", "share.js", "setup.js", "hold.js", "connection-guard.js", "tab-parts.js", "grid-migration.js", "plugin-tabs.js", "debug.js", "gauges.js", "shieldviz.js", "holo.js", "holo-view.js", "holo-draw.js", "holo-mesh.js", "holo-data.js", "ships.html", "ships.js", "ships.css", "holo-names.js", "headingviz.js", "instrument-lights.js", "numbers.js", "themes.js", "theme-boot.js", "i18n.js", "style.css", "deck.js", "deck-icons.js", "vitalsign.js", "playerstatus.js", "deck.css", "SpaceGrotesk_400Regular.woff", "SpaceGrotesk_700Bold.woff", "BarlowCondensed_700Bold.woff", "DMMono_400Regular.woff", "favicon.svg", "logo.svg", "apple-touch-icon.png", "viewcolors.js", "tab-character-fr.webp", "tab-character-en.webp", "tab-quick-fr.webp", "tab-quick-en.webp", "tab-rpg-fr.webp", "tab-rpg-en.webp", "tab-ship-fr.webp", "tab-ship-en.webp", "tab-instrument-fr.webp", "tab-instrument-en.webp", "template-xeneon_pilot-fr.webp", "template-xeneon_pilot-en.webp"].map((f) => [`src/web/static/${f}`, `${out}/static/${f}`]),
+	...["index.html", "app.js", "view.js", "lan.js", "access.js", "plugins.js", "rights-ui.js", "log-groups.js", "redraw-guard.js", "schema-scan.js", "schema-report.js", "logs.js", "overlay.js", "overlays.js", "passphrase.js", "game-address.js", "news.js", "news-data.js", "options-tabs.js", "options-icons.js", "autoswitch.js", "shipcard.js", "situation.js", "effects.js", "share.js", "setup.js", "hold.js", "connection-guard.js", "tab-parts.js", "grid-migration.js", "plugin-tabs.js", "debug.js", "gauges.js", "shieldviz.js", "holo.js", "holo-view.js", "holo-draw.js", "holo-mesh.js", "holo-data.js", "ships.html", "ships.js", "ships.css", "holo-names.js", "headingviz.js", "instrument-lights.js", "numbers.js", "themes.js", "theme-boot.js", "i18n.js", "style.css", "deck.js", "deck-icons.js", "vitalsign.js", "playerstatus.js", "deck.css", "SpaceGrotesk_400Regular.woff", "SpaceGrotesk_700Bold.woff", "BarlowCondensed_700Bold.woff", "DMMono_400Regular.woff", "favicon.svg", "logo.svg", "apple-touch-icon.png", "viewcolors.js", "tab-character-fr.webp", "tab-character-en.webp", "tab-quick-fr.webp", "tab-quick-en.webp", "tab-rpg-fr.webp", "tab-rpg-en.webp", "tab-ship-fr.webp", "tab-ship-en.webp", "tab-instrument-fr.webp", "tab-instrument-en.webp", "template-xeneon_pilot-fr.webp", "template-xeneon_pilot-en.webp"].map((f) => [`src/web/static/${f}`, `${out}/static/${f}`]),
 	...["swagger-ui.css", "swagger-ui-bundle.js", "favicon-32x32.png"].map((f) => [path.join(swaggerDir, f), `${out}/swagger/${f}`]),
 ];
 
@@ -31,6 +32,8 @@ export default {
 		{
 			name: "copy-web-files",
 			buildStart() {
+				// « What's new » window: always the text of docs/releases/.
+				writeNews();
 				for (const [from, to] of copies) {
 					fs.mkdirSync(path.dirname(to), { recursive: true });
 					fs.copyFileSync(from, to);

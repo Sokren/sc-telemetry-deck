@@ -73,6 +73,7 @@
 - **Jauges au max baissé** : quand le jeu baisse le max d'une jauge, par exemple la santé après une blessure grave, la partie hors d'atteinte est hachurée en rouge.
 - **API en anglais** : les textes de l'API de l'appli sont en anglais par défaut, avec les mots du jeu (COUPLED, DEPLOYED…). Ajoute `?lang=fr` pour le français. L'appli reste dans la langue que tu as choisie.
 - **Hologramme** : neuf vaisseaux redessinés ressemblent plus aux vrais, et une page montre tous les vaisseaux en 3D, sans le jeu (⚙ Options › Aide › À propos › Voir tous les vaisseaux).
+- **Nouveautés dans l'appli** : elles s'affichent au premier démarrage d'une nouvelle version, et se relisent dans ⚙ Options › Aide › Nouveautés.
 - L'appli s'ouvre toujours sur l'onglet **Personnage**.
 
 ## Nouveautés de la 0.5.5
@@ -322,7 +323,7 @@ Le programme d'overlay affiche seulement des pages de l'appli et des plugins que
 - **Jeu** : la passphrase du jeu (PC seulement), l'[adresse du jeu](#jeu-sur-un-autre-pc) (PC seulement) et le [schéma du jeu](#schéma-du-jeu) (scan sur le PC seulement, lecture seule ailleurs). Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu refuse la passphrase.
 - **Connexions** : Tablette / téléphone, Accès externes, Plugins et [Overlays](#overlays) (PC seulement).
 - **Système** : mises à jour, Journaux (PC seulement), Avancé (mode debug et 📡 Signal fantôme, cet appareil).
-- **Aide** : premiers pas, À propos, API.
+- **Aide** : premiers pas, Nouveautés, À propos, API. La fenêtre Nouveautés s'ouvre aussi toute seule sur le PC, au premier démarrage d'une nouvelle version.
 
 **Chercher une option…**, en haut de la fenêtre, cherche dans tous les onglets : tape « bouclier » ou « ping », par exemple. Les Options s'ouvrent sur le dernier onglet utilisé, ou sur **Jeu** quand le jeu refuse la passphrase.
 
@@ -572,7 +573,7 @@ npm run build:overlay    # fabrique dist\sc-telemetry-overlay-<version>.zip (té
 1. Mets à jour `VERSION` dans `src/web/server-core.ts`.
 1. Mets à jour `schema/actions.json` pour la version actuelle du jeu, dans un commit séparé qui nomme cette version.
 1. Relis les README en entier, en anglais et en français, et compare-les au code et au journal des modifications.
-1. Écris les notes dans `docs/releases/vX.Y.Z.md`, en anglais puis en français, séparés par une ligne `---`.
+1. Écris les notes dans `docs/releases/vX.Y.Z.md`, en anglais puis en français, séparés par une ligne `---`. L'appli les affiche dans sa fenêtre Nouveautés : une fois la date mise dans le journal des modifications, lance `npm run news:build`.
 1. Lance les tests et les constructions ci-dessus, puis `npm run license:check`.
 1. Copie dans `dist/release` l'exe, le zip portable, le zip VoiceAttack, le zip d'overlay et `dist-web/THIRD_PARTY_NOTICES.txt`.
 1. Écris les empreintes SHA-256 de ces fichiers dans `dist/release/SHA256SUMS.txt` et dans les notes.

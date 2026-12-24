@@ -10,6 +10,8 @@
 	"static/overlays.js",
 	"static/passphrase.js",
 	"static/game-address.js",
+	"static/news.js",
+	"static/news-data.js",
 	"static/options-tabs.js",
 	"static/options-icons.js",
 	"static/rights-ui.js",

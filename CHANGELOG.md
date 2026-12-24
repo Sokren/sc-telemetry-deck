@@ -12,6 +12,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 ## [Unreleased]
 
 ### Added
+- **What's new in the app**: the first time you start a new version, a window on the PC shows what changed, including in the versions you skipped. Read it again in ⚙ Options > Help > What's new, with the earlier versions.
 - Option **Ships with 1 or 2 shields** (⚙ Options > Ship): show the shields as the game sends them, or always as four sides. A single shield lowers the four sides together; with two, the top shows the front, the bottom the back, and the sides the average of the two.
 - **The look of the app's tabs in your views**: **＋ New view** offers, for Character, Quick Commands, RPG sheet, Ship and Instrument panel, a full copy or an empty view with the same look. The ⚙ button of an item offers the drawings of these tabs, each with a preview: dial, notched bar, pulse trace, temperature scale, line with icon, HUD key and HUD button.
 - **Change the app's own tabs**: the padlock now opens them too. Every item can be moved, renamed, resized, recolored or removed. **↺ Reset** brings the original tab back, **⧉ Duplicate** copies any tab or view into a new view, and an orange dot marks a changed tab.
@@ -31,6 +32,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Quick Commands: three **charged ping** buttons. A press starts the charge at once, and the game sends the ping when it ends. The time of each button is set in seconds in ⚙ Options > Ship, 10 at most (the game's limit). An option replaces them with a single button to hold: the charge then lasts as long as your press, but the game only starts it when you let go.
 
 ### Changed
+- **About** brought up to date: the game address can be set, what the app reads on the Internet, the credits of the logo, the license, and links to the user guide and CIG's documentation.
 - **⚙ Options reorganised**: a **Find an option…** field searches every tab, accents or not. A new **Ship** tab gathers the shields, the heading, the warning lights, the red outline and the charged ping, which were in the middle of **Display**. Each setting has its own card, with a small drawing for the shield, heading and warning light choices. The window keeps the same size from one tab to the next, and a phone shows the name of every tab.
 - **Ship tab redrawn** in the style of the Character and Quick Commands tabs: shields with the compass, dials, warning lights, flight, weapons and quantum jump values, and every ship function as a key, grouped by use. It adds the ATC, docking, radar ping, quantum drive, cargo area and eject keys. The character summary at the top takes the bars of the RPG sheet. The Ship overlays keep their look.
 - Keys of a function the ship does not have say « Unavailable », no longer « Not in a ship ».

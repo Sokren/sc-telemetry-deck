@@ -16,6 +16,7 @@ import { optionIcon } from "./options-icons.js";
 import { OPT_TABS, OPT_TAB_KEY, matchesSearch, needsAttention, sectionsOf, startTab, tabOfSection, visibleTabs } from "./options-tabs.js";
 import { holdToPress, HOLD_ACTIONS } from "./hold.js";
 import { createSetup } from "./setup.js";
+import { createNews, NEWS_KEY } from "./news.js";
 import { createDebug, failureText } from "./debug.js";
 import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.js";
 import { shipCard } from "./shipcard.js";
@@ -41,6 +42,14 @@ const SETTINGS_KEY = "sctd-plugin-settings";
 /** Format des nombres sur cet appareil : `auto` (selon la langue), `fr` (1 234,5) ou `en` (1,234.5). */
 const NUMBERS_KEY = "sctd-numbers";
 const TAB_KEY = "sctd-tab";
+/** This device already ran the app before this page load (its token alone does not count: a first link brings it). */
+const usedBefore = (() => {
+	try {
+		return Object.keys(localStorage).some((k) => k.startsWith("sctd-") && k !== TOKEN_KEY);
+	} catch {
+		return false;
+	}
+})();
 
 // One card or one view alone, without background (over the game, OBS): display options come from the PC's page, and
 // nothing is read from nor written on this device.
@@ -295,6 +304,8 @@ function applyTexts() {
 	$("h-functions").textContent = t("functions");
 	renderFoldAll();
 	$("about-open").textContent = t("optOpen");
+	$("news-open").textContent = t("optOpen");
+	news.applyTexts();
 	$("about-close").textContent = t("close");
 	renderAbout();
 	$("setup-open").textContent = t("setupOpen");
@@ -324,12 +335,14 @@ let lastStatus = {};
 function renderAbout() {
 	const s = lastStatus;
 	$("about-title").textContent = t("aboutTitle");
+	$("about-intro").textContent = t("aboutIntro");
 	const actions = { available: t("actionsAvailable"), unsupported: t("actionsNone") }[s.actions] ?? t("actionsUnknown");
 	const facts = [
 		[t("aboutVersion"), s.version ? `v${s.version}` : "—"],
 		[t("aboutSchema"), s.schema || "—"],
 		[t("aboutActions"), actions],
 		[t("aboutDev"), "Sokren"],
+		[t("aboutLicenceName"), "MPL-2.0"],
 	];
 	$("about-facts").replaceChildren(
 		...facts.flatMap(([k, v]) => {
@@ -340,44 +353,74 @@ function renderAbout() {
 			return [dt, dd];
 		}),
 	);
+	// Short texts under their title: what the app does with the game and the Internet, then the notices.
 	$("about-notes").replaceChildren(
-		...["aboutAi", "aboutBeta", "aboutLocal", "aboutUnofficial", "aboutFankit"].map((k) => {
-			const li = document.createElement("li");
-			li.textContent = t(k);
-			return li;
+		...[
+			["aboutGood", ["aboutLocal", "aboutInternet", "aboutBeta", "aboutShips"]],
+			["aboutCredits", ["aboutAi", "aboutLogo", "aboutLicence"]],
+			["aboutNotices", ["aboutUnofficial", "aboutFankit"]],
+		].flatMap(([title, keys]) => {
+			const h = document.createElement("h3");
+			h.textContent = t(title);
+			const ul = document.createElement("ul");
+			ul.append(
+				...keys.map((k) => {
+					const li = document.createElement("li");
+					li.textContent = t(k);
+					return li;
+				}),
+			);
+			return [h, ul];
 		}),
 	);
-	const howTo = document.createElement("a");
-	howTo.href = "#";
-	howTo.textContent = t("setupOpen");
-	howTo.addEventListener("click", (e) => {
-		e.preventDefault();
-		// Venu des Options par À propos : le tuto y ramène aussi.
-		if ($("about").dataset.fromOptions) markFromOptions($("setup"));
-		$("about").close();
-		setup.open();
-	});
-	const ships = document.createElement("a");
-	ships.href = "ships.html";
-	ships.target = "_blank";
-	ships.textContent = t("shipsOpen");
+	/** Button to another window of the app; opened from Options, that window goes back there too. */
+	const windowButton = (label, dialog, open) => {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.textContent = label;
+		b.addEventListener("click", () => {
+			const { fromOptions, optTab } = $("about").dataset;
+			$("about").close();
+			if (fromOptions) {
+				if (optTab) dialog.dataset.optTab = optTab;
+				markFromOptions(dialog);
+			}
+			open();
+		});
+		return b;
+	};
 	$("about-links").replaceChildren(
-		howTo,
-		ships,
+		windowButton(t("newsOpen"), $("news"), () => news.open(lastStatus.version)),
+		windowButton(t("setupOpen"), $("setup"), () => setup.open()),
 		...[
-			[t("aboutGithub"), REPO],
+			[t("shipsOpen"), "ships.html"],
+			[t("aboutGuide"), lang === "fr" ? `${REPO}/blob/main/README.fr.md` : `${REPO}#readme`],
 			[t("aboutIssues"), `${REPO}/issues`],
+			[t("aboutGithub"), REPO],
+			[t("aboutCig"), "https://developers.robertsspaceindustries.com"],
 			[t("aboutOfficial"), "https://robertsspaceindustries.com"],
 		].map(([label, href]) => {
 			const a = document.createElement("a");
 			a.href = href;
 			a.target = "_blank";
 			a.rel = "noopener";
-			a.textContent = label;
+			a.textContent = `${label} ↗`;
 			return a;
 		}),
 	);
 }
+
+// ---------- What's new (static/news.js) ----------
+const news = createNews({
+	dialog: $("news"),
+	t: (k) => t(k),
+	lang: () => lang,
+	changelog: () => `${REPO}/blob/main/${lang === "fr" ? "CHANGELOG.fr.md" : "CHANGELOG.md"}`,
+	seen: { get: () => storageGet(NEWS_KEY), set: (v) => storageSet(NEWS_KEY, v) },
+});
+$("news-open").addEventListener("click", () => news.open(lastStatus.version));
+/** By itself on the PC only, and not on a page opened for one view (a screen of its own). Once per page. */
+let newsToCheck = ON_PC && !overlay && !params.get("view");
 
 // ---------- Tuto « Activer la télémétrie » ----------
 const setup = createSetup({
@@ -858,9 +901,10 @@ function renderOptions() {
 	$("opt-h-auto").textContent = t("optAuto");
 	$("opt-h-lan").textContent = t("optLan");
 	$("opt-h-help").textContent = t("optSetup");
+	$("opt-h-news").textContent = t("newsOpen");
 	$("opt-h-about").textContent = t("about");
 	$("opt-h-api").textContent = t("api");
-	for (const id of ["auto", "lan", "plugins", "access", "overlays", "logs", "help", "about", "api"]) $(`opt-${id}-hint`).textContent = t(`optHint_${id}`);
+	for (const id of ["auto", "lan", "plugins", "access", "overlays", "logs", "help", "news", "about", "api"]) $(`opt-${id}-hint`).textContent = t(`optHint_${id}`);
 	$("opt-search").placeholder = t("optSearch");
 	$("opt-search").setAttribute("aria-label", t("optSearch"));
 	$("opt-setup").textContent = t("optSetupOpen");
@@ -1926,6 +1970,10 @@ function connect() {
 		lastStatus = s;
 		overlayPage?.setLive(s.telemetry === "live");
 		if ($("about").open) renderAbout();
+		if (newsToCheck && s.version) {
+			newsToCheck = false;
+			news.start(s.version, usedBefore);
+		}
 		// Version de l'appli (survol : version du jeu dont vient le schéma embarqué).
 		$("version").textContent = s.version ? `v${s.version}${s.label ? ` · ${s.label}` : ""}` : "";
 		// Named copy of the app (SCTD_LABEL, a test copy…): its name in the tab too.

@@ -71,6 +71,7 @@
 - **Lowered gauges**: when the game lowers the max of a gauge, for example health after a serious injury, the part out of reach is hatched red.
 - **API in English**: the texts of the app's API are in English by default, with the game's own words (COUPLED, DEPLOYED…). Add `?lang=fr` for French. The app stays in the language you chose.
 - **Hologram**: nine ships redrawn look more like the real ones, and a page shows every ship in 3D, without the game (⚙ Options › Help › About › See all the ships).
+- **What's new in the app**: it shows the first time you start a new version, and you can read it again in ⚙ Options › Help › What's new.
 - The app always opens on the **Character** tab.
 
 ## What's new in 0.5.5
@@ -320,7 +321,7 @@ The overlay program only shows pages of the app and of the plugins you accepted,
 - **Game**: the game passphrase (PC only), the [game address](#game-on-another-pc) (PC only) and the [game schema](#game-schema) (scan on the PC only, read-only elsewhere). A red **!** on **⚙ Options** and on this tab means the game refuses the passphrase.
 - **Connections**: Tablet / phone, External access, Plugins and [Overlays](#overlays) (PC only).
 - **System**: updates, Logs (PC only), Advanced (Debug mode and 📡 Ghost signal, this device).
-- **Help**: getting started, About, API.
+- **Help**: getting started, What's new, About, API. The What's new window also opens by itself on the PC, the first time you start a new version.
 
 **Find an option…**, at the top of the window, searches every tab: type “shield” or “ping”, for example. Options opens on the last tab used, or on **Game** when the game refuses the passphrase.
 
@@ -570,7 +571,7 @@ npm run build:overlay    # makes dist\sc-telemetry-overlay-<version>.zip (downlo
 1. Update `VERSION` in `src/web/server-core.ts`.
 1. Update `schema/actions.json` for the current game version, in a separate commit that names that version.
 1. Read the README files again in full, in English and French, and compare them with the code and the changelog.
-1. Write the notes in `docs/releases/vX.Y.Z.md`, in English then French, separated by a `---` line.
+1. Write the notes in `docs/releases/vX.Y.Z.md`, in English then French, separated by a `---` line. The app shows them in its What's new window: once the changelog has its date, run `npm run news:build`.
 1. Run the tests and builds above, then `npm run license:check`.
 1. Copy the exe, the portable zip, the VoiceAttack zip, the overlay zip and `dist-web/THIRD_PARTY_NOTICES.txt` into `dist/release`.
 1. Write the SHA-256 fingerprints of these files into `dist/release/SHA256SUMS.txt` and into the notes.

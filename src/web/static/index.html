@@ -100,12 +100,21 @@
 		<dialog id="logs" class="lan" aria-label="Journaux"></dialog>
 		<dialog id="schema-scan" class="lan" aria-label="Scanner le jeu"></dialog>
 		<dialog id="about" aria-labelledby="about-title">
-			<h2 id="about-title"></h2>
-			<dl id="about-facts"></dl>
-			<ul id="about-notes"></ul>
-			<p id="about-links" class="links"></p>
+			<div class="about-head">
+				<img src="logo.svg" alt="" />
+				<div>
+					<h2 id="about-title"></h2>
+					<p id="about-intro"></p>
+				</div>
+			</div>
+			<div class="about-body">
+				<dl id="about-facts"></dl>
+				<div id="about-links" class="about-links"></div>
+				<div id="about-notes"></div>
+			</div>
 			<form method="dialog"><button id="about-close" type="submit"></button></form>
 		</dialog>
+		<dialog id="news" class="news" aria-labelledby="news-title"></dialog>
 		<dialog id="setup" class="setup" aria-labelledby="setup-title"></dialog>
 		<dialog id="holo" class="holo-view" aria-labelledby="holo-title"></dialog>
 		<dialog id="options" class="options" aria-labelledby="options-title">
@@ -232,6 +241,11 @@
 				<h3 id="opt-h-help"></h3>
 				<p class="hint" id="opt-help-hint"></p>
 				<div class="opt-row"><button id="opt-setup" type="button" data-leave="setup"></button></div>
+			</section>
+			<section class="opt-section opt-launch" id="opt-s-news">
+				<h3 id="opt-h-news"></h3>
+				<p class="hint" id="opt-news-hint"></p>
+				<div class="opt-row"><button id="news-open" type="button" data-leave="news"></button></div>
 			</section>
 			<section class="opt-section opt-launch" id="opt-s-about">
 				<h3 id="opt-h-about"></h3>
