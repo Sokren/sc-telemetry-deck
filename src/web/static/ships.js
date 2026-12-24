@@ -120,11 +120,25 @@ function matching(query) {
 	const words = plain(query).split(/\s+/).filter(Boolean);
 	return SHIPS.filter((s) => words.every((w) => plain(`${s.maker} ${s.name}`).includes(w)));
 }
+/** The ships drawn exactly like this one, itself left out. */
+const twins = (s) => SHIPS.filter((other) => other.hull === s.hull && other !== s);
+/** The first ship of each drawing. */
+const oneEach = (ships) => ships.filter((s, i) => ships.findIndex((other) => other.hull === s.hull) === i);
+const SAME_KEY = "sctd-ships-hide-same";
+let hideSame = false;
+try {
+	hideSame = localStorage.getItem(SAME_KEY) === "1";
+} catch {
+	/* storage unavailable */
+}
 let shown = SHIPS;
 function list() {
 	watcher.disconnect();
 	seen.clear();
-	shown = matching($("ships-search").value);
+	// Search first: a hidden variant is still found by its own name.
+	const found = matching($("ships-search").value);
+	shown = hideSame ? oneEach(found) : found;
+	$("ships-same").setAttribute("aria-pressed", String(hideSame));
 	const makers = shown.reduce((m, s) => m.set(s.maker, [...(m.get(s.maker) ?? []), s]), new Map());
 	$("ships-list").replaceChildren(
 		...[...makers].map(([maker, ships]) => {
@@ -147,6 +161,13 @@ function list() {
 						const tag = document.createElement("small");
 						tag.textContent = t("shipsConcept");
 						card.append(tag);
+					}
+					const hidden = hideSame ? twins(s) : [];
+					if (hidden.length) {
+						const more = document.createElement("small");
+						more.textContent = `+${hidden.length}`;
+						more.title = `${t("shipsSame")} ${hidden.map((other) => other.name).join(", ")}`;
+						card.append(more);
 					}
 					card.addEventListener("click", () => open(s));
 					return card;
@@ -201,6 +222,9 @@ function open(s) {
 	ship = s;
 	$("ship-name").textContent = `${s.maker} ${s.name}${CONCEPTS.has(s.id) ? ` (${t("shipsConcept")})` : ""}`;
 	stage.setAttribute("aria-label", `${t("holoLabel")} ${s.name}`);
+	const same = twins(s);
+	$("ship-same").hidden = !same.length;
+	$("ship-same").textContent = `${t("shipsSame")} ${same.map((other) => other.name).join(", ")}`;
 	if (!$("ship").open) {
 		zoom = ZOOM;
 		view = VIEWS[listView];
@@ -378,6 +402,15 @@ $("ship").addEventListener("close", () => {
 	marks();
 });
 $("ships-search").addEventListener("input", list);
+$("ships-same").addEventListener("click", () => {
+	hideSame = !hideSame;
+	try {
+		localStorage.setItem(SAME_KEY, hideSame ? "1" : "0");
+	} catch {
+		/* storage unavailable */
+	}
+	list();
+});
 let resized;
 addEventListener("resize", () => {
 	clearTimeout(resized);
@@ -390,6 +423,7 @@ $("ships-title").textContent = t("shipsTitle");
 $("ships-back").textContent = t("shipsBack");
 $("ships-search").placeholder = t("shipsSearch");
 $("ships-search").setAttribute("aria-label", t("shipsSearch"));
+$("ships-same").textContent = t("shipsHideSame");
 $("ship-prev").setAttribute("aria-label", t("shipsPrevious"));
 $("ship-next").setAttribute("aria-label", t("shipsNext"));
 $("ship-hint").textContent = t("shipsHint");

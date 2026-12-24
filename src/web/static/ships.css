@@ -85,6 +85,10 @@
 	margin-left: 5px;
 	color: var(--muted);
 }
+#ship-same {
+	margin: 0 0 8px;
+	text-align: center;
+}
 .ships-notes {
 	max-width: 80ch;
 	margin: 28px 0 12px;
