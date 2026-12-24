@@ -4773,31 +4773,43 @@ dialog .opt-back {
 :is(#myview, #instrument-view).cockpit .gauge.g-bar {
 	min-height: 32px;
 }
-/* Cockpit : voyants sur une seule ligne (comme la barre du haut de la maquette), aide « vue verrouillée » masquée. */
+/* Cockpit: warning lights in two rows of five, or more rows in an item too narrow for their names; no « locked view » hint. */
 :is(#myview, #instrument-view).cockpit .vcontent > .card:has(> .lights) {
 	display: flex;
-	align-items: center;
+	align-items: stretch;
+	container-type: inline-size;
 }
 :is(#myview, #instrument-view).cockpit .card > .lights + .label,
 :is(#myview, #instrument-view).cockpit .card > .label:has(+ .lights) {
 	display: none;
 }
 :is(#myview, #instrument-view).cockpit .lights {
-	flex-wrap: nowrap;
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
 	gap: 4px;
 	width: 100%;
 	max-width: none;
 }
+@container (max-width: 620px) {
+	:is(#myview, #instrument-view).cockpit .lights {
+		grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+	}
+}
 :is(#myview, #instrument-view).cockpit .light {
-	flex: 1;
 	min-width: 0;
 	padding: 4px 0;
+	align-content: center;
 	border-radius: 0;
 	font-size: 11px;
 	font-weight: 700;
 	text-align: center;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+@container (max-width: 260px) {
+	:is(#myview, #instrument-view).cockpit .lights {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
 }
 :is(#myview, #instrument-view).cockpit .vhint {
 	display: none;
@@ -7718,8 +7730,10 @@ dialog.vnew-dlg {
 	align-items: center;
 	justify-content: center;
 }
-:is(#myview, #instrument-view).cockpit .light {
-	flex: 1 1 auto;
+@container (max-width: 260px) {
+	:is(#myview, #instrument-view).cockpit .light {
+		font-size: 12px;
+	}
 }
 :is(#myview, #instrument-view).cockpit .vsw-label {
 	display: none;
