@@ -32,7 +32,7 @@ import { createDeck, morph, CHARGE_MAX_MS, CHARGE_MIN_MS, chargeTime } from "./d
 import { tabForGrid } from "./grid-migration.js";
 import { emptyReason, overlayCss, overlayFrom, overlayTab, readOverlay, startOverlay } from "./overlay.js";
 import { createOverlays, LOOK_KEYS } from "./overlays.js";
-import { SETTINGS_TAB, barTab, hostMessage, iconHref, iconOk, iconStale, isLocalPage, openTicket, pageContent, pluginTabId, pluginTabs, renewTarget, settingsPages, settingsTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
+import { SETTINGS_TAB, autoReload, barTab, hostMessage, iconHref, iconOk, iconStale, isLocalPage, openTicket, pageContent, pluginTabId, pluginTabs, renewTarget, settingsPages, settingsTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
 
 const TOKEN_KEY = "sctd-token";
 const LANG_KEY = "sctd-lang";
@@ -1310,6 +1310,8 @@ const LOCAL_PAGE = isLocalPage(location.hostname);
 let pluginPages = null;
 /** A plugin page was accepted when this page loaded (its frame rule then allows the app's own address). */
 let relayAllowed = false;
+/** Time of the last automatic reload for a plugin page (this browser tab only). */
+const PLUGIN_RELOAD_KEY = "sctd-plugin-reload";
 /** One frame per plugin, kept while switching tabs (its page is not reloaded each time). */
 const pluginFrames = new Map();
 
@@ -1583,7 +1585,18 @@ function renderPluginPage() {
 		});
 		return;
 	}
-	if (c.kind === "reload") return message("↻", t("pluginTabReloadApp"), t("pluginTabReloadAppText"), { label: t("pluginTabReloadAppButton"), run: () => location.reload() });
+	if (c.kind === "reload") {
+		// First plugin page accepted since this page loaded: loaded again by itself, on the same tab.
+		try {
+			if (autoReload({ windowOpen: !!document.querySelector("dialog[open]"), last: Number(sessionStorage.getItem(PLUGIN_RELOAD_KEY)), now: Date.now() })) {
+				sessionStorage.setItem(PLUGIN_RELOAD_KEY, String(Date.now()));
+				return location.reload();
+			}
+		} catch {
+			/* no storage: the button */
+		}
+		return message("↻", t("pluginTabReloadApp"), t("pluginTabReloadAppText"), { label: t("pluginTabReloadAppButton"), run: () => location.reload() });
+	}
 	if (c.kind === "state") {
 		const icon = { failed: "⚠", changed: "🔒" }[c.state] ?? "⏸";
 		const key = c.state === "failed" || c.state === "changed" ? c.state : "stopped";

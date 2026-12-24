@@ -81,6 +81,16 @@ export function pageContent(page, { local, relayAllowed = false }) {
 	return relayAllowed ? { kind: "relay" } : { kind: "reload" };
 }
 
+/** The app page reloads itself at most this often for a plugin page (otherwise the player gets the button). */
+export const RELOAD_MS = 30_000;
+
+/**
+ * « Reload the app page » is done without asking: only while the plugin's tab is open with no window over it, and not
+ * twice in a row (a reload that changed nothing must not loop).
+ * @param {{ windowOpen: boolean, last: number, now: number }} o `last`: time of the previous automatic reload (0: none)
+ */
+export const autoReload = ({ windowOpen, last, now }) => !windowOpen && !(now - last < RELOAD_MS);
+
 /** A relayed page's ticket ends after one hour (never extended): ask a new one when less than 5 minutes are left. */
 export function ticketNeedsRenewal(expiresAt, now) {
 	const end = Date.parse(expiresAt);

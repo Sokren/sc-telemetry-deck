@@ -51,6 +51,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - **ESP** et **Stabilité** : affichage seul. Le jeu répond OK à leurs commandes sans rien changer, donc l'appli ne les envoie plus. Change-les en jeu : la case suit. Les profils VoiceAttack n'ont plus l'ordre « ESP ».
 - Appli web, hologramme : neuf vaisseaux redessinés pour mieux ressembler aux vrais (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin et P-72 Archimedes, Blade, Mustang, Sabre, MPUV), toujours à la main, en s’appuyant sur le Fankit officiel de CIG. Sa mention est dans la fenêtre À propos et le README. Posé, le Defender recule et incline ses deux bras.
 - **Schéma du jeu** à jour : 5.0.205.33738 LIVE (build 13468618), affiché dans ⚙ Options > Jeu. Son contenu est identique au précédent.
+- **Plugins** : la page d'un plugin tout juste activé s'affiche d'elle-même quand tu ouvres son onglet. Avant, il fallait appuyer sur « Recharger l'appli ».
 
 ### Retiré
 - **Nouvelle vue** : les modèles *Touches Stream Deck*, *Fiche RPG (ancienne)* et *Minage*, et l'habillage *Fiche RPG (ancienne)*. Les vues déjà créées avec eux ne changent pas.

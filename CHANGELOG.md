@@ -51,6 +51,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - **ESP** and **Stability**: display only. The game answers OK to their commands and changes nothing, so the app no longer sends them. Change them in game: the tile follows. The VoiceAttack profiles no longer have the “ESP” order.
 - Web app, hologram: nine ships redrawn to look closer to the real ones (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin and P-72 Archimedes, Blade, Mustang, Sabre, MPUV), still by hand, with the help of CIG's official Fankit. Its notice is in the About window and the README. Landed, the Defender moves its two arms back and tilts them.
 - **Game schema** up to date: 5.0.205.33738 LIVE (build 13468618), shown in ⚙ Options > Game. Its content is the same as before.
+- **Plugins**: the page of a plugin you just turned on shows by itself when you open its tab. You used to have to press “Reload the app”.
 
 ### Removed
 - **New view**: the *Stream Deck keys*, *RPG sheet (former)* and *Mining* templates, and the *RPG sheet (former)* look. The views you already made from them stay as they are.
