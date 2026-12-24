@@ -33,9 +33,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 ### Modifié
 - **Onglet Vaisseau refait** dans le style de Personnage et Quick Commands : boucliers avec la boussole, cadrans, voyants, valeurs de vol, d'armement et de saut quantique, et toutes les fonctions du vaisseau en touches, rangées par usage. Il gagne les touches ATC, appontage, ping radar, moteur quantique, zone de fret et éjection. Le résumé du perso, en haut, reprend les barres de la Fiche RPG. Les overlays du Vaisseau gardent leur dessin.
 - **Modèle Xeneon Edge – pilote** : il garde son habillage Cockpit et remplit l'écran 2560×720 sans défiler, avec ou sans le plein écran de l'onglet. Les voyants et les noms ne sont plus coupés, et **＋ Nouvelle vue** le montre en image. Une vue déjà créée garde ses cases.
-- Écran large et bas (Xeneon Edge) : une vue remplit la hauteur dans **tous les habillages**, avec des jauges sur une ligne, des noms plus grands et les voyants sur deux rangées.
+- Écran large et bas (Xeneon Edge) : une vue remplit la hauteur dans **tous les habillages**, avec des jauges sur une ligne, des noms plus grands et les voyants sur deux rangées. Elle garde ses proportions avec la mise à l'échelle de Windows (125 ou 150 %) ou dans une fenêtre de navigateur, l'en-tête s'amincit, et le plein écran de l'onglet agrandit les textes.
 - Tu peux **supprimer toutes tes vues**, la dernière comprise. L'API ne répond plus `409 last_view`.
-- La **règle de cap** d'une vue a un repère tous les 30°, comme la boussole, et la valeur au centre ne cache plus les repères.
+- La **règle de cap** d'une vue a un repère tous les 30°, comme la boussole, et la valeur au centre ne cache plus les repères. Elle prend la couleur du thème, de la vue ou de la case, comme la boussole. Nouveau style **Arc de cap** : l'arc de l'Instrument de bord, dans une case de n'importe quelle vue, aplati dans une case large et basse.
 - La touche d'une fonction que le vaisseau n'a pas indique « Indisponible », et non plus « Hors vaisseau ».
 - Vues : une copie porte « (copie) » dans son nom, et le nom d'une vue peut avoir 32 caractères au lieu de 24.
 - L'appli s'ouvre toujours sur l'onglet **Personnage**. Recharger la page garde l'onglet en cours, et un lien `?view=<id>` ouvre toujours sa vue.

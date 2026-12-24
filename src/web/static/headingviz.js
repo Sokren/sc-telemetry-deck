@@ -191,23 +191,32 @@ export function headingPill(cls, name) {
 }
 
 /**
- * Heading arc over the shield ring: ±30° of a large circle, ticks every 5°, a label every 15° (N / E / S / W in colour,
- * the others quiet), fixed marker in the middle and the value under it (no label within 20°: room for it).
+ * Shapes of the heading arc. `round`: over the shield ring, and in a view item about as wide as it is high; `flat`: in a
+ * wide and low item (top bar of a view). `r`, `span` (degrees each side) and `cy` give the circle, `turn` the degrees
+ * of heading for one degree of arc, `clear` the room for the value, in degrees of arc.
  */
-export function headingArc(west) {
-	const root = el("div", "hd-arc");
-	const svg = svgEl("svg", { viewBox: "70 4 160 50", "aria-hidden": "true" });
+const ARCS = {
+	round: { box: "70 4 160 50", cx: 150, cy: 182, r: 170, span: 30, turn: 1, clear: 20, tick: [5, 9], label: 19, mark: 5, digits: 3, major: 15 },
+	flat: { box: "0 0 520 76", cx: 260, cy: 812, r: 800, span: 18, turn: 3, clear: 4.6, tick: [7, 12], label: 25, mark: 7, digits: 2, major: 30 },
+};
+
+/**
+ * Heading arc: a slice of a large circle, ticks every 5°, labels (N / E / S / W in colour, the others quiet), fixed marker
+ * in the middle and the value under it (no label there: room for it).
+ * @param {string} west
+ * @param {"round" | "flat"} [shape]
+ */
+export function headingArc(west, shape = "round") {
+	const { box, cx, cy, r, span, turn, clear, tick, label, mark, digits, major } = ARCS[shape];
+	const root = el("div", `hd-arc hd-arc-${shape}`);
+	const svg = svgEl("svg", { viewBox: box, "aria-hidden": "true" });
 	const scale = svgEl("g");
-	const SPAN = 30;
-	const CX = 150;
-	const CY = 182;
-	const R = 170;
-	const [ax, ay] = at(CX, CY, R, -SPAN);
-	const [bx, by] = at(CX, CY, R, SPAN);
+	const [ax, ay] = at(cx, cy, r, -span);
+	const [bx, by] = at(cx, cy, r, span);
 	svg.append(
-		svgEl("path", { d: `M ${ax} ${ay} A ${R} ${R} 0 0 1 ${bx} ${by}`, class: "hd-base" }),
+		svgEl("path", { d: `M ${ax} ${ay} A ${r} ${r} 0 0 1 ${bx} ${by}`, class: "hd-base" }),
 		scale,
-		svgEl("path", { d: `M ${CX - 5} ${CY - R - 9} L ${CX + 5} ${CY - R - 9} L ${CX} ${CY - R - 1} Z`, class: "hd-mark" }),
+		svgEl("path", { d: `M ${cx - mark} ${cy - r - mark - 4} L ${cx + mark} ${cy - r - mark - 4} L ${cx} ${cy - r - 1} Z`, class: "hd-mark" }),
 	);
 	const pill = headingPill("hd-arc-val");
 	root.append(svg, pill.el);
@@ -218,21 +227,63 @@ export function headingArc(west) {
 			pill.set(h, west);
 			scale.replaceChildren();
 			if (h === null) return;
-			for (let a = Math.ceil((h - SPAN) / 5) * 5; a <= h + SPAN; a += 5) {
-				const rel = a - h;
+			const reach = span * turn;
+			for (let a = Math.ceil((h - reach) / 5) * 5; a <= h + reach; a += 5) {
+				const rel = (a - h) / turn;
 				const n = ((a % 360) + 360) % 360;
 				const maj = n % 15 === 0;
-				const [x0, y0] = at(CX, CY, R, rel);
-				const [x1, y1] = at(CX, CY, R - (maj ? 9 : 5), rel);
+				const [x0, y0] = at(cx, cy, r, rel);
+				const [x1, y1] = at(cx, cy, r - tick[maj ? 1 : 0], rel);
 				scale.append(svgEl("line", { x1: x0, y1: y0, x2: x1, y2: y1, class: maj ? "maj" : "" }));
 				// Near the middle, the value says it.
-				if (!maj || Math.abs(rel) < 20) continue;
+				if (n % major || Math.abs(rel) < clear) continue;
 				const card = { 0: "N", 90: "E", 180: "S", 270: west }[n];
-				const [tx, ty] = at(CX, CY, R - 19, rel);
+				const [tx, ty] = at(cx, cy, r - label, rel);
 				const t = svgEl("text", { x: tx, y: ty, class: card ? "card" : "", "text-anchor": "middle", "dominant-baseline": "central", transform: `rotate(${round(rel)} ${tx} ${ty})` });
-				t.textContent = card ?? String(n).padStart(3, "0");
+				t.textContent = card ?? (digits === 2 ? String(n / 10).padStart(2, "0") : String(n).padStart(3, "0"));
 				scale.append(t);
 			}
 		},
 	};
+}
+
+/** An item wider than this many times its height takes the flat arc. */
+const FLAT_FROM = 3.6;
+
+/** The heading of a view, drawn as an arc (style « heading_arc »): the shape follows the room of the item. */
+export function renderHeadingArc(data) {
+	const root = el("div", "gauge g-heading_arc");
+	root.setAttribute("role", "img");
+	let west = data.west ?? "W";
+	let shape = null;
+	let arc = null;
+	let shown = null;
+	const build = (next) => {
+		shape = next;
+		arc = headingArc(west, shape);
+		root.replaceChildren(arc.el);
+		arc.set(shown);
+	};
+	const follow = headingFollower((h) => {
+		shown = h;
+		arc?.set(h);
+	});
+	const update = (d) => {
+		if ((d.west ?? "W") !== west) {
+			west = d.west ?? "W";
+			build(shape);
+		}
+		const h = headingOf(d.text);
+		follow.set(h);
+		root.setAttribute("aria-label", `${d.label ?? ""} ${h === null ? "—" : degText(h)}`.trim());
+	};
+	build("round");
+	update(data);
+	if (typeof ResizeObserver !== "undefined") {
+		new ResizeObserver(() => {
+			const next = root.clientWidth > root.clientHeight * FLAT_FROM ? "flat" : "round";
+			if (root.clientHeight && next !== shape) build(next);
+		}).observe(root);
+	}
+	return { el: root, update };
 }

@@ -4337,7 +4337,7 @@ dialog .opt-back {
 	color: var(--muted);
 }
 .g-tape .tstrip b.cardinal {
-	color: var(--link);
+	color: var(--accent);
 	font-size: 14px;
 }
 .g-tape .tvalue {
@@ -4349,9 +4349,9 @@ dialog .opt-back {
 	padding: 0 8px;
 	line-height: 1.35;
 	background: var(--panel);
-	border: 1px solid var(--link);
+	border: 1px solid var(--accent);
 	border-radius: 6px;
-	color: var(--link);
+	color: var(--accent);
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
 }
@@ -4362,13 +4362,57 @@ dialog .opt-back {
 	bottom: 0;
 	transform: translateX(-50%);
 	border: 6px solid transparent;
-	border-bottom-color: var(--link);
+	border-bottom-color: var(--accent);
 }
 .g-tape .glabel {
 	display: none;
 }
 .g-tape.tunknown .tstrip {
 	opacity: 0.3;
+}
+
+/* Heading drawn as an arc: it fills the item, whatever its shape, and never makes it higher. */
+.g-heading_arc {
+	position: relative;
+	container-type: size;
+	height: 100%;
+	min-height: 64px;
+}
+.g-heading_arc .hd-arc {
+	position: absolute;
+	inset: 4px 8px;
+	width: auto;
+	margin: 0;
+}
+.g-heading_arc .hd-arc svg {
+	height: 100%;
+}
+.g-heading_arc .hd-arc-flat text {
+	font-size: 15px;
+}
+.g-heading_arc .hd-arc-flat text.card {
+	font-size: 17px;
+}
+.g-heading_arc .hd-arc-flat .hd-arc-val {
+	top: auto;
+	bottom: 0;
+}
+@container (min-width: 500px) and (min-height: 90px) {
+	.g-heading_arc .hd-arc-val {
+		font-size: 22px;
+	}
+	.g-heading_arc .hd-arc-val span {
+		font-size: 18px;
+	}
+}
+@container (max-width: 220px) {
+	.g-heading_arc .hd-arc-val {
+		padding: 1px 6px;
+		font-size: 14px;
+	}
+	.g-heading_arc .hd-arc-val span {
+		display: none;
+	}
 }
 
 .vswitch {
@@ -7688,14 +7732,48 @@ dialog.vnew-dlg {
 }
 /* Every look fills the height without scrolling: compact sections, gauges on one line. A copy of the Instrument panel
    tab (.tab-laid) keeps its own arrangement. */
-@media (min-width: 1800px) and (max-height: 820px) {
+@media (min-width: 1800px) and (max-height: 820px), (min-width: 1400px) and (max-height: 820px) and (min-aspect-ratio: 3) {
+	/* A thin header and tab bar: the height goes to the view. */
+	header {
+		box-sizing: border-box;
+		min-height: 40px;
+		padding-block: 3px;
+	}
+	.app-logo {
+		width: 22px;
+		height: 22px;
+	}
+	h1 {
+		font-size: 16px;
+	}
+	nav button,
+	nav a {
+		padding-block: 5px;
+	}
+	.tabs {
+		box-sizing: border-box;
+		min-height: 34px;
+		padding-top: 0;
+	}
+	.tabs button {
+		padding-block: 6px;
+	}
+	main {
+		padding-block: 10px;
+	}
+	/* The layout is drawn for 2560 px by 550 px. With a Windows scale of 125 or 150 %, or in a browser window, it
+	   shrinks as a whole instead of cutting its names. tan(atan2()) gives the ratio of two lengths as a number. */
+	#myview {
+		--bars: 94px;
+		--fit: 1;
+	}
+	.tab-only #myview {
+		--bars: 20px;
+	}
 	#myview:not(:has(.tab-laid), .editing) .vsections {
-		min-height: calc(100vh - 136px);
+		min-height: calc((100vh - var(--bars)) / var(--fit));
 		gap: 10px;
 		align-items: stretch;
-	}
-	.tab-only #myview:not(:has(.tab-laid), .editing) .vsections {
-		min-height: calc(100vh - 32px);
 	}
 	#myview:not(:has(.tab-laid), .editing) .vsec {
 		display: flex;
@@ -7814,5 +7892,37 @@ dialog.vnew-dlg {
 	}
 	#myview:not(:has(.tab-laid), .editing) .card > .label:has(+ .lights) {
 		display: none;
+	}
+	/* Full screen on the tab: the height of the header goes to larger text. */
+	.tab-only #myview:not(:has(.tab-laid), .editing) :is(.glabel, .card > .label, .light) {
+		font-size: 16px;
+	}
+	.tab-only #myview:not(:has(.tab-laid), .editing) .vhead h2 {
+		font-size: 15px;
+	}
+	.tab-only #myview:not(:has(.tab-laid), .editing) .gauge.g-number .glabel {
+		font-size: 15px;
+		letter-spacing: 0;
+	}
+	.tab-only #myview:not(:has(.tab-laid), .editing) .gauge.g-number .gvalue {
+		font-size: 30px;
+	}
+	.tab-only #myview:not(:has(.tab-laid), .editing) .g-bar .gvalue {
+		min-width: 74px;
+		font-size: 20px;
+	}
+	.tab-only #myview:not(:has(.tab-laid), .editing) .g-bar .glabel {
+		max-width: 150px;
+	}
+	.tab-only #myview:not(:has(.tab-laid), .editing) .g-bar .gbar {
+		height: 14px;
+	}
+}
+@media (min-width: 1400px) and (max-height: 820px) and (min-aspect-ratio: 3) {
+	#myview:not(:has(.tab-laid), .editing) {
+		--fit: min(1, tan(atan2(100vw, 2560px)), tan(atan2(100vh - var(--bars), 550px)));
+	}
+	#myview:not(:has(.tab-laid), .editing) .vsections {
+		zoom: var(--fit);
 	}
 }

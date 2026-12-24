@@ -34,9 +34,9 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - **Ship tab redrawn** in the style of the Character and Quick Commands tabs: shields with the compass, dials, warning lights, flight, weapons and quantum jump values, and every ship function as a key, grouped by use. It adds the ATC, docking, radar ping, quantum drive, cargo area and eject keys. The character summary at the top takes the bars of the RPG sheet. The Ship overlays keep their look.
 - Keys of a function the ship does not have say « Unavailable », no longer « Not in a ship ».
 - **Xeneon Edge – pilot template**: it keeps its Cockpit look and fills the 2560×720 screen without scrolling, with or without the full screen of the tab. The warning lights and the names are no longer cut, and **＋ New view** shows its picture. A view already made keeps its items.
-- Wide and short screen (Xeneon Edge): a view fills the height in **every look**, with gauges on one line, larger names and the warning lights in two rows.
+- Wide and short screen (Xeneon Edge): a view fills the height in **every look**, with gauges on one line, larger names and the warning lights in two rows. It keeps its proportions with Windows scaling (125 or 150%) or in a browser window, the header gets thinner, and the full screen of the tab enlarges the text.
 - You can **delete all your views**, the last one included. The API no longer answers `409 last_view`.
-- The **heading tape** of a view has a mark every 30°, like the compass, and the value in the middle no longer hides the marks.
+- The **heading tape** of a view has a mark every 30°, like the compass, and the value in the middle no longer hides the marks. It takes the colour of the theme, of the view or of the item, like the compass. New **Heading arc** style: the arc of the Instrument panel, in an item of any view, flattened in a wide and low item.
 - Views: a copy has “(copy)” in its name, and a view name can have 32 characters instead of 24.
 - The app always opens on the **Character** tab. Reloading the page keeps the current tab, and a `?view=<id>` link still opens its view.
 - Logs of external access and plugins: **identical calls take a single line**, with their count (“× 42”) and the time of the last one. Hover the count to see when the first one came. A tool that retries in a loop no longer fills the log.

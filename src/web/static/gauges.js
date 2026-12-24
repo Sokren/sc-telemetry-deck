@@ -4,7 +4,7 @@
 // `level-*` et variables du thème (style.css) : aucune couleur ici.
 
 import { num } from "./numbers.js";
-import { unwrapHeading } from "./headingviz.js";
+import { renderHeadingArc, unwrapHeading } from "./headingviz.js";
 import { renderShield, SHIELD_STYLES } from "./shieldviz.js";
 
 export const STYLES = ["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line"];
@@ -36,7 +36,7 @@ export function stylesFor(kind, isGauge, ref) {
 	const deck = [...(DECK_GAUGES.includes(ref) ? ["dial", "meter"] : []), "icon_line"];
 	if (kind === "vital") return [...base, "key", ...(ref === "heart_rate" ? ["pulse"] : ref === "body_temperature" ? ["thermo"] : []), ...deck];
 	if (kind === "instrument" && ref === "shields" && isGauge !== false) return [...base, ...SHIELD_STYLES, ...deck];
-	return kind === "instrument" && ref === "heading" ? [...base, "tape", ...deck] : [...base, ...deck];
+	return kind === "instrument" && ref === "heading" ? [...base, "tape", "heading_arc", ...deck] : [...base, ...deck];
 }
 
 /** Décalage (px) de la bande de la règle de cap pour un cap donné (0–359°, ramené dans le tour). */
@@ -245,6 +245,7 @@ function fitValue(value) {
  */
 export function renderGauge(style, data, size = 1) {
 	if (style === "tape") return renderTape(data, size);
+	if (style === "heading_arc") return renderHeadingArc(data);
 	if (SHIELD_STYLES.includes(style)) return renderShield(style, data, size);
 	let part;
 	switch (style) {

@@ -2599,7 +2599,7 @@ body:not(.can-fold) #myview.deck .vsec.untitled > .vhead { display: none; }
 }
 
 /* Wide and short screen (Xeneon Edge, 2560 × 720): the keys lie flat (the rest is in style.css, for every look). */
-@media (min-width: 1800px) and (max-height: 820px) {
+@media (min-width: 1800px) and (max-height: 820px), (min-width: 1400px) and (max-height: 820px) and (min-aspect-ratio: 3) {
   #myview.deck:not(.editing) .vsec { padding: 9px 15px 11px; }
   #myview.deck:not(.editing) .vhead { min-height: 21px; margin-bottom: 6px; }
   #myview.deck .dt-look .dt-key { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; min-height: 46px; padding: 5px 12px; }
