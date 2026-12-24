@@ -1687,7 +1687,9 @@ export function createView(ctx) {
 	function renderLock() {
 		if (!lockBtn) return;
 		lockBtn.hidden = !visible && !(tab && ctx.tabView);
-		lockBtn.textContent = unlocked ? t("viewDone") : t("viewLocked");
+		lockBtn.textContent = unlocked ? t("viewDone") : "🔒";
+		lockBtn.title = unlocked ? "" : t("viewUnlock");
+		lockBtn.setAttribute("aria-label", unlocked ? t("viewDone") : t("viewUnlock"));
 		lockBtn.classList.toggle("open", unlocked);
 	}
 

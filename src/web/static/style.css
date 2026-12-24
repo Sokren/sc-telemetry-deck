@@ -218,6 +218,7 @@ h1 {
 	flex: 1;
 }
 .dot {
+	flex: none;
 	width: 10px;
 	height: 10px;
 	border-radius: 50%;
@@ -247,6 +248,112 @@ nav a {
 	font-size: 14px;
 	text-decoration: none;
 	cursor: pointer;
+}
+/* The bar keeps what matters in play. Fine (`.ok`): the pill leaves the bar for the ☰ menu (static/top-menu.js). */
+header .plg-pill.ok {
+	display: none;
+}
+/* The game's own state says it is live: the dot is enough beside it. */
+.status.live:has(~ .game-state:not([hidden])) #status-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+.status.live:has(~ .game-state:not([hidden])) {
+	flex: none;
+}
+header nav {
+	margin-left: auto;
+}
+.top-menu {
+	position: relative;
+}
+#menu-open {
+	display: flex;
+	padding: 6px 9px;
+}
+.top-menu-list {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 0;
+	z-index: 60;
+	width: max-content;
+	max-width: calc(100vw - 32px);
+	padding: 6px;
+	border: 1px solid var(--line-strong);
+	border-radius: 10px;
+	background: var(--raised);
+	box-shadow: 0 10px 28px rgb(0 0 0 / 45%);
+}
+.top-menu-list[hidden] {
+	display: none;
+}
+.top-menu-list :is(button, a) {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding: 8px 12px;
+	border: 0;
+	border-radius: 6px;
+	text-align: left;
+}
+.top-menu-list :is(button, a)[hidden] {
+	display: none;
+}
+.top-menu-list :is(button, a):hover {
+	background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+#menu-news:not(:empty) {
+	margin-top: 4px;
+	padding-top: 4px;
+	border-top: 1px solid var(--line);
+}
+.top-menu-list :is(svg, i) {
+	flex: none;
+	width: 18px;
+	font-style: normal;
+	color: var(--accent);
+}
+.top-menu-list p {
+	margin: 4px 0 0;
+	padding: 8px 12px 4px;
+	border-top: 1px solid var(--line);
+	color: var(--muted);
+	font-size: 12px;
+}
+.top-menu-list p:empty {
+	display: none;
+}
+/* Phone: the logo stands for the name and the gear for its word, so the bar keeps to one row. A long message (waiting
+   for the game…) takes its own row. */
+@media (max-width: 599px) {
+	header {
+		gap: 8px 10px;
+	}
+	header:has(> nav > .options-open) > h1,
+	.options-open > span:not(.opt-badge) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.status:not(.live) {
+		order: 1;
+		flex-basis: 100%;
+	}
+	header:has(> nav > .options-open) > nav > button,
+	#menu-open {
+		min-width: 44px;
+		min-height: 44px;
+		align-items: center;
+		justify-content: center;
+	}
 }
 main {
 	padding: 16px;
@@ -2985,8 +3092,14 @@ ul.lan-steps li + li {
 
 /* ---------- Tuto « Activer la télémétrie » ---------- */
 .setup-open {
-	border-color: var(--warn);
+	padding: 6px 10px;
+	border: 1px solid var(--warn);
+	border-radius: 8px;
+	background: transparent;
 	color: var(--warn);
+	font: inherit;
+	font-size: 14px;
+	cursor: pointer;
 }
 .setup-open[hidden] {
 	display: none;
@@ -3069,15 +3182,6 @@ dialog.setup {
 }
 
 /* ---------- Plein écran ---------- */
-nav button.fullscreen {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	padding: 6px 8px;
-}
-nav button.fullscreen[hidden] {
-	display: none;
-}
 /* Onglet seul : ni en-tête ni barre d'onglets, un bouton Quitter flottant en haut à droite. */
 :root.tab-only header,
 :root.tab-only .tabs {
@@ -3112,12 +3216,6 @@ nav button.fullscreen[hidden] {
 }
 
 /* ---------- Options ---------- */
-/* On a phone, the icon alone: the buttons keep to one row. */
-@media (max-width: 599px) {
-	.docs-open span {
-		display: none;
-	}
-}
 .options-open {
 	position: relative;
 	border-color: var(--accent) !important;
@@ -6476,20 +6574,16 @@ dialog .opt-back {
 .tabs .fold-all.fold-all-close svg {
 	transform: rotate(180deg);
 }
-/* Tablet (600 to 999 px): the tab bar is full, the button goes beside ⛶ as an icon (app.js keeps both up to date). */
+/* Tablet (600 to 999 px): the tab bar is full, the button goes in the ☰ menu (app.js keeps both up to date). */
 nav button.fold-all-top {
 	display: none;
-	align-items: center;
-	justify-content: center;
-	padding: 6px 8px;
-	color: var(--accent);
 }
 nav button.fold-all-top.fold-all-close svg {
 	transform: rotate(180deg);
 }
 @media (min-width: 600px) and (max-width: 999px) {
 	nav button.fold-all-top:not([hidden]) {
-		display: inline-flex;
+		display: flex;
 	}
 	.tabs .fold-all {
 		display: none;

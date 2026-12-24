@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// « Docs » page (docs.html): the ships in 3D, the API and the guides, in one place. Opened from the top bar of the app.
+// « Docs » page (docs.html): the ships in 3D, the API and the guides, in one place. Opened from the ☰ menu of the app.
 
 import { canDraw, draw, readColours, VIEWPOINTS } from "./holo-draw.js";
 import { findHull, meshOf } from "./holo.js";

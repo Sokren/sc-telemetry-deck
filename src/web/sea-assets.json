@@ -38,6 +38,7 @@
 	"static/holo-draw.js",
 	"static/holo-mesh.js",
 	"static/holo-data.js",
+	"static/top-menu.js",
 	"static/docs.html",
 	"static/docs.js",
 	"static/docs.css",

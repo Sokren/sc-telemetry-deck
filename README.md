@@ -70,7 +70,7 @@
 - **External access under watch**: after 5 refused calls within 10 minutes, the app pauses the access and tells you. In the logs, identical calls take a single line, and those that need your attention are highlighted.
 - **Lowered gauges**: when the game lowers the max of a gauge, for example health after a serious injury, the part out of reach is hatched red.
 - **API in English**: the texts of the app's API are in English by default, with the game's own words (COUPLED, DEPLOYED…). Add `?lang=fr` for French. The app stays in the language you chose.
-- **Hologram**: nine ships redrawn look more like the real ones, and a page shows every ship in 3D, without the game (**📖 Docs**, at the top of the app).
+- **Hologram**: nine ships redrawn look more like the real ones, and a page shows every ship in 3D, without the game (**☰** › **Docs**, at the top of the app).
 - **What's new in the app**: it shows the first time you start a new version, and you can read it again in ⚙ Options › Help › What's new.
 - The app always opens on the **Character** tab.
 
@@ -263,7 +263,7 @@ A small local app serves the page to your browser. Run `sc-telemetry-web.exe`: t
 - **Plugin tabs**: a plugin can show its page in its own tab. The pages only used to set a plugin up share the **Plugin settings** tab. See [Install and manage plugins](#install-and-manage-plugins).
 - **🐞 Debug**: off by default, see [Debug tab](#debug-tab).
 
-A click on a card's title folds it or opens it again. The button on the right of the tabs does it for every card: **Open all** or **Fold all**. Two buttons at the top show the page in full screen: the whole app, or the open tab only (they are hidden when the browser does not allow it, for example on iPhone).
+A click on a card's title folds it or opens it again. The button on the right of the tabs does it for every card: **Open all** or **Fold all**. Two choices of the **☰** menu, at the top, show the page in full screen: the whole app, or the open tab only (they are hidden when the browser does not allow it, for example on iPhone).
 
 ### Views
 
@@ -325,7 +325,7 @@ The overlay program only shows pages of the app and of the plugins you accepted,
 
 **Find an option…**, at the top of the window, searches every tab: type “shield” or “ping”, for example. Options opens on the last tab used, or on **Game** when the game refuses the passphrase.
 
-**📖 Docs**, next to **⚙ Options**, gathers every ship in 3D, the API pages and the guides.
+**☰**, next to **⚙ Options**, holds full screen, **Docs** (every ship in 3D, the API pages and the guides) and the app's version. The plugins that run well and the new calls of external access show there too: the top bar only shows them when something needs your attention.
 
 **Updates**: the app checks GitHub at startup, then every day, for a newer main version (pre-releases ignored). It sends no data and downloads nothing: a **⬆ x.y.z available** badge leads to the version's page. You can turn the check off.
 
@@ -446,7 +446,7 @@ The web app exposes a documented REST API for stream overlays, bots, dashboards 
 
 Every endpoint, with examples: [web app API reference](docs/api/web-app-api.md).
 
-To find a value of CIG's API in ours: [our API next to CIG's API](docs/api/api-comparison.md), also in **📖 Docs** in the app.
+To find a value of CIG's API in ours: [our API next to CIG's API](docs/api/api-comparison.md), also in **☰** › **Docs** in the app.
 
 <p align="center"><img src="docs/images/api-swagger.png" width="800" alt="Swagger UI of the web app API"></p>
 

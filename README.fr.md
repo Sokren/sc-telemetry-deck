@@ -72,7 +72,7 @@
 - **Accès externes surveillés** : après 5 appels refusés en 10 minutes, l'appli met l'accès en pause et te le signale. Dans les journaux, les appels identiques tiennent sur une ligne, et ceux qui demandent ton attention sont surlignés.
 - **Jauges au max baissé** : quand le jeu baisse le max d'une jauge, par exemple la santé après une blessure grave, la partie hors d'atteinte est hachurée en rouge.
 - **API en anglais** : les textes de l'API de l'appli sont en anglais par défaut, avec les mots du jeu (COUPLED, DEPLOYED…). Ajoute `?lang=fr` pour le français. L'appli reste dans la langue que tu as choisie.
-- **Hologramme** : neuf vaisseaux redessinés ressemblent plus aux vrais, et une page montre tous les vaisseaux en 3D, sans le jeu (**📖 Docs**, en haut de l'appli).
+- **Hologramme** : neuf vaisseaux redessinés ressemblent plus aux vrais, et une page montre tous les vaisseaux en 3D, sans le jeu (**☰** › **Docs**, en haut de l'appli).
 - **Nouveautés dans l'appli** : elles s'affichent au premier démarrage d'une nouvelle version, et se relisent dans ⚙ Options › Aide › Nouveautés.
 - L'appli s'ouvre toujours sur l'onglet **Personnage**.
 
@@ -265,7 +265,7 @@ Une petite appli locale sert la page à ton navigateur. Lance `sc-telemetry-web.
 - **Onglets des plugins** : un plugin peut afficher sa page dans son propre onglet. Les pages qui servent seulement à régler un plugin partagent l'onglet **Réglages des plugins**. Voir [Installer et gérer les plugins](#installer-et-gérer-les-plugins).
 - **🐞 Debug** : désactivé par défaut, voir [Onglet Debug](#onglet-debug).
 
-Un clic sur le titre d'une carte la replie ou la rouvre. Le bouton à droite des onglets le fait pour toutes les cartes : **Tout ouvrir** ou **Tout replier**. Deux boutons en haut affichent la page en plein écran : toute l'appli, ou seulement l'onglet ouvert (ils sont cachés quand le navigateur ne le permet pas, par exemple sur iPhone).
+Un clic sur le titre d'une carte la replie ou la rouvre. Le bouton à droite des onglets le fait pour toutes les cartes : **Tout ouvrir** ou **Tout replier**. Deux choix du menu **☰**, en haut, affichent la page en plein écran : toute l'appli, ou seulement l'onglet ouvert (ils sont cachés quand le navigateur ne le permet pas, par exemple sur iPhone).
 
 ### Vues
 
@@ -327,7 +327,7 @@ Le programme d'overlay affiche seulement des pages de l'appli et des plugins que
 
 **Chercher une option…**, en haut de la fenêtre, cherche dans tous les onglets : tape « bouclier » ou « ping », par exemple. Les Options s'ouvrent sur le dernier onglet utilisé, ou sur **Jeu** quand le jeu refuse la passphrase.
 
-**📖 Docs**, à côté de **⚙ Options**, réunit tous les vaisseaux en 3D, les pages de l'API et les guides.
+**☰**, à côté de **⚙ Options**, contient le plein écran, **Docs** (tous les vaisseaux en 3D, les pages de l'API et les guides) et la version de l'appli. Les plugins qui marchent bien et les nouveaux appels des accès externes s'y trouvent aussi : la barre du haut ne les montre que si quelque chose demande ton attention.
 
 **Mises à jour** : l'appli vérifie sur GitHub au démarrage, puis chaque jour, s'il existe une version principale plus récente (préversions ignorées). Elle n'envoie aucune donnée et ne télécharge rien : un badge **⬆ x.y.z disponible** mène à la page de la version. Tu peux désactiver la vérification.
 
@@ -448,7 +448,7 @@ L'appli web expose une API REST documentée pour des overlays de stream, des bot
 
 Tous les points d'accès, avec des exemples : [référence de l'API de l'appli web](docs/api/web-app-api.fr.md).
 
-Pour retrouver une donnée de l'API de CIG dans la nôtre : [notre API face à l'API de CIG](docs/api/api-comparison.fr.md), aussi dans **📖 Docs** dans l'appli.
+Pour retrouver une donnée de l'API de CIG dans la nôtre : [notre API face à l'API de CIG](docs/api/api-comparison.fr.md), aussi dans **☰** › **Docs** dans l'appli.
 
 <p align="center"><img src="docs/images/api-swagger.png" width="800" alt="Swagger UI de l'API de l'appli web"></p>
 

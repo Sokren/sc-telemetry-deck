@@ -31,6 +31,7 @@ import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-g
 import { partsFor } from "./tab-parts.js";
 import { createDeck, morph, CHARGE_MAX_MS, CHARGE_MIN_MS, chargeTime } from "./deck.js";
 import { tabForGrid } from "./grid-migration.js";
+import { createTopMenu } from "./top-menu.js";
 import { emptyReason, overlayCss, overlayFrom, overlayTab, readOverlay, startOverlay } from "./overlay.js";
 import { createOverlays, LOOK_KEYS } from "./overlays.js";
 import { SETTINGS_TAB, autoReload, barTab, hostMessage, iconHref, iconOk, iconStale, isLocalPage, openTicket, pageContent, pluginTabId, pluginTabs, renewTarget, settingsPages, settingsTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
@@ -288,8 +289,9 @@ function applyTexts() {
 	document.documentElement.lang = lang;
 	$("title").textContent = t("title");
 	renderLangOption();
-	$("docs-open").querySelector("span").textContent = t("docsTitle");
-	$("docs-open").setAttribute("aria-label", t("docsTitle"));
+	$("docs-open").querySelector("span").textContent = t("docsMenu");
+	$("menu-open").title = t("topMenu");
+	$("menu-open").setAttribute("aria-label", t("topMenu"));
 	$("tab-character").textContent = t("tabCharacter");
 	$("tab-quick").textContent = t("tabQuick");
 	$("tab-rpg").textContent = t("tabRpg");
@@ -649,7 +651,7 @@ function paintFolds(scope) {
 }
 /**
  * One button, while cards can fold and the shown tab has some: « Open all » as soon as one card is folded, otherwise
- * « Fold all ». On the right of the tab bar on a PC or a phone; as an icon beside ⛶ on a tablet, where the tab bar is
+ * « Fold all ». On the right of the tab bar on a PC or a phone; in the ☰ menu on a tablet, where the tab bar is
  * full (style.css shows one or the other).
  */
 function renderFoldAll() {
@@ -664,6 +666,7 @@ function renderFoldAll() {
 		b.setAttribute("aria-label", text);
 	}
 	$("fold-all").querySelector(".fold-all-text").textContent = text;
+	$("fold-all-top").querySelector("span").textContent = text;
 }
 function foldAll() {
 	const heads = foldHeads();
@@ -821,9 +824,10 @@ const FS_TAB_ICON = fsIcon("M3 5h18v14H3zM7 9h10v6H7z");
 const fsElement = () => fsDoc.fullscreenElement ?? fsDoc.webkitFullscreenElement ?? null;
 const fsRoot = document.documentElement;
 function setButton(b, icon, title, pressed) {
+	const text = document.createElement("span");
+	text.textContent = title;
 	b.innerHTML = icon;
-	b.title = title;
-	b.setAttribute("aria-label", title);
+	b.append(text);
 	b.setAttribute("aria-pressed", String(pressed));
 }
 function renderFullscreen() {
@@ -867,11 +871,14 @@ $("fullscreen-tab").addEventListener("click", () => {
 		.catch(() => {});
 });
 $("fullscreen-exit").addEventListener("click", exitFullscreen);
+createTopMenu({ button: $("menu-open"), menu: $("menu"), news: $("menu-news"), pills: [$("plugins-pill"), $("access-pill")] });
 for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, renderFullscreen);
 
 function renderOptions() {
 	renderFullscreen();
-	$("options-open").textContent = t("optionsButton");
+	const gear = document.createElement("span");
+	gear.textContent = t("optionsTitle");
+	$("options-open").replaceChildren("⚙ ", gear);
 	if (gameAttention) $("options-open").append(attentionBadge());
 	$("options-title").textContent = t("optionsTitle");
 	$("opt-h-look").textContent = t("optLook");
@@ -1972,10 +1979,11 @@ function connect() {
 			news.start(s.version, usedBefore);
 		}
 		// Version de l'appli (survol : version du jeu dont vient le schéma embarqué).
-		$("version").textContent = s.version ? `v${s.version}${s.label ? ` · ${s.label}` : ""}` : "";
+		$("version").textContent = s.label ?? "";
+		$("menu-version").textContent = s.version ? `SC Telemetry Deck v${s.version}` : "";
 		// Named copy of the app (SCTD_LABEL, a test copy…): its name in the tab too.
 		document.title = s.label ? `SC Telemetry Deck — ${s.label}` : "SC Telemetry Deck";
-		$("version").title = s.schema ? `${t("gameSchema")} ${s.schema}` : "";
+		$("menu-version").title = s.schema ? `${t("gameSchema")} ${s.schema}` : "";
 		setStatus(s.telemetry === "live" ? "live" : "", s.telemetry === "live" ? t("live") : t("noData"));
 		addrPanel.render();
 		// Pas de données : bouton vers le tuto d'activation.

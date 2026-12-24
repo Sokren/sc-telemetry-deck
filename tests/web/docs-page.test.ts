@@ -8,9 +8,10 @@ const read = (file: string) => fs.readFileSync(new URL(file, root), "utf-8");
 const page = read("src/web/static/docs.js");
 
 describe("Docs page", () => {
-	test("opens from the top bar, no longer from the Options", () => {
+	test("opens from the ☰ menu, no longer from the bar or the Options", () => {
 		const html = read("src/web/static/index.html");
-		expect(html.slice(html.indexOf("<nav>"), html.indexOf("</nav>"))).toContain('href="docs.html"');
+		const menu = html.slice(html.indexOf('id="menu"'), html.indexOf("</nav>"));
+		for (const part of ['href="docs.html"', 'id="fullscreen"', 'id="fullscreen-tab"', 'id="menu-version"']) expect(menu, part).toContain(part);
 		expect(html).not.toMatch(/href="(ships\.html|api-comparison|\/api\/docs)/);
 	});
 

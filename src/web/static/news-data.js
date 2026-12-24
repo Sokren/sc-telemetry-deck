@@ -85,7 +85,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"A page shows every ship in 3D, without the game: 📖 Docs, at the top of the app."
+							"A page shows every ship in 3D, without the game: ☰ > Docs, at the top of the app."
 						],
 						[
 							"h",
@@ -113,7 +113,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"**📖 Docs**, at the top of the app, gathers the ships in 3D, the API and the guides."
+							"**☰ > Docs**, at the top of the app, gathers the ships in 3D, the API and the guides."
 						],
 						[
 							"h",
@@ -128,6 +128,10 @@ export const NEWS = [
 				{
 					"kind": "changes",
 					"blocks": [
+						[
+							"li",
+							"**Lighter top bar**: full screen, Docs and the version move to a new **☰** menu. Plugins and external access show in the bar only when something needs your attention."
+						],
 						[
 							"li",
 							"**⚙ Options** reorganised: a search field over every tab, a new **Ship** tab for shields, heading, warning lights and charged pings, and one card per setting."
@@ -270,7 +274,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"Une page montre tous les vaisseaux en 3D, sans le jeu : 📖 Docs, en haut de l'appli."
+							"Une page montre tous les vaisseaux en 3D, sans le jeu : ☰ > Docs, en haut de l'appli."
 						],
 						[
 							"h",
@@ -298,7 +302,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"**📖 Docs**, en haut de l'appli, réunit les vaisseaux en 3D, l'API et les guides."
+							"**☰ > Docs**, en haut de l'appli, réunit les vaisseaux en 3D, l'API et les guides."
 						],
 						[
 							"h",
@@ -313,6 +317,10 @@ export const NEWS = [
 				{
 					"kind": "changes",
 					"blocks": [
+						[
+							"li",
+							"**Barre du haut allégée** : le plein écran, Docs et la version passent dans un nouveau menu **☰**. Les plugins et les accès externes ne s'affichent dans la barre que si quelque chose demande ton attention."
+						],
 						[
 							"li",
 							"**⚙ Options** réorganisées : un champ de recherche dans tous les onglets, un nouvel onglet **Vaisseau** pour les boucliers, le cap, les voyants et les pings chargés, et une carte par réglage."

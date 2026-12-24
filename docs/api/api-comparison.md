@@ -2,7 +2,7 @@
 
 **EN** English · 🇫🇷 [Français](api-comparison.fr.md) · [Web app API](web-app-api.md) · [Game API](game-telemetry-api.md)
 
-Each value of CIG's Telemetry API, and what it is called in the app's API. The app shows this page with a menu and a search: **📖 Docs**.
+Each value of CIG's Telemetry API, and what it is called in the app's API. The app shows this page with a menu and a search: **☰ › Docs**.
 
 ## In short
 
