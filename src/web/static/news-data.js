@@ -49,6 +49,10 @@ export const NEWS = [
 						],
 						[
 							"li",
+							"The « Choose the overlays » window has a step-by-step guide to install them."
+						],
+						[
+							"li",
 							"A plugin shows its overlay only if you accept it when you turn it on."
 						],
 						[
@@ -235,6 +239,10 @@ export const NEWS = [
 						[
 							"li",
 							"Il faut le fichier facultatif `sc-telemetry-overlay-0.5.6.zip` et le jeu en **Fenêtré sans bordure**. La souris les traverse : leurs boutons montrent leur état, mais on ne peut pas cliquer dessus."
+						],
+						[
+							"li",
+							"La fenêtre « Choisir les overlays » contient un guide d'installation pas à pas."
 						],
 						[
 							"li",

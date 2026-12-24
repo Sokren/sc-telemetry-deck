@@ -7739,7 +7739,7 @@ dialog#overlays {
 	max-width: min(820px, calc(100vw - 32px));
 }
 .ov-warn,
-.ov-missing {
+.ov-guide {
 	font-size: 14px;
 	background: var(--inset);
 	border-left: 3px solid var(--warn);
@@ -7747,10 +7747,22 @@ dialog#overlays {
 	padding: 10px 12px;
 	margin: 0 0 12px;
 }
-.ov-missing {
+.ov-guide {
 	border-left-color: var(--accent);
 }
-.ov-missing a {
+.ov-guide summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+.ov-guide :is(ol, p) {
+	margin: 8px 0 0;
+}
+.ov-guide ol {
+	display: grid;
+	gap: 6px;
+	padding-left: 22px;
+}
+.ov-guide a {
 	color: var(--accent);
 }
 .ov-list {

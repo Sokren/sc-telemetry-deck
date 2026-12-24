@@ -51,6 +51,8 @@ export function createOverlays(ctx) {
 	let tab = null;
 	/** Overlay whose « what it shows » list is open. */
 	let open = null;
+	/** Guide unfolded or not, once the player chose; before, it is unfolded as long as the program is missing. */
+	let guide = null;
 	let available = false;
 	let timer;
 	/** Texts and rows as drawn: polling redraws only when something changed (a slider being moved stays in hand). */
@@ -172,6 +174,28 @@ export function createOverlays(ctx) {
 		return line;
 	}
 
+	/** How to install the program and use the overlays. */
+	function guideBox(missing) {
+		const box = el("details", "ov-guide");
+		box.open = guide ?? missing;
+		const title = el("summary", "", `📖 ${t("ovGuide")}`);
+		title.addEventListener("click", () => (guide = !box.open));
+		const steps = el("ol");
+		for (const id of ["get", "put", "game", "choose", "place"]) {
+			const step = el("li", "", t(`ovGuide_${id}`));
+			if (id === "get") {
+				const a = el("a", "", `${t("ovDownload")} ↗`);
+				a.href = RELEASES;
+				a.target = "_blank";
+				a.rel = "noopener";
+				step.append(" ", a);
+			}
+			steps.append(step);
+		}
+		box.append(title, ...(missing ? [el("p", "", t("ovGuideMissing"))] : []), steps, el("p", "", t("ovGuide_obs")));
+		return box;
+	}
+
 	/** One line when something turned on shows nothing right now, with the reason. */
 	function emptyText() {
 		const empty = (state?.overlays ?? []).filter((o) => o.on && o.kind !== "plugin").map((o) => [o.name, ctx.emptyReason(o.id)]).filter(([, why]) => why);
@@ -186,21 +210,13 @@ export function createOverlays(ctx) {
 		const key = JSON.stringify([state, notice, copied, tab, open, empty, ctx.lang()]);
 		if (key === drawn) return;
 		drawn = key;
-		const focus = [...dialog.querySelectorAll("button, input")].indexOf(document.activeElement);
+		const focus = [...dialog.querySelectorAll("button, input, summary")].indexOf(document.activeElement);
 		const box = el("div", "ov-dlg");
 		box.append(el("h2", "", t("ovTitle")), el("p", "lan-sub", t("ovSub")), el("p", "ov-warn", `⚠ ${t("ovClicks")}`));
 		if (!state) box.append(el("p", "acc-muted", t("accessLoading")));
 		else {
 			const step = programStep(state);
-			if (step === "missing") {
-				const p = el("p", "ov-missing", `${t("ovMissing")} `);
-				const a = el("a", "", `${t("ovDownload")} ↗`);
-				a.href = RELEASES;
-				a.target = "_blank";
-				a.rel = "noopener";
-				p.append(a);
-				box.append(p);
-			}
+			box.append(guideBox(step === "missing"));
 			if (empty) box.append(el("p", "ov-warn", empty));
 			const list = el("div", "ov-list");
 			const tabs = new Map(state.overlays.map((o) => [o.tab, o.from]));
@@ -240,7 +256,7 @@ export function createOverlays(ctx) {
 		const scroll = dialog.scrollTop;
 		dialog.replaceChildren(box);
 		dialog.scrollTop = scroll;
-		if (focus >= 0) dialog.querySelectorAll("button, input")[focus]?.focus();
+		if (focus >= 0) dialog.querySelectorAll("button, input, summary")[focus]?.focus();
 	}
 
 	async function refresh() {
@@ -254,6 +270,7 @@ export function createOverlays(ctx) {
 	openBtn.addEventListener("click", () => {
 		notice = "";
 		copied = null;
+		guide = null;
 		drawn = "";
 		dialog.showModal();
 		render();
