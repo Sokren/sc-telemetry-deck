@@ -60,6 +60,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - Assistance de proximité : la fonction indique ON dès que le réglage est activé, même loin de tout obstacle. Avant, elle restait sur OFF et son bouton semblait sans effet. De même pour G-Safe et l'ESP quand le jeu les met en attente.
 - Sur un vaisseau sans réservoir quantique, le carburant quantique affiche « — », et non plus 0 % en rouge.
 - En mode furtif, la fonction NAV / SCM indique FURTIF, et non plus « — ». Un appui passe en NAV.
+- Plugins avec Node 25 ou plus récent : un avertissement de Node ne compte plus comme deux erreurs à chaque démarrage. Les erreurs du plugin, elles, s'affichent toujours.
 - Doc de l’API : l’API du jeu est documentée par CIG, demande une passphrase et envoie 20 trames par seconde ; 25 fonctions vaisseau, `game` dans l’événement `state`.
 
 ## [0.5.5] — 2026-12-22

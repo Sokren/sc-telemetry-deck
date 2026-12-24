@@ -23,9 +23,11 @@ export function nodeMajor(file: string): number | undefined {
 /**
  * Command line of a Node plugin: Node's permission model limits files to the plugin's folder (read) and its `data`
  * folder (write). From Node 25 on, the same model also blocks the network: `--allow-net` keeps it open, so the plugin
- * can reach the app's API and open its page port, as with older Node versions.
+ * can reach the app's API and open its page port, as with older Node versions. Node then writes an experimental
+ * warning (two lines) at each start, which the plugin's log would count as errors: `--disable-warning` drops that kind
+ * of warning only, the plugin's own errors still show.
  */
 export function nodePluginArgs(major: number | undefined, root: string, dataDir: string, script: string, args: string[]): string[] {
-	const net = major !== undefined && major >= ALLOW_NET_SINCE ? ["--allow-net"] : [];
+	const net = major !== undefined && major >= ALLOW_NET_SINCE ? ["--allow-net", "--disable-warning=ExperimentalWarning"] : [];
 	return ["--permission", `--allow-fs-read=${root}`, `--allow-fs-write=${dataDir}`, ...net, script, ...args];
 }

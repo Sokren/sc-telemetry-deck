@@ -20,6 +20,9 @@ const FRONT_MS = 150;
 /** App silent for this long: it was closed. Only when its process is not known (`appRuns`), which tells at once. */
 const GONE_MS = 6000;
 const RETRY_MS = 3000;
+/** A plugin often opens its page just after its window: tried again sooner, and logged only if it still fails. */
+const STARTING_MS = 400;
+const STARTING_TRIES = 5;
 const FR = {
 	place: "Placer les overlays (Home)",
 	hide: "Tout cacher (Inser)",
@@ -251,12 +254,13 @@ function open(item) {
 		w.zoom = undefined;
 		update(w);
 	});
-	// Its plugin may still be starting.
+	let early = item.id.startsWith("plugin:") ? STARTING_TRIES : 0;
 	win.webContents.on("did-fail-load", (_e, _code, text, _url, isMain) => {
 		if (!isMain) return;
 		w.loaded = false;
-		log(`${item.id}: page not loaded (${text})`);
-		setTimeout(() => !win.isDestroyed() && void win.loadURL(url).catch(() => {}), RETRY_MS);
+		const starting = early-- > 0;
+		if (!starting) log(`${item.id}: page not loaded (${text})`);
+		setTimeout(() => !win.isDestroyed() && void win.loadURL(url).catch(() => {}), starting ? STARTING_MS : RETRY_MS);
 	});
 	// Made again at the next answer of the app.
 	win.webContents.on("render-process-gone", (_e, d) => {

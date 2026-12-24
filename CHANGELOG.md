@@ -60,6 +60,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Proximity assist: the function says ON as soon as the setting is on, even far from any obstacle. It used to stay OFF and its button seemed to do nothing. Same for G-Safe and ESP while the game keeps them waiting.
 - On a ship with no quantum fuel tank, the quantum fuel shows « — », no longer 0 % in red.
 - In stealth mode, the NAV / SCM function says STEALTH, no longer « — ». A press goes to NAV.
+- Plugins with Node 25 or later: a warning from Node no longer counts as two errors at each start. The plugin's own errors still show.
 - API docs: the game's API is documented by CIG, needs a passphrase and sends 20 frames per second; 25 ship functions, `game` in the `state` event.
 
 ## [0.5.5] — 2026-12-22
