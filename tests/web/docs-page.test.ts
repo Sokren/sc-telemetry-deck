@@ -11,7 +11,7 @@ describe("Docs page", () => {
 	test("opens from the ☰ menu, no longer from the bar or the Options", () => {
 		const html = read("src/web/static/index.html");
 		const menu = html.slice(html.indexOf('id="menu"'), html.indexOf("</nav>"));
-		for (const part of ['href="docs.html"', 'id="fullscreen"', 'id="fullscreen-tab"', 'id="menu-version"']) expect(menu, part).toContain(part);
+		for (const part of ['href="docs.html"', 'id="fullscreen"', 'id="menu-version"']) expect(menu, part).toContain(part);
 		expect(html).not.toMatch(/href="(ships\.html|api-comparison|\/api\/docs)/);
 	});
 

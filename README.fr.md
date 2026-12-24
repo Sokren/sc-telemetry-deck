@@ -265,7 +265,7 @@ Une petite appli locale sert la page à ton navigateur. Lance `sc-telemetry-web.
 - **Onglets des plugins** : un plugin peut afficher sa page dans son propre onglet. Les pages qui servent seulement à régler un plugin partagent l'onglet **Réglages des plugins**. Voir [Installer et gérer les plugins](#installer-et-gérer-les-plugins).
 - **🐞 Debug** : désactivé par défaut, voir [Onglet Debug](#onglet-debug).
 
-Un clic sur le titre d'une carte la replie ou la rouvre. Le bouton à droite des onglets le fait pour toutes les cartes : **Tout ouvrir** ou **Tout replier**. Deux choix du menu **☰**, en haut, affichent la page en plein écran : toute l'appli, ou seulement l'onglet ouvert (ils sont cachés quand le navigateur ne le permet pas, par exemple sur iPhone).
+Un clic sur le titre d'une carte la replie ou la rouvre. Le bouton à droite des onglets le fait pour toutes les cartes : **Tout ouvrir** ou **Tout replier**. Le bouton à côté du cadenas affiche seulement l'onglet ouvert, en plein écran. **☰** › **Plein écran : tout** affiche toute l'appli (les deux sont cachés quand le navigateur ne le permet pas, par exemple sur iPhone).
 
 ### Vues
 
@@ -327,7 +327,7 @@ Le programme d'overlay affiche seulement des pages de l'appli et des plugins que
 
 **Chercher une option…**, en haut de la fenêtre, cherche dans tous les onglets : tape « bouclier » ou « ping », par exemple. Les Options s'ouvrent sur le dernier onglet utilisé, ou sur **Jeu** quand le jeu refuse la passphrase.
 
-**☰**, à côté de **⚙ Options**, contient le plein écran, **Docs** (tous les vaisseaux en 3D, les pages de l'API et les guides) et la version de l'appli. Les plugins qui marchent bien et les nouveaux appels des accès externes s'y trouvent aussi : la barre du haut ne les montre que si quelque chose demande ton attention.
+**☰**, à côté de **⚙ Options**, contient le plein écran de toute l'appli, **Docs** (tous les vaisseaux en 3D, les pages de l'API et les guides) et la version de l'appli. Dans la barre du haut, 🧩 compte les plugins en marche et 🔑 les nouveaux appels des accès externes : leur texte s'affiche quand quelque chose demande ton attention. Sur téléphone, ils sont dans **☰** tant que tout va bien.
 
 **Mises à jour** : l'appli vérifie sur GitHub au démarrage, puis chaque jour, s'il existe une version principale plus récente (préversions ignorées). Elle n'envoie aucune donnée et ne télécharge rien : un badge **⬆ x.y.z disponible** mène à la page de la version. Tu peux désactiver la vérification.
 

@@ -841,6 +841,7 @@ function renderFullscreen() {
 	const tab = $("fullscreen-tab");
 	tab.hidden = !fsEnabled;
 	setButton(tab, FS_TAB_ICON, t("fullscreenTab"), tabOnly);
+	tab.title = t("fullscreenTab");
 	const exit = $("fullscreen-exit");
 	exit.hidden = !tabOnly;
 	exit.innerHTML = `${FS_EXIT_ICON}<span>${t("fullscreenExit")}</span>`;

@@ -249,9 +249,27 @@ nav a {
 	text-decoration: none;
 	cursor: pointer;
 }
-/* The bar keeps what matters in play. Fine (`.ok`): the pill leaves the bar for the ☰ menu (static/top-menu.js). */
+/* The bar keeps what matters in play. Fine (`.ok`): the pill is only its icon and a number, its text stays for the
+   screen reader. Something to see: the whole text, in colour. */
 header .plg-pill.ok {
-	display: none;
+	border-color: var(--line);
+	color: var(--text);
+	font-size: 0;
+}
+header .plg-pill.ok::after {
+	content: attr(data-short);
+	font-size: 13px;
+}
+nav button.fullscreen:not([hidden]) {
+	display: flex;
+	padding: 6px 9px;
+}
+nav button.fullscreen span {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
 }
 /* The game's own state says it is live: the dot is enough beside it. */
 .status.live:has(~ .game-state:not([hidden])) #status-text {
@@ -333,7 +351,14 @@ header nav {
    for the game…) takes its own row. */
 @media (max-width: 599px) {
 	header {
-		gap: 8px 10px;
+		gap: 8px;
+	}
+	header nav {
+		gap: 6px;
+	}
+	/* No room: the ☰ menu lists them (static/top-menu.js). */
+	header .plg-pill.ok {
+		display: none;
 	}
 	header:has(> nav > .options-open) > h1,
 	.options-open > span:not(.opt-badge) {
@@ -349,8 +374,9 @@ header nav {
 	}
 	header:has(> nav > .options-open) > nav > button,
 	#menu-open {
-		min-width: 44px;
+		min-width: 42px;
 		min-height: 44px;
+		padding-inline: 6px;
 		align-items: center;
 		justify-content: center;
 	}

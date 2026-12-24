@@ -130,7 +130,7 @@ export const NEWS = [
 					"blocks": [
 						[
 							"li",
-							"**Lighter top bar**: full screen, Docs and the version move to a new **☰** menu. Plugins and external access show in the bar only when something needs your attention."
+							"**Lighter top bar**: the full screen of the whole app, Docs and the version move to a new **☰** menu. Plugins and external access are an icon with a number, with their text when something needs your attention."
 						],
 						[
 							"li",
@@ -319,7 +319,7 @@ export const NEWS = [
 					"blocks": [
 						[
 							"li",
-							"**Barre du haut allégée** : le plein écran, Docs et la version passent dans un nouveau menu **☰**. Les plugins et les accès externes ne s'affichent dans la barre que si quelque chose demande ton attention."
+							"**Barre du haut allégée** : le plein écran de toute l'appli, Docs et la version passent dans un nouveau menu **☰**. Les plugins et les accès externes sont une icône avec un chiffre, avec leur texte quand quelque chose demande ton attention."
 						],
 						[
 							"li",

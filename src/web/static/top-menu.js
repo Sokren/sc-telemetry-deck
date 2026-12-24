@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// ☰ menu of the top bar: full screen, fold all, Docs, and what works fine (plugins running, new external calls). The
-// bar itself only keeps the state of the game, what needs attention, the padlock and ⚙ Options.
+// ☰ menu of the top bar: full screen, fold all, Docs, the version and, on a phone, the pills that need nothing
+// (plugins running, new external calls), which the bar has no room for.
 
 /**
  * @param {object} ctx
  * @param {HTMLElement} ctx.button
  * @param {HTMLElement} ctx.menu
  * @param {HTMLElement} ctx.news where the quiet pills go, as rows
- * @param {HTMLElement[]} ctx.pills pills of the bar; a quiet one (`.ok`) is hidden there by style.css
+ * @param {HTMLElement[]} ctx.pills pills of the bar; on a phone, a quiet one (`.ok`) is hidden there by style.css
  */
 export function createTopMenu({ button, menu, news, pills }) {
 	const rows = () => [...menu.querySelectorAll("button, a")].filter((el) => el.offsetParent);
@@ -15,7 +15,7 @@ export function createTopMenu({ button, menu, news, pills }) {
 		if (open)
 			news.replaceChildren(
 				...pills
-					.filter((p) => !p.hidden && p.classList.contains("ok"))
+					.filter((p) => !p.hidden && !p.getClientRects().length)
 					.map((p) => {
 						const row = document.createElement("button");
 						row.type = "button";

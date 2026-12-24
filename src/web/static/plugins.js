@@ -348,6 +348,7 @@ export function createPlugins(ctx) {
 		const names = (list) => list.map((p) => p.manifest?.name ?? p.id).join(", ");
 		pill.className = `plg-pill ${failed.length ? "bad" : errors || toSee ? "warn" : "ok"}`;
 		pill.textContent = `🧩 ${fmt(running.length === 1 ? "pluginsOne" : "pluginsMany", running.length)}${failed.length ? ` · ${fmt("pluginsFailedCount", failed.length)}` : ""}${toSee ? ` · ⚠ ${fmt("pluginsAttentionCount", toSee)}` : !failed.length && errors ? ` · ⚠ ${errors}` : ""}`;
+		pill.dataset.short = `🧩 ${running.length}`;
 		const piloting = running.filter((p) => p.grant.level !== "read").length;
 		pill.title = [
 			fmt("pluginsPillRunning", running.length, piloting),

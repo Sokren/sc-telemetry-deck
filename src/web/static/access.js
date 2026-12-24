@@ -369,6 +369,7 @@ export function createAccess(ctx) {
 		const errors = fresh.reduce((n, x) => n + x.calls.filter(attentionOf).length, 0);
 		pill.className = `plg-pill ${errors ? "warn" : "ok"}`;
 		pill.textContent = `🔑 ${fmt(calls === 1 ? "accessPillOne" : "accessPillMany", calls)}${errors ? ` · ⚠ ${errors}` : ""}`;
+		pill.dataset.short = `🔑 ${calls}`;
 		pill.title = fresh
 			.map(({ tok, calls: c }) => {
 				const bad = c.filter(attentionOf).length;

@@ -263,7 +263,7 @@ A small local app serves the page to your browser. Run `sc-telemetry-web.exe`: t
 - **Plugin tabs**: a plugin can show its page in its own tab. The pages only used to set a plugin up share the **Plugin settings** tab. See [Install and manage plugins](#install-and-manage-plugins).
 - **🐞 Debug**: off by default, see [Debug tab](#debug-tab).
 
-A click on a card's title folds it or opens it again. The button on the right of the tabs does it for every card: **Open all** or **Fold all**. Two choices of the **☰** menu, at the top, show the page in full screen: the whole app, or the open tab only (they are hidden when the browser does not allow it, for example on iPhone).
+A click on a card's title folds it or opens it again. The button on the right of the tabs does it for every card: **Open all** or **Fold all**. The button beside the padlock shows the open tab only, in full screen; **☰** › **Full screen: everything** shows the whole app (both are hidden when the browser does not allow it, for example on iPhone).
 
 ### Views
 
@@ -325,7 +325,7 @@ The overlay program only shows pages of the app and of the plugins you accepted,
 
 **Find an option…**, at the top of the window, searches every tab: type “shield” or “ping”, for example. Options opens on the last tab used, or on **Game** when the game refuses the passphrase.
 
-**☰**, next to **⚙ Options**, holds full screen, **Docs** (every ship in 3D, the API pages and the guides) and the app's version. The plugins that run well and the new calls of external access show there too: the top bar only shows them when something needs your attention.
+**☰**, next to **⚙ Options**, holds the full screen of the whole app, **Docs** (every ship in 3D, the API pages and the guides) and the app's version. In the top bar, 🧩 counts the plugins running and 🔑 the new calls of external access: their text shows when something needs your attention. On a phone, they are in **☰** as long as all is well.
 
 **Updates**: the app checks GitHub at startup, then every day, for a newer main version (pre-releases ignored). It sends no data and downloads nothing: a **⬆ x.y.z available** badge leads to the version's page. You can turn the check off.
 
