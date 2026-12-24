@@ -613,6 +613,6 @@ The **examples** ([`examples/`](examples/): example plugin, VoiceAttack plugin) 
 
 **Forks, in short**: a file taken from this project keeps its license header (MPL 2.0 §3.4); the new files you write are yours, under the license you choose. The licenses of the third-party software shipped in the plugin, the web app and the exe are in `THIRD_PARTY_NOTICES.txt`, next to them.
 
-**Logo and icons**: © Sokren, all rights reserved. They are covered neither by the MPL-2.0 nor by the examples' MIT License: you cannot reuse them, including in a fork (use your own icon). This covers `favicon.svg`, `logo.svg` and `apple-touch-icon.png` of the web app (`src/web/static/`) and the plugin icons in `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Drawn by [Eman Graphic](https://www.fiverr.com/eman_graphic).
+**Logo and icons**: © Sokren, all rights reserved. They are covered neither by the MPL-2.0 nor by the examples' MIT License: you cannot reuse them, including in a fork (use your own icon). This covers `favicon.svg`, `logo.svg` and `apple-touch-icon.png` of the web app (`src/web/static/`) and the plugin icons in `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Only the logo is drawn by [Eman Graphic](https://www.fiverr.com/eman_graphic).
 
 Third party: the web app's QR codes are made with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT License). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.

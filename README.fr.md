@@ -615,6 +615,6 @@ Les **exemples** ([`examples/`](examples/) : plugin d'exemple, plugin VoiceAtta
 
 **Forks, en bref** : un fichier repris de ce projet garde son en-tête de licence (MPL 2.0 §3.4) ; les fichiers neufs que tu écris sont à toi, sous la licence de ton choix. Les licences des logiciels tiers livrés dans le plugin, l'appli web et l'exe sont dans `THIRD_PARTY_NOTICES.txt`, à côté d'eux.
 
-**Logo et icônes** : © Sokren, tous droits réservés. Ils ne sont couverts ni par la MPL-2.0 ni par la licence MIT des exemples : tu ne peux pas les réutiliser, y compris dans un fork (mets ta propre icône). Cela concerne `favicon.svg`, `logo.svg` et `apple-touch-icon.png` de l'appli web (`src/web/static/`) et les icônes du plugin dans `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Dessinés par [Eman Graphic](https://www.fiverr.com/eman_graphic).
+**Logo et icônes** : © Sokren, tous droits réservés. Ils ne sont couverts ni par la MPL-2.0 ni par la licence MIT des exemples : tu ne peux pas les réutiliser, y compris dans un fork (mets ta propre icône). Cela concerne `favicon.svg`, `logo.svg` et `apple-touch-icon.png` de l'appli web (`src/web/static/`) et les icônes du plugin dans `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Seul le logo est dessiné par [Eman Graphic](https://www.fiverr.com/eman_graphic).
 
 Tiers : les QR codes de l'appli web sont faits avec [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) de Kazuhiko Arase (licence MIT). « QR Code » est une marque déposée de DENSO WAVE INCORPORATED.
