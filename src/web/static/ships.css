@@ -66,6 +66,10 @@
 	aspect-ratio: 1;
 	margin-bottom: 4px;
 }
+.ship-card small {
+	margin-left: 5px;
+	color: var(--muted);
+}
 .ships-notes {
 	max-width: 80ch;
 	margin: 28px 0 12px;

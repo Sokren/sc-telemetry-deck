@@ -3,7 +3,7 @@
 // game: the landing gear, the VTOL, the wings, the door and the flame follow the buttons of the page.
 
 import { between, canDraw, draw, mul, readColours, turn, VIEWPOINTS } from "./holo-draw.js";
-import { SHIP_NAMES } from "./holo-names.js";
+import { CONCEPTS, NAMES_CHECKED, SHIP_NAMES } from "./holo-names.js";
 import { createHologram, findHull, flameOf, meshOf } from "./holo.js";
 import { I18N } from "./i18n.js";
 
@@ -105,6 +105,11 @@ function list() {
 					shipOf.set(canvas, s);
 					watcher.observe(canvas);
 					card.append(canvas, s.name);
+					if (CONCEPTS.has(s.id)) {
+						const tag = document.createElement("small");
+						tag.textContent = t("shipsConcept");
+						card.append(tag);
+					}
 					card.addEventListener("click", () => open(s));
 					return card;
 				}),
@@ -155,7 +160,7 @@ function zoomBy(k) {
 }
 function open(s) {
 	ship = s;
-	$("ship-name").textContent = `${s.maker} ${s.name}`;
+	$("ship-name").textContent = `${s.maker} ${s.name}${CONCEPTS.has(s.id) ? ` (${t("shipsConcept")})` : ""}`;
 	stage.setAttribute("aria-label", `${t("holoLabel")} ${s.name}`);
 	if (!$("ship").open) {
 		zoom = ZOOM;
@@ -288,7 +293,7 @@ $("ship-prev").setAttribute("aria-label", t("shipsPrevious"));
 $("ship-next").setAttribute("aria-label", t("shipsNext"));
 $("ship-hint").textContent = t("shipsHint");
 $("ship-close").textContent = t("close");
-$("ships-drawn").textContent = t("shipsDrawn");
+$("ships-drawn").textContent = `${t("shipsDrawn")} ${t("shipsChecked").replace("{0}", NAMES_CHECKED)}`;
 $("ships-unofficial").textContent = t("aboutUnofficial");
 $("ships-fankit").textContent = t("aboutFankit");
 $("ships-licence").textContent = t("shipsLicence");

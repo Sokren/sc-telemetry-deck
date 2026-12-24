@@ -2,6 +2,12 @@
 // Names shown on the « ships » page (ships.html), by maker. Keys are the class names of holo-data.js; ids that stand for
 // a ship already listed under another one are left out.
 
+/** Game version the list and the names were last checked against: to change with them. */
+export const NAMES_CHECKED = "5.0";
+
+/** Ships announced by the maker of the game but not in it yet. */
+export const CONCEPTS = new Set(["crus_e1_spirit", "rsi_zeus_mk_ii_mr"]);
+
 /** @type {Record<string, Record<string, string>>} */
 export const SHIP_NAMES = {
 	Aegis: {
@@ -39,18 +45,21 @@ export const SHIP_NAMES = {
 		anvl_c8r_pisces: "C8R Pisces",
 		anvl_c8x_pisces_expedition: "C8X Pisces Expedition",
 		anvl_carrack: "Carrack",
+		anvl_carrack_expedition: "Carrack Expedition",
 		anvl_hornet_f7a_mk1: "F7A Hornet Mk I",
 		anvl_hornet_f7a_mk2: "F7A Hornet Mk II",
 		anvl_hornet_f7c: "F7C Hornet Mk I",
 		anvl_hornet_f7c_mk2: "F7C Hornet Mk II",
 		anvl_hornet_f7c_wildfire: "F7C Hornet Wildfire Mk I",
-		anvl_hornet_f7cm_heartseeker: "F7C-M Heartseeker Mk I",
+		anvl_hornet_f7cm_heartseeker: "F7C-M Hornet Heartseeker Mk I",
 		anvl_hornet_f7cm: "F7C-M Super Hornet Mk I",
 		anvl_hornet_f7cm_mk2: "F7C-M Super Hornet Mk II",
+		anvl_hornet_f7cm_mk2_heartseeker: "F7C-M Hornet Heartseeker Mk II",
 		anvl_hornet_f7cr: "F7C-R Hornet Tracker Mk I",
 		anvl_hornet_f7cr_mk2: "F7C-R Hornet Tracker Mk II",
 		anvl_hornet_f7cs: "F7C-S Hornet Ghost Mk I",
 		anvl_hornet_f7cs_mk2: "F7C-S Hornet Ghost Mk II",
+		anvl_lightning_f8: "F8A Lightning",
 		anvl_lightning_f8c: "F8C Lightning",
 		anvl_lightning_f8c_exec: "F8C Lightning Executive Edition",
 		anvl_gladiator: "Gladiator",
@@ -65,7 +74,9 @@ export const SHIP_NAMES = {
 	Argo: {
 		argo_mole: "MOLE",
 		argo_moth: "MOTH",
-		argo_mpuv_1t: "MPUV",
+		argo_mpuv: "MPUV Cargo",
+		argo_mpuv_transport: "MPUV Personnel",
+		argo_mpuv_1t: "MPUV Tractor",
 		argo_raft: "RAFT",
 		argo_srv: "SRV",
 	},
@@ -95,6 +106,7 @@ export const SHIP_NAMES = {
 	Drake: {
 		drak_buccaneer: "Buccaneer",
 		drak_caterpillar: "Caterpillar",
+		drak_caterpillar_pirate: "Caterpillar Pirate Edition",
 		drak_corsair: "Corsair",
 		drak_cutlass_black: "Cutlass Black",
 		drak_cutlass_blue: "Cutlass Blue",
@@ -104,7 +116,7 @@ export const SHIP_NAMES = {
 		drak_cutter_rambler: "Cutter Rambler",
 		drak_cutter_scout: "Cutter Scout",
 		drak_dragonfly: "Dragonfly Black",
-		drak_dragonfly_pink: "Dragonfly Starkitten",
+		drak_dragonfly_pink: "Dragonfly Star Kitten",
 		drak_dragonfly_yellow: "Dragonfly Yellowjacket",
 		drak_golem: "Golem",
 		drak_golem_ox: "Golem OX",
@@ -201,11 +213,11 @@ export const SHIP_NAMES = {
 		rsi_aurora_gs_mr: "Aurora Mk I MR",
 		rsi_aurora_gs_se: "Aurora Mk I SE",
 		rsi_aurora_mk2: "Aurora Mk II",
-		rsi_constellation_andromeda_gs: "Constellation Andromeda",
-		rsi_constellation_aquila_gs: "Constellation Aquila",
+		rsi_constellation_andromeda_gs: "Constellation Mk IV Andromeda",
+		rsi_constellation_aquila_gs: "Constellation Mk IV Aquila",
 		rsi_constellation_mk5_centaurus: "Constellation Mk V Centaurus",
-		rsi_constellation_phoenix_gs: "Constellation Phoenix",
-		rsi_constellation_taurus_gs: "Constellation Taurus",
+		rsi_constellation_phoenix_gs: "Constellation Mk IV Phoenix",
+		rsi_constellation_taurus_gs: "Constellation Mk IV Taurus",
 		rsi_galaxy: "Galaxy",
 		rsi_hermes: "Hermes",
 		rsi_mantis: "Mantis",
