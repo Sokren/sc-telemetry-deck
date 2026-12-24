@@ -69,7 +69,6 @@ const COMMANDS = [
 	order("flight", "function:decoupled", { fr: "découplé", en: "decoupled" }, true),
 	order("flight", "function:gsafe", { fr: "G safe", en: "G safe" }),
 	order("flight", "function:proximity", { fr: "assistance de proximité", en: "proximity assist" }),
-	order("flight", "function:esp", { fr: "ESP", en: "ESP" }),
 	order("flight", "function:advanced_hud", { fr: "HUD avancé", en: "advanced HUD" }),
 	order("flight", "function:master_nav:on", { fr: "mode navigation", en: "nav mode" }, true),
 	order("flight", "function:master_nav:off", { fr: "mode combat", en: "combat mode" }),

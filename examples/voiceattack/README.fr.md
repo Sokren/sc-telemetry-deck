@@ -67,7 +67,7 @@ Dans `%APPDATA%\VoiceAttack2\Apps\ScTelemetryVoice\`, copie `sctd-voice.example.
 
 | Fichier | Contenu |
 |---|---|
-| `SC-Telemetry-Voice-FR.vap` / `-EN.vap` | **complet** : 78 commandes en français / en anglais (version payante de VoiceAttack) |
+| `SC-Telemetry-Voice-FR.vap` / `-EN.vap` | **complet** : 77 commandes en français / en anglais (version payante de VoiceAttack) |
 | `SC-Telemetry-Voice-FR-demo.vap` / `-EN-demo.vap` | **pour la démo** : une sélection de 20 commandes (★ ci-dessous) |
 
 La **démo** de VoiceAttack garde 20 commandes au maximum : au-delà, les dernières disparaissent. Supprime d'abord
@@ -88,7 +88,6 @@ cochant celles que tu veux dans le profil complet.
 | ★ découplé | decoupled | bascule le mode découplé |
 | G safe | G safe | bascule le G-safe |
 | assistance de proximité | proximity assist | bascule l'assistance de proximité |
-| ESP | ESP | bascule l'ESP |
 | HUD avancé | advanced HUD | bascule le HUD avancé |
 | ★ mode navigation | nav mode | mode principal NAV |
 | mode combat | combat mode | mode principal SCM |
@@ -223,7 +222,7 @@ case *Wait for the plugin function to finish* cochée) avec un **contexte** :
 
 Fonctions vaisseau (`<id>`) : `gear`, `lights`, `vtol`, `decoupled`, `gsafe`, `cruise`, `proximity`, `esp`,
 `advanced_hud`, `night_vision`, `master_nav`, `power_engines`, `power_weapons`, `power_shields`, `power_main`,
-`doors_closed`, `doors_locked`.
+`doors_closed`, `doors_locked`. `cruise` et `esp` sont en affichage seul : l'appli n'a pas de commande à envoyer pour eux.
 
 Ensuite, une action **Say Something** avec `{TXT:SCTD_reply}` dit la réponse.
 

@@ -66,7 +66,7 @@ Edit your profile → **Import Commands** → a file from the `profiles` folder.
 
 | File | Content |
 |---|---|
-| `SC-Telemetry-Voice-EN.vap` / `-FR.vap` | **full**: 78 commands in English / French (paid VoiceAttack) |
+| `SC-Telemetry-Voice-EN.vap` / `-FR.vap` | **full**: 77 commands in English / French (paid VoiceAttack) |
 | `SC-Telemetry-Voice-EN-demo.vap` / `-FR-demo.vap` | **for the demo**: a selection of 20 commands (★ below) |
 
 The VoiceAttack **demo** keeps 20 commands at most: past that, the last ones drop off. Delete your profile's
@@ -86,7 +86,6 @@ sample commands first, then import the demo file, or pick your own 20 by checkin
 | ★ decoupled | découplé | toggles decoupled mode |
 | G safe | G safe | toggles G-safe |
 | proximity assist | assistance de proximité | toggles proximity assist |
-| ESP | ESP | toggles ESP |
 | advanced HUD | HUD avancé | toggles the advanced HUD |
 | ★ nav mode | mode navigation | master mode NAV |
 | combat mode | mode combat | master mode SCM |
@@ -219,7 +218,7 @@ A command adds the **Execute an External Plugin Function** action (plugin *SC Te
 
 Ship functions (`<id>`): `gear`, `lights`, `vtol`, `decoupled`, `gsafe`, `cruise`, `proximity`, `esp`,
 `advanced_hud`, `night_vision`, `master_nav`, `power_engines`, `power_weapons`, `power_shields`, `power_main`,
-`doors_closed`, `doors_locked`.
+`doors_closed`, `doors_locked`. `cruise` and `esp` are display only: the app has no command to send for them.
 
 Then a **Say Something** action with `{TXT:SCTD_reply}` speaks the reply.
 
