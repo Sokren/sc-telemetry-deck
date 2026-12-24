@@ -13,6 +13,11 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!-- The released DLL does not carry the path of the folder it was built in. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- `dynamic` pour le proxy VoiceAttack (comme l'exemple officiel). -->
     <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />

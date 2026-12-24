@@ -7,7 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ELECTRON = "45.8.2";
-const KOFFI = "3.1.4";
+/** Not 3.1.3 nor 3.1.4: npm marks their Windows builds as unstable. */
+const KOFFI = "3.1.6";
 /** Languages kept from Electron's own texts (its other 50 or so only add weight). */
 const LOCALES = new Set(["en-US.pak", "en-GB.pak", "fr.pak"]);
 
@@ -40,7 +41,8 @@ const app = path.join(stage, "resources", "app");
 fs.cpSync("overlay", app, { recursive: true });
 // Koffi asks Windows for the state of our shortcut keys (overlay/keys.js); only its files for this Windows are kept.
 const libs = path.resolve("dist-overlay", ".libs");
-if (!fs.existsSync(path.join(libs, "node_modules", "koffi", "package.json"))) {
+const kept = path.join(libs, "node_modules", "koffi", "package.json");
+if (!fs.existsSync(kept) || JSON.parse(fs.readFileSync(kept, "utf-8")).version !== KOFFI) {
 	fs.mkdirSync(libs, { recursive: true });
 	execFileSync("npm", ["install", "--prefix", `"${libs}"`, "--no-audit", "--no-fund", "--ignore-scripts", "--save-exact", `koffi@${KOFFI}`], { stdio: "inherit", shell: true });
 }
