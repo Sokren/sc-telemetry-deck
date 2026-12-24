@@ -14,7 +14,22 @@
 	padding: 10px 0;
 	background: var(--bg);
 }
-.ships input,
+.ships-more {
+	position: static;
+	padding-top: 0;
+}
+.ships-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.ships-group > span,
+.ship-speed {
+	color: var(--muted);
+	font-size: 13px;
+}
+.ships input[type="search"],
 .ships .holo-btn {
 	padding: 7px 12px;
 	border: 1px solid var(--raised-line);
@@ -88,15 +103,56 @@
 	text-align: center;
 }
 .ships dialog.holo-view {
-	width: min(860px, calc(100vw - 16px));
+	width: min(1280px, calc(100vw - 16px));
 	max-height: calc(100dvh - 16px);
 }
-.ships .holo-large {
-	width: min(100%, 100dvh - 340px);
-	margin: 6px auto;
+.ship-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 330px;
+	align-items: center;
+	gap: 16px;
 }
-#ship-flames {
-	margin-top: 6px;
+.ship-panel {
+	display: grid;
+	gap: 14px;
+}
+.ship-panel .ships-group > span {
+	flex-basis: 100%;
+}
+.ship-speed {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.ship-speed input {
+	flex: 1;
+	min-width: 0;
+	accent-color: var(--link);
+}
+.ship-speed output {
+	min-width: 5ch;
+	color: var(--text);
+	text-align: right;
+}
+.ships .holo-large {
+	width: min(100%, 100dvh - 190px);
+	margin: 0 auto;
+}
+@media (max-width: 860px) {
+	.ship-body {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+	}
+	.ships .holo-large {
+		width: min(100%, 50dvh);
+	}
+	/* The ship stays in sight while its buttons scroll under it. */
+	#ship-stage {
+		position: sticky;
+		top: -16px;
+		z-index: 1;
+		background: var(--panel);
+	}
 }
 @media (max-width: 700px) {
 	.ships-bar {

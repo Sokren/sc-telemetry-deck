@@ -227,7 +227,10 @@ describe("ships page", () => {
 		const page = fs.readFileSync(new URL("../../src/web/static/ships.js", import.meta.url), "utf-8");
 		const keys = [...page.matchAll(/\bt\("(\w+)"\)/g)].map((m) => m[1] as string);
 		for (const m of ["gear", "vtol", "wings", "door"]) keys.push(`shipsMove_${m}`);
-		for (const f of ["off", "cruise", "boost", "quantum"]) keys.push(`shipsFlame_${f}`);
+		for (const f of ["off", "stop", "cruise", "boost", "quantum"]) keys.push(`shipsFlame_${f}`);
+		for (const g of ["moves", "views", "flames", "shields", "hulls", "colours"]) keys.push(`shipsGroup_${g}`);
+		for (const s of ["full", "hit", "down", "none"]) keys.push(`shipsShield_${s}`);
+		for (const h of ["ok", "warn", "bad"]) keys.push(`shipsHull_${h}`);
 		keys.push("shipsZoomIn", "shipsZoomOut", "holo_low");
 		for (const lang of ["fr", "en"] as const) for (const k of keys) expect((I18N[lang] as Record<string, unknown>)[k], `${lang} ${k}`).toBeTypeOf("string");
 	});

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 // « Ships » page (ships.html): every hologram of the app, to look at without the game. Nothing here comes from the
-// game: the landing gear, the VTOL, the wings, the door and the flame follow the buttons of the page.
+// game: the landing gear, the VTOL, the wings, the door, the flame, the shields and the hull follow the buttons.
 
 import { between, canDraw, draw, mul, readColours, turn, VIEWPOINTS } from "./holo-draw.js";
 import { CONCEPTS, NAMES_CHECKED, SHIP_NAMES } from "./holo-names.js";
 import { createHologram, findHull, flameOf, meshOf } from "./holo.js";
 import { I18N } from "./i18n.js";
+import { shieldLayout } from "./shieldviz.js";
+import { applyTheme, readTheme, THEMES } from "./themes.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,7 +28,13 @@ const t = (key) => I18N[lang][key];
 const VIEWS = { ...VIEWPOINTS, low: turn([-1.75, 0, 0], [0, 0, 2.45]) };
 const VIEW_IDS = ["top", "three", "low", "side", "front", "back", "bottom"];
 const MOVES = ["gear", "vtol", "wings", "door"];
-const FLAMES = { off: { engines: false }, cruise: { speed: 130 }, boost: { speed: 200, boost: true }, quantum: { jump: true } };
+/** Engines: what they do, and where the speed slider goes. */
+const FLAMES = { off: { engines: false, at: 0 }, stop: { at: 0 }, cruise: { at: 60 }, boost: { boost: true, at: 100 }, quantum: { jump: true, at: 100 } };
+/** Speed of a full flame, in m/s: the slider is in % of it, since each ship has its own top speed. */
+const TOP = 200;
+const faces = (...percents) => shieldLayout(["front", "right", "back", "left"].map((id, i) => ({ id, percent: percents[i], level: percents[i] > 50 ? "ok" : percents[i] > 20 ? "warn" : "bad" })), 0, "ok", false);
+const SHIELDS = { full: faces(90, 79, 74, 85), hit: faces(88, 42, 18, 70), down: faces(0, 0, 0, 0), none: null };
+const HULL_LEVELS = ["ok", "warn", "bad"];
 
 const SHIPS = Object.entries(SHIP_NAMES).flatMap(([maker, names]) => Object.entries(names).map(([id, name]) => ({ id, name, maker, hull: findHull(id) })));
 
@@ -38,12 +46,18 @@ function canMove(hull, move) {
 	return !!m?.wings?.some((w) => (w.by ?? "wings") === move);
 }
 
-/** Zoom of the large view when it opens: the longest ships still fit from every side. */
-const ZOOM = 0.8;
+/** Zoom of the large view when it opens: the ship sits inside its shields. */
+const ZOOM = 0.6;
+/** Closer than this, the ship covers its shields: they are left out. */
+const RING_ZOOM = 0.75;
 
 const on = { gear: false, vtol: false, wings: true, door: false };
 let listView = "top";
 let flame = "cruise";
+let speed = FLAMES.cruise.at;
+let shield = "full";
+let hullLevel = "ok";
+let spin = false;
 /** Ship open in large, or `null`. */
 let ship = null;
 let view = VIEWS.three;
@@ -54,7 +68,7 @@ let zoom = ZOOM;
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 /** What the hologram reads (`hologramData`), from the buttons instead of the game. */
-const dataOf = (s) => ({ id: s.id, hull: s.hull, name: s.name, mode: "", speed: 0, boost: false, jump: false, engines: true, shields: null, hullLevel: "none", ...on, ...FLAMES[flame] });
+const dataOf = (s) => ({ id: s.id, hull: s.hull, name: s.name, mode: "", boost: false, jump: false, engines: true, shields: null, hullLevel, ...on, ...FLAMES[flame], speed: (speed / 100) * TOP });
 
 // List: a card is a still picture, drawn when it comes on screen and again when a button changes.
 const seen = new Set();
@@ -70,12 +84,36 @@ const watcher = new IntersectionObserver(
 	{ rootMargin: "100px" },
 );
 const shipOf = new WeakMap();
+/** Where each movement of the list is, from 0 to 1, on its way to its button. */
+const pose = { gear: 0, vtol: 0, wings: 1, door: 0 };
+const ease = (x) => x * x * (3 - 2 * x);
 function paint(canvas) {
 	const s = shipOf.get(canvas);
-	const pose = Object.fromEntries(MOVES.map((m) => [m, canMove(s.hull, m) ? +on[m] : +(m === "wings")]));
-	draw(canvas, { view: VIEWS[listView], zoom: 0.6, lift: listView === "top" ? 0.04 : 0, lite: true, still: true, t: 0, f: flameOf({ ...dataOf(s), ...FLAMES.cruise }, 200), ...pose, ship: meshOf(s.hull) });
+	const shape = Object.fromEntries(MOVES.map((m) => [m, canMove(s.hull, m) ? (m === "wings" ? pose[m] : ease(pose[m])) : +(m === "wings")]));
+	const worn = { worn: +(hullLevel !== "ok"), danger: +(hullLevel === "bad") };
+	draw(canvas, { view: VIEWS[listView], zoom: 0.6, lift: listView === "top" ? 0.04 : 0, lite: true, still: true, t: 0, ring: SHIELDS[shield], f: flameOf(dataOf(s), TOP), ...shape, ...worn, ship: meshOf(s.hull) });
 }
-const repaint = () => seen.forEach(paint);
+let painting = 0;
+let before = 0;
+/** Draws the list again, and keeps on while a landing gear or a wing is moving. */
+function repaint() {
+	if (!painting) painting = requestAnimationFrame(frame);
+}
+function frame(now) {
+	painting = 0;
+	const dt = before ? Math.min(0.1, (now - before) / 1000) : 0;
+	let moving = false;
+	for (const m of MOVES) {
+		const most = still.matches ? 1 : dt / (m === "wings" ? 4 : 1.6);
+		pose[m] += Math.max(-most, Math.min(most, +on[m] - pose[m]));
+		if (pose[m] !== +on[m]) moving = true;
+	}
+	// Behind the large view, the list goes straight to its place.
+	if (ship) for (const m of MOVES) pose[m] = +on[m];
+	seen.forEach(paint);
+	before = moving && !ship ? now : 0;
+	if (before) repaint();
+}
 
 const plain = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 function matching(query) {
@@ -130,8 +168,8 @@ const holo = createHologram((_d, dt) => {
 			view = goal;
 			goal = null;
 		} else view = mul(turn(g.map((x) => x * k)), view);
-	}
-	return { view, zoom, busy: !!goal || fingers.size > 0 };
+	} else if (spin && !fingers.size) view = mul(view, turn([0, 0, dt * 0.6]));
+	return { view, zoom, ring: zoom < RING_ZOOM ? SHIELDS[shield] : null, busy: !!goal || spin || fingers.size > 0 };
 });
 const stage = holo.canvas;
 stage.classList.add("holo-large");
@@ -142,6 +180,7 @@ $("ship-stage").append(stage);
 function look(id) {
 	goal = VIEWS[id];
 	chosen = id;
+	spin = false;
 	marks();
 }
 /** Turned by hand, in radians: `x` around the screen's horizontal, `y` around its vertical. */
@@ -191,6 +230,17 @@ function toggle(move) {
 	repaint();
 }
 
+/** A row of buttons with its name in front. */
+const group = (box, name) => {
+	const label = document.createElement("span");
+	label.textContent = t(`shipsGroup_${name}`);
+	$(box).className = "ships-group";
+	$(box).setAttribute("role", "group");
+	$(box).setAttribute("aria-label", label.textContent);
+	$(box).append(label);
+};
+for (const page of ["ships", "ship"]) for (const name of ["moves", "views", "flames", "shields", "hulls"]) group(`${page}-${name}`, name);
+group("ships-colours", "colours");
 const row = (box, ids, click) =>
 	ids.map((id) => {
 		const b = document.createElement("button");
@@ -213,12 +263,53 @@ for (const [sign, label, k] of [["−", "shipsZoomOut", 1 / 1.2], ["+", "shipsZo
 	b.textContent = sign;
 	b.setAttribute("aria-label", t(label));
 }
-const flameButtons = row("ship-flames", Object.keys(FLAMES), (id) => {
-	flame = id;
+const [spinner] = row("ship-views", ["spin"], () => {
+	spin = !spin;
+	goal = null;
+	if (spin) {
+		// From right above or below, the ship would only turn like a hand of a clock.
+		if (chosen === "top" || chosen === "bottom") view = VIEWS.three;
+		chosen = null;
+	}
 	marks();
+});
+spinner.textContent = t("holoSpin");
+/** The same choice in the bar of the list and in the large view. */
+const both = (name, ids, click) =>
+	["ships", "ship"].flatMap((page) =>
+		row(`${page}-${name}`, ids, (id) => {
+			click(id);
+			marks();
+			repaint();
+		}),
+	);
+const flameButtons = both("flames", Object.keys(FLAMES), (id) => {
+	flame = id;
+	speed = FLAMES[id].at;
+});
+const shieldButtons = both("shields", Object.keys(SHIELDS), (id) => (shield = id));
+const hullButtons = both("hulls", HULL_LEVELS, (id) => (hullLevel = id));
+// Colours: to try them on the ships, on this page only. The choice of the app is not changed.
+let colours = readTheme();
+const colourButtons = row("ships-colours", THEMES.map((c) => c.id), (id) => {
+	colours = { id, accent: "" };
+	applyTheme(colours);
+	readColours();
+	marks();
+	repaint();
 });
 for (const b of [...listViews, ...shipViews]) b.textContent = t(`holo_${b.dataset.id}`);
 for (const b of flameButtons) b.textContent = t(`shipsFlame_${b.dataset.id}`);
+for (const b of shieldButtons) b.textContent = t(`shipsShield_${b.dataset.id}`);
+for (const b of hullButtons) b.textContent = t(`shipsHull_${b.dataset.id}`);
+for (const b of colourButtons) b.textContent = t(`theme_${b.dataset.id}`);
+$("ship-speed-label").textContent = t("shipsSpeed");
+$("ship-speed").addEventListener("input", (e) => {
+	speed = Number(e.target.value);
+	if (flame !== "cruise" && flame !== "boost") flame = "cruise";
+	marks();
+	repaint();
+});
 
 function marks() {
 	for (const b of moveButtons) {
@@ -231,7 +322,16 @@ function marks() {
 	}
 	for (const b of listViews) b.setAttribute("aria-pressed", String(b.dataset.id === listView));
 	for (const b of shipViews) b.setAttribute("aria-pressed", String(b.dataset.id === chosen));
-	for (const b of flameButtons) b.setAttribute("aria-pressed", String(b.dataset.id === flame));
+	for (const [buttons, id] of [
+		[flameButtons, flame],
+		[shieldButtons, shield],
+		[hullButtons, hullLevel],
+		[colourButtons, colours.id],
+	])
+		for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.id === id));
+	spinner.setAttribute("aria-pressed", String(spin));
+	$("ship-speed").value = String(speed);
+	$("ship-speed-value").textContent = `${speed}${lang === "fr" ? "\u00a0" : ""}%`;
 	if (ship) holo.set(dataOf(ship));
 }
 
@@ -273,6 +373,7 @@ $("ship-next").addEventListener("click", () => step(1));
 $("ship").addEventListener("click", (e) => e.target === $("ship") && $("ship").close());
 $("ship").addEventListener("close", () => {
 	ship = null;
+	spin = false;
 	fingers.clear();
 	marks();
 });
