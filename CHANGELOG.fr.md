@@ -11,6 +11,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 
 ## [Non publié]
 
+### Ajouté
+- **Overlays par-dessus le jeu** (⚙ Options > Connexions > Choisir les overlays) : affiche une carte d'un onglet, une de tes vues ou une de ses sections, sur un fond transparent. Les choix sont rangés par onglet. Chaque overlay a sa place, sa taille, son fond et son contenu (seulement la santé dans Signes vitaux, par exemple). Home les place, Inser les cache. Il faut un petit programme facultatif, `sc-telemetry-overlay-<version>.zip`, et le jeu en Fenêtré sans bordure. La souris traverse les overlays : leurs boutons montrent leur état, mais on ne peut pas cliquer dessus.
+- **Overlays visibles ou non dans OBS** : chaque overlay peut être retiré des captures d'écran (OBS, Discord, captures Windows), pour que toi seul le voies.
+- **Liens OBS** : chaque overlay a une adresse à coller dans une source Navigateur d'OBS, sans le programme d'overlay. Elle ne marche que sur ce PC et ne permet que de lire.
+- Plugins : un plugin peut proposer sa propre page d'overlay (`"overlay"` dans `plugin.json`), listée avec les autres si tu l'acceptes en activant le plugin. Cette page n'a accès ni au clavier, ni au micro, ni à la caméra, ni à Internet. Contrat d'API **1.25.0** : `/api/v1/overlays`.
+
+### Modifié
+- L'appli s'ouvre toujours sur l'onglet **Personnage**. Recharger la page garde l'onglet en cours, et un lien `?view=<id>` ouvre toujours sa vue.
+
 ## [0.5.5] — 2026-12-22
 
 ### Ajouté

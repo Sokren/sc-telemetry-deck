@@ -6,6 +6,8 @@
 	"static/access.js",
 	"static/plugins.js",
 	"static/logs.js",
+	"static/overlay.js",
+	"static/overlays.js",
 	"static/passphrase.js",
 	"static/game-address.js",
 	"static/options-tabs.js",

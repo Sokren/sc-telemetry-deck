@@ -11,6 +11,15 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ## [Unreleased]
 
+### Added
+- **Overlays over the game** (⚙ Options > Connections > Choose the overlays): show a card of a tab, a view of yours or one of its sections, on a see-through background. The choices are sorted by tab. Each overlay has its place, its size, its background and its content (only the health in Vital signs, for example). Home places them, Insert hides them. This needs a small optional program, `sc-telemetry-overlay-<version>.zip`, and the game in Borderless Window. The mouse goes through the overlays: their buttons show their state but cannot be clicked.
+- **Overlays visible or not in OBS**: each overlay can be left out of screen captures (OBS, Discord, screenshots), so that only you see it.
+- **OBS links**: each overlay has an address to paste in an OBS Browser source, without the overlay program. It works on this PC only and can only read.
+- Plugins: a plugin can offer its own overlay page (`"overlay"` in `plugin.json`), listed with the others if you accept it when turning on the plugin. This page has no access to the keyboard, the microphone, the camera or the Internet. API contract **1.25.0**: `/api/v1/overlays`.
+
+### Changed
+- The app always opens on the **Character** tab. Reloading the page keeps the current tab, and a `?view=<id>` link still opens its view.
+
 ## [0.5.5] — 2026-12-22
 
 ### Added

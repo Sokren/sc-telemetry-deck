@@ -18,6 +18,7 @@ import { createApp } from "./app.js";
 import { pickSchema, SchemaStore } from "./schema-store.js";
 import { Journal } from "./journal.js";
 import { loadSettings, saveSettings } from "./config.js";
+import { overlayProgram } from "./overlay-program.js";
 import { isLoopback, lanCards, LanManager } from "./lan.js";
 import { staticFiles } from "./static-files.js";
 
@@ -50,6 +51,8 @@ export type ServerOptions = {
 	overrideDesc?: string;
 	/** Dossier des plugins (à côté de l'exe) ; absent → pas de plugins. */
 	pluginsDir?: string;
+	/** Folder of the optional overlay program (next to the exe); absent → none. */
+	overlayDir?: string;
 	/** Lancé depuis l'exe (Node SEA) : `node` des plugins cherché dans le PATH. */
 	isSea?: boolean;
 };
@@ -241,7 +244,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	// Journaux sur disque, à côté des réglages ; un échec d'écriture est signalé une fois et n'arrête pas l'appli.
 	const journal = new Journal({
 		dir: path.join(o.settingsDir, "logs"),
-		secrets: () => [settings.token, ...gameAuth.secrets()],
+		secrets: () => [settings.token, ...(settings.overlayKey ? [settings.overlayKey] : []), ...gameAuth.secrets()],
 		onFailure: (e) => o.log(`Journaux : écriture impossible / Logs: cannot write (${(e as NodeJS.ErrnoException).code ?? "?"})`),
 	});
 	journal.audit("app_start", "app", {
@@ -269,6 +272,8 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		openapi,
 		swaggerDir: o.swaggerDir,
 		viewFile: path.join(o.settingsDir, "view.json"),
+		overlayFile: path.join(o.settingsDir, "overlays.json"),
+		overlayProgram: overlayProgram(o.overlayDir, (message) => journal.diag("error", "app", "overlay_failed", "The overlay program could not be started", { message })),
 		saveSettings: () => saveSettings(o.settingsDir, settings),
 		...(o.pluginsDir ? { plugins: { dir: o.pluginsDir, finder: defaultFinder(!!o.isSea), apiUrl: () => `http://127.0.0.1:${listener.port}` } } : {}),
 		lanFactory: (s, save) =>
@@ -369,6 +374,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		const running = app.plugins.list().filter((p) => p.state === "running").length;
 		o.log(`Plugins : ${running} lancé(s) / started — ${app.plugins.dir}`);
 	}
+	app.startOverlays();
 	return {
 		url,
 		pageUrl,

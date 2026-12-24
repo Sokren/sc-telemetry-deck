@@ -4,10 +4,11 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Lang } from "../catalog/labels.js";
 import type { ActionSource } from "../catalog/source.js";
 import type { GameApi } from "../game/types.js";
 import type { TelemetryHub } from "../telemetry/hub.js";
-import type { WebSettings } from "./config.js";
+import { newToken, type WebSettings } from "./config.js";
 import { createHandler, type Route } from "./http.js";
 import { AccessStore } from "./access.js";
 import { accessMeRoute, accessRoutes } from "./routes/access.js";
@@ -53,6 +54,8 @@ import { NULL_JOURNAL, type JournalLike } from "./journal.js";
 import { describeCaller } from "./rights.js";
 import { KnownActions } from "./known-actions.js";
 import { logsRoutes } from "./routes/logs.js";
+import { overlayRoutes, type OverlayProgram } from "./routes/overlays.js";
+import { overlaySources, OverlayStore } from "./overlays.js";
 import { gameAddressRoutes } from "./routes/game-address.js";
 import { gameAuthFromSettings, gameAuthRoutes } from "./routes/game-auth.js";
 import type { GameAuth } from "../game/auth.js";
@@ -103,6 +106,10 @@ export type AppDeps = {
 	openapi?: unknown;
 	/** Fichier des vues « Ma vue » (`view.json`) ; absent → vues gardées en mémoire seulement. */
 	viewFile?: string;
+	/** Places of the overlays (`overlays.json`); absent → kept in memory only. */
+	overlayFile?: string;
+	/** Overlay program next to the app (default: not installed). */
+	overlayProgram?: OverlayProgram;
 	/** Réécrit `settings.json` (par défaut : rien, réglages en mémoire). */
 	saveSettings?: () => void;
 	/** Accès réseau local (par défaut : sans effet, écoute gérée par le serveur réel). */
@@ -139,6 +146,8 @@ export type App = {
 	pageTickets: PageTickets;
 	/** Paired tablets and phones. */
 	devices: DeviceStore;
+	/** Starts the overlay program when it is installed and at least one overlay is shown. */
+	startOverlays(): void;
 	close(): void;
 };
 
@@ -193,6 +202,9 @@ function defaultOpenapi(): unknown {
 
 /** Routes d'administration : jeton admin seulement (le jeton mobile reçoit 403 `pc_only`). */
 const adminOnly = (routes: Route[]): Route[] => routes.map((r) => ({ ...r, admin: true as const }));
+
+/** What the page of an overlay reads: open to the overlay key, reads only. */
+const OVERLAY_READS = new Set(["/api/v1/status", "/api/v1/events", "/api/v1/actions", "/api/v1/views", "/api/v1/views/templates", "/api/v1/keys/image", "/api/v1/overlays/page"]);
 
 /** Schema loaded at startup, as a phone may read it (no file path). */
 function schemaInUse(c: SchemaChoice) {
@@ -299,6 +311,17 @@ export function createApp(deps: AppDeps): App {
 				updateOf: (repo) => pluginUpdates.get(repo),
 			})
 		: undefined;
+	// Overlays: cards of the page, the player's views, pages of running plugins made for it.
+	const overlays = new OverlayStore(deps.overlayFile);
+	const overlayKey = () => {
+		if (!deps.settings.overlayKey) {
+			deps.settings.overlayKey = `sct_ovl_${newToken()}`;
+			save();
+		}
+		return deps.settings.overlayKey;
+	};
+	const overlayList = (lang: Lang) => overlaySources(lang, views.list(lang), plugins?.overlays() ?? []);
+	const program = deps.overlayProgram ?? { installed: () => false, start: () => false };
 	const explorer = (dir: string) => openFolderInFront(dir);
 	const openFolder = deps.plugins?.openFolder ?? explorer;
 	// Page tickets bound to the token that asked (admin or a paired device): removing the device ends its tickets.
@@ -370,7 +393,7 @@ export function createApp(deps: AppDeps): App {
 				journal,
 				isLocal,
 				openFolder: deps.logsOpenFolder ?? explorer,
-				secrets: () => [deps.settings.token, ...gameAuth.secrets()],
+				secrets: () => [deps.settings.token, ...(deps.settings.overlayKey ? [deps.settings.overlayKey] : []), ...gameAuth.secrets()],
 				// Contexte pour le support : versions et réglages, jamais un jeton ni un nom choisi par le joueur.
 				info: () => ({
 					version: deps.version,
@@ -421,6 +444,7 @@ export function createApp(deps: AppDeps): App {
 					}),
 				)
 			: []),
+		...overlayRoutes({ store: overlays, sources: overlayList, program, key: overlayKey, isLocal }),
 		...deviceRoutes({ devices, journal }),
 		...keyRoutes({ hub: deps.hub, morse }),
 		{ method: "GET", path: "/api/v1/openapi.json", public: true, handle: async () => ({ status: 200, json: openapi }) },
@@ -443,7 +467,7 @@ export function createApp(deps: AppDeps): App {
 	];
 
 	// Chaque requête garde son origine (en-tête de la page) pour le journal des actions.
-	const tracked: Route[] = routes.map((r) => ({ ...r, handle: (ctx) => actionLog.run(originOf(ctx.req), () => r.handle(ctx)) }));
+	const tracked: Route[] = routes.map((r) => ({ ...r, ...(r.method === "GET" && OVERLAY_READS.has(r.path) ? { overlay: true as const } : {}), handle: (ctx) => actionLog.run(originOf(ctx.req), () => r.handle(ctx)) }));
 
 	return {
 		routes: tracked,
@@ -452,6 +476,9 @@ export function createApp(deps: AppDeps): App {
 		...(plugins ? { plugins } : {}),
 		pageTickets,
 		devices,
+		startOverlays: () => {
+			if (program.installed() && overlayList("en").some((s) => overlays.place(s).on)) program.start();
+		},
 		handler: createHandler(
 			tracked,
 			{
@@ -460,6 +487,7 @@ export function createApp(deps: AppDeps): App {
 				seen: (id) => devices.seen(id),
 				dangerous: () => deps.settings.lanDangerous ?? "confirm",
 				store: access,
+				overlayKey: () => deps.settings.overlayKey,
 				isLocal,
 				journal,
 			},

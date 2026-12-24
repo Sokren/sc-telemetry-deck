@@ -33,6 +33,7 @@
 - [Appli web](#appli-web)
   - [Onglets](#onglets)
   - [Vues](#vues)
+  - [Overlays](#overlays)
   - [Options](#options)
   - [Jeu sur un autre PC](#jeu-sur-un-autre-pc)
   - [Schéma du jeu](#schéma-du-jeu)
@@ -163,6 +164,7 @@ Prends les fichiers de la dernière [release](../../releases/latest) :
 | `sc-telemetry-web.exe` | Navigateur, tablette, téléphone, autres outils | Un seul fichier, rien à installer : double-clique dessus et la page s'ouvre. La première fois, Windows SmartScreen peut avertir (fichier non signé) : **Informations complémentaires > Exécuter quand même**. |
 | `sc-telemetry-web-<version>-portable.zip` | PC où **Smart App Control** bloque l'exe (fenêtre « application potentiellement dangereuse » avec seulement **OK**) | Clic droit sur le zip > **Propriétés** > coche **Débloquer**, puis **Extraire tout** et double-clique sur `SC Telemetry Web.cmd`. Même appli, lancée avec le `node.exe` officiel signé. Détails dans le `README.txt` du zip. |
 | `sc-telemetry-voiceattack-<version>.zip` | Tu utilises VoiceAttack 2 | Voir [VoiceAttack](#voiceattack). |
+| `sc-telemetry-overlay-<version>.zip` | Tu veux des cartes de l'appli par-dessus le jeu | Facultatif. Voir [Overlays](#overlays). |
 
 **Tu as un Stream Deck ?** Utilise [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), le plugin officiel de CIG, depuis l'[Elgato Marketplace](https://marketplace.elgato.com/). Le plugin Stream Deck de SC Telemetry Deck n'est plus joint aux versions ; sa dernière version, la [0.5.0](../../releases/tag/v0.5.0), continue de marcher avec l'appli web.
 
@@ -270,13 +272,44 @@ Une vue est ta propre disposition de cases. Tu peux en avoir 10, par exemple une
 
 Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et survivent au redémarrage de l'appli. Un lien finissant par `?view=<id>` ouvre directement une vue.
 
+### Overlays
+
+Affiche des éléments de l'appli par-dessus le jeu, sur un fond transparent : une carte des onglets Personnage, Fiche RPG, Vaisseau ou Instrument de bord, une [vue](#vues) que tu as composée, une seule de ses sections, ou un [plugin](#installer-et-gérer-les-plugins) qui le propose.
+
+1. Télécharge `sc-telemetry-overlay-<version>.zip` depuis la [release](../../releases/latest) et extrais son dossier `overlay` à côté de l'appli.
+1. Mets le jeu en **Fenêtré sans bordure** (options graphiques du jeu). Un jeu en plein écran cache les overlays.
+1. Ouvre **⚙ Options › Connexions › 🪟 Choisir les overlays** et active ce que tu veux voir. Les choix sont rangés par onglet. Le programme d'overlay se lance tout seul.
+1. **Contenu** choisit ce qu'un overlay affiche : seulement la santé dans **Signes vitaux**, par exemple.
+1. Glisse chaque overlay où tu veux, change sa taille (**−** / **+**) et son fond (**◐**), puis appuie sur **OK**.
+
+| Raccourci | Effet |
+|---|---|
+| Home | Placer les overlays (le jeu libère la souris pendant ce temps), ou terminer le placement |
+| Inser | Cacher ou remontrer tous les overlays |
+
+Le programme d'overlay regarde seulement l'état de ces touches (Home, Inser, et Maj, Ctrl et Alt, qui doivent être relâchées), pour qu'elles marchent aussi quand le jeu tient la souris. Si le jeu est lancé en administrateur, Windows peut les bloquer.
+
+> [!WARNING]
+> **On ne peut pas cliquer sur les boutons d'un overlay.** En jeu, la souris le traverse. Les boutons montrent leur état (phares allumés, train sorti…), mais pour appuyer dessus, utilise l'appli dans un navigateur, sur une tablette ou sur un téléphone.
+
+Les overlays apparaissent dès que le jeu envoie des données, donc dès son menu principal, avec des tirets tant que ton perso n'est pas dans le monde. Ensuite, une carte de vaisseau, de saut ou de mission s'affiche seulement quand il y en a un.
+
+Le programme d'overlay affiche seulement des pages de l'appli et des plugins que tu as acceptés, dans ses propres fenêtres. Il ne touche pas au jeu : aucun fichier modifié, aucune lecture de sa mémoire. Il s'arrête quand tu fermes l'appli.
+
+**Visible dans OBS**, sur chaque overlay, choisit qui le voit (aussi avec le bouton **OBS** pendant le placement) :
+
+- **Activé** : OBS le montre avec une **Capture d'écran**, comme Discord et les captures Windows. La **Capture de jeu** ne filme que le jeu, donc elle ne montre jamais les overlays.
+- **Désactivé** : il reste sur ton écran seulement (Windows 10 version 2004 ou plus récent).
+
+**Liens OBS** : **Lien OBS** copie l'adresse d'un overlay. Colle-la dans une source **Navigateur**, avec la largeur indiquée au survol du bouton. Ça marche sans le programme d'overlay, et aussi pour un overlay caché des captures. Le lien ne marche que sur ce PC et ne fait que lire l'état du jeu. Ne le montre pas en stream. OBS peut garder environ cinq de ces liens en direct à la fois : pour afficher plus de cartes, mets-les dans une seule vue et utilise son lien.
+
 ### Options
 
 **⚙ Options** a cinq onglets :
 
 - **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Cyan (HUD), Clair (jour)) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), résumé du perso en haut de l'onglet Vaisseau, place du cap et des voyants dans l'Instrument de bord, hologramme ou icône de l'appli au centre des boucliers, cartes repliables, contour rouge en état dangereux, vue automatique.
 - **Jeu** : la passphrase du jeu (PC seulement), l'[adresse du jeu](#jeu-sur-un-autre-pc) (PC seulement) et le [schéma du jeu](#schéma-du-jeu) (scan sur le PC seulement, lecture seule ailleurs). Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu refuse la passphrase.
-- **Connexions** : Tablette / téléphone, Accès externes et Plugins (PC seulement).
+- **Connexions** : Tablette / téléphone, Accès externes, Plugins et [Overlays](#overlays) (PC seulement).
 - **Système** : mises à jour, Journaux (PC seulement), Avancé (mode debug et 📡 Signal fantôme, cet appareil).
 - **Aide** : premiers pas, À propos, API.
 
@@ -392,7 +425,7 @@ La première fois, Windows peut demander d'autoriser l'appli dans le pare-feu :
 
 L'appli web expose une API REST documentée pour des overlays de stream, des bots, des tableaux de bord ou de la domotique.
 
-- Ouvre la Swagger UI sur `http://127.0.0.1:8743/api/docs` pour lire le contrat OpenAPI (version **1.24.0**) et essayer chaque requête. Le contrat est aussi sur `/api/v1/openapi.json`.
+- Ouvre la Swagger UI sur `http://127.0.0.1:8743/api/docs` pour lire le contrat OpenAPI (version **1.25.0**) et essayer chaque requête. Le contrat est aussi sur `/api/v1/openapi.json`.
 - Lis le perso, les instruments du vaisseau, les voyants et les fonctions du vaisseau.
 - Déclenche des actions, appuie sur les fonctions du vaisseau et gère les vues.
 - Reçois les mises à jour en temps réel avec les Server-Sent Events (SSE) sur `/api/v1/events`.
@@ -457,6 +490,12 @@ Installation et commandes : [guide VoiceAttack](examples/voiceattack/README.fr.
 
 Un plugin peut avoir sa propre page web sur ce PC et l'afficher dans un **onglet** de l'appli, si tu coches *Afficher sa page dans l'appli*. Une page qui sert seulement à régler le plugin va dans l'onglet commun **Réglages des plugins**. Avec *Aussi sur tablette et téléphone*, l'appli relaie sa page aux appareils connectés ; le plugin, lui, reste fermé au réseau.
 
+**Overlay d'un plugin**
+
+Un plugin qui dessine une page transparente apparaît dans **⚙ Options › Connexions › 🪟 Choisir les overlays**, onglet **Plugins**, si tu coches *Proposer son overlay* en l'activant et quand il tourne. Tu le places, le caches et le retires des captures comme les autres [overlays](#overlays).
+
+Le plugin dessine ce qu'il veut dans cet overlay, et peut y jouer des sons. En jeu, cette page ne reçoit ni tes clics ni ton clavier. Le programme d'overlay lui refuse le micro, la caméra, les téléchargements et Internet : elle ne lit que l'adresse du plugin sur ce PC. **Inser** la cache aussitôt.
+
 **Interroger un plugin**
 
 Un autre outil (VoiceAttack, un bot, un autre plugin) peut appeler les commandes qu'un plugin ouvre aux autres, depuis le PC seulement, si tu as coché « Interroger <nom> » pour son jeton. Sans la case, l'outil reçoit la même réponse que pour un plugin qui n'existe pas.
@@ -487,6 +526,7 @@ Remplace `<PASSPHRASE>` par celle copiée dans les options du jeu. `Bearer` pren
 
 ## Limites connues
 
+- **Overlays** : Windows seulement, avec le jeu en **Fenêtré sans bordure**, et on ne peut pas cliquer sur leurs boutons.
 - **Version du jeu** : les actions (émotes, commandes du vaisseau, morse) demandent la **5.0**. Avec une version plus ancienne, seul l'affichage fonctionne : les touches affichent ⚠ et la page web affiche un bandeau.
 - **Passphrase** : depuis le build 5.0.205.26720, l'API demande la passphrase du jeu. Les builds 5.0.202.35026 à 5.0.205.24958 n'ouvraient pas l'API locale.
 - Le **plugin Stream Deck** est réservé à Windows. L'appli web marche aussi sous Linux avec Wine : voir [Linux (Wine / LUG)](#linux-wine--lug).
@@ -511,6 +551,7 @@ npm run start:web        # ouvre la page (ajoute -- --no-open pour ne pas l'ouvr
 npm run build:exe        # fabrique dist\sc-telemetry-web.exe (un seul fichier, Node SEA)
 npm run build:portable   # fabrique dist\sc-telemetry-web-<version>-portable.zip
 npm run build:voiceattack  # fabrique dist\sc-telemetry-voiceattack-<version>.zip (SDK .NET 8)
+npm run build:overlay    # fabrique dist\sc-telemetry-overlay-<version>.zip (télécharge Electron et Koffi)
 ```
 
 ### Publier une release
@@ -520,7 +561,7 @@ npm run build:voiceattack  # fabrique dist\sc-telemetry-voiceattack-<version>.zi
 1. Relis les README en entier, en anglais et en français, et compare-les au code et au journal des modifications.
 1. Écris les notes dans `docs/releases/vX.Y.Z.md`, en anglais puis en français, séparés par une ligne `---`.
 1. Lance les tests et les constructions ci-dessus, puis `npm run license:check`.
-1. Copie dans `dist/release` l'exe, le zip portable, le zip VoiceAttack et `dist-web/THIRD_PARTY_NOTICES.txt`.
+1. Copie dans `dist/release` l'exe, le zip portable, le zip VoiceAttack, le zip d'overlay et `dist-web/THIRD_PARTY_NOTICES.txt`.
 1. Écris les empreintes SHA-256 de ces fichiers dans `dist/release/SHA256SUMS.txt` et dans les notes.
 1. Crée le tag et la release :
 

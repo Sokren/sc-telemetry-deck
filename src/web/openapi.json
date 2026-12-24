@@ -2,7 +2,7 @@
 	"openapi": "3.1.0",
 	"info": {
 		"title": "SC Telemetry Deck API",
-		"version": "1.24.0",
+		"version": "1.25.0",
 		"description": "Local API of SC Telemetry Deck: read Star Citizen's state and trigger game actions. Send a token with every request: `Authorization: Bearer <token>`.\n\nTokens, levels, rights and refusal codes: [web app API guide](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.md).\n\nAPI locale de SC Telemetry Deck : lire l'état de Star Citizen et déclencher des actions du jeu. Envoyer un jeton avec chaque requête : `Authorization: Bearer <jeton>`.\n\nJetons, niveaux, droits et codes de refus : [guide de l'API de l'appli](https://github.com/Sokren/sc-telemetry-deck/blob/main/docs/api/web-app-api.fr.md).",
 		"license": {
 			"name": "Unofficial community project — projet communautaire non officiel"
@@ -3981,6 +3981,10 @@
 											"settings"
 										],
 										"description": "Plugin with a page: where to show it, own = a tab of its own, settings = the shared “Plugin settings” tab; absent: the previous choice stays, otherwise what the manifest asks for (since 1.24.0) — FR : plugin avec une page : où l’afficher, own = son propre onglet, settings = l’onglet commun « Réglages des plugins » ; absent : le choix précédent reste, sinon celui du manifeste (depuis 1.24.0)"
+									},
+									"overlay": {
+										"type": "boolean",
+										"description": "Plugin with an overlay (manifest overlay): true = list its page with the overlays, false = do not; absent: the previous choice stays, otherwise no. true for a plugin without an overlay → 400 (since 1.25.0) — FR : plugin avec un overlay (overlay du manifeste) : true = proposer sa page avec les overlays, false = non ; absent : le choix précédent reste, sinon non. true pour un plugin sans overlay → 400 (depuis 1.25.0)"
 									}
 								}
 							}
@@ -5516,6 +5520,474 @@
 							"application/json": {
 								"schema": {
 									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/overlays": {
+			"get": {
+				"operationId": "getOverlays",
+				"tags": [
+					"Overlays"
+				],
+				"summary": "What can be shown over the game — ce qui peut s'afficher par-dessus le jeu",
+				"description": "Everything that can be shown over the game or in OBS: ready-made cards, the player's views, and running plugins with an `overlay` page. With the place chosen for each, and whether the optional overlay program is installed and running. (since 1.25.0) Admin token only, from the PC. — FR : tout ce qui peut s'afficher par-dessus le jeu ou dans OBS : cartes toutes prêtes, vues du joueur, et plugins en marche qui ont une page `overlay`. Avec la place choisie pour chacun, et si le programme d'overlay, en option, est installé et lancé. (depuis 1.25.0) Jeton admin seulement, depuis le PC.",
+				"parameters": [
+					{
+						"name": "lang",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"fr",
+								"en"
+							]
+						},
+						"description": "Language of the names — langue des noms"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "The overlays and their shared state — les overlays et leur état commun",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OverlayState"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"operationId": "setOverlays",
+				"tags": [
+					"Overlays"
+				],
+				"summary": "Place, hide, display options — placer, cacher, options d'affichage",
+				"description": "Changes only what is given. `placing`: the overlays catch the mouse to be moved. `hidden`: all hidden for now. Both are forgotten when the app stops. `look`: display options of the PC's page, followed by the overlays. (since 1.25.0) Admin token only, from the PC. — FR : ne change que ce qui est donné. `placing` : les overlays prennent la souris pour être déplacés. `hidden` : tous cachés pour l'instant. Les deux sont oubliés à l'arrêt de l'appli. `look` : options d'affichage de la page du PC, suivies par les overlays. (depuis 1.25.0) Jeton admin seulement, depuis le PC.",
+				"parameters": [
+					{
+						"name": "lang",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"fr",
+								"en"
+							]
+						},
+						"description": "Language of the names — langue des noms"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"additionalProperties": false,
+								"minProperties": 1,
+								"properties": {
+									"placing": {
+										"type": "boolean"
+									},
+									"hidden": {
+										"type": "boolean"
+									},
+									"look": {
+										"$ref": "#/components/schemas/OverlayLook"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "The overlays and their shared state — les overlays et leur état commun",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OverlayState"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid value or unknown key: nothing changed — valeur invalide ou clé inconnue : rien n'est changé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/overlays/page": {
+			"get": {
+				"operationId": "getOverlayPage",
+				"tags": [
+					"Overlays"
+				],
+				"summary": "What the page of an overlay follows — ce que suit la page d'un overlay",
+				"description": "Read by the page of one overlay: display options, background strength, being placed or not. Also open to the read-only key found in the overlay addresses, from the PC only; that key only reads what these pages show and never sends an action. (since 1.25.0) — FR : lu par la page d'un overlay : options d'affichage, force du fond, placement en cours ou non. Ouvert aussi à la clé en lecture seule des adresses d'overlay, depuis le PC seulement ; cette clé ne fait que lire ce que ces pages affichent et n'envoie jamais d'action. (depuis 1.25.0)",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "query",
+						"required": true,
+						"schema": {
+							"type": "string"
+						},
+						"description": "Overlay id, e.g. instrument:ship — id de l'overlay"
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Page settings — réglages de la page",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"look",
+										"opacity",
+										"hide",
+										"placing"
+									],
+									"additionalProperties": false,
+									"properties": {
+										"look": {
+											"$ref": "#/components/schemas/OverlayLook"
+										},
+										"opacity": {
+											"type": "number",
+											"minimum": 0,
+											"maximum": 100
+										},
+										"hide": {
+											"type": "array",
+											"maxItems": 100,
+											"items": {
+												"type": "string"
+											}
+										},
+										"placing": {
+											"type": "boolean"
+										}
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Unknown overlay — overlay inconnu",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/overlays/program": {
+			"post": {
+				"operationId": "overlayProgramAlive",
+				"tags": [
+					"Overlays"
+				],
+				"summary": "Sign of life of the overlay program — signe de vie du programme d'overlay",
+				"description": "Sent every second by the overlay program (`running: true`), and once when it closes (`false`); the answer is what it must show. (since 1.25.0) Admin token only, from the PC. — FR : envoyé chaque seconde par le programme d'overlay (`running: true`), et une fois à sa fermeture (`false`) ; la réponse est ce qu'il doit afficher. (depuis 1.25.0) Jeton admin seulement, depuis le PC.",
+				"parameters": [
+					{
+						"name": "lang",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"fr",
+								"en"
+							]
+						},
+						"description": "Language of the names — langue des noms"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"running"
+								],
+								"properties": {
+									"running": {
+										"type": "boolean"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "The overlays and their shared state — les overlays et leur état commun",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OverlayState"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid value or unknown key: nothing changed — valeur invalide ou clé inconnue : rien n'est changé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/overlays/start": {
+			"post": {
+				"operationId": "startOverlayProgram",
+				"tags": [
+					"Overlays"
+				],
+				"summary": "Start the overlay program — lancer le programme d'overlay",
+				"description": "Starts the optional overlay program placed next to the app. (since 1.25.0) Admin token only, from the PC. — FR : lance le programme d'overlay, en option, placé à côté de l'appli. (depuis 1.25.0) Jeton admin seulement, depuis le PC.",
+				"responses": {
+					"202": {
+						"description": "Started — lancé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"ok"
+									],
+									"properties": {
+										"ok": {
+											"const": true
+										}
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "The program is not next to the app (not_installed) — le programme n'est pas à côté de l'appli",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "It could not be started (start_failed) — il n'a pas pu être lancé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/v1/overlays/{id}": {
+			"put": {
+				"operationId": "setOverlay",
+				"tags": [
+					"Overlays"
+				],
+				"summary": "Show and place one overlay — afficher et placer un overlay",
+				"description": "Changes only what is given; `x` and `y` go together. (since 1.25.0) Admin token only, from the PC. — FR : ne change que ce qui est donné ; `x` et `y` vont ensemble. (depuis 1.25.0) Jeton admin seulement, depuis le PC.",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						},
+						"description": "Overlay id, e.g. instrument:ship or view:main — id de l'overlay"
+					},
+					{
+						"name": "lang",
+						"in": "query",
+						"schema": {
+							"enum": [
+								"fr",
+								"en"
+							]
+						},
+						"description": "Language of the names — langue des noms"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"additionalProperties": false,
+								"properties": {
+									"on": {
+										"type": "boolean"
+									},
+									"x": {
+										"type": "number"
+									},
+									"y": {
+										"type": "number"
+									},
+									"width": {
+										"type": "number",
+										"minimum": 120,
+										"maximum": 3840
+									},
+									"opacity": {
+										"type": "number",
+										"minimum": 0,
+										"maximum": 100
+									},
+									"captured": {
+										"type": "boolean"
+									},
+									"hide": {
+										"type": "array",
+										"maxItems": 100,
+										"items": {
+											"type": "string"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "The overlays and their shared state — les overlays et leur état commun",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OverlayState"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid value or unknown key: nothing changed — valeur invalide ou clé inconnue : rien n'est changé",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Unknown overlay — overlay inconnu",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Called off the PC (reason pc_only), or a token not allowed here (with its reason) — FR : appel hors du PC (raison pc_only), ou jeton refusé ici (avec sa raison)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
 								}
 							}
 						}
@@ -8606,6 +9078,37 @@
 								},
 								"description": "Its own web page on this PC (http://127.0.0.1:<port>/), shown in an app tab if the player accepts. Without port (page: {}), the app picks a free port at each launch and gives it in SC_TELEMETRY_PAGE_PORT (since 1.16.0) — FR : sa propre page web sur ce PC (http://127.0.0.1:<port>/), affichée dans un onglet de l’appli si le joueur l’accepte. Sans port (page: {}), l’appli choisit un port libre à chaque lancement et le donne dans SC_TELEMETRY_PAGE_PORT (depuis 1.16.0)"
 							},
+							"overlay": {
+								"type": "object",
+								"required": [
+									"port",
+									"path",
+									"width",
+									"height"
+								],
+								"additionalProperties": false,
+								"description": "A see-through page the plugin serves on this PC, to show over the game or in OBS (since 1.25.0; ignored by older apps) — FR : une page sans fond que le plugin sert sur ce PC, à afficher par-dessus le jeu ou dans OBS (depuis 1.25.0 ; ignoré par les applis plus anciennes)",
+								"properties": {
+									"port": {
+										"type": "integer",
+										"minimum": 1024,
+										"maximum": 65535
+									},
+									"path": {
+										"type": "string"
+									},
+									"width": {
+										"type": "integer",
+										"minimum": 50,
+										"maximum": 2000
+									},
+									"height": {
+										"type": "integer",
+										"minimum": 50,
+										"maximum": 2000
+									}
+								}
+							},
 								"updates": {
 									"type": "object",
 									"required": [
@@ -8709,6 +9212,10 @@
 					"pageAnnounced": {
 						"type": "boolean",
 						"description": "Plugin with a page: true once its running process announced it (POST /api/v1/plugins/self/page, after binding its port); without it, no tab and no relay — FR : plugin avec une page : true une fois que son processus l’a annoncée (POST /api/v1/plugins/self/page, après s’être lié à son port) ; sans ça, ni onglet ni relais"
+					},
+					"overlayShown": {
+						"type": "boolean",
+						"description": "Plugin with an overlay: true when the player accepted to list it with the overlays (since 1.25.0) — FR : plugin avec un overlay : true si le joueur a accepté de le proposer avec les overlays (depuis 1.25.0)"
 					},
 					"pagePortTakenBy": {
 						"type": "array",
@@ -9097,6 +9604,162 @@
 					}
 				},
 				"description": "A paired device set to « confirmation » sent a dangerous action: ask the player, then send the same request again with confirm: true. — FR : un appareil appairé réglé sur « confirmation » a envoyé une action dangereuse : demander au joueur, puis renvoyer la même requête avec confirm: true."
+			},
+			"OverlayLook": {
+				"type": "object",
+				"description": "Display options of the PC's page (`sctd-…` keys of the page) — options d'affichage de la page du PC",
+				"additionalProperties": {
+					"type": "string",
+					"maxLength": 200
+				}
+			},
+			"OverlayState": {
+				"type": "object",
+				"required": [
+					"overlays",
+					"placing",
+					"hidden",
+					"program"
+				],
+				"additionalProperties": false,
+				"properties": {
+					"overlays": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"required": [
+								"id",
+								"kind",
+								"name",
+								"tab",
+								"from",
+								"naturalWidth",
+								"url",
+								"on",
+								"width",
+								"opacity",
+								"captured",
+								"hide"
+							],
+							"additionalProperties": false,
+							"properties": {
+								"id": {
+									"type": "string"
+								},
+								"kind": {
+									"enum": [
+										"card",
+										"view",
+										"plugin"
+									]
+								},
+								"name": {
+									"type": "string"
+								},
+								"tab": {
+									"type": "string",
+									"description": "Tab of the page it comes from, e.g. character or view:main — onglet d'où il vient"
+								},
+								"from": {
+									"type": "string",
+									"description": "Name of that tab — nom de cet onglet"
+								},
+								"parts": {
+									"type": "array",
+									"description": "What can be left out of it (see hide) — ce qui peut en être retiré (voir hide)",
+									"items": {
+										"type": "object",
+										"required": [
+											"id"
+										],
+										"additionalProperties": false,
+										"properties": {
+											"id": {
+												"type": "string"
+											},
+											"kind": {
+												"type": "string"
+											},
+											"ref": {
+												"type": "string"
+											},
+											"label": {
+												"type": "string"
+											}
+										}
+									}
+								},
+								"naturalWidth": {
+									"type": "integer",
+									"description": "Width its page is drawn for, in px — largeur prévue pour sa page"
+								},
+								"naturalHeight": {
+									"type": "integer",
+									"description": "Plugins only — plugins seulement"
+								},
+								"url": {
+									"type": "string",
+									"description": "Address of its page, relative to the app except for a plugin; holds the read-only overlay key — adresse de sa page, relative à l'appli sauf pour un plugin ; contient la clé en lecture seule des overlays"
+								},
+								"on": {
+									"type": "boolean",
+									"description": "Shown over the game — affiché par-dessus le jeu"
+								},
+								"x": {
+									"type": "number",
+									"description": "Place on the screen; absent until placed — place à l'écran ; absent tant qu'il n'est pas placé"
+								},
+								"y": {
+									"type": "number"
+								},
+								"width": {
+									"type": "number",
+									"description": "Width on the screen, in px — largeur à l'écran"
+								},
+								"opacity": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 100,
+									"description": "Background strength, in % — force du fond"
+								},
+								"captured": {
+									"type": "boolean",
+									"description": "Its window also shows in screen captures (OBS, Discord, screenshots) — sa fenêtre apparaît aussi dans les captures d'écran"
+								},
+								"hide": {
+									"type": "array",
+									"maxItems": 100,
+									"items": {
+										"type": "string"
+									},
+									"description": "Parts left out — éléments retirés"
+								}
+							}
+						}
+					},
+					"placing": {
+						"type": "boolean"
+					},
+					"hidden": {
+						"type": "boolean"
+					},
+					"program": {
+						"type": "object",
+						"required": [
+							"installed",
+							"running"
+						],
+						"additionalProperties": false,
+						"properties": {
+							"installed": {
+								"type": "boolean"
+							},
+							"running": {
+								"type": "boolean"
+							}
+						}
+					}
+				}
 			}
 		}
 	},

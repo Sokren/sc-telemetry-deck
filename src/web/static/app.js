@@ -29,6 +29,8 @@ import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-g
 import { partsFor } from "./tab-parts.js";
 import { createDeck } from "./deck.js";
 import { quickCommandsFor } from "./grid-migration.js";
+import { emptyReason, overlayCss, overlayFrom, overlayTab, readOverlay, startOverlay } from "./overlay.js";
+import { createOverlays, LOOK_KEYS } from "./overlays.js";
 import { SETTINGS_TAB, barTab, hostMessage, iconHref, iconOk, iconStale, isLocalPage, openTicket, pageContent, pluginTabId, pluginTabs, renewTarget, settingsPages, settingsTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
 
 const TOKEN_KEY = "sctd-token";
@@ -39,7 +41,33 @@ const SETTINGS_KEY = "sctd-plugin-settings";
 const NUMBERS_KEY = "sctd-numbers";
 const TAB_KEY = "sctd-tab";
 
+// One card or one view alone, without background (over the game, OBS): display options come from the PC's page, and
+// nothing is read from nor written on this device.
+const overlay = overlayFrom(location.search);
+/** Options of the PC's page (`sctd-…` keys); retried until the app answers (OBS may start first). */
+let overlayLook = {};
+if (overlay) {
+	document.documentElement.classList.add("overlay", "overlay-empty");
+	const style = document.createElement("style");
+	style.textContent = overlayCss(overlay.id);
+	document.head.append(style);
+	for (;;) {
+		const page = await readOverlay(overlay);
+		if (page && page !== "gone") {
+			overlayLook = page.look;
+			break;
+		}
+		await new Promise((r) => setTimeout(r, 2000));
+	}
+}
+
+/** Page run as an overlay (static/overlay.js), once connected. */
+let overlayPage = null;
+/** « Over the game » window (static/overlays.js), made with the other windows below. */
+let overlaysPanel = null;
+
 function storageGet(k) {
+	if (overlay) return overlayLook[k] ?? null;
 	try {
 		return localStorage.getItem(k);
 	} catch {
@@ -47,6 +75,8 @@ function storageGet(k) {
 	}
 }
 function storageSet(k, v) {
+	if (overlay) return;
+	if (LOOK_KEYS.includes(k)) queueMicrotask(() => overlaysPanel?.sendLook());
 	try {
 		localStorage.setItem(k, v);
 	} catch {
@@ -60,10 +90,10 @@ function storageSet(k, v) {
 // propre jeton ; le code ne sert plus ensuite.
 const params = new URLSearchParams(location.search);
 let token = params.get("t") || storageGet(TOKEN_KEY);
-if (params.get("t")) storageSet(TOKEN_KEY, params.get("t"));
+if (params.get("t") && !overlay) storageSet(TOKEN_KEY, params.get("t"));
 const viewParam = params.get("view");
 const pairCode = params.get("pair");
-if (params.has("t") || params.has("view") || params.has("pair")) {
+if (!overlay && (params.has("t") || params.has("view") || params.has("pair"))) {
 	params.delete("t");
 	params.delete("view");
 	params.delete("pair");
@@ -285,6 +315,7 @@ function applyTexts() {
 	passPanel?.applyTexts();
 	addrPanel?.applyTexts();
 	schemaPanel?.applyTexts();
+	overlaysPanel?.applyTexts();
 	renderAutoButton();
 	if ($("auto").open) renderAuto();
 }
@@ -355,7 +386,7 @@ const setup = createSetup({
 $("setup-open").addEventListener("click", () => setup.open());
 
 // ---------- Options (thème, alertes, langue, vue auto, tablette, aide) ----------
-let theme = readTheme();
+let theme = readTheme(overlay ? { getItem: storageGet } : undefined);
 applyTheme(theme);
 
 // Alerte rouge des états dangereux (portes ouvertes…), par appareil ; activée par défaut.
@@ -400,6 +431,8 @@ function renderHeadingOption() {
 // card under the gauges, or none. Added to the instrument_panel template here, on this device only.
 const LIGHTS_KEY = "sctd-instrument-lights";
 let lightsPlace = LIGHTS_PLACES.includes(storageGet(LIGHTS_KEY)) ? storageGet(LIGHTS_KEY) : "top";
+// Their own overlay needs them in a card of their own.
+if (overlay?.id === "instrument:lights") lightsPlace = "top";
 /** instrument_panel template as the app sent it (without the warning lights); `null` until loaded. */
 let instrumentTemplate = null;
 function renderLightsOption() {
@@ -462,7 +495,7 @@ const FOLD_KEY = "sctd-instrument-fold";
 let foldPlace = FOLD_PLACES.includes(storageGet(FOLD_KEY)) ? storageGet(FOLD_KEY) : "touch";
 const narrowScreen = matchMedia("(max-width: 999px)");
 function applyFold() {
-	document.body.classList.toggle("can-fold", foldPlace === "all" || narrowScreen.matches);
+	document.body.classList.toggle("can-fold", !overlay && (foldPlace === "all" || narrowScreen.matches));
 }
 narrowScreen.addEventListener("change", () => {
 	applyFold();
@@ -661,8 +694,10 @@ if (!ON_PC) {
 	$("opt-update-auto").closest("label").hidden = true;
 }
 // L'appli vérifie elle-même (démarrage puis chaque jour) : la page relit l'état de temps en temps.
-loadUpdate();
-setInterval(() => loadUpdate(), 30 * 60 * 1000);
+if (!overlay) {
+	loadUpdate();
+	setInterval(() => loadUpdate(), 30 * 60 * 1000);
+}
 
 // Mode debug (par appareil) : ajoute l'onglet 🐞 Debug, tout le flux brut du jeu.
 const DEBUG_KEY = "sctd-debug";
@@ -1123,6 +1158,9 @@ function showTab(name) {
 	$("panel-myview").hidden = viewId(name) === null;
 	$("panel-plugin").hidden = pluginTabId(name) === null;
 	storageSet(TAB_KEY, name);
+	try {
+		if (!overlay) sessionStorage.setItem(TAB_KEY, name);
+	} catch {}
 	renderTabs();
 	myView?.show(viewId(name));
 	myView?.setVisible(viewId(name) !== null);
@@ -1268,7 +1306,7 @@ async function loadPluginIcon(page) {
 }
 
 async function loadPluginPages() {
-	if (!token) return;
+	if (!token || overlay) return;
 	try {
 		const r = await fetch("/api/v1/plugins/pages", { headers: { authorization: `Bearer ${token}` } });
 		if (!r.ok) return;
@@ -1802,6 +1840,7 @@ function connect() {
 	source.addEventListener("status", (e) => {
 		const s = JSON.parse(e.data);
 		lastStatus = s;
+		overlayPage?.setLive(s.telemetry === "live");
 		if ($("about").open) renderAbout();
 		// Version de l'appli (survol : version du jeu dont vient le schéma embarqué).
 		$("version").textContent = s.version ? `v${s.version}${s.label ? ` · ${s.label}` : ""}` : "";
@@ -1823,9 +1862,10 @@ function connect() {
 		withVitalDecimals(lastState.vitals, lang);
 		withVitalDecimals(lastState.character?.vitals, lang);
 		renderState(lastState);
+		overlayPage?.setState(lastState);
 		if (instrumentLang !== lang) loadInstrument();
 		// Onglet Debug : on y reste, la vue automatique ne s'applique pas. Mode du perso prioritaire s'il a sa vue.
-		if (currentTab !== "debug") autoSwitch?.update(situationOf(lastState.character.locomotion, lastState.character.mode, autoSettings));
+		if (currentTab !== "debug" && !overlay) autoSwitch?.update(situationOf(lastState.character.locomotion, lastState.character.mode, autoSettings));
 	});
 	source.addEventListener("views", (e) => myView?.setViews(JSON.parse(e.data).views));
 	// Flux remplacé entre-temps (nouveau jeton, langue) : ses erreurs ne concernent plus la page.
@@ -1833,6 +1873,7 @@ function connect() {
 	source.onerror = async () => {
 		if (mine !== source) return;
 		setStatus("off", t("offline"));
+		overlayPage?.setLive(false);
 		const used = token;
 		try {
 			const r = await fetch("/api/v1/status", { headers: { authorization: `Bearer ${used}` } });
@@ -2132,11 +2173,25 @@ const addrPanel = createGameAddress({ t, token: () => token, connected: () => la
 // ---------- Game schema: scan the installed game after a patch (⚙ Options › Game, PC only) ----------
 const schemaPanel = createSchemaScan({ t, token: () => token, lang: () => lang, appVersion: () => lastStatus.version ?? "?" });
 
+// ---------- Overlays: cards and views over the game or in OBS (⚙ Options › Links, PC only) ----------
+overlaysPanel = createOverlays({
+	t,
+	token: () => token,
+	lang: () => lang,
+	itemLabel: (item) => myView?.itemLabel(item) ?? item.ref ?? item.id,
+	emptyReason: (id) => emptyReason(id, lastStatus.telemetry === "live", lastState),
+	look: () => Object.fromEntries(LOOK_KEYS.flatMap((k) => (storageGet(k) === null ? [] : [[k, storageGet(k)]])).concat([["sctd-lang", lang]])),
+});
+
 applyTexts();
-// Onglet de départ : lien `?view=`, sinon dernier choix de l'appareil (ancien « myview » → première vue ; ancienne
-// Grille → « Commandes rapides » dès que les vues sont connues ; rien → première vue).
-const savedTab = storageGet(TAB_KEY);
-showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : savedTab === "myview" ? "view:main" : savedTab || HOME);
+// First tab: `?view=` link, otherwise Character each time the app is opened. A mere reload of the page (F5, language)
+// stays on the open tab: it is kept for this browser tab only. Former Grid tab: « Quick commands » once views are known.
+let openTab = null;
+try {
+	openTab = sessionStorage.getItem(TAB_KEY);
+} catch {}
+if (overlay) showTab(overlayTab(overlay.id));
+else showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : openTab || "character");
 if (!token) {
 	setStatus("off", "");
 	showRefused(t(pairing === "invalid" ? "pairInvalid" : "needToken"));
@@ -2147,7 +2202,9 @@ if (!token) {
 	// Hidden tab for 1 s: its live stream is closed (frees one of the browser's 6 connections), reopened on return.
 	// Short on purpose: a new tab cannot even load its page while 6 streams are open, so nothing could tell the player.
 	let streamPaused = false;
-	pauseWhenHidden({
+	// Never for the overlay program: Windows may take its windows for hidden while they are over the game.
+	const inProgram = !!overlay && navigator.userAgent.includes("Electron/");
+	if (!inProgram) pauseWhenHidden({
 		doc: document,
 		delayMs: 1000,
 		onPause: () => {
@@ -2161,6 +2218,10 @@ if (!token) {
 			connect();
 		},
 	});
+	if (overlay) overlayPage = startOverlay(overlay, JSON.stringify(overlayLook));
+	else checkPanels();
+}
+function checkPanels() {
 	lanPanel.check();
 	accessPanel.check();
 	pluginsPanel.check();
@@ -2168,4 +2229,5 @@ if (!token) {
 	passPanel.check();
 	addrPanel.check();
 	schemaPanel.check();
+	overlaysPanel.check();
 }

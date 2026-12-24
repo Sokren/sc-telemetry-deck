@@ -22,12 +22,16 @@ const files = prepareFiles({
 });
 
 // Plugins : dossier `plugins` à côté de l'exe ; appli portable ou développement : à côté du dossier de l'appli.
-const pluginsDir = process.env.SCTD_PLUGINS_DIR || path.join(isSea ? path.dirname(process.execPath) : path.dirname(path.dirname(fileURLToPath(import.meta.url))), "plugins");
+const besideApp = isSea ? path.dirname(process.execPath) : path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const pluginsDir = process.env.SCTD_PLUGINS_DIR || path.join(besideApp, "plugins");
+// Optional overlay program: `overlay` folder at the same place.
+const overlayDir = process.env.SCTD_OVERLAY_DIR || path.join(besideApp, "overlay");
 
 startServer({
 	settingsDir: defaultSettingsDir(),
 	...files,
 	pluginsDir,
+	overlayDir,
 	isSea,
 	openBrowser: !noOpen,
 	log: (msg) => console.log(msg),

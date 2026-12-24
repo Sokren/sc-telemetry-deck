@@ -7200,3 +7200,222 @@ nav button.fold-all-top.fold-all-close svg {
 	width: 20px;
 	height: 20px;
 }
+
+/* ---------- « Over the game » window (overlays.js) ---------- */
+dialog#overlays {
+	width: min(820px, calc(100vw - 32px));
+	max-width: min(820px, calc(100vw - 32px));
+}
+.ov-warn,
+.ov-missing {
+	font-size: 14px;
+	background: var(--inset);
+	border-left: 3px solid var(--warn);
+	border-radius: 6px;
+	padding: 10px 12px;
+	margin: 0 0 12px;
+}
+.ov-missing {
+	border-left-color: var(--accent);
+}
+.ov-missing a {
+	color: var(--accent);
+}
+.ov-list {
+	display: grid;
+	gap: 6px;
+	margin-bottom: 14px;
+}
+.ov-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+.ov-tabs button[aria-selected="true"] {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+.ov-count {
+	display: inline-block;
+	min-width: 18px;
+	margin-left: 6px;
+	border-radius: 9px;
+	background: var(--accent);
+	color: var(--bg);
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 18px;
+	text-align: center;
+}
+.ov-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 250px;
+	align-items: center;
+	gap: 6px 14px;
+	background: var(--inset);
+	border-radius: 10px;
+	padding: 8px 14px;
+}
+.ov-more {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+}
+.ov-seen {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-right: auto;
+	font-size: 14px;
+	cursor: pointer;
+}
+.ov-seen input,
+.ov-parts input {
+	accent-color: var(--accent);
+}
+.ov-parts {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	gap: 6px 14px;
+	border-top: 1px solid var(--line);
+	padding: 8px 0 4px;
+	font-size: 14px;
+}
+.ov-parts label {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	cursor: pointer;
+}
+.ov-row .ov-sw {
+	background: none;
+	padding: 0;
+}
+.ov-row:not(.on) .ov-bg {
+	opacity: 0.55;
+}
+.ov-bg {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	color: var(--muted);
+}
+.ov-bg input {
+	flex: 1;
+	min-width: 0;
+	accent-color: var(--accent);
+}
+.ov-bg output {
+	min-width: 44px;
+	text-align: right;
+}
+.ov-obs {
+	white-space: nowrap;
+	padding: 5px 12px;
+	font-size: 14px;
+}
+.ov-acts {
+	align-items: center;
+}
+.ov-keys {
+	color: var(--muted);
+}
+@media (max-width: 699px) {
+	.ov-row {
+		grid-template-columns: 1fr;
+	}
+}
+
+/* ---------- Page of one overlay (overlay.js): a card or a view alone, without background ---------- */
+:root.overlay,
+:root.overlay body {
+	background: transparent !important;
+	overflow: hidden;
+}
+:root.overlay body::before,
+:root.overlay body::after,
+:root.overlay main::before {
+	display: none !important;
+}
+:root.overlay :is(header, .tabs, #message, #notice, #slow, .fullscreen-exit, .vviewhead, .fold, .dt-chev) {
+	display: none !important;
+}
+:root.overlay main {
+	padding: 0 !important;
+	margin: 0 !important;
+	max-width: none !important;
+	background: none !important;
+	/* The mouse goes to the game: nothing here can be pressed, in OBS either. */
+	pointer-events: none;
+}
+:root.overlay.overlay-empty main {
+	visibility: hidden;
+}
+:root.overlay :is(#panel-instrument, #panel-myview, #panel-character, #panel-rpg, #panel-ship, #instrument-view, #myview, #sctd-deck, .vsections, .dt-grid, .dt-stack) {
+	margin: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	background: none !important;
+	box-shadow: none !important;
+}
+:root.overlay :is(#panel-instrument, #panel-myview, #panel-character, #panel-rpg, #panel-ship, #instrument-view, #myview, #sctd-deck, .vsections, .dt-grid, .dt-stack)::before,
+:root.overlay :is(#panel-instrument, #panel-myview, #panel-character, #panel-rpg, #panel-ship, #instrument-view, #myview, #sctd-deck, .vsections, .dt-grid, .dt-stack)::after {
+	display: none !important;
+}
+:root.overlay :is(.vsec, .ship-part, #ship-card > *, #sctd-deck .dt-box) {
+	margin: 0 !important;
+	background: rgb(8 12 18 / var(--overlay-bg, 0.45)) !important;
+	box-shadow: none !important;
+}
+:root.overlay :is(#instrument-view .vsec, #sctd-deck .dt-box) {
+	grid-column: 1 / -1 !important;
+	width: auto !important;
+}
+/* The lock hint, and the button that opens the star map: nothing can be pressed here. */
+:root.overlay :is(.vhint, #instrument-view .vsec[data-id="quantum"] .vitem[data-id="starmap"]) {
+	display: none !important;
+}
+/* A view's items follow the same background strength as its cards. */
+:root.overlay #myview .vcontent > :is(.card, .gauge) {
+	background: rgb(8 12 18 / var(--overlay-bg, 0.45)) !important;
+}
+:root.overlay #panel-ship :is(.ship-part, .ship-top) {
+	margin: 0 !important;
+}
+:root.overlay #ship-head {
+	margin: 0 !important;
+	background: rgb(8 12 18 / var(--overlay-bg, 0.45)) !important;
+}
+:root.overlay :is(.ship-part, #ship-head) {
+	border-radius: 10px;
+	padding: 12px 14px;
+}
+:root.overlay #panel-ship :is(#functions-hint, .pfold::after) {
+	display: none !important;
+}
+/* Some parts left out: what is left takes the room. */
+:root.overlay.overlay-parts #sctd-deck .dt-instruments {
+	display: flex;
+	justify-content: center;
+}
+:root.overlay.overlay-parts #sctd-deck .dt-instruments > * {
+	flex: 0 1 190px;
+	min-width: 0;
+}
+:root.overlay.overlay-parts #sctd-deck .dt-instruments > .dt-vitals {
+	grid-template-columns: 1fr;
+	flex: 0 0 125px;
+	padding: 0 4px;
+}
+:root.overlay.overlay-parts #sctd-deck .dt-resources {
+	display: flex;
+}
+:root.overlay.overlay-parts #sctd-deck .dt-resources > * {
+	flex: 1;
+}

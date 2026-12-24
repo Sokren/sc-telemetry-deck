@@ -32,7 +32,7 @@ function codeFiles(dir) {
 }
 
 const files = [
-	...["src", "scripts", "tools", "examples"].flatMap((d) => codeFiles(path.join(root, d))),
+	...["src", "overlay", "scripts", "tools", "examples"].flatMap((d) => codeFiles(path.join(root, d))),
 	...fs.readdirSync(root).filter((f) => CODE.test(f)).map((f) => path.join(root, f)),
 ];
 const expected = (f) => (isExample(f) ? "MIT" : "MPL-2.0");

@@ -10,7 +10,7 @@ The full contract is the OpenAPI file that the app serves.
 | Property | Value |
 |---|---|
 | Base URL | `http://127.0.0.1:8743` |
-| Contract | OpenAPI 3, version **1.24.0** (0.5.4: 1.23.0; 0.5.2: 1.22.0; 0.5.1: 1.21.0; 0.4.0: 1.17.0) |
+| Contract | OpenAPI 3, version **1.25.0** (0.5.5: 1.24.0; 0.5.4: 1.23.0; 0.5.2: 1.22.0; 0.5.1: 1.21.0; 0.4.0: 1.17.0) |
 | Contract file | `GET /api/v1/openapi.json` (no token needed) |
 | Interactive docs | Swagger UI at `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
@@ -31,13 +31,14 @@ Every endpoint except `/api/v1/openapi.json` needs a token.
 | Device token (`sct_dev_…`) | Everywhere: one per paired tablet or phone | The page's rights, without the administration routes |
 | External token (`sct_ext_…`) | This PC, or the network if its option is set | Its level, or rights chosen one by one (see below) |
 | Plugin token (`sct_plg_…`) | This PC only | What the player granted the plugin: a level or rights chosen one by one, plus the allowed views |
+| Overlay key (`sct_ovl_…`) | This PC only | Reading only, on the few routes an overlay page uses. It is in the address of the overlays (`?overlay=<id>&t=<KEY>`) |
 
 - Send the token in a header: `Authorization: Bearer <TOKEN>`.
 - The app stores the admin token in `%APPDATA%\SC Telemetry Deck\settings.json`, and only the hash of each device token.
 - Browsers cannot add headers to `EventSource` or to a page link: pass the admin or device token as `?t=<TOKEN>` instead.
 - External tokens work only in the `Authorization` header, and only on the routes their rights allow. They are created from the PC with `POST /api/v1/access/tokens`.
 - The app gives a plugin token when it starts the plugin, in the `SC_TELEMETRY_TOKEN` environment variable (with `SC_TELEMETRY_URL`, and `SC_TELEMETRY_PAGE_PORT` for a plugin with a page). It is new at each start, kept in memory only, and works like an external token: in the `Authorization` header, on this PC, within its rights (`GET /api/v1/access/me`).
-- Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` and `POST /api/v1/plugins/self/rights-request`, for the plugin's own token, and `GET /api/v1/plugins/calls` and `POST /api/v1/plugins/{id}/call/{command}`, for calling a plugin), `PUT /api/v1/update`, `POST /api/v1/update/check`. Not `POST /api/v1/lan/pair` (no token: the invitation code) nor `PUT /api/v1/lan/devices/self` (the device's own token).
+- Administration routes: `/api/v1/lan*`, `/api/v1/overlays*` (except `GET /api/v1/overlays/page`), `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` and `POST /api/v1/plugins/self/rights-request`, for the plugin's own token, and `GET /api/v1/plugins/calls` and `POST /api/v1/plugins/{id}/call/{command}`, for calling a plugin), `PUT /api/v1/update`, `POST /api/v1/update/check`. Not `POST /api/v1/lan/pair` (no token: the invitation code) nor `PUT /api/v1/lan/devices/self` (the device's own token).
 - A device gets its token by pairing: ⚙ Options → Tablet / phone → **Add a device** shows a QR code (one-time link `?pair=<code>`, 2 minutes); the device's page calls `POST /api/v1/lan/pair` with the code and gets its token once. **Remove** (`DELETE /api/v1/lan/devices/{id}`) ends that token at once.
 - Devices join over **HTTPS** by default (since contract 1.18.0), on the same port: TLS 1.3 with a certificate from a local authority made on this PC (1 year, limited to private addresses), or the player's own certificate. Plain HTTP can stay open as well (`"http": true` in `PUT /api/v1/lan`, at least one of the two). The PC itself (`127.0.0.1`) always stays in HTTP. `GET /ca.crt` (no token) downloads the local authority, to install on a device so the browser stops warning.
 - A tool on **another machine** (external token with its network option) uses the same port. In HTTPS, give it the local authority (DER file from `/ca.crt`; convert to PEM if needed with `openssl x509 -inform der -in ca.crt -out ca.pem`): `curl --cacert ca.pem`, `NODE_EXTRA_CA_CERTS=ca.pem` for Node, `verify="ca.pem"` for Python `requests`. In plain HTTP it works only while HTTP is open; otherwise it gets a `308` to `https://`, and its token has already gone in clear. A tool on the PC itself (`127.0.0.1`) stays in HTTP and changes nothing. Updating from 0.4.0 keeps HTTP open when devices are paired or an external token is allowed on the network.
@@ -189,6 +190,19 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | `GET` | `/api/v1/views/export` | Export one view (`?id=`) or all, as JSON or as a `SCTD1:` code (`&as=code`) |
 | `POST` | `/api/v1/views/import` | Import views (`?dry_run=1` for a preview) |
 
+### Overlays
+
+Since contract 1.25.0, on the PC only.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/overlays` | What can be shown over the game or in OBS (cards, views and their sections, plugins), with its tab, parts, address, place, width and background |
+| `PUT` | `/api/v1/overlays` | Shared state: `placing`, `hidden`, `look` (display options the overlays follow) |
+| `PUT` | `/api/v1/overlays/{id}` | One overlay: `on`, `x`, `y`, `width` (px), `opacity` (background, 0 to 100), `captured` (shown in screen captures too), `hide` (ids of the `parts` left out) |
+| `GET` | `/api/v1/overlays/page?id=…` | What the page of an overlay needs (overlay key) |
+| `POST` | `/api/v1/overlays/start` | Start the overlay program (`404 not_installed` if its folder is not next to the app) |
+| `POST` | `/api/v1/overlays/program` | Sign of life of the overlay program (`{"running": true}`, every second) |
+
 ### Tablet and phone access
 
 | Method | Path | Purpose |
@@ -315,6 +329,7 @@ A plugin with its own web page shows it in a 🧩 tab, inside a fully isolated f
 
 - **Its port**: write `"page": {}` in `plugin.json` and the app picks a free port at each launch, given in the `SC_TELEMETRY_PAGE_PORT` environment variable (since contract 1.16.0): two plugins never fight over a port. A fixed port (`"page": { "port": 8811 }`) still works and is given in the same variable; the Plugins window warns when two plugins declare the same one. Bind `127.0.0.1` on that port, then announce it with `POST /api/v1/plugins/self/page` `{"port": <port>}` and the plugin's token.
 - **Its place**: a page only used to set the plugin up writes `"page": { "tab": "settings" }` (since contract 1.24.0). It goes in the shared **Plugin settings** tab, with the others, instead of a tab of its own. The player can choose the other place in the Plugins window. An older app ignores `tab`: do not raise `contract` for it.
+- **Its overlay**: a plugin that draws a see-through page of its own writes `"overlay": { "port": 8815, "path": "/overlay.html", "width": 320, "height": 320 }` (since contract 1.25.0). The app lists it with its overlays if the player accepts it (`overlay` of `POST /api/v1/plugins/{id}/enable`). The plugin serves this page itself on `127.0.0.1`, without a token, so it must hold nothing private. An older app ignores `overlay`.
 
 - Buttons send commands with `POST _sct/cmd` (`{ "command", "args" }`); the app checks them against `commands` in `plugin.json`. Its preflight (`OPTIONS`) is always granted to the frame, so a refusal stays readable: `403 ticket_invalid` (ticket ended, for instance after a restart of the app) or `503 page_unavailable` (plugin stopped, page withdrawn).
 - On `403 ticket_invalid`, the page can ask the app for a new ticket: `window.parent.postMessage({ type: "sct.renew" }, "*")`. The app accepts it only from one of its plugin frames, at most once every 10 seconds per plugin, and reloads the frame with a new ticket, like the ↻ Reload button.

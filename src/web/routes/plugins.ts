@@ -197,6 +197,7 @@ export function pluginRoutes(deps: {
 					...(b.page !== undefined ? { page: b.page } : {}),
 					...(b.pageLan !== undefined ? { pageLan: b.pageLan } : {}),
 					...(b.pageTab !== undefined ? { pageTab: b.pageTab } : {}),
+					...(b.overlay !== undefined ? { overlay: b.overlay } : {}),
 				});
 				if (r === "invalid") return { status: 400, json: { error: "invalid_plugin_grant" } };
 				return reply(r);

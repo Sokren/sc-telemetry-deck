@@ -32,6 +32,8 @@ export type WebSettings = {
 	lanDangerous?: "press" | "never";
 	updateCheck?: boolean;
 	access?: AccessToken[];
+	/** Read-only key in the address of the overlay pages (OBS, overlay program), made on first use. PC only. */
+	overlayKey?: string;
 	/** Plugins activés ou désactivés par le joueur (dossier → empreinte approuvée et droits accordés). */
 	plugins?: Record<string, SavedPlugin>;
 	/**
@@ -151,6 +153,7 @@ export function loadSettings(dir: string): WebSettings {
 	if (devices.length) settings.devices = devices;
 	const access = parseAccess(raw.access);
 	if (access.length) settings.access = access;
+	if (typeof raw.overlayKey === "string" && raw.overlayKey.length >= MIN_TOKEN && raw.overlayKey !== token) settings.overlayKey = raw.overlayKey;
 	const plugins = parseSavedPlugins(raw.plugins);
 	if (Object.keys(plugins).length) settings.plugins = plugins;
 	const pass = savedPassphrase(parseAuthConfig(raw.gamePassphrase));

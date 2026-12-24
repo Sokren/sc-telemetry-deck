@@ -196,6 +196,7 @@ export function canDo(manifest, rights, level, extra = {}) {
 	const v = extra.views;
 	if (v && (v.read || v.create || (v.edit !== false && v.edit !== undefined && !(Array.isArray(v.edit) && !v.edit.length)))) lines.push({ kind: "views", views: v });
 	if (extra.page) lines.push({ kind: "page", lan: extra.pageLan === true });
+	if (extra.overlay) lines.push({ kind: "overlay" });
 	if (extra.calls?.length) lines.push({ kind: "query", names: extra.calls });
 	return lines;
 }
@@ -435,6 +436,8 @@ export function createPlugins(ctx) {
 			pageLan: p.pageRelay === true,
 			// Where it shows: the player's choice, otherwise what the plugin asks for.
 			pageTab: p.pageTab ?? "own",
+			// Over the game: never ticked until the player does it.
+			overlay: p.overlayShown === true,
 			// Plugins it may query (ticked one by one, never by a level).
 			calls: [...(p.grant?.calls ?? [])],
 		};
@@ -481,6 +484,7 @@ export function createPlugins(ctx) {
 					...(g.rights ? { rights: g.rights } : {}),
 					views: { read: c.read, edit: c.edit === false || (Array.isArray(c.edit) && !c.edit.length) ? false : c.edit, create: c.create },
 					...(c.p.manifest.page ? { page: c.page, pageLan: c.page && c.pageLan, pageTab: c.pageTab } : {}),
+					...(c.p.manifest.overlay ? { overlay: c.overlay } : {}),
 					calls: callsToSend(callChoices(data?.plugins, c.calls, c.p.id), c.calls),
 				}),
 			});
@@ -746,6 +750,7 @@ export function createPlugins(ctx) {
 			views: p.manifest.views?.length ? { read: c.read, create: c.create, edit: c.edit } : undefined,
 			page: p.manifest.page ? c.page : false,
 			pageLan: c.page && c.pageLan,
+			overlay: Boolean(p.manifest.overlay) && c.overlay,
 			// Plugins it may query (ticked).
 			calls: callChoices(data?.plugins, c.calls, p.id)
 				.filter((x) => x.checked)
@@ -772,7 +777,8 @@ export function createPlugins(ctx) {
 				else if (Array.isArray(v.edit) && v.edit.length) parts.push(fmt("pluginsViewsEditSome", v.edit.length));
 				if (v.create) parts.push(t("pluginsViewsCreate"));
 				text = fmt("pluginsCanViews", parts.join(", "));
-			} else text = t(l.lan ? "pluginsCanPageLan" : "pluginsCanPage");
+			} else if (l.kind === "overlay") text = t("pluginsCanOverlay");
+			else text = t(l.lan ? "pluginsCanPageLan" : "pluginsCanPage");
 			list.append(el("li", l.danger ? "danger" : "", text));
 		}
 		box.append(list);
@@ -925,7 +931,15 @@ export function createPlugins(ctx) {
 			if (asked.has("create")) box.append(checkLine(fmt("pluginsViewsCreateLong", p.manifest.name), c.create, (v) => (c.create = v)));
 		}
 
-		// 6. Its page.
+		// 6. Over the game.
+		if (p.manifest.overlay) {
+			box.append(el("h4", "", t("pluginsOverlayTitle")));
+			const l = checkLine(t("pluginsOverlayShow"), c.overlay, (v) => (c.overlay = v));
+			l.append(el("span", "rgt-asked", t("rightsAsked")));
+			box.append(l, el("p", "acc-muted", t("pluginsOverlayHelp")));
+		}
+
+		// 7. Its page.
 		if (p.manifest.page) {
 			box.append(el("h4", "", t("pluginsPageTitle")));
 			const l = checkLine(t("pluginsPageShow"), c.page, (v) => (c.page = v));

@@ -64,6 +64,7 @@ The kit's messages are in English: they go to the plugin's log.
 | `rights` | rights one by one, keys of `can` (e.g. `["read.status", "actions.lights_controller"]`). The player grants some of them, never above `access` |
 | `contract` | minimum API contract version (otherwise a readable `contract_too_new` refusal) |
 | `page` | `{}` for a page (port picked by the app at each launch), or `{ "port": 8811 }` for a fixed port (1024–65535). A page only used to set the plugin up adds `"tab": "settings"`: it goes in the shared **Plugin settings** tab (contract 1.24.0; an older app ignores it and gives it its own tab). The player can choose the other place |
+| `overlay` | `{ "port": 8815, "path": "/overlay.html", "width": 320, "height": 320 }`: a see-through page the plugin serves itself on `127.0.0.1`, listed with the app's overlays (over the game, OBS). `width` × `height`: the size it is drawn for, 50 to 2000. Contract 1.25.0; an older app ignores it |
 | `commands` | commands its page may send: `{ "name": { "args": { "x": "number" } } }`. With `"external": true` (and a one-line `description`), other tools may call them |
 | `updates` | `{ "github": "owner/repository" }` of a **public** GitHub repository (optional), to report new versions |
 
@@ -150,6 +151,31 @@ The app evolves. A plugin must check what it uses and degrade cleanly.
   `location.origin`: a sandboxed page has the origin `"null"`, while the message carries the app's origin, so the
   comparison would reject everything. Keep only `#rrggbb` colors, and store them in CSS variables.
   The example `page-telemetrie/page/app.js` does this.
+
+### The plugin's overlay
+
+A plugin can also draw over the game (contract 1.25.0). It serves a see-through page, and the app does the rest: the
+window, its place, its size, the shortcuts and whether OBS sees it.
+
+1. Declare it in `plugin.json`: `"overlay": { "port": 8815, "path": "/overlay.html", "width": 320, "height": 320 }`.
+   The port is **fixed**: choose one other plugins do not use.
+1. Serve the page on `127.0.0.1`. With the kit: `servePage("overlay", 8815).listen(8815, "127.0.0.1")`, where `overlay`
+   is the folder of the page.
+1. Keep the background see-through: `html, body { margin: 0; background: transparent; overflow: hidden }`.
+1. Draw for `width` × `height`: the app scales the whole page when the player changes the size.
+
+Good to know:
+
+- The mouse goes through the page: no button, link or hover. Settings go in the plugin's page.
+- The page has **no token** and cannot call the API. Your plugin reads the game, and the page asks it what to show (for
+  example `fetch("state.json")` on the same port). Any program on the PC can read this port: put nothing private there.
+- `servePage` only serves files. For data, write your own small server, and refuse requests whose `Host` header is not `127.0.0.1:<port>`: a website must not be able to read it.
+- In the overlay program, the page only reads its own address: no Internet, no other port, no microphone, camera or
+  keyboard. Put its images, fonts and scripts in the plugin.
+- Sound starts without a click in the overlay, like in OBS.
+- It appears in **Choose the overlays**, **Plugins** tab, if the player ticked *Offer its
+  overlay* when turning on the plugin, and only while it runs. **OBS link** gives its address.
+- Adding or changing `overlay` changes `plugin.json`: the player has to review and turn on the plugin again.
 
 ## 8. Calling a plugin from another tool
 

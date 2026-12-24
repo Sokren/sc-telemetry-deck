@@ -1993,6 +1993,8 @@ export function createView(ctx) {
 			input?.focus();
 			input?.select();
 		},
+		/** Name of an item as it shows (also for one of another view). */
+		itemLabel: (item) => shownLabel(item),
 		/** Vue intégrée (mode `fixed`) : affiche cette vue telle quelle. */
 		setFixedView(v) {
 			view = v ? structuredClone(v) : null;

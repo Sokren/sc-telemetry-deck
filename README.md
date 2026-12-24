@@ -31,6 +31,7 @@
 - [Web app](#web-app)
   - [Tabs](#tabs)
   - [Views](#views)
+  - [Overlays](#overlays)
   - [Options](#options)
   - [Game on another PC](#game-on-another-pc)
   - [Game schema](#game-schema)
@@ -161,6 +162,7 @@ Get the files from the latest [release](../../releases/latest):
 | `sc-telemetry-web.exe` | Browser, tablet, phone, other tools | One file, nothing to install: double-click it and the page opens. The first time, Windows SmartScreen can warn you (unsigned file): **More info > Run anyway**. |
 | `sc-telemetry-web-<version>-portable.zip` | PCs where **Smart App Control** blocks the exe (a "potentially dangerous app" window with only **OK**) | Right-click the zip > **Properties** > tick **Unblock**, then **Extract all** and double-click `SC Telemetry Web.cmd`. Same app, started with the official signed `node.exe`. Details in the zip's `README.txt`. |
 | `sc-telemetry-voiceattack-<version>.zip` | You use VoiceAttack 2 | See [VoiceAttack](#voiceattack). |
+| `sc-telemetry-overlay-<version>.zip` | You want cards of the app over the game | Optional. See [Overlays](#overlays). |
 
 **You have a Stream Deck?** Use [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), CIG's official plugin, from the [Elgato Marketplace](https://marketplace.elgato.com/). The SC Telemetry Deck Stream Deck plugin is no longer attached to the releases; its last version, [0.5.0](../../releases/tag/v0.5.0), keeps working with the web app.
 
@@ -268,13 +270,44 @@ A view is your own layout of items. You can have 10, for example one per screen 
 
 Views are saved in `view.json`, next to `settings.json`, and survive an app restart. A link ending in `?view=<id>` opens a view directly.
 
+### Overlays
+
+Show parts of the app over the game, on a see-through background: a card of the Character, RPG sheet, Ship or Instrument panel tab, a [view](#views) you made, one section of it, or a [plugin](#install-and-manage-plugins) that offers one.
+
+1. Download `sc-telemetry-overlay-<version>.zip` from the [release](../../releases/latest) and extract its `overlay` folder next to the app.
+1. Set the game to **Borderless Window** (game graphics options). A game in full screen hides the overlays.
+1. Open **⚙ Options › Connections › 🪟 Choose the overlays** and turn on what you want to see. The choices are sorted by tab. The overlay program starts by itself.
+1. **Content** chooses what an overlay shows: only the health in **Vital signs**, for example.
+1. Drag each overlay where you want it, change its size (**−** / **+**) and its background (**◐**), then press **OK**.
+
+| Shortcut | Effect |
+|---|---|
+| Home | Place the overlays (the game lets go of the mouse meanwhile), or finish placing |
+| Insert | Hide or show all the overlays |
+
+The overlay program looks at the state of these keys only (Home, Insert, and Shift, Ctrl and Alt, which must be up), so that they also work while the game holds the mouse. If the game runs as administrator, Windows may block them.
+
+> [!WARNING]
+> **Buttons cannot be clicked in an overlay.** In the game, the mouse goes through it. Buttons show their state (lights on, gear down…), but to press them, use the app in a browser, on a tablet or on a phone.
+
+Overlays appear as soon as the game sends data, from its main menu on, with dashes until your character is in the world. Once there, a card about a ship, a jump or a mission shows only when there is one.
+
+The overlay program only shows pages of the app and of the plugins you accepted, in its own windows. It does not touch the game: no change to its files, no memory reading. It stops when you close the app.
+
+**Visible in OBS**, on each overlay, chooses who sees it (also the **OBS** button while placing):
+
+- **On**: OBS shows it with a **Display Capture**, like Discord and Windows screenshots. **Game Capture** only films the game, so it never shows overlays.
+- **Off**: it stays on your screen only (Windows 10 version 2004 or later).
+
+**OBS links**: **OBS link** copies the address of an overlay. Paste it in a **Browser** source, with the width given when you hover the button. This works without the overlay program, and for an overlay hidden from captures. The link only works on this PC and only reads the game state. Do not show it on stream. OBS can keep about five of these links live at the same time: to show more cards, put them in one view and use its link.
+
 ### Options
 
 **⚙ Options** has five tabs:
 
 - **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Cyan (HUD), Light (day)) and accent color, language, number format (`1 234,5` or `1,234.5`), character summary at the top of the Ship tab, position of the heading and the warning lights on the Instrument panel, hologram or app icon in the middle of the shields, foldable cards, red outline in a dangerous state, automatic view.
 - **Game**: the game passphrase (PC only), the [game address](#game-on-another-pc) (PC only) and the [game schema](#game-schema) (scan on the PC only, read-only elsewhere). A red **!** on **⚙ Options** and on this tab means the game refuses the passphrase.
-- **Connections**: Tablet / phone, External access and Plugins (PC only).
+- **Connections**: Tablet / phone, External access, Plugins and [Overlays](#overlays) (PC only).
 - **System**: updates, Logs (PC only), Advanced (Debug mode and 📡 Ghost signal, this device).
 - **Help**: getting started, About, API.
 
@@ -390,7 +423,7 @@ The first time, Windows can ask you to allow the app in the firewall: tick **Pri
 
 The web app exposes a documented REST API for stream overlays, bots, dashboards or home automation.
 
-- Open the Swagger UI at `http://127.0.0.1:8743/api/docs` to read the OpenAPI contract (version **1.24.0**) and try each request. The contract is also at `/api/v1/openapi.json`.
+- Open the Swagger UI at `http://127.0.0.1:8743/api/docs` to read the OpenAPI contract (version **1.25.0**) and try each request. The contract is also at `/api/v1/openapi.json`.
 - Read the character, the ship instruments, the warning lights and the ship functions.
 - Trigger actions, press ship functions and manage views.
 - Get real-time updates with Server-Sent Events (SSE) on `/api/v1/events`.
@@ -455,6 +488,12 @@ Installation and commands: [VoiceAttack guide](examples/voiceattack/README.md).
 
 A plugin can have its own web page on this PC and show it in an app **tab**, if you tick *Show its page in the app*. A page only used to set the plugin up goes in the shared **Plugin settings** tab. With *Also on tablets and phones*, the app relays its page to the connected devices; the plugin itself stays closed to the network.
 
+**A plugin's overlay**
+
+A plugin that draws a see-through page appears in **⚙ Options › Connections › 🪟 Choose the overlays**, **Plugins** tab, if you tick *Offer its overlay* when you turn it on, and while it runs. You place it, hide it and leave it out of captures like the other [overlays](#overlays).
+
+The plugin draws what it wants in this overlay, and can play sounds in it. In the game, this page gets neither your clicks nor your keyboard. The overlay program refuses it the microphone, the camera, downloads and the Internet: it only reads the plugin's address on this PC. **Insert** hides it at once.
+
 **Query a plugin**
 
 Another tool (VoiceAttack, a bot, another plugin) can call the commands a plugin opens to others, from the PC only, if you ticked "Query <name>" for its token. Without the box, the tool gets the same answer as for a plugin that does not exist.
@@ -485,6 +524,7 @@ Replace `<PASSPHRASE>` with the one copied from the game options. `Bearer` takes
 
 ## Known limitations
 
+- **Overlays**: Windows only, with the game in **Borderless Window**, and their buttons cannot be clicked.
 - **Game version**: actions (emotes, ship commands, Morse) need **5.0**. With an older version, only display works: keys show ⚠ and the web page shows a banner.
 - **Passphrase**: since build 5.0.205.26720, the API needs the game passphrase. Builds 5.0.202.35026 to 5.0.205.24958 did not open the local API.
 - The **Stream Deck plugin** is Windows only. The web app also runs on Linux with Wine: see [Linux (Wine / LUG)](#linux-wine--lug).
@@ -509,6 +549,7 @@ npm run start:web        # opens the page (add -- --no-open to not open it)
 npm run build:exe        # makes dist\sc-telemetry-web.exe (one file, Node SEA)
 npm run build:portable   # makes dist\sc-telemetry-web-<version>-portable.zip
 npm run build:voiceattack  # makes dist\sc-telemetry-voiceattack-<version>.zip (.NET 8 SDK)
+npm run build:overlay    # makes dist\sc-telemetry-overlay-<version>.zip (downloads Electron and Koffi)
 ```
 
 ### Publish a release
@@ -518,7 +559,7 @@ npm run build:voiceattack  # makes dist\sc-telemetry-voiceattack-<version>.zip (
 1. Read the README files again in full, in English and French, and compare them with the code and the changelog.
 1. Write the notes in `docs/releases/vX.Y.Z.md`, in English then French, separated by a `---` line.
 1. Run the tests and builds above, then `npm run license:check`.
-1. Copy the exe, the portable zip, the VoiceAttack zip and `dist-web/THIRD_PARTY_NOTICES.txt` into `dist/release`.
+1. Copy the exe, the portable zip, the VoiceAttack zip, the overlay zip and `dist-web/THIRD_PARTY_NOTICES.txt` into `dist/release`.
 1. Write the SHA-256 fingerprints of these files into `dist/release/SHA256SUMS.txt` and into the notes.
 1. Create the tag and the release:
 

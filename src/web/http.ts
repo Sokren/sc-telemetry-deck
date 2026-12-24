@@ -48,6 +48,8 @@ export type Route = {
 	 * niveau. Un jeton externe stoppé ou appelé hors du PC sans la case « réseau local » reste refusé.
 	 */
 	self?: true;
+	/** Read by the page of an overlay: also open, on the PC, to the read-only overlay key. */
+	overlay?: true;
 	/** Taille maximale du corps en octets (64 Ko par défaut). */
 	maxBody?: number;
 	handle(ctx: Ctx): Promise<Reply>;
@@ -132,6 +134,8 @@ export type Auth = {
 	/** Rule for dangerous actions from a device (default: confirmation on the device). */
 	dangerous?: () => DangerPolicy;
 	store?: AccessStore;
+	/** Read-only key of the overlay pages (`?t=` in their address), once made: reads of the `overlay` routes only, on the PC. */
+	overlayKey?: () => string | undefined;
 	isLocal?: (req: IncomingMessage) => boolean;
 	/** Journaux sur disque (refus, actions dangereuses, erreurs internes) ; absent → rien n'est écrit. */
 	journal?: JournalLike;
@@ -246,11 +250,22 @@ export function createHandler(
 				const header = req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7).trim() : undefined;
 				const external = header?.startsWith(TOKEN_PREFIX) || header?.startsWith(PLUGIN_PREFIX) ? auth.store?.find(header) : undefined;
 				const device = !external && given ? auth.device?.(given) : undefined;
+				const overlayKey = auth.overlayKey?.();
 				if (sameToken(given, auth.main())) caller = { kind: "main" };
 				else if (device) {
 					caller = { kind: "mobile", device: device.id, dangerous: auth.dangerous?.() ?? "confirm" };
 					auth.seen?.(device.id);
 				} else if (external) caller = { kind: "external", token: external };
+				else if (overlayKey && sameToken(given, overlayKey)) {
+					const reason = !isLocal(req) ? "lan" : !match.route.overlay ? "level" : undefined;
+					if (reason) {
+						deny(reason, route);
+						send(res, forbidden(reason));
+						return;
+					}
+					// Reads like a paired page (no device behind it).
+					caller = { kind: "mobile" };
+				}
 				else {
 					deny("unauthorized", route);
 					send(res, { status: 401, json: { error: "unauthorized" } });

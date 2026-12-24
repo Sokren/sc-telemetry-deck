@@ -12,7 +12,7 @@ export const OPT_TABS = [
 		sections: ["opt-s-look", "opt-s-lang", "opt-s-numbers", "opt-s-recap", "opt-s-heading", "opt-s-lights", "opt-s-ship", "opt-s-fold", "opt-s-danger", "opt-s-auto"],
 	},
 	{ id: "game", icon: "🎮", key: "optTabGame", device: false, sections: ["opt-pass", "opt-addr", "opt-schema"] },
-	{ id: "links", icon: "📱", key: "optTabLinks", device: false, sections: ["opt-s-lan", "opt-access", "opt-plugins"] },
+	{ id: "links", icon: "📱", key: "optTabLinks", device: false, sections: ["opt-s-lan", "opt-overlays", "opt-access", "opt-plugins"] },
 	{ id: "system", icon: "🛠️", key: "optTabSystem", device: false, sections: ["opt-s-update", "opt-logs", "opt-s-advanced"] },
 	{ id: "help", icon: "❓", key: "optTabHelp", device: false, sections: ["opt-s-help"] },
 ];
