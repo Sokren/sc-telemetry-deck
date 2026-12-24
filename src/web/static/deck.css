@@ -1168,6 +1168,13 @@
   color: var(--cool);
 }
 
+/* Display only: the state, no key to press. */
+#sctd-deck .dt-key[aria-disabled=true] {
+  box-shadow: none;
+  border-style: dashed;
+  cursor: default;
+}
+
 /* Charged ping: a wide key that fills up while held, then empties while the game charges. */
 #sctd-deck .dt-key.dt-wide {
   touch-action: none;

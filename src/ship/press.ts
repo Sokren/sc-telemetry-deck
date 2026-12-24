@@ -16,6 +16,8 @@ export function decidePress(fn: ShipFunction, state: ShipState, mode: ShipMode):
 	const effective: ShipMode = fn.onlyOn ? "on" : mode;
 	if (state === "unavailable") return { kind: "refuse", reason: `${fn.id} : fonction absente de ce vaisseau` };
 
+	if (fn.ignored) return { kind: "refuse", reason: `${fn.id} : commande ignorée par le jeu` };
+
 	const direct = (to: "on" | "off") => (fn.toggleOnly ? undefined : fn[to]);
 	let action: string | undefined;
 	if (state === "unknown") {

@@ -31,6 +31,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - API: texts are in **English** by default, like the game's own API. The language of the browser (`Accept-Language`) is no longer read: add `?lang=fr` for French. The web app stays in the language you chose.
 - Web app: the coupling tile is **lit when COUPLED** and off when DECOUPLED (it was the other way round).
 - API and web app: the state words are the **game's own**: COUPLED / DECOUPLED, LOCKED / UNLOCKED for the gimbals, DEPLOYED / RETRACTED for the landing gear, the VTOL and the transformation, CLOSED / OPENED for the doors, LOCKED / UNLOCKED for their locks, ON / OFF where the game only says yes or no. `state` does not change.
+- **ESP** and **Stability**: display only. The game answers OK to their commands and changes nothing, so the app no longer sends them. Change them in game: the tile follows.
 - Web app, hologram: nine ships redrawn to look closer to the real ones (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin and P-72 Archimedes, Blade, Mustang, Sabre, MPUV), still by hand, with the help of CIG's official Fankit. Its notice is in the About window and the README. Landed, the Defender moves its two arms back and tilts them.
 
 ### Fixed

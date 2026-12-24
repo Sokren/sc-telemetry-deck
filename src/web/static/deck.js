@@ -340,8 +340,8 @@ export function createDeck(ctx) {
 			: `<button type="button" class="cursor-interaction dt-more" data-key="pick" data-pick="open" aria-expanded="false"${disabled(!n)}>${icon("smile")}<span class="dt-actlabel">${esc(t("deckEmotes"))} <span class="dt-count">${n}</span></span></button>`;
 	}
 	/** Quick Commands key: action (`cmd`), ship function (`fn`) or held key (`hold`). */
-	function key({ key, glyph, name, status, off, lit, kind = "cmd", id, hold = false, lock = false }) {
-		const attr = kind === "fn" ? `data-fn="${esc(id)}" aria-pressed="${lit}"` : hold ? `data-hold="${esc(id)}"` : `data-cmd="${esc(id)}"`;
+	function key({ key, glyph, name, status, off, lit, kind = "cmd", id, hold = false, lock = false, info = "" }) {
+		const attr = kind === "fn" ? `data-fn="${esc(id)}" aria-pressed="${lit}"${info ? ` aria-disabled="true" title="${esc(info)}"` : ""}` : hold ? `data-hold="${esc(id)}"` : `data-cmd="${esc(id)}"`;
 		const corner = off || lock ? icon("lock-keyhole") : kind === "fn" ? '<span class="dt-led"></span>' : icon(hold ? "timer" : "arrow-up-right");
 		const holding = held?.key === key ? " dt-holding" : "";
 		return `<button type="button" class="cursor-interaction dt-key${markOf(key)}${holding}" data-key="${esc(key)}" ${attr}${disabled(off)}>
@@ -446,7 +446,7 @@ export function createDeck(ctx) {
 		const f = fn(id);
 		const off = !f || !inShip() || f.state === "unavailable";
 		const lit = litState(f) === "on";
-		return key({ key: `fn:${id}`, glyph, name: f?.label ?? id, status: off ? t("deckNotInShip") : (f.word ?? "—"), off, lit, kind: "fn", id });
+		return key({ key: `fn:${id}`, glyph, name: f?.label ?? id, status: off ? t("deckNotInShip") : (f.word ?? "—"), off, lit, kind: "fn", id, info: f?.readOnly ? t("readOnlyFunction") : "" });
 	}
 	function powerKey() {
 		const f = fn(POWER);
@@ -674,6 +674,7 @@ export function createDeck(ctx) {
 		run(name, label(name), () => ctx.send(name, el));
 	}
 	function onFunction(el) {
+		if (el.getAttribute("aria-disabled") === "true") return say(el.title); // display only
 		const id = el.dataset.fn;
 		const f = fn(id);
 		const mode = id === POWER && f?.state === "off" ? "on" : "toggle";

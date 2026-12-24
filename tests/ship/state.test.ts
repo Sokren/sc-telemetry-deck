@@ -168,7 +168,7 @@ describe("croisière (lecture seule, vérifiée en jeu le 22/11/2026)", () => {
 	});
 	test("aucune commande du jeu : lecture seule", () => {
 		expect(isReadOnly(SHIP_FUNCTIONS.find((f) => f.id === "cruise")!)).toBe(true);
-		expect(SHIP_FUNCTIONS.filter(isReadOnly).map((f) => f.id)).toEqual(["cruise"]);
+		expect(SHIP_FUNCTIONS.filter(isReadOnly).map((f) => f.id)).toEqual(["cruise", "esp", "stability"]); // the last two: commands the game ignores
 	});
 });
 

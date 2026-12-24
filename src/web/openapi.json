@@ -6418,7 +6418,7 @@
 					},
 					"readOnly": {
 						"const": true,
-						"description": "Only present (true) when the game has no command for this function (e.g. cruise control): the state is read, a press does nothing. — FR : présent (vrai) seulement quand le jeu n’a aucune commande pour cette fonction (ex. croisière) : l’état se lit, un appui ne fait rien."
+						"description": "Only present (true) when the game has no command for this function (cruise control) or ignores it (ESP, stability): the state is read, a press does nothing. — FR : présent (vrai) seulement quand le jeu n’a aucune commande pour cette fonction (croisière) ou l’ignore (ESP, stabilité) : l’état se lit, un appui ne fait rien."
 					},
 					"danger": {
 						"const": true,

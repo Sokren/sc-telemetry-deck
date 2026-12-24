@@ -31,6 +31,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - API : les textes sont en **anglais** par défaut, comme l’API du jeu. La langue du navigateur (`Accept-Language`) n’est plus lue : ajoute `?lang=fr` pour le français. L’appli web reste dans la langue que tu as choisie.
 - Appli web : la case Couplage est **allumée en COUPLÉ** et éteinte en DÉCOUPLÉ (c'était l'inverse).
 - API et appli web : les mots d’état sont **ceux du jeu** : COUPLED / DECOUPLED (COUPLÉ / DÉCOUPLÉ en français), LOCKED / UNLOCKED pour les cardans (BLOQUÉ / DÉBLOQUÉ en français), DEPLOYED / RETRACTED pour le train, le VTOL et la transformation, CLOSED / OPENED pour les portes, LOCKED / UNLOCKED pour leurs verrous (BLOQUÉ / DÉBLOQUÉ en français), ON / OFF quand le jeu dit seulement oui ou non. `state` ne change pas.
+- **ESP** et **Stabilité** : affichage seul. Le jeu répond OK à leurs commandes sans rien changer, donc l'appli ne les envoie plus. Change-les en jeu : la case suit.
 - Appli web, hologramme : neuf vaisseaux redessinés pour mieux ressembler aux vrais (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin et P-72 Archimedes, Blade, Mustang, Sabre, MPUV), toujours à la main, en s’appuyant sur le Fankit officiel de CIG. Sa mention est dans la fenêtre À propos et le README. Posé, le Defender recule et incline ses deux bras.
 
 ### Corrigé

@@ -30,7 +30,7 @@ describe("GET /api/v1/ship/functions", () => {
 		// Croisière : lecture seule (aucune commande du jeu) ; les autres fonctions n'ont pas le marqueur.
 		const cruise = r.body.find((f: { id: string }) => f.id === "cruise");
 		expect(cruise).toMatchObject({ label: "Croisière", readOnly: true });
-		expect(r.body.filter((f: { readOnly?: boolean }) => f.readOnly).map((f: { id: string }) => f.id)).toEqual(["cruise"]);
+		expect(r.body.filter((f: { readOnly?: boolean }) => f.readOnly).map((f: { id: string }) => f.id)).toEqual(["cruise", "esp", "stability"]);
 		// Aucun état dangereux ici (portes absentes) : pas de marqueur danger.
 		expect(r.body.some((f: { danger?: boolean }) => f.danger)).toBe(false);
 	});

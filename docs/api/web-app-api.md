@@ -165,7 +165,7 @@ These codes are stable: new ones may be added, none is renamed or removed.
 
 - `toggle` sends the command opposite to the state read.
 - `on` and `off` send nothing when the function is already in that state (`decision: "noop"`).
-- `409` when the ship lacks the function (`code: "unavailable"`) or no command fits the state read (`code: "no_command"`: unknown state with no toggle, read-only cruise control).
+- `409` when the ship lacks the function (`code: "unavailable"`) or no command fits the state read (`code: "no_command"`: unknown state with no toggle, read-only cruise control, ESP and stability).
 - In stealth mode, `master_nav` is `off` with the word `STEALTH` (since contract 1.25.0): `toggle` and `on` send NAV, `off` sends SCM.
 - Main power, doors and locks work both ways: turning off, opening and unlocking are sent.
 
