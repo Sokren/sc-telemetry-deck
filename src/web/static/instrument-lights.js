@@ -7,6 +7,18 @@
 
 import { remaining } from "./situation.js";
 
+const FLIPPED = { on: "off", off: "on", "moving-on": "moving-off", "moving-off": "moving-on" };
+
+/**
+ * State a ship function shows as: `on` = lit. Same as its `state`, except the coupling: its API function is
+ * `decoupled`, but it lights up when the ship is COUPLED and goes out when it is DECOUPLED.
+ * @param {{ id: string, state: string } | undefined} f
+ */
+export const litState = (f) => (f?.id === "decoupled" ? (FLIPPED[f.state] ?? f.state) : (f?.state ?? "unknown"));
+
+/** Words of the two sides of a switch, in the same order as `litState` (`on` = lit side). */
+export const litWords = (f) => (f?.id === "decoupled" ? { on: f.words.off, off: f.words.on } : f?.words);
+
 /** Places offered in ⚙ Options, the default first. */
 export const LIGHTS_PLACES = ["top", "ship", "none"];
 
@@ -87,7 +99,7 @@ export function foldSummary(section, state, t, wide, now = Date.now()) {
 			const refs = section.items.filter((i) => i.kind === "ship_function").map((i) => i.ref);
 			const fns = (state.ship ?? []).filter((f) => refs.includes(f.id) && f.state !== "unknown");
 			if (!fns.length) return null;
-			return sum([{ value: `${fns.filter((f) => f.state === "on").length}/${fns.length}`, after: "ON" }]);
+			return sum([{ value: `${fns.filter((f) => litState(f) === "on").length}/${fns.length}`, after: "ON" }]);
 		}
 		case "character": {
 			const refs = section.items.filter((i) => i.kind === "vital").map((i) => i.ref);

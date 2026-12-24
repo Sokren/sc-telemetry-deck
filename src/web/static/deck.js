@@ -4,6 +4,7 @@
 // Commands go through the app (`send`, `press`): same rules as the rest of the page (rights, confirmation, journal).
 // Every text from the game (player name, places, mission, action labels) is escaped before it goes into the markup.
 import { iconSvg } from "./deck-icons.js";
+import { litState } from "./instrument-lights.js";
 import { airWarning, playerStatus, statusIcon } from "./playerstatus.js";
 import { createEcgMonitor, pulseLevel, readNumber, tempMarker, tempZone } from "./vitalsign.js";
 
@@ -428,7 +429,7 @@ export function createDeck(ctx) {
 	function functionKey([id, glyph]) {
 		const f = fn(id);
 		const off = !f || !inShip() || f.state === "unavailable";
-		const lit = f?.state === "on";
+		const lit = litState(f) === "on";
 		return key({ key: `fn:${id}`, glyph, name: f?.label ?? id, status: off ? t("deckNotInShip") : (f.word ?? "—"), off, lit, kind: "fn", id });
 	}
 	function powerKey() {

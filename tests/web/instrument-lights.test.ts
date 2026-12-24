@@ -1,11 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { FOLD_PLACES, LIGHTS_PLACES, foldSummary, readFolded, toggleFolded, withWarningLights } from "../../src/web/static/instrument-lights.js";
+import { FOLD_PLACES, LIGHTS_PLACES, foldSummary, litState, litWords, readFolded, toggleFolded, withWarningLights } from "../../src/web/static/instrument-lights.js";
 import { I18N } from "../../src/web/static/i18n.js";
 import { VIEW_TEMPLATES } from "../../src/web/view-templates.js";
 
 const template = () => VIEW_TEMPLATES.find((x) => x.id === "instrument_panel")!.build("fr");
+
+describe("lit state of a ship function", () => {
+	test("coupling: lit when COUPLED, its switch side too; the others as they are", () => {
+		const words = { on: "DECOUPLED", off: "COUPLED" };
+		expect(litState({ id: "decoupled", state: "off" })).toBe("on");
+		expect(litState({ id: "decoupled", state: "on" })).toBe("off");
+		expect(litState({ id: "decoupled", state: "unavailable" })).toBe("unavailable");
+		expect(litWords({ id: "decoupled", words })).toEqual({ on: "COUPLED", off: "DECOUPLED" });
+		expect(litState({ id: "gsafe", state: "on" })).toBe("on");
+		expect(litState(undefined)).toBe("unknown");
+	});
+});
 
 describe("warning lights on the Instrument panel tab", () => {
 	test("strip at the top by default, inside the Ship card, or none", () => {

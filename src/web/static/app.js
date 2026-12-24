@@ -22,7 +22,7 @@ import { ringHologram, shieldDrawing, shieldIcon, shieldsOff, withHologram } fro
 import { hologramData, SHIP_PICTURES } from "./holo.js";
 import { createHologramView } from "./holo-view.js";
 import { HEADING_LOOKS } from "./headingviz.js";
-import { FOLDED_KEY, FOLD_PLACES, LIGHTS_PLACES, foldSummary, readFolded, toggleFolded, withWarningLights } from "./instrument-lights.js";
+import { FOLDED_KEY, FOLD_PLACES, LIGHTS_PLACES, foldSummary, litState, readFolded, toggleFolded, withWarningLights } from "./instrument-lights.js";
 import { createView } from "./view.js";
 import { num, setNumberFormat, withVitalDecimals } from "./numbers.js";
 import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
@@ -1770,7 +1770,7 @@ function renderShip(status, functions) {
 	showSummary($("h-instruments").querySelector(".vsum"), foldSummary({ id: "ship" }, state, t, wide));
 	showSummary($("h-lights").querySelector(".vsum"), foldSummary({ id: "lights" }, state, t, wide));
 	const known = functions.filter((f) => f.state !== "unknown");
-	showSummary($("h-functions").querySelector(".vsum"), known.length ? { level: "none", parts: [{ value: `${known.filter((f) => f.state === "on").length}/${known.length}`, after: "ON" }] } : null);
+	showSummary($("h-functions").querySelector(".vsum"), known.length ? { level: "none", parts: [{ value: `${known.filter((f) => litState(f) === "on").length}/${known.length}`, after: "ON" }] } : null);
 	// Les cartes de fonction sont gardées d'un rendu à l'autre (clic et ✔ / ⚠ stables).
 	const box = $("ship-functions");
 	functions.forEach((f, i) => {
@@ -1789,7 +1789,7 @@ function renderShip(status, functions) {
 		}
 		el.querySelector(".label").textContent = f.label;
 		el.querySelector(".value").textContent = f.word;
-		el.dataset.state = f.state;
+		el.dataset.state = litState(f);
 		// Lecture seule (ex. croisière) : pas d'appui, une info-bulle explique pourquoi.
 		el.dataset.readonly = f.readOnly ? "1" : "";
 		el.classList.toggle("danger", !!f.danger);

@@ -37,11 +37,13 @@ export function shipFunctionName(id: ShipFunctionId, lang: Lang): string {
 
 export function toShipView(id: ShipFunctionId, state: ShipState, lang: Lang): ShipView {
 	const l = TABLES[lang][id];
+	// The coupling lights up when COUPLED: its function is `decoupled`, so its tone is the other way round.
+	const flip = id === "decoupled";
 	switch (state) {
 		case "on":
-			return { id, label: l.label, word: l.on, tone: "on" };
+			return { id, label: l.label, word: l.on, tone: flip ? "off" : "on" };
 		case "off":
-			return { id, label: l.label, word: l.off, tone: "off" };
+			return { id, label: l.label, word: l.off, tone: flip ? "on" : "off" };
 		case "moving-on":
 		case "moving-off":
 			return { id, label: l.label, word: "…", tone: "moving" };

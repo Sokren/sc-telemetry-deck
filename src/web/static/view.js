@@ -8,6 +8,7 @@ import { I18N } from "./i18n.js";
 import { renderGauge, stylesFor } from "./gauges.js";
 import { shieldsOff } from "./shieldviz.js";
 import { headingFollower, headingOf, headingPill } from "./headingviz.js";
+import { litState, litWords } from "./instrument-lights.js";
 import { moneyText } from "./numbers.js";
 import { openExport, openImport, openNewView } from "./share.js";
 import { shipCard } from "./shipcard.js";
@@ -485,10 +486,10 @@ export function createView(ctx) {
 	function controlPreview(style, item) {
 		const label = shownLabel(item);
 		if (style === "switch") {
-			const f = state?.ship.find((x) => x.id === item.ref);
+			const words = litWords(state?.ship.find((x) => x.id === item.ref));
 			const sw = el("div", "vswitch");
 			sw.dataset.state = "off";
-			sw.append(el("span", "vsw-knob"), el("span", "vsw-off", f?.words.off ?? "OFF"), el("span", "vsw-on", f?.words.on ?? "ON"));
+			sw.append(el("span", "vsw-knob"), el("span", "vsw-off", words?.off ?? "OFF"), el("span", "vsw-on", words?.on ?? "ON"));
 			return sw;
 		}
 		if (style === "slide") {
@@ -516,15 +517,16 @@ export function createView(ctx) {
 		box.append(sw);
 		const update = () => {
 			const f = state?.ship.find((x) => x.id === item.ref);
-			const st = f?.state;
+			const st = litState(f);
+			const words = litWords(f);
 			// Pendant un mouvement (train qui sort…), le curseur va déjà vers l'état visé.
 			const side = st === "on" || st === "moving-on" ? "on" : st === "off" || st === "moving-off" ? "off" : "unknown";
 			sw.dataset.state = side;
 			sw.dataset.readonly = f?.readOnly ? "1" : "";
 			sw.classList.toggle("danger", !!f?.danger);
 			sw.classList.toggle("moving", st === "moving-on" || st === "moving-off");
-			off.textContent = f?.words.off ?? "—";
-			on.textContent = f?.words.on ?? "—";
+			off.textContent = words?.off ?? "—";
+			on.textContent = words?.on ?? "—";
 			label.textContent = item.label ?? f?.label ?? labelOf(item);
 			sw.title = f?.readOnly ? t("readOnlyFunction") : "";
 		};
@@ -751,7 +753,7 @@ export function createView(ctx) {
 					b.title = f?.readOnly ? t("readOnlyFunction") : "";
 					b.querySelector(".label").textContent = item.label ?? f?.label ?? labelOf(item);
 					b.querySelector(".value").textContent = f?.word ?? "—";
-					b.dataset.state = f?.state ?? "unknown";
+					b.dataset.state = litState(f);
 				};
 				return { box, update };
 			}
