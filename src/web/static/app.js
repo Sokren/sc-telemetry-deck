@@ -360,8 +360,13 @@ function renderAbout() {
 		$("about").close();
 		setup.open();
 	});
+	const ships = document.createElement("a");
+	ships.href = "ships.html";
+	ships.target = "_blank";
+	ships.textContent = t("shipsOpen");
 	$("about-links").replaceChildren(
 		howTo,
+		ships,
 		...[
 			[t("aboutGithub"), REPO],
 			[t("aboutIssues"), `${REPO}/issues`],

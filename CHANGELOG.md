@@ -21,6 +21,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - API contract **1.25.0**: `health`, `oxygen`, `hunger`, `thirst` and `body_temperature` carry `current` and `max` as the game sends them, and `cap` (the lowered max, in percent) now exists for oxygen, hunger and thirst too.
 - Web app: a gauge whose max is lowered by the game, for example health at 80 % at most after a serious injury, shows it everywhere: the part out of reach is hatched red and the label says « max 80 % ». Before, only the Health dial of the Character tab did. Not drawn on the « key » look of a view.
 - API: **`hold_ms`** on `POST /api/v1/actions/{name}/trigger` keeps the action pressed, up to 10 seconds, for the actions the game lists as `holdable` (for example a charged ping).
+- Web app: a **page with every ship of the hologram** (⚙ Options > About > See all the ships): turn and zoom each one in 3D, and try its landing gear, VTOL, wings, door and flame, without the game.
 
 ### Changed
 - The app always opens on the **Character** tab. Reloading the page keeps the current tab, and a `?view=<id>` link still opens its view.

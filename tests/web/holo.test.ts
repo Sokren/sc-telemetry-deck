@@ -10,6 +10,8 @@ import { between, mul, turn, VIEWPOINTS } from "../../src/web/static/holo-draw.j
 import { HOLO_VIEWS } from "../../src/web/static/holo-view.js";
 // @ts-expect-error page JS module, no types
 import { buildHull } from "../../src/web/static/holo-mesh.js";
+// @ts-expect-error page JS module, no types
+import { SHIP_NAMES } from "../../src/web/static/holo-names.js";
 import { I18N } from "../../src/web/static/i18n.js";
 
 const model = { code: "ANVL", name: "Arrow", manufacturerShort: "Anvil" };
@@ -210,5 +212,23 @@ describe("hologram: views", () => {
 	test("each theme has its quantum travel colour", () => {
 		const css = fs.readFileSync(new URL("../../src/web/static/style.css", import.meta.url), "utf-8");
 		expect(css.match(/--quantum: #[0-9a-f]{6};/g)?.length).toBe(6);
+	});
+});
+
+describe("ships page", () => {
+	const ids = Object.values(SHIP_NAMES as Record<string, Record<string, string>>).flatMap((names) => Object.keys(names));
+	test("every name has its own drawing, and every drawing is on the page", () => {
+		const known = new Set(HULLS.flatMap((h: { ids: string[] }) => h.ids));
+		for (const id of ids) expect(known.has(id), id).toBe(true);
+		expect(new Set(ids).size).toBe(ids.length);
+		for (const h of HULLS as { ids: string[] }[]) expect(h.ids.some((id) => ids.includes(id)), h.ids[0]).toBe(true);
+	});
+	test("every text of the page exists in both languages", () => {
+		const page = fs.readFileSync(new URL("../../src/web/static/ships.js", import.meta.url), "utf-8");
+		const keys = [...page.matchAll(/\bt\("(\w+)"\)/g)].map((m) => m[1] as string);
+		for (const m of ["gear", "vtol", "wings", "door"]) keys.push(`shipsMove_${m}`);
+		for (const f of ["off", "cruise", "boost", "quantum"]) keys.push(`shipsFlame_${f}`);
+		keys.push("shipsZoomIn", "shipsZoomOut", "holo_low");
+		for (const lang of ["fr", "en"] as const) for (const k of keys) expect((I18N[lang] as Record<string, unknown>)[k], `${lang} ${k}`).toBeTypeOf("string");
 	});
 });

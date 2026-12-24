@@ -62,6 +62,7 @@
 - **Lowered gauges**: when the game lowers the max of a gauge, for example health after a serious injury, the part out of reach is hatched red.
 - **API in English**: the texts of the app's API are in English by default, with the game's own words (COUPLED, DEPLOYED…). Add `?lang=fr` for French. The app stays in the language you chose.
 - **Ships redrawn**: nine ships of the hologram look more like the real ones (Defender, Khartu-al, Hornet Mk I, Constellation, Merlin, Blade, Mustang, Sabre, MPUV).
+- **All the ships**: a page shows every ship of the hologram in 3D, without the game (⚙ Options > About > See all the ships).
 - The app always opens on the **Character** tab.
 
 ## What's new in 0.5.5

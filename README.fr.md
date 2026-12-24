@@ -64,6 +64,7 @@
 - **Jauges au max baissé** : quand le jeu baisse le max d'une jauge, par exemple la santé après une blessure grave, la partie hors d'atteinte est hachurée en rouge.
 - **API en anglais** : les textes de l'API de l'appli sont en anglais par défaut, avec les mots du jeu (COUPLED, DEPLOYED…). Ajoute `?lang=fr` pour le français. L'appli reste dans la langue que tu as choisie.
 - **Vaisseaux redessinés** : neuf vaisseaux de l'hologramme ressemblent plus aux vrais (Defender, Khartu-al, Hornet Mk I, Constellation, Merlin, Blade, Mustang, Sabre, MPUV).
+- **Tous les vaisseaux** : une page montre tous les vaisseaux de l'hologramme en 3D, sans le jeu (⚙ Options > À propos > Voir tous les vaisseaux).
 - L'appli s'ouvre toujours sur l'onglet **Personnage**.
 
 ## Nouveautés de la 0.5.5

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<!-- SPDX-License-Identifier: MPL-2.0 -->
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="dark" />
+		<title>SC Telemetry Deck</title>
+		<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+		<link rel="stylesheet" href="style.css" />
+		<link rel="stylesheet" href="ships.css" />
+		<script src="theme-boot.js"></script>
+	</head>
+	<body class="ships">
+		<header>
+			<img class="app-logo" src="logo.svg" width="28" height="28" alt="" />
+			<h1 id="ships-title"></h1>
+			<nav><a id="ships-back" href="./"></a></nav>
+		</header>
+		<main>
+			<div class="ships-bar">
+				<input id="ships-search" type="search" />
+				<div id="ships-moves" class="holo-views"></div>
+				<div id="ships-views" class="holo-views"></div>
+			</div>
+			<p id="ships-count" class="hint" role="status"></p>
+			<div id="ships-list"></div>
+			<footer class="ships-notes">
+				<p id="ships-drawn"></p>
+				<p id="ships-unofficial"></p>
+				<p id="ships-fankit"></p>
+				<p><span id="ships-licence"></span> <a id="ships-source" href="https://github.com/Sokren/sc-telemetry-deck" target="_blank" rel="noopener"></a></p>
+			</footer>
+		</main>
+		<dialog id="ship" class="holo-view" aria-labelledby="ship-name">
+			<div class="ship-head">
+				<button id="ship-prev" class="holo-btn" type="button">←</button>
+				<h2 id="ship-name"></h2>
+				<button id="ship-next" class="holo-btn" type="button">→</button>
+			</div>
+			<div id="ship-moves" class="holo-views"></div>
+			<div id="ship-stage"></div>
+			<div id="ship-views" class="holo-views"></div>
+			<div id="ship-flames" class="holo-views"></div>
+			<p id="ship-hint" class="hint"></p>
+			<form method="dialog"><button id="ship-close" type="submit"></button></form>
+		</dialog>
+		<script type="module" src="ships.js"></script>
+	</body>
+</html>
