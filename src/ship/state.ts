@@ -25,10 +25,19 @@ function deployment(x: unknown): ShipState {
 }
 
 /** `Availability{enabled, active}` : sous-message absent ou `enabled` faux → indisponible. */
-function availability(x: unknown, invert = false): ShipState {
+function availability(x: unknown): ShipState {
 	const a = obj(x);
 	if (!a || a.enabled !== true) return "unavailable";
-	return (a.active === true) !== invert ? "on" : "off";
+	return bool(a.active);
+}
+
+/**
+ * Decoupled = not coupled. In game, a decoupled ship did not read as `enabled` (seen 2026-12-24), so this alone does not
+ * mean that the ship lacks the function: only settings where nothing can be toggled do.
+ */
+function decoupled(settings: Obj): ShipState {
+	if (obj(settings.ifcs_coupled)?.active === true) return "off";
+	return Object.values(settings).some((s) => obj(s)?.enabled === true) ? "on" : "unavailable";
 }
 
 /** Valeur d'enum attendue → on / off, absente ou autre → unknown. */
@@ -76,7 +85,7 @@ export function readShipState(id: ShipFunctionId, vehicle: Obj | undefined, acto
 		case "lights":
 			return bool(state.lights_enabled);
 		case "decoupled":
-			return availability(settings.ifcs_coupled, true);
+			return decoupled(settings);
 		case "gsafe":
 			return availability(settings.ifcs_g_safe);
 		case "cruise":

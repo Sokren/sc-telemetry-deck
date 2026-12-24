@@ -129,7 +129,15 @@ describe("réglages de vol (Availability)", () => {
 
 	test("découplage = inverse de couplé", () => {
 		expect(read("decoupled", withState((s) => (flight(s).settings.ifcs_coupled = { enabled: true })))).toBe("on");
-		expect(read("decoupled", withState((s) => (flight(s).settings.ifcs_coupled = {})))).toBe("unavailable");
+		// In game, `enabled` was missing or false once decoupled (2026-12-24).
+		expect(read("decoupled", withState((s) => (flight(s).settings.ifcs_coupled = {})))).toBe("on");
+		expect(read("decoupled", withState((s) => delete flight(s).settings.ifcs_coupled))).toBe("on");
+	});
+
+	test("no flight setting can be toggled → no decoupling either", () => {
+		expect(read("decoupled", withState((s) => (flight(s).settings = {})))).toBe("unavailable");
+		expect(read("decoupled", withState((s) => (flight(s).settings = { ifcs_coupled: {}, ifcs_core: {}, course_prediction: true })))).toBe("unavailable");
+		expect(read("decoupled", withState((s) => delete s.flight))).toBe("unavailable");
 	});
 
 	test("phares et vision nocturne allumés", () => {

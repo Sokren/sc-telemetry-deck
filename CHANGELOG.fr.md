@@ -32,6 +32,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - Appli web, hologramme : neuf vaisseaux redessinés pour mieux ressembler aux vrais (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin et P-72 Archimedes, Blade, Mustang, Sabre, MPUV), toujours à la main, en s’appuyant sur le Fankit officiel de CIG. Sa mention est dans la fenêtre À propos et le README.
 
 ### Corrigé
+- Mode découplé : la fonction indique DÉCOUPLÉ, et non plus « — », et son bouton remet le couplage.
 - Sur un vaisseau sans réservoir quantique, le carburant quantique affiche « — », et non plus 0 % en rouge.
 - En mode furtif, la fonction NAV / SCM indique FURTIF, et non plus « — ». Un appui passe en NAV.
 - Doc de l’API : l’API du jeu est documentée par CIG, demande une passphrase et envoie 20 trames par seconde ; 25 fonctions vaisseau, `game` dans l’événement `state`.
