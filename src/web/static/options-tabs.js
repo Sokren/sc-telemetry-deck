@@ -24,7 +24,7 @@ export const OPT_TABS = [
 		key: "optTabShip",
 		device: true,
 		groups: [
-			{ key: "optGroupShields", sections: ["opt-s-sides", "opt-s-ship"] },
+			{ key: "optGroupShields", sections: ["opt-s-sides", "opt-s-ship", "opt-s-ships"] },
 			{ key: "optGroupFlight", sections: ["opt-s-heading", "opt-s-lights", "opt-s-recap", "opt-s-danger"] },
 			{ key: "optGroupCommands", sections: ["opt-s-ping"] },
 		],

@@ -85,7 +85,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"A page shows every ship in 3D, without the game: ⚙ Options > Help > About > See all the ships."
+							"A page shows every ship in 3D, without the game: ⚙ Options > Ship > Every ship in 3D."
 						],
 						[
 							"h",
@@ -262,7 +262,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"Une page montre tous les vaisseaux en 3D, sans le jeu : ⚙ Options > Aide > À propos > Voir tous les vaisseaux."
+							"Une page montre tous les vaisseaux en 3D, sans le jeu : ⚙ Options > Vaisseau > Tous les vaisseaux en 3D."
 						],
 						[
 							"h",

@@ -91,16 +91,46 @@
 	color: var(--muted);
 	font-size: 13px;
 }
+/* The name and the cross stay in sight while the window scrolls. */
 .ship-head {
+	position: sticky;
+	top: -16px;
+	z-index: 2;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-bottom: 10px;
+	margin: -16px 0 10px;
+	padding: 12px 0 8px;
+	background: var(--panel);
 }
 .ship-head h2 {
 	flex: 1;
 	margin: 0;
+	padding-left: 44px;
 	text-align: center;
+}
+.ships #ship-close {
+	min-width: 44px;
+	min-height: 44px;
+}
+/* Previous and next ship: on each side of the picture. */
+#ship-stage {
+	position: relative;
+}
+.ships #ship-prev,
+.ships #ship-next {
+	position: absolute;
+	top: 50%;
+	z-index: 1;
+	min-width: 44px;
+	min-height: 44px;
+	transform: translateY(-50%);
+}
+#ship-prev {
+	left: 0;
+}
+#ship-next {
+	right: 0;
 }
 .ships dialog.holo-view {
 	width: min(1280px, calc(100vw - 16px));
@@ -135,7 +165,7 @@
 	text-align: right;
 }
 .ships .holo-large {
-	width: min(100%, 100dvh - 190px);
+	width: min(100% - 100px, 100dvh - 150px);
 	margin: 0 auto;
 }
 @media (max-width: 860px) {
@@ -146,10 +176,17 @@
 	.ships .holo-large {
 		width: min(100%, 50dvh);
 	}
+	/* No room beside the shields: in the corners under them. */
+	.ships #ship-prev,
+	.ships #ship-next {
+		top: auto;
+		bottom: 8px;
+		transform: none;
+	}
 	/* The ship stays in sight while its buttons scroll under it. */
 	#ship-stage {
 		position: sticky;
-		top: -16px;
+		top: 48px;
 		z-index: 1;
 		background: var(--panel);
 	}

@@ -393,7 +393,6 @@ function renderAbout() {
 		windowButton(t("newsOpen"), $("news"), () => news.open(lastStatus.version)),
 		windowButton(t("setupOpen"), $("setup"), () => setup.open()),
 		...[
-			[t("shipsOpen"), "ships.html"],
 			[t("aboutGuide"), lang === "fr" ? `${REPO}/blob/main/README.fr.md` : `${REPO}#readme`],
 			[t("aboutIssues"), `${REPO}/issues`],
 			[t("aboutGithub"), REPO],
@@ -511,6 +510,9 @@ let shipPicture = SHIP_PICTURES.includes(storageGet(PICTURE_KEY)) ? storageGet(P
 function renderPictureOption() {
 	$("opt-h-ship").textContent = t("optShip");
 	$("opt-ship-hint").textContent = t("optShipHint");
+	$("opt-h-ships").textContent = t("shipsAll");
+	$("opt-ships-hint").textContent = t("optHint_ships");
+	$("ships-open").textContent = t("optOpen");
 	$("opt-ship").replaceChildren(
 		...SHIP_PICTURES.map((id) => {
 			const b = document.createElement("button");

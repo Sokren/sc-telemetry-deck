@@ -39,13 +39,15 @@
 			</footer>
 		</main>
 		<dialog id="ship" class="holo-view" aria-labelledby="ship-name">
-			<div class="ship-head">
-				<button id="ship-prev" class="holo-btn" type="button">←</button>
+			<form class="ship-head" method="dialog">
 				<h2 id="ship-name"></h2>
-				<button id="ship-next" class="holo-btn" type="button">→</button>
-			</div>
+				<button id="ship-close" class="holo-btn" type="submit">✕</button>
+			</form>
 			<div class="ship-body">
-				<div id="ship-stage"></div>
+				<div id="ship-stage">
+					<button id="ship-prev" class="holo-btn" type="button">←</button>
+					<button id="ship-next" class="holo-btn" type="button">→</button>
+				</div>
 				<div class="ship-panel">
 					<div id="ship-moves"></div>
 					<div id="ship-views"></div>
@@ -56,7 +58,6 @@
 				</div>
 			</div>
 			<p id="ship-hint" class="hint"></p>
-			<form method="dialog"><button id="ship-close" type="submit"></button></form>
 		</dialog>
 		<script type="module" src="ships.js"></script>
 	</body>

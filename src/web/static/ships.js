@@ -175,7 +175,7 @@ const stage = holo.canvas;
 stage.classList.add("holo-large");
 stage.tabIndex = 0;
 stage.setAttribute("role", "img");
-$("ship-stage").append(stage);
+$("ship-stage").prepend(stage);
 
 function look(id) {
 	goal = VIEWS[id];
@@ -393,7 +393,8 @@ $("ships-search").setAttribute("aria-label", t("shipsSearch"));
 $("ship-prev").setAttribute("aria-label", t("shipsPrevious"));
 $("ship-next").setAttribute("aria-label", t("shipsNext"));
 $("ship-hint").textContent = t("shipsHint");
-$("ship-close").textContent = t("close");
+$("ship-close").setAttribute("aria-label", t("close"));
+$("ship-close").title = t("close");
 $("ships-drawn").textContent = `${t("shipsDrawn")} ${t("shipsChecked").replace("{0}", NAMES_CHECKED)}`;
 $("ships-unofficial").textContent = t("aboutUnofficial");
 $("ships-fankit").textContent = t("aboutFankit");
