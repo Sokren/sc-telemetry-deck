@@ -27,7 +27,7 @@ import { createView } from "./view.js";
 import { num, setNumberFormat, withVitalDecimals } from "./numbers.js";
 import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
 import { partsFor } from "./tab-parts.js";
-import { createDeck, morph } from "./deck.js";
+import { createDeck, morph, CHARGE_MAX_MS, CHARGE_MIN_MS, chargeTime } from "./deck.js";
 import { tabForGrid } from "./grid-migration.js";
 import { emptyReason, overlayCss, overlayFrom, overlayTab, readOverlay, startOverlay } from "./overlay.js";
 import { createOverlays, LOOK_KEYS } from "./overlays.js";
@@ -513,6 +513,34 @@ function renderSidesOption() {
 		}),
 	);
 }
+// Charged ping (per device): charge time of each button in seconds, or a single button to hold.
+function renderPingOption() {
+	const { times, press } = deck.charge();
+	$("opt-h-ping").textContent = t("optPing");
+	$("opt-ping-press-label").textContent = t("optPingPress");
+	$("opt-ping-press").checked = press;
+	$("opt-ping-hint").textContent = t("optPingHint");
+	$("opt-ping").replaceChildren(
+		...times.map((ms, i) => {
+			const label = document.createElement("label");
+			label.className = "opt-time";
+			const input = document.createElement("input");
+			Object.assign(input, { type: "number", min: CHARGE_MIN_MS / 1000, max: CHARGE_MAX_MS / 1000, step: 0.5, value: ms / 1000, disabled: press });
+			input.addEventListener("change", () => {
+				const now = [...deck.charge().times];
+				now[i] = chargeTime(input.value, now[i]);
+				input.value = now[i] / 1000;
+				deck.setCharge({ times: now });
+			});
+			label.append(t("optPingButton").replace("{0}", i + 1), input, t("optPingUnit"));
+			return label;
+		}),
+	);
+}
+$("opt-ping-press").addEventListener("change", (e) => {
+	deck.setCharge({ press: e.target.checked });
+	renderPingOption();
+});
 /** Hologram of the ship being flown, `null` when the app icon is shown instead. */
 const hologramOf = (status, functions) => (shipPicture === "holo" ? hologramData(status, functions) : null);
 const hologramView = createHologramView({ dialog: $("holo"), t: (k) => t(k) });
@@ -812,6 +840,7 @@ function renderOptions() {
 	renderLightsOption();
 	renderPictureOption();
 	renderSidesOption();
+	renderPingOption();
 	renderFoldOption();
 	$("opt-h-danger").textContent = t("optDanger");
 	$("opt-danger-label").textContent = t("optDangerLabel");

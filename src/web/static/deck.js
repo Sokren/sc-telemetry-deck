@@ -47,17 +47,42 @@ const NAV_ACTIONS = [
 	["v_toggle_qdrive_engagement", "orbit", "deckQuantum"],
 ];
 /**
- * Charged ping: the time the button is held becomes `hold_ms`. The game takes a duration, not a press then a release,
- * so its own charge starts when the player lets go.
+ * Charged ping. The game takes a duration (`hold_ms`), not a press then a release. So each button has its own duration,
+ * set in the options: a press starts the game's charge at once, and the ping leaves when it ends. By press (an option),
+ * one button is held instead: the time it is held is the duration, and the game's charge starts when the player lets go.
  */
 const PING = "v_invoke_ping";
 const CHARGED = "ping:charged";
 /** Longest hold the game accepts (MAX_HOLD_MS on the server). */
 export const CHARGE_MAX_MS = 10_000;
+export const CHARGE_MIN_MS = 500;
 /** Shorter than this is a tap: a normal ping. */
 export const CHARGE_TAP_MS = 250;
 /** `hold_ms` to send for a button held `ms`; 0 = a normal press. */
 export const chargeFor = (ms) => (ms < CHARGE_TAP_MS ? 0 : Math.min(CHARGE_MAX_MS, Math.round(ms)));
+export const CHARGE_KEY = "sctd-ping-charge";
+const CHARGE_TIMES = [1000, 3000, 5000];
+/** Duration typed in seconds, in ms, kept within what the game accepts; `fallback` when it is not a number. */
+export function chargeTime(seconds, fallback) {
+	const text = String(seconds).trim().replace(",", ".");
+	const ms = Math.round(Number(text) * 10) * 100;
+	return text === "" || !Number.isFinite(ms) ? fallback : Math.min(CHARGE_MAX_MS, Math.max(CHARGE_MIN_MS, ms));
+}
+/** Choices kept on this device: a duration per button, by press or not, and the button a view's single key stands for. */
+export function readCharge(raw) {
+	let kept = null;
+	try {
+		kept = JSON.parse(raw);
+	} catch {
+		/* not ours: defaults */
+	}
+	const times = Array.isArray(kept?.times) ? kept.times : [];
+	return {
+		times: CHARGE_TIMES.map((ms, i) => (typeof times[i] === "number" ? chargeTime(times[i] / 1000, ms) : ms)),
+		press: kept?.press === true,
+		pick: [0, 1, 2].includes(kept?.pick) ? kept.pick : 1,
+	};
+}
 const READY = "v_flightready";
 /** Ship functions added to the Power group, so it lines up with Navigation (2 × 2). */
 const POWER_FUNCTIONS = [
@@ -69,7 +94,7 @@ const POWER = "power_main";
 const SOS = "morse:sos";
 export const HOLD_MS = 1500;
 /** Keys used by holding them: power cut and charged ping. */
-const HELD_KEYS = "[data-hold], [data-charge]";
+const HELD_KEYS = '[data-hold], [data-charge="press"]';
 /** Actions that need a ship: greyed out on foot. */
 const SHIP_ACTIONS = new Set([...NAV_ACTIONS.map(([n]) => n), READY, ...HOLD_ACTIONS, "v_self_destruct", "v_atc_loading_area_request"]);
 const ACTION_ICON = new Map([...PLAYER_ACTIONS, ...NAV_ACTIONS, ["v_atc_loading_area_request", "radio-tower"], [READY, "rocket"], ["v_eject", "rocket"], ["v_self_destruct", "triangle-alert"]].map(([n, g]) => [n, g]));
@@ -287,6 +312,9 @@ export function createDeck(ctx) {
 	let held = null;
 	/** Hold sent with the last charged ping, in ms (0: a tap). */
 	let charge = 0;
+	/** Button that sent it, among the durations. */
+	let chargeButton = null;
+	let chargeOpts = readCharge(safeGet(CHARGE_KEY));
 
 	function safeGet(k) {
 		try {
@@ -295,9 +323,10 @@ export function createDeck(ctx) {
 			return null;
 		}
 	}
-	function saveFavs() {
+	const saveFavs = () => safeSet(FAV_KEY, JSON.stringify(favs));
+	function safeSet(k, value) {
 		try {
-			storage?.setItem(FAV_KEY, JSON.stringify(favs));
+			storage?.setItem(k, value);
 		} catch {
 			/* storage unavailable: kept for this page only */
 		}
@@ -590,18 +619,41 @@ export function createDeck(ctx) {
 			<span class="dt-key-text"><span class="dt-klabel">${esc(name)}</span>${code}<span class="dt-kstate">${esc(status)}</span></span></button>`;
 	}
 	const seconds = (ms) => `${(ms / 1000).toLocaleString(t("deckLocale"), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
-	/** Wide key under Navigation: it fills up while held (10 s = full), then empties while the game charges the ping. */
+	const shortTime = (ms) => `${(ms / 1000).toLocaleString(t("deckLocale"), { maximumFractionDigits: 1 })} s`;
+	/** What a charged ping key shows: the bar fills up while the game charges, or by press while held, then empties. */
+	function chargeLook(mine) {
+		const busy = marks.get(CHARGED) === "busy";
+		if (held?.key === CHARGED) return { cls: " dt-filling", vars: ` style="--charge:${CHARGE_MAX_MS}ms"` };
+		if (!busy || !mine || !charge) return { cls: "", vars: "" };
+		return chargeOpts.press ? { cls: " dt-charging", vars: ` style="--charge:${charge}ms;--level:${charge / CHARGE_MAX_MS}"` } : { cls: " dt-filling", vars: ` style="--charge:${charge}ms"` };
+	}
+	/** Under Navigation: a button per duration, or one wide key to hold. */
+	function chargedPings(off, why) {
+		if (chargeOpts.press) return chargedPingKey(off, why);
+		const m = marks.get(CHARGED);
+		return `<div class="dt-charges">${chargeOpts.times
+			.map((ms, i) => {
+				const mine = chargeButton === i;
+				const { cls, vars } = chargeLook(mine);
+				const status = off ? why : mine && m === "busy" ? t("deckChargingShort") : mine && m === "ok" ? t("deckAccepted") : t("deckPingCharge");
+				return `<button type="button" class="cursor-interaction dt-key${mine ? markOf(CHARGED) : ""}${cls}"${vars} data-key="${CHARGED}:${i}" data-charge="${i}"${disabled(off || (m === "busy" && !mine))}>
+			<span class="dt-key-line">${icon("radar")}${icon(off ? "lock-keyhole" : "timer")}</span>
+			<span class="dt-key-text"><span class="dt-klabel">${esc(`Ping ${shortTime(ms)}`)}</span><span class="dt-kstate">${esc(status)}</span></span></button>`;
+			})
+			.join("")}</div>`;
+	}
+	/** One key: held by press, or in a view, with a button that goes through the durations. */
 	function chargedPingKey(off, why, text = t("deckPingCharged"), wide = true) {
 		const m = marks.get(CHARGED);
-		const corner = icon(off ? "lock-keyhole" : "timer");
-		const holding = held?.key === CHARGED;
-		const charging = m === "busy" && charge > 0;
-		const status = holding ? seconds(heldMs()) : off ? why : charging ? `${t("deckCharging")} ${seconds(charge)}` : m === "ok" ? t("deckAccepted") : t("deckPingHold").replace("{0}", CHARGE_MAX_MS / 1000);
-		const vars = holding ? ` style="--charge:${CHARGE_MAX_MS}ms"` : charging ? ` style="--charge:${charge}ms;--level:${charge / CHARGE_MAX_MS}"` : "";
-		return `<button type="button" class="cursor-interaction dt-key${wide ? " dt-wide" : ""}${markOf(CHARGED)}${holding ? " dt-filling" : charging ? " dt-charging" : ""}"${vars} data-key="${CHARGED}" data-charge${disabled(off)}>
-			<span class="dt-key-line">${icon("radar")}${wide ? "" : corner}</span>
-			<span class="dt-key-text"><span class="dt-klabel">${esc(text)}</span><span class="dt-kstate">${esc(status)}</span></span>
-			${wide ? `<span class="dt-key-line">${corner}</span>` : ""}</button>`;
+		const { press, times, pick } = chargeOpts;
+		const { cls, vars } = chargeLook(true);
+		const status = held?.key === CHARGED ? seconds(heldMs()) : off ? why : m === "busy" && charge ? `${t("deckCharging")} ${seconds(charge)}` : m === "ok" ? t("deckAccepted") : press ? t("deckPingHold").replace("{0}", CHARGE_MAX_MS / 1000) : t("deckPingPress");
+		const time = shortTime(times[pick]);
+		return `<div class="dt-chargebox${wide ? " dt-wide" : ""}"><button type="button" class="cursor-interaction dt-key${wide ? " dt-wide" : ""}${markOf(CHARGED)}${cls}"${vars} data-key="${CHARGED}" data-charge="${press ? "press" : pick}"${disabled(off)}>
+			<span class="dt-key-line">${icon("radar")}</span>
+			<span class="dt-key-text"><span class="dt-klabel">${esc(text)}</span><span class="dt-kstate">${esc(status)}</span></span></button>${
+				press ? "" : `<button type="button" class="cursor-interaction dt-chargetime" data-key="ping:time" data-chargetime title="${esc(t("deckPingTime"))}" aria-label="${esc(`${t("deckPingTime")} ${time}`)}"${disabled(m === "busy")}>${icon("timer")}<span>${esc(time)}</span></button>`
+			}</div>`;
 	}
 	function keyPage() {
 		const ship = inShip();
@@ -614,7 +666,7 @@ export function createDeck(ctx) {
 		const readyOff = !has(READY) || !ship;
 		return `<div class="dt-grid dt-console">
 			<div class="dt-box dt-keybox${foldBox("piloting")}">${foldCaption("piloting", "joystick", t("deckPiloting"))}<div class="dt-command">${PILOT_FUNCTIONS.map((f) => functionKey(f)).join("")}</div></div>
-			<div class="dt-box dt-keybox${foldBox("navigation")}">${foldCaption("navigation", "compass", t("deckNavigation"))}<div class="dt-command half">${nav.join("")}${chargedPingKey(navOff(PING), t(ship ? "deckUnavailable" : "deckNotInShip"))}</div></div>
+			<div class="dt-box dt-keybox${foldBox("navigation")}">${foldCaption("navigation", "compass", t("deckNavigation"))}<div class="dt-command half">${nav.join("")}${chargedPings(navOff(PING), t(ship ? "deckUnavailable" : "deckNotInShip"))}</div></div>
 		</div>
 		<div class="dt-grid dt-tools">
 			<div class="dt-box dt-keybox dt-personal${foldBox("personal")}">${foldCaption("personal", "user-round", t("deckPersonal"))}<div class="dt-command">${personal.join("")}${sosKey()}${picker(true)}</div></div>
@@ -953,10 +1005,25 @@ export function createDeck(ctx) {
 	}
 	function sendCharge() {
 		const { el } = held;
-		charge = chargeFor(heldMs());
+		const ms = chargeFor(heldMs());
 		stopHold(false);
+		sendPing(el, ms);
+	}
+	function sendPing(el, ms, button = null) {
+		if (marks.get(CHARGED) === "busy") return;
+		charge = ms;
+		chargeButton = button;
 		if (el.disabled) return say(t("deckPingCancelled"), "warn");
 		run(CHARGED, t("deckPingCharged"), () => chargePing(el, charge), charge ? `${t("deckCharging")} ${seconds(charge)}` : undefined);
+	}
+	function setCharge(opts) {
+		chargeOpts = { ...chargeOpts, ...opts };
+		safeSet(CHARGE_KEY, JSON.stringify(chargeOpts));
+		draw();
+	}
+	function onChargeTime() {
+		setCharge({ pick: (chargeOpts.pick + 1) % chargeOpts.times.length });
+		say(`${t("deckPingTime")} · ${shortTime(chargeOpts.times[chargeOpts.pick])}`, "ok");
 	}
 	/** Pointer or key released on the button. */
 	const letGo = () => (held.key === CHARGED ? sendCharge() : stopHold());
@@ -998,6 +1065,8 @@ export function createDeck(ctx) {
 				return b.dataset.pick === "open" ? openMenu() : menu?.close();
 			}
 			if (b.dataset.fav) return onFavorite(b);
+			if (b.hasAttribute("data-chargetime")) return onChargeTime();
+			if (b.dataset.charge) return sendPing(b, chargeOpts.times[b.dataset.charge], Number(b.dataset.charge));
 			if (b.matches(HELD_KEYS)) return; // pointer and keys below
 			if (b.dataset.fn) return onFunction(b);
 			if (b.dataset.cmd) return onCommand(b);
@@ -1085,6 +1154,9 @@ export function createDeck(ctx) {
 		},
 		/** Language changed: texts drawn again. */
 		redraw: draw,
+		/** Charged ping choices (`readCharge`), changed from the options. */
+		charge: () => chargeOpts,
+		setCharge,
 		/** Favorite emotes (tests). */
 		favorites: () => [...favs],
 	};

@@ -1147,7 +1147,8 @@
   color: var(--cool);
 }
 
-:is(#sctd-deck, .dt-look) .dt-key .lucide-arrow-up-right {
+:is(#sctd-deck, .dt-look) .dt-key .lucide-arrow-up-right,
+:is(#sctd-deck, .dt-look) .dt-key[data-charge] .lucide-timer {
   --icon-size: 16px;
   color: var(--sub);
 }
@@ -1168,7 +1169,7 @@
   color: var(--sub);
 }
 
-:is(#sctd-deck, .dt-look) .dt-key[data-cmd] .dt-key-line {
+:is(#sctd-deck, .dt-look) .dt-key:is([data-cmd],[data-charge]) .dt-key-line {
   color: var(--cool);
 }
 
@@ -1179,7 +1180,57 @@
   cursor: default;
 }
 
-/* Charged ping: a wide key that fills up while held, then empties while the game charges. */
+/* Charged ping: keys that fill up while the game charges; a single key has a button for the duration in its corner. */
+:is(#sctd-deck, .dt-look) .dt-charges {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 9px;
+}
+
+:is(#sctd-deck, .dt-look) .dt-charges > .dt-key {
+  min-height: 80px;
+  padding: 10px;
+}
+
+:is(#sctd-deck, .dt-look) .dt-chargebox {
+  position: relative;
+  display: grid;
+}
+
+:is(#sctd-deck, .dt-look) .dt-chargebox.dt-wide {
+  grid-column: 1/-1;
+}
+
+:is(#sctd-deck, .dt-look) .dt-chargetime {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 58px;
+  min-height: 34px;
+  padding: 0 9px;
+  background: var(--soft);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  color: var(--cool);
+  font-size: 13px;
+  white-space: nowrap;
+  --icon-size: 15px;
+}
+
+:is(#sctd-deck, .dt-look) .dt-wide > .dt-chargetime {
+  bottom: 7px;
+  min-width: 78px;
+}
+
+:is(#sctd-deck, .dt-look) .dt-wide > .dt-key:not(:only-child) {
+  padding-right: 94px;
+}
+
 :is(#sctd-deck, .dt-look) .dt-key.dt-wide {
   grid-column: 1/-1;
   flex-direction: row;
@@ -1217,7 +1268,7 @@
   to { transform: scaleX(0); }
 }
 
-:is(#sctd-deck, .dt-look) .dt-key:is([data-hold], [data-charge]) {
+:is(#sctd-deck, .dt-look) .dt-key:is([data-hold], [data-charge=press]) {
   touch-action: none;
   -webkit-touch-callout: none;
   user-select: none;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { CHARGE_MAX_MS, chargeFor, countdown, dialCap, EMOTE_GROUPS, esc, FAV_MAX, readFavorites, toggleFavorite } from "../../src/web/static/deck.js";
+import { CHARGE_MAX_MS, CHARGE_MIN_MS, chargeFor, chargeTime, countdown, dialCap, EMOTE_GROUPS, esc, FAV_MAX, readCharge, readFavorites, toggleFavorite } from "../../src/web/static/deck.js";
 import { MAX_HOLD_MS } from "../../src/web/routes/actions.js";
 import actions from "../../schema/actions.json" with { type: "json" };
 
@@ -29,6 +29,18 @@ describe("deck: charged ping", () => {
 		expect(chargeFor(1499.6)).toBe(1500);
 		expect(chargeFor(60_000)).toBe(MAX_HOLD_MS);
 		expect(CHARGE_MAX_MS).toBe(MAX_HOLD_MS);
+	});
+	test("a time typed in seconds stays within what the game accepts", () => {
+		expect(chargeTime("2,5", 1000)).toBe(2500);
+		expect(chargeTime("4.26", 1000)).toBe(4300);
+		expect(chargeTime("0", 1000)).toBe(CHARGE_MIN_MS);
+		expect(chargeTime("60", 1000)).toBe(MAX_HOLD_MS);
+		for (const bad of ["", " ", "abc"]) expect(chargeTime(bad, 1000)).toBe(1000);
+	});
+	test("choices kept on the device, with defaults for anything else", () => {
+		const fresh = { times: [1000, 3000, 5000], press: false, pick: 1 };
+		for (const raw of [null, "", "oops", "3000", "[]", '{"times":["x"],"pick":9}']) expect(readCharge(raw)).toEqual(fresh);
+		expect(readCharge('{"times":[2000,99999],"press":true,"pick":0}')).toEqual({ times: [2000, MAX_HOLD_MS, 5000], press: true, pick: 0 });
 	});
 });
 

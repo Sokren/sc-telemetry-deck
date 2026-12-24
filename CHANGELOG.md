@@ -28,7 +28,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Web app: a gauge whose max is lowered by the game, for example health at 80 % at most after a serious injury, shows it everywhere: the part out of reach is hatched red and the label says « max 80 % ». Before, only the Health dial of the Character tab did. Not drawn on the « key » look of a view.
 - API: **`hold_ms`** on `POST /api/v1/actions/{name}/trigger` keeps the action pressed, up to 10 seconds, for the actions the game lists as `holdable` (for example a charged ping).
 - Web app: a **page with every ship of the hologram** (⚙ Options > About > See all the ships): turn and zoom each one in 3D, and try its landing gear, VTOL, wings, door and flame, without the game.
-- Quick Commands: a **Charged ping** key. Its charge lasts as long as your press, 10 seconds at most (the game's limit). The game starts charging when you release the key. Slide off the key to cancel.
+- Quick Commands: three **charged ping** buttons. A press starts the charge at once, and the game sends the ping when it ends. The time of each button is set in seconds in ⚙ Options > Display, 10 at most (the game's limit). An option replaces them with a single button to hold: the charge then lasts as long as your press, but the game only starts it when you let go.
 
 ### Changed
 - **Ship tab redrawn** in the style of the Character and Quick Commands tabs: shields with the compass, dials, warning lights, flight, weapons and quantum jump values, and every ship function as a key, grouped by use. It adds the ATC, docking, radar ping, quantum drive, cargo area and eject keys. The character summary at the top takes the bars of the RPG sheet. The Ship overlays keep their look.
