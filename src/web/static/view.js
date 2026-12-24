@@ -477,11 +477,13 @@ export function createView(ctx) {
 	}
 
 	/**
-	 * Heading drawn with another item on the Instrument panel tab, when the look chosen in ⚙ Options is one of the looks given:
+	 * Heading drawn with another item on the Instrument panel tab or in the Character HUD look, when the look chosen in ⚙ Options is one of the looks given:
 	 * the look, the heading (instrument text) and the letter for west.
 	 */
 	function headingData(...looks) {
-		const drawn = view?.look === "deck" || (view?.look === "instrument" && (fixed || view.tab || view.sections.some(isLaid)));
+		// The Xeneon Edge view already has its heading tape: its ring stays as large as in the other looks.
+		const taped = view?.sections.some((s) => s.id === "ship" && s.width === "third");
+		const drawn = (view?.look === "deck" && !taped) || (view?.look === "instrument" && (fixed || view.tab || view.sections.some(isLaid)));
 		const look = drawn ? ctx.headingLook?.() : undefined;
 		if (!looks.includes(look)) return {};
 		const h = state?.shipStatus?.instruments.find((x) => x.id === "heading");

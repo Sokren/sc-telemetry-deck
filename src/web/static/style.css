@@ -8163,3 +8163,279 @@ dialog.vnew-dlg {
 		zoom: var(--fit);
 	}
 }
+/* Xeneon Edge view: the Cockpit look sets the size of every section, item and text, and the other looks take it. They
+   keep their own fonts, colours and shapes. Only this view, on a large screen. */
+@media (min-width: 1800px), (min-width: 1400px) and (max-height: 820px) and (min-aspect-ratio: 3) {
+	/* One line height for all, so that a font does not change the height of a row. */
+	#myview#myview:has(.vsec.third[data-id="ship"]):not(:has(.tab-laid), .editing) {
+		:is(.vhead, .vtitle, .label, .value, .glabel, .gvalue, .light, .vhold-hint, .vswitch, .vslide, .vboost),
+		:is(.vhead, .vtitle, .label, .value, .vswitch, .vslide, .vboost) * {
+			line-height: 1.2;
+		}
+	}
+	/* The RPG sheet draws its frame around the view: the frame no longer takes room inside it. */
+	#myview#myview.rpg:has(.vsec.third[data-id="ship"]):not(:has(.tab-laid), .editing) {
+		--bars: 94px;
+		padding: 0;
+		border: 0;
+	}
+	.tab-only #myview#myview.rpg:has(.vsec.third[data-id="ship"]):not(:has(.tab-laid), .editing) {
+		--bars: 20px;
+	}
+	#myview#myview:has(.vsec.third[data-id="ship"]):not(:has(.tab-laid), .editing, .cockpit) {
+		.vhint {
+			display: none;
+		}
+		.vsections {
+			gap: 10px;
+		}
+		.vsec {
+			display: flex;
+			flex-direction: column;
+			padding: 8px 12px 10px;
+			font-size: 16px;
+			line-height: normal;
+		}
+		.vhead {
+			min-height: 28px;
+			margin-bottom: 4px;
+		}
+		.vtitle {
+			font-size: 14px;
+		}
+		.vgrid {
+			flex: 1;
+			gap: 8px;
+			align-content: stretch;
+		}
+		.gauge.g-number {
+			min-height: 48px;
+			padding: 6px;
+		}
+		.gauge .glabel,
+		.card.function .label {
+			letter-spacing: 0.04em;
+		}
+		.g-number .glabel {
+			order: -1;
+			font-size: 14px;
+		}
+		.g-number .gvalue {
+			font-size: 30px;
+		}
+		.gauge.g-line {
+			min-height: 32px;
+			padding: 4px 10px;
+		}
+		.g-line .glabel {
+			flex: 1;
+			width: auto;
+			max-width: none;
+			font-size: 14px;
+			text-align: left;
+		}
+		.g-line .gvalue {
+			flex: 0 0 auto;
+			min-width: 56px;
+			font-size: 20px;
+			text-align: right;
+		}
+		.gauge.g-bar {
+			min-height: 36px;
+		}
+		.g-bar .glabel {
+			font-size: 14px;
+		}
+		.g-bar .gvalue {
+			font-size: 20px;
+		}
+		.g-tape .glabel {
+			font-size: 11px;
+		}
+		.vcontent > .card {
+			min-height: 48px;
+			padding: 6px 10px;
+		}
+		.card > .label {
+			font-size: 14px;
+		}
+		.vcontent > .card.function {
+			gap: 2px;
+			min-height: 48px;
+			padding: 6px 8px;
+		}
+		.card.function .label {
+			max-width: 100%;
+			overflow: hidden;
+			font-size: 18px;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.vitem.w8 .vcontent > :is(.card.emote, .dt-look:has(> .dt-key)) {
+			min-height: 72px;
+		}
+		.vitem:is(.w8, .w16) .card.emote .label {
+			font-size: 24px;
+		}
+		.card.function .value {
+			margin: 0;
+			font-size: 14px;
+		}
+		.vhold-hint {
+			font-size: 14px;
+			letter-spacing: 0;
+		}
+		.vswitch {
+			min-height: 64px;
+			font-size: 20px;
+		}
+		.vslide {
+			min-height: 48px;
+		}
+		.vitem[data-kind="vital"] .vcontent > .card .value {
+			font-size: 26px;
+		}
+		.vcontent > .card:has(> .lights) {
+			display: flex;
+			align-items: stretch;
+		}
+		.card > .lights {
+			gap: 5px;
+		}
+		.light {
+			padding: 4px 0;
+			font-size: 13px;
+			text-align: center;
+		}
+	}
+	/* Instrument panel: the red key has its name in the middle, without the triangle that took its left side. */
+	#myview#myview.instrument:has(.vsec.third[data-id="ship"]):not(:has(.tab-laid), .editing) .card.function.hold-action {
+		align-items: center;
+		text-align: center;
+
+		/* Again the red fill of a long press. */
+		&::before {
+			inset: 0 auto 0 0;
+			width: calc(var(--hold, 0) * 100%);
+			height: auto;
+			transform: none;
+			background: color-mix(in srgb, var(--bad) 60%, transparent);
+			-webkit-mask: none;
+			mask: none;
+		}
+	}
+	/* Character HUD: its keys lie flat, with the text sizes of the Cockpit keys. */
+	#myview#myview.deck:has(.vsec.third[data-id="ship"]):not(:has(.tab-laid), .editing) {
+		.dt-look .dt-key {
+			flex-direction: row;
+			align-items: center;
+			justify-content: flex-start;
+			gap: 10px;
+			min-height: 48px;
+			padding: 6px 10px;
+		}
+		.dt-look .dt-key-line {
+			display: contents;
+		}
+		.dt-look .dt-key-line > * {
+			flex: none;
+		}
+		.dt-look .dt-key-line > :last-child {
+			order: 2;
+		}
+		.dt-look .dt-key-text {
+			flex: 1;
+			order: 1;
+			gap: 2px;
+			min-width: 0;
+			text-align: left;
+		}
+		.dt-look .dt-klabel {
+			font-size: 18px;
+			line-height: 1.2;
+		}
+		.dt-look .dt-kstate {
+			font-size: 14px;
+			line-height: 1.2;
+		}
+		.dt-look .dt-air {
+			height: 100%;
+			padding-block: 6px;
+			line-height: 1.2;
+		}
+		.vitem.w8 .dt-look .dt-key {
+			min-height: 72px;
+		}
+	}
+}
+/* Full HD: the flat keys have less room for their name. */
+@media (min-width: 1800px) and (max-width: 2300px) and (min-height: 821px) {
+	#myview#myview.deck:has(.vsec.third[data-id="ship"]):not(:has(.tab-laid), .editing) {
+		.dt-look .dt-key {
+			gap: 6px;
+			padding: 6px 8px;
+			--icon-size: 18px;
+		}
+		.dt-look :is(.dt-klabel, .dt-kstate) {
+			overflow: hidden;
+			font-size: 14px;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.dt-look .dt-kstate {
+			font-size: 12px;
+			letter-spacing: 0;
+		}
+	}
+}
+/* The same on a wide and short screen, where the Cockpit look is more compact. */
+@media (min-width: 1800px) and (max-height: 820px), (min-width: 1400px) and (max-height: 820px) and (min-aspect-ratio: 3) {
+	#myview#myview:has(.vsec.third[data-id="ship"]):not(:has(.tab-laid), .editing, .cockpit) {
+		.vsec {
+			padding-inline: 14px;
+		}
+		.vhead {
+			min-height: 24px;
+		}
+		.gauge.g-number {
+			min-height: 46px;
+			padding: 3px 10px;
+		}
+		.gauge.g-line {
+			min-height: 30px;
+			padding-block: 3px;
+		}
+		.g-line .glabel {
+			font-size: 16px;
+		}
+		.g-line .gvalue {
+			font-size: 24px;
+		}
+		.vswitch,
+		.vslide {
+			min-height: 46px;
+		}
+		.vcontent > .card {
+			min-height: 46px;
+			padding-block: 5px;
+		}
+		.light {
+			padding: 0 4px;
+			font-size: 15px;
+		}
+	}
+	.tab-only #myview#myview:has(.vsec.third[data-id="ship"]):not(:has(.tab-laid), .editing, .cockpit) {
+		.vtitle,
+		.g-number .glabel {
+			font-size: 15px;
+		}
+		:is(.g-bar, .g-line, .g-tape) .glabel,
+		.card.function .label,
+		.light {
+			font-size: 16px;
+		}
+	}
+	.tab-only #myview#myview.deck:has(.vsec.third[data-id="ship"]):not(:has(.tab-laid), .editing) .dt-look .dt-klabel {
+		font-size: 16px;
+	}
+}
