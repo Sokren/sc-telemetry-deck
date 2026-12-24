@@ -47,9 +47,9 @@ describe("parseViewInput", () => {
 		expect(parseViewInput([], "fr")).toBeUndefined();
 	});
 
-	test("sections absentes → aucune (création) ; nom tronqué à 24, vide → Vue / View", () => {
+	test("sections absentes → aucune (création) ; nom tronqué à 32, vide → Vue / View", () => {
 		expect(parseViewInput({ name: "Vol" }, "fr")).toEqual({ name: "Vol", sections: [] });
-		expect(parseViewInput({ name: "x".repeat(50) }, "fr")!.name).toHaveLength(24);
+		expect(parseViewInput({ name: "x".repeat(50) }, "fr")!.name).toHaveLength(32);
 		expect(parseViewInput({ name: "   " }, "fr")!.name).toBe("Vue");
 		expect(parseViewInput({}, "en")!.name).toBe("View");
 	});
@@ -160,13 +160,17 @@ describe("ViewStore", () => {
 		expect(s.update("nope", { name: "x", sections: [] }, "fr")).toBe("unknown");
 	});
 
-	test("suppression : inconnue, dernière vue refusée", () => {
-		const s = new ViewStore();
-		expect(s.remove("main", "fr")).toBe("last");
+	test("suppression : inconnue, puis toutes, et la liste reste vide", () => {
+		const file = path.join(tmp(), "view.json");
+		const s = new ViewStore(file);
 		expect(s.remove("nope", "fr")).toBe("unknown");
 		const b = s.create({ name: "B", sections: [] }, "fr") as any;
 		expect(s.remove("main", "fr")).toBe(true);
 		expect(s.list("fr").map((v) => v.id)).toEqual([b.id]);
+		expect(s.remove(b.id, "fr")).toBe(true);
+		expect(s.list("fr")).toEqual([]);
+		expect(new ViewStore(file).list("fr")).toEqual([]);
+		expect(fs.existsSync(`${file}.bak`)).toBe(false);
 	});
 
 	test("nom de « main » figé dans la langue de la page qui enregistre la première fois", () => {
@@ -411,6 +415,16 @@ describe("habillage cockpit et sections hautes", () => {
 		expect(d("k6")).toEqual({ style: "key" });
 	});
 
+	test("charged mode: on the ping action only", () => {
+		const v = input();
+		v.sections[0].items.push({ id: "p1", kind: "action", ref: "v_invoke_ping", size: 2, display: { mode: "charged" } });
+		v.sections[0].items.push({ id: "p2", kind: "action", ref: "v_eject", size: 1, display: { mode: "charged" } });
+		v.sections[0].items.push({ id: "p3", kind: "ship_function", ref: "gear", size: 1, display: { mode: "charged" } });
+		v.sections[0].items.push({ id: "p4", kind: "action", ref: "v_invoke_ping", size: 1, display: { mode: "on" } });
+		const items = parseViewInput(v, "fr")!.sections[0].items;
+		expect(["p1", "p2", "p3", "p4"].map((id) => items.find((i) => i.id === id)?.display)).toEqual([{ mode: "charged" }, undefined, undefined, undefined]);
+	});
+
 	test("Morse message drawn as a key; free Morse field never", () => {
 		const v = input();
 		const settings = { text: "SOS", light: "flashlight", unitMs: 400, repeat: 1 };
@@ -617,5 +631,41 @@ describe("raw field item", () => {
 		const r = parseViewInput(viewWith({ ...goodRaw, label: "x".repeat(30), raw: { display: "text", extra: 1 } }), "fr")!.sections[0]!.items[0]!;
 		expect(r.label).toBe("x".repeat(24));
 		expect(r.raw).toEqual({ display: "text" });
+	});
+});
+
+describe("colours, new styles and changed default tabs", () => {
+	const input = (over: object, item: object = {}) => ({
+		name: "V",
+		sections: [{ id: "s", title: "S", width: "two_thirds", items: [{ id: "a", kind: "vital", ref: "health", size: 1, ...item }] }],
+		...over,
+	});
+
+	test("colours of the view, a section and an item are kept; anything but #rrggbb is refused or dropped", () => {
+		const v = parseViewInput(input({ colors: { theme: "cyan", accent: "#ff4fd8" } }, { color: "#00ff88", display: { style: "dial" } }), "en")!;
+		expect(v.colors).toEqual({ theme: "cyan", accent: "#ff4fd8" });
+		expect(v.sections[0]).toMatchObject({ width: "two_thirds", items: [{ color: "#00ff88", display: { style: "dial" } }] });
+		for (const bad of ["red", "#fff", "url(x)", "#00ff88;background:red"]) {
+			expect(JSON.stringify(parseViewInput(input({}, { color: bad }), "en"))).not.toContain(bad);
+			expect(JSON.stringify(parseViewInput(input({ colors: { accent: bad } }), "en"))).not.toContain(bad);
+		}
+	});
+
+	test("a changed tab is written and read again, does not count as a view, and goes away on reset", () => {
+		const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "sctd-tabs-")), "view.json");
+		const s = new ViewStore(file);
+		s.setTab("rpg", parseViewInput(input({ look: "deck" }), "en")!, "en");
+		s.setTab("character", parseViewInput(input({}), "en")!, "en");
+		const back = new ViewStore(file);
+		expect(back.tabs()).toEqual(s.tabs());
+		expect(back.tabs().map((t) => t.tab)).toEqual(["character", "rpg"]);
+		expect(back.list("en")).toHaveLength(1);
+		expect(back.resetTab("rpg")).toBe(true);
+		expect(back.resetTab("rpg")).toBe(false);
+		expect(new ViewStore(file).tabs().map((t) => t.tab)).toEqual(["character"]);
+	});
+
+	test("game actions with capitals are accepted", () => {
+		expect(parseViewInput(input({}, { kind: "action", ref: "toggleEquipHelmet" }), "en")?.sections[0].items[0].ref).toBe("toggleEquipHelmet");
 	});
 });

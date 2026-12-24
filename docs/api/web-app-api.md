@@ -192,7 +192,9 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | `GET` | `/api/v1/keys/image` | “Stream Deck key” image of a view item (page only) |
 | `GET` | `/api/v1/views` | List the views (10 at most) |
 | `POST` | `/api/v1/views` | Create a view, blank or from a template (`{"template": "instrument_panel", "name": "…"}`) |
-| `GET` | `/api/v1/views/templates` | View templates (`xeneon_pilot`, `instrument_panel`), `?lang=fr` or `en` |
+| `GET` | `/api/v1/views/templates` | View templates (`character_tab`, `quick_tab`, `rpg_tab`, `ship_tab`, `instrument_panel`, `xeneon_pilot`…), `?lang=fr` or `en` |
+| `PUT` | `/api/v1/views/tabs/{tab}` | Replace a default tab (`character`, `quick`, `rpg`, `ship`, `instrument`) with your version of it |
+| `DELETE` | `/api/v1/views/tabs/{tab}` | Bring the original tab back |
 | `PUT` | `/api/v1/views/{id}` | Save a view |
 | `DELETE` | `/api/v1/views/{id}` | Delete a view |
 | `GET` | `/api/v1/views/export` | Export one view (`?id=`) or all, as JSON or as a `SCTD1:` code (`&as=code`) |

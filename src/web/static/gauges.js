@@ -8,7 +8,9 @@ import { unwrapHeading } from "./headingviz.js";
 import { renderShield, SHIELD_STYLES } from "./shieldviz.js";
 
 export const STYLES = ["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line"];
-const STYLED_KINDS = ["vital", "instrument", "character_info", "ship_info", "game_info", "ship_function", "action"];
+const STYLED_KINDS = ["vital", "instrument", "character_info", "ship_info", "game_info", "ship_function", "action", "morse", "emotes"];
+/** Values with a percentage (same list as DECK_GAUGES in src/web/view.ts). */
+const DECK_GAUGES = ["health", "oxygen", "hunger", "thirst", "shields", "shield_front", "shield_back", "shield_left", "shield_right", "hull", "hydrogen", "quantum", "boost"];
 const SEGMENTS = 10;
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -21,17 +23,20 @@ const SVG = "http://www.w3.org/2000/svg";
  */
 export function stylesFor(kind, isGauge, ref) {
 	// Saved Morse message: card or Stream Deck key (free Morse has no fixed text to draw).
-	if (kind === "morse") return ["card", "key"];
+	if (kind === "morse") return ["card", "key", "hud_key", "hud_button"];
+	if (kind === "emotes") return ["hud_key", "hud_button"];
 	if (!STYLED_KINDS.includes(kind)) return ["card"];
 	// Mêmes règles que l'appli (stylesAllowed dans src/web/view.ts).
 	// « key » : drawn like the Stream Deck key (vitals, ship functions, actions).
-	if (kind === "ship_function") return ["card", "switch", "key"];
-	if (kind === "action") return ["card", "slide", "hold", "key"];
+	if (kind === "ship_function") return ["card", "switch", "key", "hud_key"];
+	if (kind === "action") return ["card", "slide", "hold", "key", "hud_key", "hud_button"];
 	if (kind === "ship_info" && ref === "boost") return ["card"];
 	const base = isGauge === false ? ["card", "number", "line"] : [...STYLES];
-	if (kind === "vital") return [...base, "key"];
-	if (kind === "instrument" && ref === "shields" && isGauge !== false) return [...base, ...SHIELD_STYLES];
-	return kind === "instrument" && ref === "heading" ? [...base, "tape"] : base;
+	// Drawings of the Character, Quick Commands and RPG sheet tabs (static/deck.js).
+	const deck = [...(DECK_GAUGES.includes(ref) ? ["dial", "meter"] : []), "icon_line"];
+	if (kind === "vital") return [...base, "key", ...(ref === "heart_rate" ? ["pulse"] : ref === "body_temperature" ? ["thermo"] : []), ...deck];
+	if (kind === "instrument" && ref === "shields" && isGauge !== false) return [...base, ...SHIELD_STYLES, ...deck];
+	return kind === "instrument" && ref === "heading" ? [...base, "tape", ...deck] : [...base, ...deck];
 }
 
 /** Décalage (px) de la bande de la règle de cap pour un cap donné (0–359°, ramené dans le tour). */
@@ -46,7 +51,7 @@ const CARDINAL = { 0: "N", 90: "E", 180: "S", 270: "W" };
 export { unwrapHeading };
 
 /**
- * Règle de cap : bande graduée (5°, chiffres tous les 45°, N / E / S / W) qui défile sans fin, cap encadré au
+ * Règle de cap : bande graduée (5°, dizaines de degrés tous les 30° comme sur la boussole, N / E / S / W) qui défile sans fin, cap encadré au
  * centre. Le cap reçu (≈ 20 fois par seconde) est suivi en douceur image par image ; la bande couvre un tour et
  * demi de chaque côté et se recentre d'un tour entier (invisible, elle se répète) quand on s'en éloigne.
  */
@@ -55,14 +60,16 @@ function renderTape(data, size) {
 	const root = el("div", `gauge g-tape ${sz}`);
 	root.setAttribute("role", "img");
 	const strip = el("div", "tstrip");
+	const wests = [];
 	for (let d = -540; d <= 900; d += 5) {
 		const n = ((d % 360) + 360) % 360;
 		const tick = el("i", n % 15 ? "" : "major");
 		tick.style.left = `${d * TAPE_PX}px`;
 		strip.append(tick);
-		const word = CARDINAL[n] ?? (n % 45 === 0 ? String(n).padStart(3, "0") : null);
+		const word = CARDINAL[n] ?? (n % 30 === 0 ? String(n / 10).padStart(2, "0") : null);
 		if (word) {
-			const b = el("b", CARDINAL[n] ? "card" : "", word);
+			const b = el("b", CARDINAL[n] ? "cardinal" : "", word);
+			if (n === 270) wests.push(b);
 			b.style.left = `${d * TAPE_PX}px`;
 			strip.append(b);
 		}
@@ -102,6 +109,7 @@ function renderTape(data, size) {
 			} else if (!raf && typeof requestAnimationFrame === "function") raf = requestAnimationFrame(step);
 		}
 		value.textContent = known ? `${String(Math.round(((h % 360) + 360) % 360) % 360).padStart(3, "0")}°` : "—";
+		for (const b of wests) b.textContent = d.west ?? "W";
 		label.textContent = d.label ?? "";
 		root.setAttribute("aria-label", `${d.label ?? ""} ${value.textContent}`.trim());
 	};

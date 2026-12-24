@@ -118,3 +118,8 @@ describe("overlay program", () => {
 		fs.rmSync(dir, { recursive: true, force: true });
 	});
 });
+
+test("a two-thirds section has its own overlay width", () => {
+	const wide = [{ ...views[0], sections: [{ ...views[0].sections[0], width: "two_thirds" as const }] }];
+	expect(overlaySources("en", wide, []).find((s) => s.id === "view:main:s1")?.width).toBe(700);
+});

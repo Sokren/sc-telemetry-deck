@@ -75,16 +75,30 @@ export function arcPath(r, a0, a1) {
 	return `M ${x0} ${y0} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
 }
 
+/** Ships with one or two faces (per device): drawn as the game sends them, or always as four sides. */
+export const SHIELD_SIDES = ["faces", "four"];
+let fourSides = false;
+/** @param {string} choice one of `SHIELD_SIDES`; read by every drawing at its next update */
+export function setShieldSides(choice) {
+	fourSides = choice === "four";
+}
+
 /**
  * Where each face sits on the ring: one face (or none) = the whole turn, two = halves, more = quarters, with a gap
- * between faces. `faces` as in `/api/v1/ship/status` (`shields.faces`).
+ * between faces. With `four`, a ship with one or two faces gets the same four quarters: one face lowers them together;
+ * with two, front and back keep their own level and the sides, which the game does not send, show the overall one. `faces` as in `/api/v1/ship/status` (`shields.faces`).
  * @param {{id: string, percent: number, level: string}[]} faces
  * @param {number} percent overall level, used for the bubble when the game sends no face
  * @param {string} level
  */
-export function shieldLayout(faces, percent, level) {
+export function shieldLayout(faces, percent, level, four = fourSides) {
+	if (four && faces.length === 2) {
+		const all = [...faces, ...["left", "right"].map((id) => ({ id, percent, level }))];
+		return all.map((f) => ({ ...f, centre: CENTRE[f.id] ?? 0, half: 45, gap: 4 }));
+	}
 	if (faces.length <= 1) {
 		const f = faces[0] ?? { id: "bubble", percent, level };
+		if (four) return [0, 90, 180, 270].map((centre) => ({ ...f, centre, half: 45, gap: 4 }));
 		return [{ ...f, centre: 0, half: 180, gap: 0 }];
 	}
 	const half = faces.length === 2 ? 90 : 45;
@@ -173,7 +187,7 @@ export function shieldDrawing(style, opts = {}) {
 		node: svg,
 		set(shields, off = false) {
 			const layout = shields ? shieldLayout(shields.faces ?? [], shields.percent ?? 0, shields.level ?? "none") : shieldLayout([], 0, "none");
-			const next = `${layout.map((f) => f.id).join(",")}`;
+			const next = layout.map((f) => `${f.id}@${f.centre}`).join(",");
 			if (next !== key) {
 				key = next;
 				build(layout);
@@ -190,7 +204,7 @@ export function shieldDrawing(style, opts = {}) {
 				const part = parts[i];
 				const level = shields ? f.level : "none";
 				// The weakest face blinks, only when it is low and there is something to compare it with.
-				const weak = layout.length > 1 && f.id === shields?.weakest && level !== "ok" && !shields?.down;
+				const weak = shields?.faces?.length > 1 && f.id === shields?.weakest && level !== "ok" && !shields?.down;
 				if (part.fill) {
 					const h = fillHalf(f);
 					part.fill.setAttribute("d", h > 0.5 ? arcPath(R, f.centre - h, f.centre + h) : "");

@@ -23,6 +23,20 @@ describe("shield drawing: where the faces sit", () => {
 		expect(l.every((f: { half: number }) => f.half === 45)).toBe(true);
 	});
 
+	test("always four sides: one face lowers the four together, two faces keep front and back, the sides show the overall level", () => {
+		const places = (faces: unknown[]) => shieldLayout(faces, 40, "warn", true).map((f: any) => [f.id, f.percent, f.centre, f.half]);
+		expect(places([face("front", 82)])).toEqual([0, 90, 180, 270].map((c) => ["front", 82, c, 45]));
+		expect(places([]).map((f: unknown[]) => f.slice(0, 3))).toEqual([0, 90, 180, 270].map((c) => ["bubble", 40, c]));
+		expect(places([face("front", 100), face("back", 38)])).toEqual([
+			["front", 100, 0, 45],
+			["back", 38, 180, 45],
+			["left", 40, 270, 45],
+			["right", 40, 90, 45],
+		]);
+		const four = [face("front", 1), face("back", 2), face("left", 3), face("right", 4)];
+		expect(shieldLayout(four, 3, "bad", true)).toEqual(shieldLayout(four, 3, "bad", false));
+	});
+
 	test("fill from the centre of the face, gap left out; notches lit in the middle", () => {
 		const [front] = shieldLayout([face("front", 50), face("back", 0)], 25, "warn");
 		expect(fillHalf(front)).toBe(43);

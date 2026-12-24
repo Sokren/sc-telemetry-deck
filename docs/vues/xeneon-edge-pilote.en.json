@@ -1,7 +1,7 @@
 {
 	"format": "sc-telemetry-deck.views",
 	"format_version": 1,
-	"app_version": "0.3.13",
+	"app_version": "0.5.6",
 	"exported_at": "2026-11-24T00:00:00.000Z",
 	"views": [
 		{
@@ -12,12 +12,6 @@
 					"title": "Ship",
 					"width": "full",
 					"items": [
-						{
-							"id": "ship_name",
-							"kind": "ship_info",
-							"ref": "name",
-							"size": 0.5
-						},
 						{
 							"id": "decoys",
 							"kind": "instrument",
@@ -37,6 +31,12 @@
 							}
 						},
 						{
+							"id": "boost_light",
+							"kind": "ship_info",
+							"ref": "boost",
+							"size": 0.5
+						},
+						{
 							"id": "heading",
 							"kind": "instrument",
 							"ref": "heading",
@@ -46,15 +46,9 @@
 							}
 						},
 						{
-							"id": "boost_light",
-							"kind": "ship_info",
-							"ref": "boost",
-							"size": 0.5
-						},
-						{
 							"id": "annunciators",
 							"kind": "annunciators",
-							"size": 1
+							"size": 1.5
 						}
 					]
 				},
@@ -247,13 +241,15 @@
 							"id": "atc",
 							"kind": "action",
 							"ref": "v_atc_request",
-							"size": 0.5
+							"size": 0.5,
+							"label": "Call ATC"
 						},
 						{
 							"id": "docking",
 							"kind": "action",
 							"ref": "v_toggle_docking_request",
-							"size": 0.5
+							"size": 0.5,
+							"label": "Docking"
 						},
 						{
 							"id": "lights",
@@ -287,10 +283,7 @@
 							"kind": "action",
 							"ref": "v_eject",
 							"size": 0.5,
-							"col": 7,
-							"display": {
-								"style": "hold"
-							}
+							"col": 7
 						}
 					]
 				},
@@ -342,7 +335,8 @@
 							"size": 0.5,
 							"display": {
 								"style": "number"
-							}
+							},
+							"label": "Body temp."
 						},
 						{
 							"id": "external_temperature",
@@ -351,7 +345,8 @@
 							"size": 0.5,
 							"display": {
 								"style": "number"
-							}
+							},
+							"label": "Outside temp."
 						},
 						{
 							"id": "heart_rate",
@@ -366,7 +361,8 @@
 							"id": "breathable",
 							"kind": "vital",
 							"ref": "breathable",
-							"size": 0.5
+							"size": 0.5,
+							"label": "Breathable air"
 						}
 					]
 				}

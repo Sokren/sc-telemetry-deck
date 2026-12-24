@@ -298,7 +298,7 @@ export function createApp(deps: AppDeps): App {
 	});
 	const isLocal = deps.isLocal ?? ((req: IncomingMessage) => isLoopback(req.socket.remoteAddress));
 	const gameAuth = deps.gameAuth ?? gameAuthFromSettings(deps.settings, save);
-	const events = new EventHub({ hub: deps.hub, morse, status, countermeasures, shields, condition, views: (lang) => ({ views: views.list(lang) }) });
+	const events = new EventHub({ hub: deps.hub, morse, status, countermeasures, shields, condition, views: (lang) => ({ views: views.list(lang), tabs: views.tabs() }) });
 	const contract = String((openapi as { info?: { version?: unknown } }).info?.version ?? "0.0.0");
 	// Plugin page commands: checked here, handed to the plugin's own event stream, answered by `self/reply`.
 	const commands = new CommandHub({ deliver: (plugin, event, msg) => events.sendToPlugin(plugin, event, msg) });

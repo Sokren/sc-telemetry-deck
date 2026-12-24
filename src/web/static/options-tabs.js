@@ -9,7 +9,7 @@ export const OPT_TABS = [
 		icon: "🎨",
 		key: "optTabDisplay",
 		device: true,
-		sections: ["opt-s-look", "opt-s-lang", "opt-s-numbers", "opt-s-recap", "opt-s-heading", "opt-s-lights", "opt-s-ship", "opt-s-fold", "opt-s-danger", "opt-s-auto"],
+		sections: ["opt-s-look", "opt-s-lang", "opt-s-numbers", "opt-s-recap", "opt-s-heading", "opt-s-lights", "opt-s-ship", "opt-s-sides", "opt-s-fold", "opt-s-danger", "opt-s-auto"],
 	},
 	{ id: "game", icon: "🎮", key: "optTabGame", device: false, sections: ["opt-pass", "opt-addr", "opt-schema"] },
 	{ id: "links", icon: "📱", key: "optTabLinks", device: false, sections: ["opt-s-lan", "opt-overlays", "opt-access", "opt-plugins"] },

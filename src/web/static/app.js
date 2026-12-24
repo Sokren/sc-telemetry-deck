@@ -18,7 +18,7 @@ import { createSetup } from "./setup.js";
 import { createDebug, failureText } from "./debug.js";
 import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.js";
 import { shipCard } from "./shipcard.js";
-import { ringHologram, shieldDrawing, shieldIcon, shieldsOff, withHologram } from "./shieldviz.js";
+import { ringHologram, setShieldSides, SHIELD_SIDES, shieldDrawing, shieldIcon, shieldsOff, withHologram } from "./shieldviz.js";
 import { hologramData, SHIP_PICTURES } from "./holo.js";
 import { createHologramView } from "./holo-view.js";
 import { HEADING_LOOKS } from "./headingviz.js";
@@ -27,8 +27,8 @@ import { createView } from "./view.js";
 import { num, setNumberFormat, withVitalDecimals } from "./numbers.js";
 import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
 import { partsFor } from "./tab-parts.js";
-import { createDeck } from "./deck.js";
-import { quickCommandsFor } from "./grid-migration.js";
+import { createDeck, morph } from "./deck.js";
+import { tabForGrid } from "./grid-migration.js";
 import { emptyReason, overlayCss, overlayFrom, overlayTab, readOverlay, startOverlay } from "./overlay.js";
 import { createOverlays, LOOK_KEYS } from "./overlays.js";
 import { SETTINGS_TAB, barTab, hostMessage, iconHref, iconOk, iconStale, isLocalPage, openTicket, pageContent, pluginTabId, pluginTabs, renewTarget, settingsPages, settingsTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
@@ -181,7 +181,7 @@ const deck = createDeck({
 			el,
 			held,
 		),
-	press: (id, el, mode = "toggle") =>
+	press: (id, el, mode = "toggle", held = false) =>
 		deckCommand(
 			(confirmed) =>
 				fetch(`/api/v1/ship/functions/${id}/press?lang=${lang}`, {
@@ -190,7 +190,7 @@ const deck = createDeck({
 					body: JSON.stringify({ mode, ...(confirmed ? { confirm: true } : {}) }),
 				}),
 			el,
-			mode === "off",
+			held,
 		),
 	// Morse: a body starts a message, null stops the one playing (nothing to stop is not a failure).
 	morse: async (body, el) => {
@@ -289,14 +289,10 @@ function applyTexts() {
 	$("view-add").setAttribute("aria-label", t("addView"));
 	$("tab-select").setAttribute("aria-label", t("tabs"));
 	renderTabs();
-	$("h-instruments").firstElementChild.textContent = t("instruments");
-	$("h-lights").firstElementChild.textContent = t("warningLights");
-	$("h-functions").firstElementChild.textContent = t("functions");
-	for (const head of document.querySelectorAll("#panel-ship [data-fold]")) head.title = t("foldHint");
+	$("h-instruments").textContent = t("instruments");
+	$("h-lights").textContent = t("warningLights");
+	$("h-functions").textContent = t("functions");
 	renderFoldAll();
-	$("flight-ready").querySelector(".label").textContent = `✈ ${t("flightReady")}`;
-	$("flight-ready").title = t("flightReadyHint");
-	$("functions-hint").textContent = t("functionsHint");
 	$("about-open").textContent = t("about");
 	$("about-close").textContent = t("close");
 	renderAbout();
@@ -440,6 +436,8 @@ let lightsPlace = LIGHTS_PLACES.includes(storageGet(LIGHTS_KEY)) ? storageGet(LI
 if (overlay?.id === "instrument:lights") lightsPlace = "top";
 /** instrument_panel template as the app sent it (without the warning lights); `null` until loaded. */
 let instrumentTemplate = null;
+/** ship_tab template, `null` until loaded. */
+let shipTemplate = null;
 function renderLightsOption() {
 	$("opt-h-lights").textContent = t("optLights");
 	$("opt-lights-hint").textContent = t("optLightsHint");
@@ -482,6 +480,33 @@ function renderPictureOption() {
 				shipPicture = id;
 				storageSet(PICTURE_KEY, id);
 				renderPictureOption();
+				if (lastState) renderState(lastState);
+			});
+			return b;
+		}),
+	);
+}
+// Shields of a ship with one or two faces (per device): as the game sends them (default), or always four sides.
+const SIDES_KEY = "sctd-shield-sides";
+let shieldSides = SHIELD_SIDES.includes(storageGet(SIDES_KEY)) ? storageGet(SIDES_KEY) : SHIELD_SIDES[0];
+setShieldSides(shieldSides);
+function renderSidesOption() {
+	$("opt-h-sides").textContent = t("optSides");
+	$("opt-sides-hint").textContent = t("optSidesHint");
+	$("opt-sides").replaceChildren(
+		...SHIELD_SIDES.map((id) => {
+			const b = document.createElement("button");
+			b.type = "button";
+			b.className = "opt-theme";
+			b.setAttribute("role", "radio");
+			b.setAttribute("aria-checked", String(shieldSides === id));
+			b.textContent = t(`sides_${id}`);
+			b.addEventListener("click", () => {
+				if (id === shieldSides) return;
+				shieldSides = id;
+				storageSet(SIDES_KEY, id);
+				setShieldSides(id);
+				renderSidesOption();
 				if (lastState) renderState(lastState);
 			});
 			return b;
@@ -533,7 +558,7 @@ function renderFoldOption() {
 
 /** Panel of the shown tab, when its cards can fold (not Debug, not a plugin page). */
 function foldPanel() {
-	if (viewId(currentTab) !== null) return $("panel-myview");
+	if (shownView !== null) return $("panel-myview");
 	return TABS.includes(currentTab) && currentTab !== "debug" ? $(`panel-${currentTab}`) : null;
 }
 /** Titles of the cards of the shown tab that can fold. */
@@ -585,33 +610,6 @@ function foldAll() {
 }
 $("fold-all").addEventListener("click", foldAll);
 $("fold-all-top").addEventListener("click", foldAll);
-
-// Ship tab: a click on a part's title (Instruments, Warning lights, Functions) folds it, with a summary beside it.
-for (const head of $("panel-ship").querySelectorAll("[data-fold]")) {
-	const flip = (e) => {
-		if (!foldable.active()) return;
-		e.preventDefault();
-		foldable.toggle(head.dataset.fold);
-		paintFolds($("panel-ship"));
-	};
-	head.title = "";
-	head.addEventListener("click", flip);
-	head.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && flip(e));
-}
-paintFolds($("panel-ship"));
-/** Writes a fold summary (`foldSummary` shape) into `box`: values in bold, parts joined by « · ». */
-function showSummary(box, r) {
-	box.className = `vsum lvl-${r?.level ?? "none"}`;
-	box.replaceChildren();
-	r?.parts.forEach((p, i) => {
-		if (i) box.append(" · ");
-		if (p.before) box.append(`${p.before} `);
-		const b = document.createElement("b");
-		b.textContent = p.value;
-		box.append(b);
-		if (p.after) box.append(` ${p.after}`);
-	});
-}
 
 // Résumé du perso en tête de l'onglet Vaisseau (par appareil) ; activé par défaut.
 const RECAP_KEY = "sctd-pilot-recap";
@@ -813,6 +811,7 @@ function renderOptions() {
 	renderHeadingOption();
 	renderLightsOption();
 	renderPictureOption();
+	renderSidesOption();
 	renderFoldOption();
 	$("opt-h-danger").textContent = t("optDanger");
 	$("opt-danger-label").textContent = t("optDangerLabel");
@@ -1075,6 +1074,21 @@ $("about-open").addEventListener("click", () => {
 // Onglets fixes, puis un onglet par vue (« view:<id> ») ; « ＋ » crée une vue. Téléphone : liste déroulante.
 const TABS = ["character", "quick", "rpg", "ship", "instrument", "debug"];
 const TAB_TEXT = { character: "tabCharacter", quick: "tabQuick", rpg: "tabRpg", ship: "tabShip", instrument: "tabInstrument", debug: "tabDebug" };
+/** Default tabs the player can change in place (`VIEW_TABS` in src/web/view.ts). */
+const EDIT_TABS = ["character", "quick", "rpg", "ship", "instrument"];
+/** Those changed by the player, shown as a view of theirs in place of the original. */
+let changedTabs = new Set();
+/** Default tab open for editing, nothing saved yet. */
+let tabInEdit = null;
+/** Id of the view shown (`null`: the original tab, Debug, a plugin page). */
+let shownView = null;
+/** Default tabs always drawn as a view, from their template. */
+const VIEW_TABS = ["ship"];
+/** View to show for a tab. The overlays of a card keep the original tabs, which hold these cards. */
+function viewOf(name) {
+	if (!overlay && EDIT_TABS.includes(name) && (VIEW_TABS.includes(name) || changedTabs.has(name) || tabInEdit === name)) return `tab-${name}`;
+	return viewId(name);
+}
 /** Tabs drawn by static/deck.js, and the deck page each one shows. */
 const DECK_TABS = { character: "actor", quick: "keys", rpg: "sheet" };
 const MAX_VIEWS = 10;
@@ -1118,7 +1132,12 @@ function renderTabs() {
 		b.setAttribute("aria-selected", String(currentTab === `view:${v.id}`));
 	});
 	const shown = viewId(currentTab);
-	if (shown) $("panel-myview").setAttribute("aria-labelledby", `tab-view-${shown}`);
+	if (shown || shownView) $("panel-myview").setAttribute("aria-labelledby", shown ? `tab-view-${shown}` : `tab-${currentTab}`);
+	for (const tab of EDIT_TABS) {
+		const b = $(`tab-${tab}`);
+		b.classList.toggle("tab-changed", changedTabs.has(tab));
+		b.title = changedTabs.has(tab) ? t("tabChanged") : "";
+	}
 	$("view-add").hidden = !viewTabs || viewTabs.length >= MAX_VIEWS;
 	renderPluginTabs();
 	const select = $("tab-select");
@@ -1128,7 +1147,7 @@ function renderTabs() {
 		...options.map(([value, text]) => {
 			const o = document.createElement("option");
 			o.value = value;
-			o.textContent = text;
+			o.textContent = changedTabs.has(value) ? `${text} •` : text;
 			return o;
 		}),
 	);
@@ -1155,20 +1174,23 @@ function showTab(name) {
 	if (id !== null && viewTabs && !viewTabs.some((v) => v.id === id)) name = viewTabs[0] ? `view:${viewTabs[0].id}` : "character";
 	currentTab = name;
 	if (barTab(name, pluginPages ?? []) === SETTINGS_TAB) storageSet(SETTINGS_KEY, pluginTabId(name));
+	if (tabInEdit !== name) tabInEdit = null;
+	shownView = viewOf(name);
 	for (const tab of TABS) {
-		$(`panel-${tab}`).hidden = tab !== name;
+		$(`panel-${tab}`).hidden = tab !== name || shownView !== null;
 		$(`tab-${tab}`).setAttribute("aria-selected", String(tab === name));
 	}
-	if (DECK_TABS[name]) deck.mount($(`panel-${name}`), DECK_TABS[name]);
-	$("panel-myview").hidden = viewId(name) === null;
+	if (DECK_TABS[name] && shownView === null) deck.mount($(`panel-${name}`), DECK_TABS[name]);
+	$("panel-myview").hidden = shownView === null;
 	$("panel-plugin").hidden = pluginTabId(name) === null;
 	storageSet(TAB_KEY, name);
 	try {
 		if (!overlay) sessionStorage.setItem(TAB_KEY, name);
 	} catch {}
 	renderTabs();
-	myView?.show(viewId(name));
-	myView?.setVisible(viewId(name) !== null);
+	myView?.show(shownView, !overlay && EDIT_TABS.includes(name) ? name : null);
+	myView?.setVisible(shownView !== null);
+	$("pilot-recap").hidden = true;
 	debugTab.setVisible(name === "debug");
 	renderPluginPage();
 	// Hidden tabs are not redrawn on live updates: draw the opened one at once.
@@ -1194,30 +1216,6 @@ function addView() {
 }
 $("view-add").addEventListener("click", addView);
 $("tab-select").addEventListener("change", (e) => (e.target.value === ADD ? addView() : userShowTab(e.target.value)));
-
-/** Former Grid tab: open « Quick commands » (created from its template the first time), unless the player moved on. */
-async function openQuickCommands(views) {
-	const moves = userMoves;
-	const id = await quickCommandsFor({
-		savedTab: "grid",
-		views,
-		create: async (body) => {
-			const r = await fetch(`/api/v1/views?lang=${lang}`, {
-				method: "POST",
-				headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-				body: JSON.stringify(body),
-			});
-			if (!r.ok) throw new Error(String(r.status));
-			return r.json();
-		},
-	});
-	if (!id || userMoves !== moves) return;
-	// Just created: opened when the views list (« views » event) brings it, not before (it would count as deleted).
-	if (viewTabs?.some((v) => v.id === id)) showTab(`view:${id}`);
-	else pendingQuick = { id, moves };
-}
-/** « Quick commands » created, waiting for the views list to open it. */
-let pendingQuick = null;
 
 // ---------- 🧩 Plugin pages: a plugin's own web page in a tab (accepted by the player), through the app's relay ----------
 const LOCAL_PAGE = isLocalPage(location.hostname);
@@ -1594,10 +1592,11 @@ function renderSituation(s, parts) {
 /** Draws the live state, only for the shown tab (the header always); a tab is drawn again when it is opened. */
 function renderState(s) {
 	hologramView.update(hologramOf(s.shipStatus, s.ship));
-	const parts = partsFor(currentTab);
+	// A changed default tab is a view; the parts it takes from the deck read their state there.
+	const parts = partsFor(shownView === null ? currentTab : `view:${shownView}`);
+	deck.feed(s);
 	if (parts.has("deck")) deck.setState(s);
 	if (parts.has("ship")) {
-		renderPilotRecap(s.character);
 		renderShip(s.shipStatus, s.ship);
 		// Encart « Mon vaisseau » en tête de l'onglet Vaisseau (remplace la ligne de résumé).
 		const inShip = s.shipStatus.available && !!s.shipStatus.model;
@@ -1605,6 +1604,7 @@ function renderState(s) {
 		$("ship-head").hidden = inShip;
 		if (inShip) $("ship-card").replaceChildren(shipCard(s, 2, t));
 	}
+	renderPilotRecap(s.character);
 	renderSituation(s, parts);
 	if (parts.has("view")) myView?.setState(s);
 	if (parts.has("instrument")) instrumentView.setState(s);
@@ -1726,6 +1726,7 @@ async function sendMorse(body, el) {
 }
 
 // ---------- Vaisseau ----------
+// The Ship tab is a view (`VIEW_TABS`); the cards drawn below (#panel-ship) are those of its overlays.
 async function pressFunction(id, el, origin = "ship", mode = "toggle") {
 	try {
 		const r = await withConfirm(
@@ -1764,13 +1765,6 @@ function renderShip(status, functions) {
 			return el;
 		}),
 	);
-	// Summaries shown beside a folded part (style.css), from the same data as the Instrument panel tab.
-	const wide = !matchMedia("(max-width: 599px)").matches;
-	const state = { shipStatus: status, ship: functions };
-	showSummary($("h-instruments").querySelector(".vsum"), foldSummary({ id: "ship" }, state, t, wide));
-	showSummary($("h-lights").querySelector(".vsum"), foldSummary({ id: "lights" }, state, t, wide));
-	const known = functions.filter((f) => f.state !== "unknown");
-	showSummary($("h-functions").querySelector(".vsum"), known.length ? { level: "none", parts: [{ value: `${known.filter((f) => litState(f) === "on").length}/${known.length}`, after: "ON" }] } : null);
 	// Les cartes de fonction sont gardées d'un rendu à l'autre (clic et ✔ / ⚠ stables).
 	const box = $("ship-functions");
 	functions.forEach((f, i) => {
@@ -1798,51 +1792,28 @@ function renderShip(status, functions) {
 }
 
 // ---------- Résumé du perso (onglet Vaisseau) ----------
-const RECAP_VITALS = [
-	["health", "❤️"],
-	["hunger", "🍖"],
-	["thirst", "💧"],
-	["oxygen", "🫁"],
-];
 function renderPilotRecap(c) {
 	const box = $("pilot-recap");
 	// Toujours affiché quand le perso est là (assis ou non), sauf si désactivé.
-	box.hidden = !pilotRecap || !c.available;
+	box.hidden = !pilotRecap || !c.available || currentTab !== "ship" || !!overlay;
 	if (box.hidden) return;
-	const span = (cls, text) => {
-		const el = document.createElement("span");
-		el.className = cls;
-		el.textContent = text;
-		return el;
-	};
-	// Une ligne de texte discrète (variante B) : chaque valeur prend la couleur de son niveau.
-	const items = RECAP_VITALS.map(([id, icon]) => {
-		const v = c.vitals.find((x) => x.id === id);
-		const text = v && v.text !== "—" ? `${v.text}${v.unit === "%" ? " %" : ""}` : "—";
-		const el = span(`pr-item level-${v?.level ?? "none"}`, `${icon} `);
-		el.title = v?.label ?? id;
-		el.append(span("pr-val", text));
-		return el;
-	});
-	// Air respirable : juste une note (oui / non), en orange quand l'air n'est pas respirable.
-	const air = c.vitals.find((x) => x.id === "breathable");
-	const parts = [span("pr-head", `${t("recapTitle")} :`), ...items];
-	if (air && air.text !== "—") {
-		const ok = ["Oui", "Yes"].includes(air.text);
-		parts.push(span(`pr-air${ok ? "" : " bad"}`, ok ? `· ${t("recapAirOk")}` : `· ⚠ ${t("recapAirBad")}`));
+	if (!box.firstChild) {
+		const bars = document.createElement("div");
+		bars.className = "dt-look pr-bars";
+		const hide = document.createElement("button");
+		hide.type = "button";
+		hide.className = "pr-hide";
+		hide.textContent = "✕";
+		hide.addEventListener("click", () => setPilotRecap(false));
+		box.append(bars, hide);
 	}
-	const hide = document.createElement("button");
-	hide.type = "button";
-	hide.className = "pr-hide";
-	hide.textContent = "✕";
+	const [bars, hide] = box.children;
 	hide.title = t("recapHide");
 	hide.setAttribute("aria-label", t("recapHide"));
-	hide.addEventListener("click", () => setPilotRecap(false));
-	box.replaceChildren(...parts, hide);
+	const next = bars.cloneNode(false);
+	next.innerHTML = deck.summary();
+	morph(bars, next);
 }
-
-// « Prêt au vol » en tête de l'onglet Vaisseau : simple commande du jeu (aucun état lisible).
-$("flight-ready").addEventListener("click", () => triggerEmote("v_flightready", $("flight-ready"), "ship"));
 
 // ---------- Temps réel ----------
 function connect() {
@@ -1880,7 +1851,10 @@ function connect() {
 		// Onglet Debug : on y reste, la vue automatique ne s'applique pas. Mode du perso prioritaire s'il a sa vue.
 		if (currentTab !== "debug" && !overlay) autoSwitch?.update(situationOf(lastState.character.locomotion, lastState.character.mode, autoSettings));
 	});
-	source.addEventListener("views", (e) => myView?.setViews(JSON.parse(e.data).views));
+	source.addEventListener("views", (e) => {
+		const { views, tabs } = JSON.parse(e.data);
+		myView?.setViews(views, tabs);
+	});
 	// Flux remplacé entre-temps (nouveau jeton, langue) : ses erreurs ne concernent plus la page.
 	const mine = source;
 	source.onerror = async () => {
@@ -1986,26 +1960,30 @@ const viewCtx = {
 const myView = createView({
 	...viewCtx,
 	foldable,
+	deck,
+	headingLook: () => headingLook,
+	tabView,
+	tabDrawnAsView: (tab) => (tab === "ship" ? shipTemplate : null),
+	instrumentView: () => (instrumentTemplate ? [instrumentTemplate, withWarningLights(instrumentTemplate, lightsPlace, t("warningLights"))] : []),
+	onTabEdit(tab) {
+		tabInEdit = tab;
+		showTab(currentTab);
+	},
 	// Vue reverrouillée : un changement automatique en attente peut se faire.
 	onLockChange: (unlocked) => !unlocked && autoSwitch?.retry(),
 	token: () => token,
 	lang: () => lang,
-	onViewsChanged(list) {
+	onViewsChanged(list, tabs = []) {
 		const first = !viewTabs;
+		changedTabs = new Set(tabs.map((v) => v.tab));
 		viewTabs = list.map((v) => ({ id: v.id, name: v.name }));
-		if (pendingQuick && list.some((v) => v.id === pendingQuick.id)) {
-			const { id, moves } = pendingQuick;
-			pendingQuick = null;
-			renderTabs();
-			// After the view module has taken the new list (this runs in the middle of it).
-			if (userMoves === moves) setTimeout(() => userMoves === moves && showTab(`view:${id}`));
-		}
 		if (first && formerGrid) {
 			formerGrid = false;
-			openQuickCommands(list);
+			return showTab(tabForGrid(viewTabs));
 		}
 		// Première liste : l'onglet demandé (lien ou dernier choix) peut maintenant être vérifié.
-		if (first && viewId(currentTab) !== null) return showTab(currentTab);
+		// A default tab changed or reset on another screen takes its new form.
+		if ((first && viewId(currentTab) !== null) || viewOf(currentTab) !== shownView) return showTab(currentTab);
 		renderTabs();
 	},
 	openView: (id) => userShowTab(`view:${id}`),
@@ -2019,6 +1997,17 @@ const myView = createView({
 
 // ---------- Onglet « Instrument de bord » : vue intégrée (modèle instrument_panel), toujours verrouillée ----------
 const instrumentView = createView({ ...viewCtx, headingLook: () => headingLook, root: $("instrument-view"), fixed: true, foldable, onViewsChanged() {}, openView() {}, onMissing() {} });
+/** Default tab written as a view, in the page's language: what an edit starts from. */
+async function tabView(tab) {
+	try {
+		const r = await fetch(`/api/v1/views/templates?lang=${lang}`, { headers: { authorization: `Bearer ${token}` } });
+		const view = r.ok ? (await r.json()).templates.find((x) => x.tab === tab)?.view : undefined;
+		if (!view) return null;
+		return tab === "instrument" ? withWarningLights(view, lightsPlace, t("warningLights")) : view;
+	} catch {
+		return null;
+	}
+}
 /** Langue du modèle affiché (relu au changement de langue) ; `null` tant qu'il n'est pas chargé. */
 let instrumentLang = null;
 let instrumentLoading = false;
@@ -2028,9 +2017,12 @@ async function loadInstrument() {
 	const wanted = lang;
 	try {
 		const r = await fetch(`/api/v1/views/templates?lang=${wanted}`, { headers: { authorization: `Bearer ${token}` } });
-		const tpl = r.ok ? (await r.json()).templates.find((x) => x.id === "instrument_panel") : undefined;
+		const templates = r.ok ? (await r.json()).templates : [];
+		const tpl = templates.find((x) => x.id === "instrument_panel");
 		if (tpl) {
 			instrumentLang = wanted;
+			shipTemplate = templates.find((x) => x.id === "ship_tab")?.view ?? null;
+			myView.tabOriginalLoaded();
 			instrumentTemplate = tpl.view;
 			showInstrument();
 		}
@@ -2049,6 +2041,8 @@ function showInstrument() {
 	if (!instrumentTemplate) return;
 	instrumentView.setFixedView(withWarningLights(instrumentTemplate, lightsPlace, t("warningLights")));
 	if (lastState) instrumentView.setState(lastState);
+	// A copy of this tab takes its layout, known from now on.
+	if (shownView !== null && !myView.isEditing()) myView.applyTexts();
 }
 
 // ---------- Changement de vue automatique (réglage propre à cet appareil) ----------

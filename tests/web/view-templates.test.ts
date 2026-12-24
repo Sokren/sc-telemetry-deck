@@ -23,10 +23,15 @@ describe("modèles de vues", () => {
 		expect(fr.sections.map((s) => s.width)).toEqual(["full", "third", "third", "third", "third"]);
 		expect(fr.sections.map((s) => !!s.tall)).toEqual([false, true, true, false, false]);
 		const styleOf = (id: string) => fr.sections.flatMap((s) => s.items).find((i) => i.id === id)?.display?.style;
-		expect([styleOf("heading"), styleOf("master_nav"), styleOf("self_destruct"), styleOf("eject")]).toEqual(["tape", "switch", "slide", "hold"]);
+		expect([styleOf("heading"), styleOf("master_nav"), styleOf("self_destruct"), styleOf("eject")]).toEqual(["tape", "switch", "slide", undefined]);
 		expect(fr.look).toBe("cockpit");
 		const items = (id: string) => fr.sections.find((s) => s.id === id)!.items;
 		const find = (sec: string, id: string) => items(sec).find((i) => i.id === id)!;
+		// The heading in the middle of the top bar: as much room on its left as on its right.
+		const bar = items("ship");
+		const at = bar.findIndex((i) => i.id === "heading");
+		const room = (list: typeof bar) => list.reduce((n, i) => n + i.size, 0);
+		expect([room(bar.slice(0, at)), room(bar.slice(at + 1))]).toEqual([1.5, 1.5]);
 		// Leurres et bruit sur une ligne (nom + nombre restant) ; NAV centré ; un vide avant l'éjection.
 		expect([find("ship", "decoys").display?.style, find("ship", "noise").display?.style]).toEqual(["line", "line"]);
 		expect([find("flight", "master_nav").size, find("flight", "master_nav").col]).toEqual([1, 3]);
@@ -62,60 +67,14 @@ describe("modèles de vues", () => {
 		expect(templateSummary(templateById("instrument_panel")!, "fr")).toMatchObject({ name: "Instrument de bord", size: { width: 1280, height: 800 } });
 	});
 
-	test("quick commands: the former Grid's 10 buttons and more ship and character commands", () => {
-		const fr = templateById("quick_commands")!.build("fr");
-		const en = templateById("quick_commands")!.build("en");
-		expect([fr.name, en.name]).toEqual(["Commandes rapides", "Quick commands"]);
-		expect(fr.look).toBeUndefined();
-		const refs = fr.sections.map((s) => s.items.map((i) => `${i.kind}:${i.ref ?? i.settings?.text}`));
-		expect(refs).toEqual([
-			[
-				"action:v_flightready",
-				"ship_function:gear",
-				"ship_function:lights",
-				"ship_function:vtol",
-				"ship_function:decoupled",
-				"ship_function:master_nav",
-				"ship_function:power_engines",
-				"ship_function:power_main",
-				"action:v_toggle_qdrive_engagement",
-				"action:v_atc_request",
-				"action:v_toggle_docking_request",
-				"ship_function:night_vision",
-			],
-			[
-				"vital:oxygen",
-				"vital:health",
-				"vital:hunger",
-				"vital:thirst",
-				"vital:body_temperature",
-				"action:toggle_flashlight",
-				"action:visor_wipe",
-				"action:mobiglas",
-				"action:emote_wave",
-				"morse:SOS",
-			],
-		]);
-		// Drawn like the former Grid: Stream Deck keys, 8 per row.
-		const all = fr.sections.flatMap((s) => s.items);
-		expect(all.every((i) => i.display?.style === "key" && i.size === 0.5)).toBe(true);
-		expect(fr.sections.map((s) => s.title)).toEqual(["Vaisseau", "Personnage"]);
-		expect(en.sections.map((s) => s.title)).toEqual(["Ship", "Character"]);
-	});
-
-	test("RPG sheet: rpg look, character sections, no ship by default", () => {
-		const fr = templateById("character_sheet")!.build("fr");
-		const en = templateById("character_sheet")!.build("en");
-		expect(fr.look).toBe("rpg");
-		expect([fr.name, en.name]).toEqual(["Fiche RPG", "RPG sheet"]);
-		expect(fr.sections.map((s) => s.id)).toEqual(["hero", "resources", "stats", "effects", "quest", "environment"]);
-		expect(fr.sections.map((s) => s.title)).toEqual(["Personnage", "Ressources", "Caractéristiques", "Effets", "Quête en cours", "Environnement"]);
-		expect(en.sections.map((s) => s.title)).toEqual(["Character", "Resources", "Stats", "Effects", "Current quest", "Environment"]);
-		const all = fr.sections.flatMap((s) => s.items);
-		expect(all.some((i) => ["ship_card", "ship_info", "ship_function", "instrument", "action"].includes(i.kind))).toBe(false);
-		expect(all.filter((i) => i.kind === "vital" && i.display?.style === "bar").map((i) => i.ref)).toEqual(["health", "oxygen", "hunger", "thirst"]);
-		expect(all.map((i) => i.kind)).toEqual(expect.arrayContaining(["who_card", "effects_card", "mission_card"]));
-		expect(templateSummary(templateById("character_sheet")!, "fr")).toMatchObject({ name: "Fiche RPG", size: { width: 1280, height: 800 } });
+	test("default tabs as views: valid as they are, in both languages, with the look of the tab", () => {
+		for (const id of ["character_tab", "quick_tab", "rpg_tab", "ship_tab", "instrument_panel"]) {
+			for (const lang of ["fr", "en"] as const) {
+				const view = templateById(id)!.build(lang);
+				expect(parseViewInput(view, lang)).toEqual(view);
+			}
+		}
+		expect(["character_tab", "quick_tab", "rpg_tab"].map((id) => templateById(id)!.build("en").look)).toEqual(["deck", "deck", "deck"]);
 	});
 
 	test("résumé pour l'API ; modèle inconnu", () => {

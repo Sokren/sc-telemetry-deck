@@ -55,27 +55,24 @@
 			<section id="panel-quick" role="tabpanel" class="deck-panel" hidden></section>
 			<section id="panel-rpg" role="tabpanel" class="deck-panel" hidden></section>
 
+			<div id="pilot-recap" class="pilot-recap" hidden></div>
+			<!-- Overlays of the Ship tab only: the tab itself is a view (#myview). -->
 			<section id="panel-ship" role="tabpanel" hidden>
-				<div id="pilot-recap" class="pilot-recap" hidden></div>
 				<div class="ship-top">
 					<div id="ship-card" hidden></div>
 					<div id="ship-qt" hidden></div>
 				</div>
 				<p id="ship-head" class="subhead"></p>
-				<div class="cards ship-commands">
-					<button type="button" id="flight-ready" class="card function emote flight-ready"><div class="label"></div><span class="flash"></span></button>
-				</div>
-				<div class="ship-part" data-fold-box>
-					<h2 id="h-instruments" class="pfold" data-fold="ship:instruments" role="button" tabindex="0"><span></span><span class="vsum"></span></h2>
+				<div class="ship-part">
+					<h2 id="h-instruments"></h2>
 					<div id="ship-instruments" class="cards"></div>
 				</div>
-				<div class="ship-part" data-fold-box>
-					<h2 id="h-lights" class="pfold" data-fold="ship:lights" role="button" tabindex="0"><span></span><span class="vsum"></span></h2>
+				<div class="ship-part">
+					<h2 id="h-lights"></h2>
 					<div id="ship-lights" class="lights"></div>
 				</div>
-				<div class="ship-part" data-fold-box>
-					<h2 id="h-functions" class="pfold" data-fold="ship:functions" role="button" tabindex="0"><span></span><span class="vsum"></span></h2>
-					<p id="functions-hint" class="hint"></p>
+				<div class="ship-part">
+					<h2 id="h-functions"></h2>
 					<div id="ship-functions" class="cards functions"></div>
 				</div>
 			</section>
@@ -141,6 +138,11 @@
 				<h3 id="opt-h-ship"></h3>
 				<div class="opt-row" id="opt-ship" role="radiogroup"></div>
 				<p class="hint" id="opt-ship-hint"></p>
+			</section>
+			<section class="opt-section" id="opt-s-sides">
+				<h3 id="opt-h-sides"></h3>
+				<div class="opt-row" id="opt-sides" role="radiogroup"></div>
+				<p class="hint" id="opt-sides-hint"></p>
 			</section>
 			<section class="opt-section" id="opt-s-fold">
 				<h3 id="opt-h-fold"></h3>

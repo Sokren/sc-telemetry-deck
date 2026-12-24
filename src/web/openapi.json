@@ -1148,7 +1148,7 @@
 					"View"
 				],
 				"summary": "Create a view — créer une vue",
-				"description": "Adds a view (empty when sections is omitted) with an id chosen by the app, saves it in view.json next to settings.json and sends the views to every connected page (views event). Name trimmed to 24 characters, empty → “View” / « Vue ». With template (see GET /api/v1/views/templates), the view is filled from that template, translated to lang; name optional; template cannot go with sections or look (400 invalid_view); unknown template → 400 unknown_template. 10 views at most (409 too_many_views). — FR : ajoute une vue (vide si sections est absent) avec un identifiant choisi par l’appli, l’enregistre dans view.json à côté de settings.json et envoie les vues à toutes les pages connectées (événement views). Nom coupé à 24 caractères, vide → « Vue » / “View”. Avec template (voir GET /api/v1/views/templates), la vue est remplie depuis ce modèle, traduit selon lang ; nom facultatif ; template ne va pas avec sections ou look (400 invalid_view) ; modèle inconnu → 400 unknown_template. 10 vues au plus (409 too_many_views).",
+				"description": "Adds a view (empty when sections is omitted) with an id chosen by the app, saves it in view.json next to settings.json and sends the views to every connected page (views event). Name trimmed to 32 characters, empty → “View” / « Vue ». With template (see GET /api/v1/views/templates), the view is filled from that template, translated to lang; name optional; template cannot go with sections or look (400 invalid_view); unknown template → 400 unknown_template. 10 views at most (409 too_many_views). — FR : ajoute une vue (vide si sections est absent) avec un identifiant choisi par l’appli, l’enregistre dans view.json à côté de settings.json et envoie les vues à toutes les pages connectées (événement views). Nom coupé à 32 caractères, vide → « Vue » / “View”. Avec template (voir GET /api/v1/views/templates), la vue est remplie depuis ce modèle, traduit selon lang ; nom facultatif ; template ne va pas avec sections ou look (400 invalid_view) ; modèle inconnu → 400 unknown_template. 10 vues au plus (409 too_many_views).",
 				"parameters": [
 					{
 						"name": "lang",
@@ -1455,6 +1455,165 @@
 				}
 			}
 		},
+		"/api/v1/views/tabs/{tab}": {
+			"put": {
+				"operationId": "saveTab",
+				"tags": [
+					"View"
+				],
+				"summary": "Change a default tab — modifier un onglet par défaut",
+				"description": "Saves the player's version of a default tab, shown in its place on every connected page, and sends the views event. Same body and same checks as a view. 404 unknown_tab. Since contract 1.25.0. — FR : enregistre la version du joueur d’un onglet par défaut, affichée à sa place sur toutes les pages connectées, et envoie l’événement views. Même corps et mêmes contrôles qu’une vue. 404 unknown_tab. Depuis le contrat 1.25.0.",
+				"parameters": [
+					{
+						"name": "tab",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"enum": [
+								"character",
+								"quick",
+								"rpg",
+								"ship",
+								"instrument"
+							]
+						},
+						"description": "Default tab — FR : onglet par défaut"
+					},
+					{
+						"name": "lang",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"enum": [
+								"fr",
+								"en"
+							]
+						},
+						"description": "Language of the default names and section titles — FR : langue des noms et titres par défaut"
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ViewInput"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Saved view — vue enregistrée",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TabView"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid view — vue invalide",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external or plugin token — refusé à ce jeton externe ou de plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Unknown view — vue inconnue",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "resetTab",
+				"tags": [
+					"View"
+				],
+				"summary": "Reset a default tab — réinitialiser un onglet par défaut",
+				"description": "Deletes the player's version: the original tab is back. 404 unknown_tab when the tab was not changed. Since contract 1.25.0. — FR : supprime la version du joueur : l’onglet d’origine revient. 404 unknown_tab si l’onglet n’était pas modifié. Depuis le contrat 1.25.0.",
+				"parameters": [
+					{
+						"name": "tab",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"enum": [
+								"character",
+								"quick",
+								"rpg",
+								"ship",
+								"instrument"
+							]
+						},
+						"description": "Default tab — FR : onglet par défaut"
+					},
+					{
+						"name": "lang",
+						"in": "query",
+						"required": false,
+						"schema": {
+							"enum": [
+								"fr",
+								"en"
+							]
+						},
+						"description": "Language of the default names and section titles — FR : langue des noms et titres par défaut"
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "Deleted — supprimée"
+					},
+					"401": {
+						"$ref": "#/components/responses/Unauthorized"
+					},
+					"403": {
+						"description": "Forbidden for this external or plugin token — refusé à ce jeton externe ou de plugin",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Forbidden"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Unknown view — vue inconnue",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/v1/views/{id}": {
 			"put": {
 				"operationId": "saveView",
@@ -1549,7 +1708,7 @@
 					"View"
 				],
 				"summary": "Delete a view — supprimer une vue",
-				"description": "Deletes the view and sends the views to every connected page. The last view cannot be deleted (409 last_view). — FR : supprime la vue et envoie les vues à toutes les pages connectées. La dernière vue ne peut pas être supprimée (409 last_view).",
+				"description": "Deletes the view and sends the views to every connected page. The list may end up empty. — FR : supprime la vue et envoie les vues à toutes les pages connectées. La liste peut devenir vide.",
 				"parameters": [
 					{
 						"name": "id",
@@ -1593,16 +1752,6 @@
 					},
 					"404": {
 						"description": "Unknown view — vue inconnue",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/Error"
-								}
-							}
-						}
-					},
-					"409": {
-						"description": "Last view — dernière vue",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -7044,12 +7193,14 @@
 							"perf_card",
 							"game_info",
 							"effects_card",
+							"emotes",
+							"emote_favorites",
 							"raw"
 						]
 					},
 					"ref": {
 						"type": "string",
-						"description": "vital: a vital id; instrument: shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost; ship_card: the “My ship” card (no ref); ship_info: name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration; character_info: position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress; game_info: state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard; quantum_card, who_card, mission_card, perf_card, effects_card: cards (no ref; effects_card = effects on the character and wanted level, computed from existing values); ship_function: a ship function id; action: a game action name; raw: a schema path (`actor.vitals.health`, lower-case segments, 200 characters at most); none for annunciators, morse and morse_free — FR : vital : une constante ; instrument : shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost ; ship_card : l’encart « Mon vaisseau » (sans ref) ; ship_info : name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration ; character_info : position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress ; game_info : state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard ; quantum_card, who_card, mission_card, perf_card, effects_card : encarts (sans ref ; effects_card = effets sur le perso et niveau de recherche, calculés à partir des valeurs existantes) ; ship_function : une fonction vaisseau ; action : nom d’action du jeu ; raw : un chemin du schéma (`actor.vitals.health`, segments en minuscules, 200 caractères au plus) ; rien pour annunciators, morse et morse_free"
+						"description": "vital: a vital id; instrument: shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost; ship_card: the “My ship” card (no ref); ship_info: name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration; character_info: position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress; game_info: state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard; quantum_card, who_card, mission_card, perf_card, effects_card: cards (no ref; effects_card = effects on the character and wanted level, computed from existing values); emotes (button that opens the emotes menu) and emote_favorites: no ref; ship_function: a ship function id; action: a game action name; raw: a schema path (`actor.vitals.health`, lower-case segments, 200 characters at most); none for annunciators, morse and morse_free — FR : vital : une constante ; instrument : shields, hull, decoys, noise, weapons_ready, weapon_group, gimbals, hydrogen, quantum, speed, vertical_speed, radar_altitude, heading, g_force, boost ; ship_card : l’encart « Mon vaisseau » (sans ref) ; ship_info : name, master_mode, landed, boost, qt_state, qt_destination, qt_eta, qt_distance, qt_calibration ; character_info : position, role, seat, player_name, mode, location, jurisdiction, armistice, crime_stat, mission, mission_objective, mission_progress ; game_info : state, fps, frame_time, gpu, vram, ping, packet_loss, server_fps, shard ; quantum_card, who_card, mission_card, perf_card, effects_card : encarts (sans ref ; effects_card = effets sur le perso et niveau de recherche, calculés à partir des valeurs existantes) ; emotes (bouton qui ouvre le menu des émotes) et emote_favorites : sans ref ; ship_function : une fonction vaisseau ; action : nom d’action du jeu ; raw : un chemin du schéma (`actor.vitals.health`, segments en minuscules, 200 caractères au plus) ; rien pour annunciators, morse et morse_free"
 					},
 					"size": {
 						"enum": [
@@ -7120,8 +7271,10 @@
 							"light": {
 								"enum": [
 									"flashlight",
-									"ship_lights"
-								]
+									"ship_lights",
+									"auto"
+								],
+								"description": "auto: the ship lights when seated in a ship, the flashlight otherwise (chosen by the page) — FR : auto : les phares quand le perso est assis dans un vaisseau, sinon la torche (choisi par la page)"
 							},
 							"unitMs": {
 								"type": "integer",
@@ -7162,8 +7315,16 @@
 									"switch",
 									"slide",
 									"hold",
-									"key"
-								]
+									"key",
+									"dial",
+									"meter",
+									"pulse",
+									"thermo",
+									"icon_line",
+									"hud_key",
+									"hud_button"
+								],
+								"description": "dial, meter, pulse (heart_rate), thermo (body_temperature), icon_line, hud_key and hud_button: the drawings of the Character, Quick Commands and RPG sheet tabs (since contract 1.25.0). — FR : dial, meter, pulse (heart_rate), thermo (body_temperature), icon_line, hud_key et hud_button : les dessins des onglets Personnage, Quick Commands et Fiche RPG (depuis le contrat 1.25.0)."
 							},
 							"length": {
 								"enum": [
@@ -7183,11 +7344,17 @@
 							"mode": {
 								"enum": [
 									"on",
-									"off"
+									"off",
+									"charged"
 								],
-								"description": "ship_function only: the button only turns on, or only turns off; absent = toggle — FR : ship_function seulement : le bouton ne fait qu’allumer, ou qu’éteindre ; absent = bascule"
+								"description": "ship_function: on or off, the button only turns on, or only turns off; absent = toggle. Action v_invoke_ping: charged, the button is held to charge the ping, 10 seconds at most; absent = plain ping — FR : ship_function : on ou off, le bouton ne fait qu’allumer, ou qu’éteindre ; absent = bascule. Action v_invoke_ping : charged, le bouton se maintient pour charger le ping, 10 secondes au plus ; absent = ping simple"
 							}
 						}
+					},
+					"color": {
+						"type": "string",
+						"pattern": "^#[0-9a-fA-F]{6}$",
+						"description": "Accent colour of this item only, `#rrggbb`; absent = the view's; the alert colours do not change. Since contract 1.25.0. — FR : couleur d'accent de cette case seulement, `#rrggbb` ; absente = celle de la vue ; les couleurs d'alerte ne changent pas. Depuis le contrat 1.25.0."
 					}
 				}
 			},
@@ -7210,16 +7377,22 @@
 						"maxLength": 40
 					},
 					"width": {
-						"description": "full, half or third of the screen width — FR : pleine, demie ou tiers de la largeur d’écran",
+						"description": "full, two thirds, half or third of the screen width (16 slots for full and two_thirds, 8 for the others) — FR : pleine, deux tiers, demie ou tiers de la largeur d’écran (16 emplacements en full et two_thirds, 8 sinon)",
 						"enum": [
 							"half",
 							"full",
-							"third"
+							"third",
+							"two_thirds"
 						]
 					},
 					"tall": {
 						"const": true,
 						"description": "Only present (true) for a tall section spanning two grid rows on wide screens (e.g. two thirds stacked beside it) — FR : présent (vrai) seulement pour une section haute, sur deux lignes de la grille sur grand écran (ex. deux tiers empilés à côté)"
+					},
+					"color": {
+						"type": "string",
+						"pattern": "^#[0-9a-fA-F]{6}$",
+						"description": "Accent colour of this section only, `#rrggbb`; absent = the view's; the alert colours do not change. Since contract 1.25.0. — FR : couleur d'accent de cette section seulement, `#rrggbb` ; absente = celle de la vue ; les couleurs d'alerte ne changent pas. Depuis le contrat 1.25.0."
 					},
 					"items": {
 						"type": "array",
@@ -7236,7 +7409,7 @@
 				"properties": {
 					"name": {
 						"type": "string",
-						"maxLength": 24,
+						"maxLength": 32,
 						"description": "Tab name — FR : nom de l’onglet"
 					},
 					"sections": {
@@ -7251,9 +7424,13 @@
 							"hud",
 							"cockpit",
 							"instrument",
-							"rpg"
+							"rpg",
+							"deck"
 						],
-						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; absent = standard ; autres valeurs ignorées"
+						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); deck = the look of the Character, Quick Commands and RPG sheet tabs; absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; deck = habillage des onglets Personnage, Quick Commands et Fiche RPG ; absent = standard ; autres valeurs ignorées"
+					},
+					"colors": {
+						"$ref": "#/components/schemas/ViewColors"
 					}
 				}
 			},
@@ -7272,7 +7449,7 @@
 					},
 					"name": {
 						"type": "string",
-						"maxLength": 24,
+						"maxLength": 32,
 						"description": "Tab name — FR : nom de l’onglet"
 					},
 					"sections": {
@@ -7287,14 +7464,18 @@
 							"hud",
 							"cockpit",
 							"instrument",
-							"rpg"
+							"rpg",
+							"deck"
 						],
-						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; absent = standard ; autres valeurs ignorées"
+						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); deck = the look of the Character, Quick Commands and RPG sheet tabs; absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; deck = habillage des onglets Personnage, Quick Commands et Fiche RPG ; absent = standard ; autres valeurs ignorées"
 					},
 					"plugin": {
 						"type": "string",
 						"pattern": "^[A-Za-z0-9_-]{1,64}$",
 						"description": "Folder of the plugin that created this view (it may change or delete it); absent = the player's view — FR : dossier du plugin qui a créé cette vue (il peut la modifier ou la supprimer) ; absent = vue du joueur"
+					},
+					"colors": {
+						"$ref": "#/components/schemas/ViewColors"
 					}
 				}
 			},
@@ -7307,11 +7488,17 @@
 				"properties": {
 					"views": {
 						"type": "array",
-						"minItems": 1,
 						"maxItems": 10,
 						"items": {
 							"$ref": "#/components/schemas/NamedView"
 						}
+					},
+					"tabs": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/TabView"
+						},
+						"description": "Default tabs changed by the player (app's page only, not for external access or plugins). Since contract 1.25.0. — FR : onglets par défaut modifiés par le joueur (page de l'appli seulement, ni accès externes ni plugins). Depuis le contrat 1.25.0."
 					}
 				}
 			},
@@ -7324,11 +7511,11 @@
 				"properties": {
 					"template": {
 						"type": "string",
-						"description": "Template id: xeneon_pilot (Xeneon Edge pilot station), instrument_panel (the built-in Instrument panel view, look instrument), character_sheet (RPG sheet, look rpg) quick_commands (the former Grid tab's buttons) or mining (mining ship keys) — FR : identifiant du modèle : xeneon_pilot (poste Xeneon Edge), instrument_panel (vue intégrée Instrument de bord, habillage instrument), character_sheet (fiche RPG, habillage rpg) quick_commands (les boutons de l’ancien onglet Grille) ou mining (touches de vaisseau de minage)"
+						"description": "Template id: character_tab, quick_tab, rpg_tab and ship_tab (the default tabs as a view), instrument_panel (the Instrument panel tab, look instrument) or xeneon_pilot (Xeneon Edge pilot station) — FR : identifiant du modèle : character_tab, quick_tab, rpg_tab et ship_tab (les onglets par défaut en vue), instrument_panel (l’onglet Instrument de bord, habillage instrument) ou xeneon_pilot (poste Xeneon Edge)"
 					},
 					"name": {
 						"type": "string",
-						"maxLength": 24,
+						"maxLength": 32,
 						"description": "Tab name; absent = the template's name — FR : nom de l’onglet ; absent = nom du modèle"
 					}
 				}
@@ -7373,6 +7560,16 @@
 					},
 					"view": {
 						"$ref": "#/components/schemas/ViewInput"
+					},
+					"tab": {
+						"enum": [
+							"character",
+							"quick",
+							"rpg",
+							"ship",
+							"instrument"
+						],
+						"description": "Default tab this template draws as sections and items — FR : onglet par défaut que ce modèle dessine en sections et en cases"
 					}
 				}
 			},
@@ -7952,9 +8149,13 @@
 										"hud",
 										"cockpit",
 										"instrument",
-										"rpg"
+										"rpg",
+										"deck"
 									],
-									"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; absent = standard ; autres valeurs ignorées"
+									"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); deck = the look of the Character, Quick Commands and RPG sheet tabs; absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; deck = habillage des onglets Personnage, Quick Commands et Fiche RPG ; absent = standard ; autres valeurs ignorées"
+								},
+								"colors": {
+									"$ref": "#/components/schemas/ViewColors"
 								}
 							}
 						},
@@ -8021,7 +8222,7 @@
 								},
 								"name": {
 									"type": "string",
-									"maxLength": 24
+									"maxLength": 32
 								},
 								"sections": {
 									"type": "integer",
@@ -9790,6 +9991,90 @@
 								"type": "boolean"
 							}
 						}
+					}
+				}
+			},
+			"ViewColors": {
+				"type": "object",
+				"additionalProperties": false,
+				"description": "Colours of the view: a ready-made palette, then the player's own colours over it; absent keys follow the page's theme. The alert colours cannot be set. Since contract 1.25.0. — FR : couleurs de la vue : une palette toute faite, puis les couleurs du joueur par-dessus ; une clé absente suit le thème de la page. Les couleurs d'alerte ne se règlent pas. Depuis le contrat 1.25.0.",
+				"properties": {
+					"theme": {
+						"enum": [
+							"current",
+							"green",
+							"amber",
+							"blue",
+							"cyan",
+							"light"
+						]
+					},
+					"accent": {
+						"type": "string",
+						"pattern": "^#[0-9a-fA-F]{6}$"
+					},
+					"bg": {
+						"type": "string",
+						"pattern": "^#[0-9a-fA-F]{6}$"
+					},
+					"card": {
+						"type": "string",
+						"pattern": "^#[0-9a-fA-F]{6}$"
+					},
+					"text": {
+						"type": "string",
+						"pattern": "^#[0-9a-fA-F]{6}$"
+					}
+				}
+			},
+			"TabView": {
+				"type": "object",
+				"required": [
+					"id",
+					"tab",
+					"name",
+					"sections"
+				],
+				"additionalProperties": false,
+				"description": "A default tab as changed by the player — FR : un onglet par défaut tel que le joueur l’a modifié",
+				"properties": {
+					"id": {
+						"type": "string",
+						"description": "`tab-<tab>`"
+					},
+					"tab": {
+						"enum": [
+							"character",
+							"quick",
+							"rpg",
+							"ship",
+							"instrument"
+						]
+					},
+					"name": {
+						"type": "string",
+						"maxLength": 32,
+						"description": "Tab name — FR : nom de l’onglet"
+					},
+					"sections": {
+						"type": "array",
+						"maxItems": 20,
+						"items": {
+							"$ref": "#/components/schemas/ViewSection"
+						}
+					},
+					"look": {
+						"enum": [
+							"hud",
+							"cockpit",
+							"instrument",
+							"rpg",
+							"deck"
+						],
+						"description": "View look: hud = ship HUD; cockpit = pilot station (centered buttons, one-line gauges); instrument = instrument panel (monospace numbers, notched gauges, corner marks); rpg = role-playing character sheet (framed panes, colored resource bars); deck = the look of the Character, Quick Commands and RPG sheet tabs; absent = standard; other values ignored — FR : habillage de la vue : hud = HUD vaisseau ; cockpit = poste de pilotage (boutons centrés, jauges sur une ligne) ; instrument = instrument de bord (chiffres à chasse fixe, jauges à crans, repères aux coins) ; rpg = fiche de personnage façon jeu de rôle (cadres, barres de ressources colorées) ; deck = habillage des onglets Personnage, Quick Commands et Fiche RPG ; absent = standard ; autres valeurs ignorées"
+					},
+					"colors": {
+						"$ref": "#/components/schemas/ViewColors"
 					}
 				}
 			}

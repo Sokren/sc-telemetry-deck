@@ -34,7 +34,7 @@ const VIEW_WIDTH = 900;
 export const PROGRAM_TIMEOUT_MS = 4000;
 
 /** Display options of the PC's page an overlay follows (its own browser profile is empty). */
-export const LOOK_KEYS = ["sctd-lang", "sctd-theme", "sctd-numbers", "sctd-heading-look", "sctd-instrument-lights", "sctd-ship-picture", "sctd-danger-alert"] as const;
+export const LOOK_KEYS = ["sctd-lang", "sctd-theme", "sctd-numbers", "sctd-heading-look", "sctd-instrument-lights", "sctd-ship-picture", "sctd-shield-sides", "sctd-danger-alert"] as const;
 export type OverlayLook = Partial<Record<(typeof LOOK_KEYS)[number], string>>;
 const MAX_LOOK = 200;
 /** Ids of view items and sections (they end up in a CSS selector of the overlay page). */
@@ -44,7 +44,7 @@ const MAX_HIDDEN = 100;
 /** Cards of the Instrument panel tab (its « Commands » card has only buttons: useless where the mouse goes through). */
 const INSTRUMENT_CARDS = ["ship", "quantum", "functions", "character", "mission", "perf"];
 /** Natural width of a section of a view, by its width in the view. */
-const SECTION_WIDTH = { full: 900, half: CARD_WIDTH, third: 360 } as const;
+const SECTION_WIDTH = { full: 900, two_thirds: 700, half: CARD_WIDTH, third: 360 } as const;
 /** Title of a card: a part like the others. */
 export const TITLE_PART = "title";
 const part = (id: string): OverlayPart => ({ id });

@@ -192,7 +192,9 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | `GET` | `/api/v1/keys/image` | Image « Touche Stream Deck » d’une case de vue (page seulement) |
 | `GET` | `/api/v1/views` | Lister les vues (10 au plus) |
 | `POST` | `/api/v1/views` | Créer une vue, vide ou depuis un modèle (`{"template": "instrument_panel", "name": "…"}`) |
-| `GET` | `/api/v1/views/templates` | Modèles de vues (`xeneon_pilot`, `instrument_panel`), `?lang=fr` ou `en` |
+| `GET` | `/api/v1/views/templates` | Modèles de vues (`character_tab`, `quick_tab`, `rpg_tab`, `ship_tab`, `instrument_panel`, `xeneon_pilot`…), `?lang=fr` ou `en` |
+| `PUT` | `/api/v1/views/tabs/{tab}` | Remplacer un onglet par défaut (`character`, `quick`, `rpg`, `ship`, `instrument`) par ta version |
+| `DELETE` | `/api/v1/views/tabs/{tab}` | Remettre l'onglet d'origine |
 | `PUT` | `/api/v1/views/{id}` | Enregistrer une vue |
 | `DELETE` | `/api/v1/views/{id}` | Supprimer une vue |
 | `GET` | `/api/v1/views/export` | Exporter une vue (`?id=`) ou toutes, en JSON ou en code `SCTD1:` (`&as=code`) |

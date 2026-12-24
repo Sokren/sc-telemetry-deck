@@ -5,7 +5,7 @@
 
 const RELEASES = "https://github.com/Sokren/sc-telemetry-deck/releases/latest";
 /** Display options an overlay follows (same list as src/web/overlays.ts). */
-export const LOOK_KEYS = ["sctd-lang", "sctd-theme", "sctd-numbers", "sctd-heading-look", "sctd-instrument-lights", "sctd-ship-picture", "sctd-danger-alert"];
+export const LOOK_KEYS = ["sctd-lang", "sctd-theme", "sctd-numbers", "sctd-heading-look", "sctd-instrument-lights", "sctd-ship-picture", "sctd-shield-sides", "sctd-danger-alert"];
 const POLL_MS = 2000;
 
 const el = (tag, cls, text) => {

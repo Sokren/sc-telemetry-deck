@@ -12,6 +12,12 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 ## [Unreleased]
 
 ### Added
+- Option **Ships with 1 or 2 shields** (⚙ Options > Display): show the shields as the game sends them, or always as four sides. A single shield lowers the four sides together; with two, the top shows the front, the bottom the back, and the sides the average of the two.
+- **The look of the app's tabs in your views**: **＋ New view** offers, for Character, Quick Commands, RPG sheet, Ship and Instrument panel, a full copy or an empty view with the same look. The ⚙ button of an item offers the drawings of these tabs, each with a preview: dial, notched bar, pulse trace, temperature scale, line with icon, HUD key and HUD button.
+- **Change the app's own tabs**: the padlock now opens them too. Every item can be moved, renamed, resized, recolored or removed. **↺ Reset** brings the original tab back, **⧉ Duplicate** copies any tab or view into a new view, and an orange dot marks a changed tab.
+- **Colors of a view**: a ready-made palette or your own accent, background, cards and text, for the whole view, one section or one item. The alert colors stay the same.
+- Views: sections two thirds wide, the emotes menu and the favorite emotes as items, and a Morse light that follows where your character is.
+- API contract **1.25.0**: `colors`, `color`, look `deck`, width `two_thirds`, new item kinds and styles in views; `tabs` in `GET /api/v1/views`; `PUT` and `DELETE /api/v1/views/tabs/{tab}`.
 - **Overlays over the game** (⚙ Options > Connections > Choose the overlays): show a card of a tab, a view of yours or one of its sections, on a see-through background. The choices are sorted by tab. Each overlay has its place, its size, its background and its content (only the health in Vital signs, for example). Home places them, Insert hides them. This needs a small optional program, `sc-telemetry-overlay-<version>.zip`, and the game in Borderless Window. The mouse goes through the overlays: their buttons show their state but cannot be clicked.
 - **Overlays visible or not in OBS**: each overlay can be left out of screen captures (OBS, Discord, screenshots), so that only you see it.
 - **OBS links**: each overlay has an address to paste in an OBS Browser source, without the overlay program. It works on this PC only and can only read.
@@ -25,6 +31,13 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Quick Commands: a **Charged ping** key. Its charge lasts as long as your press, 10 seconds at most (the game's limit). The game starts charging when you release the key. Slide off the key to cancel.
 
 ### Changed
+- **Ship tab redrawn** in the style of the Character and Quick Commands tabs: shields with the compass, dials, warning lights, flight, weapons and quantum jump values, and every ship function as a key, grouped by use. It adds the ATC, docking, radar ping, quantum drive, cargo area and eject keys. The character summary at the top takes the bars of the RPG sheet. The Ship overlays keep their look.
+- Keys of a function the ship does not have say « Unavailable », no longer « Not in a ship ».
+- **Xeneon Edge – pilot template**: it keeps its Cockpit look and fills the 2560×720 screen without scrolling, with or without the full screen of the tab. The warning lights and the names are no longer cut, and **＋ New view** shows its picture. A view already made keeps its items.
+- Wide and short screen (Xeneon Edge): a view fills the height in **every look**, with gauges on one line, larger names and the warning lights in two rows.
+- You can **delete all your views**, the last one included. The API no longer answers `409 last_view`.
+- The **heading tape** of a view has a mark every 30°, like the compass, and the value in the middle no longer hides the marks.
+- Views: a copy has “(copy)” in its name, and a view name can have 32 characters instead of 24.
 - The app always opens on the **Character** tab. Reloading the page keeps the current tab, and a `?view=<id>` link still opens its view.
 - Logs of external access and plugins: **identical calls take a single line**, with their count (“× 42”) and the time of the last one. Hover the count to see when the first one came. A tool that retries in a loop no longer fills the log.
 - In these logs, calls that need your attention are **highlighted**, with the reason in plain words: red for a refusal or an error, orange for a plugin out of reach (404). The latter also counts in the ⚠ alerts.
@@ -33,6 +46,9 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - API and web app: the state words are the **game's own**: COUPLED / DECOUPLED, LOCKED / UNLOCKED for the gimbals, DEPLOYED / RETRACTED for the landing gear, the VTOL and the transformation, CLOSED / OPENED for the doors, LOCKED / UNLOCKED for their locks, ON / OFF where the game only says yes or no. `state` does not change.
 - **ESP** and **Stability**: display only. The game answers OK to their commands and changes nothing, so the app no longer sends them. Change them in game: the tile follows.
 - Web app, hologram: nine ships redrawn to look closer to the real ones (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin and P-72 Archimedes, Blade, Mustang, Sabre, MPUV), still by hand, with the help of CIG's official Fankit. Its notice is in the About window and the README. Landed, the Defender moves its two arms back and tilts them.
+
+### Removed
+- **New view**: the *Stream Deck keys*, *RPG sheet (former)* and *Mining* templates, and the *RPG sheet (former)* look. The views you already made from them stay as they are.
 
 ### Fixed
 - Decoupled mode: the function says DECOUPLED, no longer “—”, and its button goes back to coupled.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { Lang } from "../catalog/labels.js";
-import { lookOf, normalizeViewName, readSections, type NamedView, type SavedLook, type Skipped, type ViewInput, type ViewSection } from "./view.js";
+import { colorsOf, lookOf, normalizeViewName, readSections, type NamedView, type SavedLook, type Skipped, type ViewColors, type ViewInput, type ViewSection } from "./view.js";
 
 /** Export / import des vues « Ma vue » : document `.json` ou code texte `SCTD1:…` (le même document compressé). */
 export const EXPORT_FORMAT = "sc-telemetry-deck.views";
@@ -15,7 +15,7 @@ export type ExportDoc = {
 	format_version: number;
 	app_version: string;
 	exported_at: string;
-	views: { name: string; sections: ViewSection[]; look?: SavedLook }[];
+	views: { name: string; sections: ViewSection[]; look?: SavedLook; colors?: ViewColors }[];
 };
 
 export type ImportPreview = {
@@ -33,7 +33,7 @@ export function buildExport(views: NamedView[], appVersion: string, now = new Da
 		format_version: EXPORT_FORMAT_VERSION,
 		app_version: appVersion,
 		exported_at: now.toISOString(),
-		views: views.map(({ name, sections, look }) => ({ name, sections, ...(look ? { look } : {}) })),
+		views: views.map(({ name, sections, look, colors }) => ({ name, sections, ...(look ? { look } : {}), ...(colors ? { colors } : {}) })),
 	};
 }
 
@@ -91,7 +91,7 @@ export function readImport(body: unknown, lang: Lang): ImportPreview | ImportErr
 		if (!v) return invalid;
 		const name = normalizeViewName(v.name, lang);
 		const read = readSections(v.sections);
-		views.push({ name, sections: read.sections, ...lookOf(v.look) });
+		views.push({ name, sections: read.sections, ...lookOf(v.look), ...colorsOf(v.colors) });
 		skipped.push(...read.skipped.map((s) => ({ view: name, ...s })));
 	}
 	return {

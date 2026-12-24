@@ -12,6 +12,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 ## [Non publié]
 
 ### Ajouté
+- Option **Vaisseaux à 1 ou 2 boucliers** (⚙ Options > Affichage) : affiche les boucliers comme le jeu les envoie, ou toujours avec 4 côtés. Un bouclier unique fait baisser les 4 côtés ensemble ; avec deux, le haut montre l’avant, le bas l’arrière, et les côtés la moyenne des deux.
+- **L'apparence des onglets de l'appli dans tes vues** : **＋ Nouvelle vue** propose, pour Personnage, Quick Commands, Fiche RPG, Vaisseau et Instrument de bord, une copie complète ou une vue vide avec la même apparence. Le bouton ⚙ d'une case propose les dessins de ces onglets, avec un aperçu : cadran, barre à crans, tracé du pouls, réglette de température, ligne avec icône, touche HUD et bouton HUD.
+- **Modifier les onglets de l'appli** : le cadenas les ouvre aussi. Chaque élément se déplace, se renomme, change de taille ou de couleur, ou se retire. **↺ Réinitialiser** remet l'onglet d'origine, **⧉ Dupliquer** copie un onglet ou une vue dans une nouvelle vue, et un point orange marque un onglet modifié.
+- **Couleurs d'une vue** : une palette toute faite ou tes couleurs d'accent, de fond, de cartes et de texte, pour toute la vue, une section ou une seule case. Les couleurs d'alerte ne changent pas.
+- Vues : sections de deux tiers de largeur, menu des émotes et émotes favorites en cases, et lumière du morse qui suit la situation du perso.
+- Contrat d'API **1.25.0** : `colors`, `color`, habillage `deck`, largeur `two_thirds`, nouveaux types et styles de cases dans les vues ; `tabs` dans `GET /api/v1/views` ; `PUT` et `DELETE /api/v1/views/tabs/{tab}`.
 - **Overlays par-dessus le jeu** (⚙ Options > Connexions > Choisir les overlays) : affiche une carte d'un onglet, une de tes vues ou une de ses sections, sur un fond transparent. Les choix sont rangés par onglet. Chaque overlay a sa place, sa taille, son fond et son contenu (seulement la santé dans Signes vitaux, par exemple). Home les place, Inser les cache. Il faut un petit programme facultatif, `sc-telemetry-overlay-<version>.zip`, et le jeu en Fenêtré sans bordure. La souris traverse les overlays : leurs boutons montrent leur état, mais on ne peut pas cliquer dessus.
 - **Overlays visibles ou non dans OBS** : chaque overlay peut être retiré des captures d'écran (OBS, Discord, captures Windows), pour que toi seul le voies.
 - **Liens OBS** : chaque overlay a une adresse à coller dans une source Navigateur d'OBS, sans le programme d'overlay. Elle ne marche que sur ce PC et ne permet que de lire.
@@ -25,6 +31,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - Quick Commands : une touche **Ping chargé**. Sa charge dure le temps de ton appui, 10 secondes au plus (limite du jeu). Le jeu commence la charge quand tu relâches la touche. Glisse hors de la touche pour annuler.
 
 ### Modifié
+- **Onglet Vaisseau refait** dans le style de Personnage et Quick Commands : boucliers avec la boussole, cadrans, voyants, valeurs de vol, d'armement et de saut quantique, et toutes les fonctions du vaisseau en touches, rangées par usage. Il gagne les touches ATC, appontage, ping radar, moteur quantique, zone de fret et éjection. Le résumé du perso, en haut, reprend les barres de la Fiche RPG. Les overlays du Vaisseau gardent leur dessin.
+- **Modèle Xeneon Edge – pilote** : il garde son habillage Cockpit et remplit l'écran 2560×720 sans défiler, avec ou sans le plein écran de l'onglet. Les voyants et les noms ne sont plus coupés, et **＋ Nouvelle vue** le montre en image. Une vue déjà créée garde ses cases.
+- Écran large et bas (Xeneon Edge) : une vue remplit la hauteur dans **tous les habillages**, avec des jauges sur une ligne, des noms plus grands et les voyants sur deux rangées.
+- Tu peux **supprimer toutes tes vues**, la dernière comprise. L'API ne répond plus `409 last_view`.
+- La **règle de cap** d'une vue a un repère tous les 30°, comme la boussole, et la valeur au centre ne cache plus les repères.
+- La touche d'une fonction que le vaisseau n'a pas indique « Indisponible », et non plus « Hors vaisseau ».
+- Vues : une copie porte « (copie) » dans son nom, et le nom d'une vue peut avoir 32 caractères au lieu de 24.
 - L'appli s'ouvre toujours sur l'onglet **Personnage**. Recharger la page garde l'onglet en cours, et un lien `?view=<id>` ouvre toujours sa vue.
 - Journaux des accès externes et des plugins : les **appels identiques tiennent sur une seule ligne**, avec leur nombre (« × 42 ») et l'heure du dernier. L'heure du premier s'affiche au survol. Un outil qui réessaie en boucle ne remplit plus le journal.
 - Dans ces journaux, les appels qui demandent ton attention sont **surlignés**, avec la raison en clair : rouge pour un refus ou une erreur, orange pour un plugin injoignable (404). Ce dernier compte aussi dans les alertes ⚠.
@@ -33,6 +46,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - API et appli web : les mots d’état sont **ceux du jeu** : COUPLED / DECOUPLED (COUPLÉ / DÉCOUPLÉ en français), LOCKED / UNLOCKED pour les cardans (BLOQUÉ / DÉBLOQUÉ en français), DEPLOYED / RETRACTED pour le train, le VTOL et la transformation, CLOSED / OPENED pour les portes, LOCKED / UNLOCKED pour leurs verrous (BLOQUÉ / DÉBLOQUÉ en français), ON / OFF quand le jeu dit seulement oui ou non. `state` ne change pas.
 - **ESP** et **Stabilité** : affichage seul. Le jeu répond OK à leurs commandes sans rien changer, donc l'appli ne les envoie plus. Change-les en jeu : la case suit.
 - Appli web, hologramme : neuf vaisseaux redessinés pour mieux ressembler aux vrais (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin et P-72 Archimedes, Blade, Mustang, Sabre, MPUV), toujours à la main, en s’appuyant sur le Fankit officiel de CIG. Sa mention est dans la fenêtre À propos et le README. Posé, le Defender recule et incline ses deux bras.
+
+### Retiré
+- **Nouvelle vue** : les modèles *Touches Stream Deck*, *Fiche RPG (ancienne)* et *Minage*, et l'habillage *Fiche RPG (ancienne)*. Les vues déjà créées avec eux ne changent pas.
 
 ### Corrigé
 - Mode découplé : la fonction indique DÉCOUPLÉ, et non plus « — », et son bouton remet le couplage.
