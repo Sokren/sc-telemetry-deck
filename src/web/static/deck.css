@@ -2579,7 +2579,7 @@ body:not(.can-fold) #myview.deck .vsec.untitled > .vhead { display: none; }
 /* Shields 2× wide: the ring of the Instrument panel (heading around it, name under it) instead of the list of faces. */
 #myview.deck .gs2:is(.g-shield_ring, .g-shield_segments) { flex-direction: column; gap: 6px; padding: 0; background: none; border: 0; }
 #myview.deck .gs2 .sv-draw { width: 100%; max-width: 230px; }
-#myview.deck .gs2 .sv-draw.hd-with-compass { display: flex; flex-direction: column; align-items: center; max-width: 360px; }
+#myview.deck :is(.gs1, .gs2) .sv-draw.hd-with-compass { display: flex; flex-direction: column; align-items: center; max-width: 360px; }
 #myview.deck .gs2 .sv-faces { display: none; }
 #myview.deck .gs2 .sv-cap { display: block; font: 600 14px var(--ins-mono, ui-monospace, monospace); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
 :is(#sctd-deck, .dt-look) .dt-more.dt-key { text-align: left; }
