@@ -32,9 +32,10 @@ export type ShipFunctionId = (typeof SHIP_FUNCTION_IDS)[number];
 
 /**
  * Commandes du jeu d'une fonction. `onlyOn` : la touche agit toujours comme « On » (plus utilisé depuis que
- * portes, verrous et puissance générale marchent dans les deux sens, 22/11/2026).
+ * portes, verrous et puissance générale marchent dans les deux sens, 22/11/2026). `toggleOnly`: `on` and `off` exist
+ * but have no effect in the game, so a press sends `toggle` (state known) or nothing.
  */
-export type ShipFunction = { id: ShipFunctionId; on?: string; off?: string; toggle?: string; onlyOn: boolean };
+export type ShipFunction = { id: ShipFunctionId; on?: string; off?: string; toggle?: string; onlyOn: boolean; toggleOnly?: true };
 
 const fn = (id: ShipFunctionId, on: string | undefined, off: string | undefined, toggle: string | undefined): ShipFunction => ({
 	id,
@@ -49,7 +50,8 @@ export const SHIP_FUNCTIONS: readonly ShipFunction[] = [
 	fn("lights", "v_lights_on", "v_lights_off", "v_lights"),
 	fn("vtol", "v_vtol_on", "v_vtol_off", "v_vtol_toggle"),
 	fn("transform", "v_transform_deploy", "v_transform_retract", "v_transform_cycle"),
-	fn("decoupled", "v_ifcs_vector_decoupling_on", "v_ifcs_vector_decoupling_off", "v_ifcs_vector_decoupling_toggle"),
+	// The game answers OK to its `_on` and `_off` but does nothing (5.0 LIVE, tried in game on 2026-12-24): toggle only.
+	{ ...fn("decoupled", "v_ifcs_vector_decoupling_on", "v_ifcs_vector_decoupling_off", "v_ifcs_vector_decoupling_toggle"), toggleOnly: true },
 	fn("gsafe", "v_ifcs_gsafe_on", "v_ifcs_gsafe_off", "v_ifcs_toggle_gforce_safety"),
 	// Lecture seule : le jeu (5.0 PTU) n'a aucune action pour la croisière (Alt+C en jeu).
 	fn("cruise", undefined, undefined, undefined),

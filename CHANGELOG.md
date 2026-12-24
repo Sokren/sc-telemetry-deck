@@ -34,6 +34,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ### Fixed
 - Decoupled mode: the function says DECOUPLED, no longer “—”, and its button goes back to coupled.
+- The coupling button works again: the game accepts the “decouple” and “couple” commands but does nothing, so the app sends its toggle.
 - Flight settings turned off (G-Safe, speed limiter…): the function says OFF, no longer “—”, and its button sends the command again.
 - On a ship with no quantum fuel tank, the quantum fuel shows « — », no longer 0 % in red.
 - In stealth mode, the NAV / SCM function says STEALTH, no longer « — ». A press goes to NAV.

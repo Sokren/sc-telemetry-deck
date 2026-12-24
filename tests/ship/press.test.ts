@@ -7,6 +7,23 @@ import type { ShipState } from "../../src/ship/state.js";
 const gear = shipFunction("gear");
 const send = (action: string) => ({ kind: "send", action });
 
+describe("coupling: the game ignores its on and off commands", () => {
+	const toggle = send("v_ifcs_vector_decoupling_toggle");
+	test.each<[ShipState, ShipMode, object | string]>([
+		["on", "toggle", toggle],
+		["off", "toggle", toggle],
+		["off", "on", toggle],
+		["on", "off", toggle],
+		["on", "on", { kind: "noop" }],
+		["unknown", "toggle", toggle],
+		["unknown", "on", "refuse"],
+	])("state %s, mode %s", (state, mode, expected) => {
+		const d = decidePress(shipFunction("decoupled"), state, mode);
+		if (typeof expected === "string") expect(d.kind).toBe(expected);
+		else expect(d).toEqual(expected);
+	});
+});
+
 describe("train d'atterrissage", () => {
 	test.each<[ShipState, ShipMode, object]>([
 		["on", "toggle", send("v_retract_landing_system")],

@@ -16,15 +16,16 @@ export function decidePress(fn: ShipFunction, state: ShipState, mode: ShipMode):
 	const effective: ShipMode = fn.onlyOn ? "on" : mode;
 	if (state === "unavailable") return { kind: "refuse", reason: `${fn.id} : fonction absente de ce vaisseau` };
 
+	const direct = (to: "on" | "off") => (fn.toggleOnly ? undefined : fn[to]);
 	let action: string | undefined;
 	if (state === "unknown") {
-		action = effective === "toggle" ? fn.toggle : effective === "on" ? fn.on : fn.off;
+		action = effective === "toggle" ? fn.toggle : direct(effective);
 	} else {
 		const isOn = state === "on" || state === "moving-on";
 		const target = effective === "toggle" ? (isOn ? "off" : "on") : effective;
 		if (state === target) return { kind: "noop" };
 		// État connu et différent de la cible : basculer est sûr si la fonction n'a pas de commande dédiée.
-		action = (target === "on" ? fn.on : fn.off) ?? fn.toggle;
+		action = direct(target) ?? fn.toggle;
 	}
 
 	if (!action) return { kind: "refuse", reason: `${fn.id} : aucune commande pour « ${effective} » (état ${state})` };
