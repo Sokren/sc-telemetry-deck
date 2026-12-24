@@ -24,20 +24,24 @@ function deployment(x: unknown): ShipState {
 	return (typeof x === "string" && DEPLOYMENT[x]) || "unknown";
 }
 
-/** `Availability{enabled, active}` : sous-message absent ou `enabled` faux → indisponible. */
-function availability(x: unknown): ShipState {
-	const a = obj(x);
-	if (!a || a.enabled !== true) return "unavailable";
+/** At least one flight setting the pilot can toggle: the ship answers, an empty setting is then a real "off". */
+const answers = (settings: Obj): boolean => Object.values(settings).some((s) => obj(s)?.enabled === true);
+
+/**
+ * `Availability{enabled, active}` of a flight setting. The game empties it (`{}`: no `enabled`, no `active`) when the
+ * player turns the setting off, seen in game on `ifcs_coupled` and `ifcs_cruise_mode` (2026-12-24): empty reads as off.
+ * Setting absent, or no setting at all that can be toggled: the ship does not have it.
+ */
+function availability(settings: Obj, key: string): ShipState {
+	const a = obj(settings[key]);
+	if (!a || !answers(settings)) return "unavailable";
 	return bool(a.active);
 }
 
-/**
- * Decoupled = not coupled. In game, a decoupled ship did not read as `enabled` (seen 2026-12-24), so this alone does not
- * mean that the ship lacks the function: only settings where nothing can be toggled do.
- */
+/** Decoupled = not coupled. */
 function decoupled(settings: Obj): ShipState {
 	if (obj(settings.ifcs_coupled)?.active === true) return "off";
-	return Object.values(settings).some((s) => obj(s)?.enabled === true) ? "on" : "unavailable";
+	return answers(settings) ? "on" : "unavailable";
 }
 
 /** Valeur d'enum attendue → on / off, absente ou autre → unknown. */
@@ -87,25 +91,25 @@ export function readShipState(id: ShipFunctionId, vehicle: Obj | undefined, acto
 		case "decoupled":
 			return decoupled(settings);
 		case "gsafe":
-			return availability(settings.ifcs_g_safe);
+			return availability(settings, "ifcs_g_safe");
 		case "cruise":
 			// Activée : {enabled, active} ; coupée : rien du tout (pas « indisponible »).
 			if (!obj(flight?.settings)) return "unavailable";
 			return obj(settings.ifcs_cruise_mode)?.active === true ? "on" : "off";
 		case "proximity":
-			return availability(settings.ifcs_proximity_assist);
+			return availability(settings, "ifcs_proximity_assist");
 		case "esp":
-			return availability(settings.ifcs_esp);
+			return availability(settings, "ifcs_esp");
 		case "speed_limiter":
-			return availability(settings.ifcs_speed_limiter);
+			return availability(settings, "ifcs_speed_limiter");
 		case "gravity_comp":
-			return availability(settings.ifcs_gravity_compensation);
+			return availability(settings, "ifcs_gravity_compensation");
 		case "stability":
-			return availability(settings.ifcs_stability);
+			return availability(settings, "ifcs_stability");
 		case "wind_comp":
-			return availability(settings.ifcs_wind_compensation);
+			return availability(settings, "ifcs_wind_compensation");
 		case "ifcs_core":
-			return availability(settings.ifcs_core);
+			return availability(settings, "ifcs_core");
 		case "night_vision":
 			return flight ? bool(settings.flight_light_amplification) : "unavailable";
 		case "master_nav":

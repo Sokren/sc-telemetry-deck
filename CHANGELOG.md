@@ -32,7 +32,8 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Web app, hologram: nine ships redrawn to look closer to the real ones (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin and P-72 Archimedes, Blade, Mustang, Sabre, MPUV), still by hand, with the help of CIG's official Fankit. Its notice is in the About window and the README. Landed, the Defender moves its two arms back and tilts them.
 
 ### Fixed
-- Decoupled mode: the function says DECOUPLED, no longer « — », and its button goes back to coupled.
+- Decoupled mode: the function says DECOUPLED, no longer “—”, and its button goes back to coupled.
+- Flight settings turned off (G-Safe, speed limiter…): the function says OFF, no longer “—”, and its button sends the command again.
 - On a ship with no quantum fuel tank, the quantum fuel shows « — », no longer 0 % in red.
 - In stealth mode, the NAV / SCM function says STEALTH, no longer « — ». A press goes to NAV.
 - API docs: the game's API is documented by CIG, needs a passphrase and sends 20 frames per second; 25 ship functions, `game` in the `state` event.

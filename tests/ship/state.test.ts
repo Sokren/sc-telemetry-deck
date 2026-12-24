@@ -121,15 +121,17 @@ describe("déploiement", () => {
 });
 
 describe("réglages de vol (Availability)", () => {
-	test("{} ou enabled faux → indisponible ; enabled sans active → off", () => {
-		expect(read("gsafe", withState((s) => (flight(s).settings.ifcs_g_safe = {})))).toBe("unavailable");
+	test("emptied by the game or enabled without active → off ; absent → unavailable", () => {
+		// Seen in game (2026-12-24): a setting the player turns off becomes `{}`.
+		expect(read("gsafe", withState((s) => (flight(s).settings.ifcs_g_safe = {})))).toBe("off");
+		expect(read("gsafe", withState((s) => (flight(s).settings = { ifcs_g_safe: {}, ifcs_core: {} })))).toBe("unavailable");
 		expect(read("gsafe", withState((s) => (flight(s).settings.ifcs_g_safe = { enabled: true })))).toBe("off");
 		expect(read("gsafe", withState((s) => delete flight(s).settings.ifcs_g_safe))).toBe("unavailable");
 	});
 
 	test("découplage = inverse de couplé", () => {
 		expect(read("decoupled", withState((s) => (flight(s).settings.ifcs_coupled = { enabled: true })))).toBe("on");
-		// In game, `enabled` was missing or false once decoupled (2026-12-24).
+		// Seen in game (2026-12-24): `{}` once decoupled.
 		expect(read("decoupled", withState((s) => (flight(s).settings.ifcs_coupled = {})))).toBe("on");
 		expect(read("decoupled", withState((s) => delete flight(s).settings.ifcs_coupled))).toBe("on");
 	});
