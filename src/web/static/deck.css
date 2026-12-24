@@ -628,6 +628,7 @@
 }
 
 #sctd-deck .dt-meter {
+  position: relative;
   height: 8px;
   display: block;
   background: var(--rail);
@@ -638,6 +639,15 @@
   display: block;
   height: 100%;
   background: var(--tint);
+}
+
+/* Above the game's lowered max: out of reach. */
+#sctd-deck .dt-meter>b {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  background: repeating-linear-gradient(45deg,var(--red) 0 2px,transparent 2px 5px);
 }
 
 #sctd-deck .dt-env {

@@ -2,9 +2,9 @@
 	"functions": {
 		"gear": { "name": "Train d'atterrissage", "label": "Train", "on": "SORTI", "off": "RENTRÉ" },
 		"lights": { "name": "Phares", "label": "Phares", "on": "ON", "off": "OFF" },
-		"vtol": { "name": "VTOL", "label": "VTOL", "on": "ON", "off": "OFF" },
+		"vtol": { "name": "VTOL", "label": "VTOL", "on": "DÉPLOYÉ", "off": "RENTRÉ" },
 		"transform": { "name": "Transformation", "label": "Transfo.", "on": "DÉPLOYÉ", "off": "RENTRÉ" },
-		"decoupled": { "name": "Découplage", "label": "Découplage", "on": "DÉCOUPLÉ", "off": "COUPLÉ" },
+		"decoupled": { "name": "Mode couplé / découplé", "label": "Couplage", "on": "DÉCOUPLÉ", "off": "COUPLÉ" },
 		"gsafe": { "name": "G-safe", "label": "G-safe", "on": "ON", "off": "OFF" },
 		"cruise": { "name": "Croisière (lecture seule)", "label": "Croisière", "on": "ON", "off": "OFF" },
 		"proximity": { "name": "Assistance de proximité", "label": "Proximité", "on": "ON", "off": "OFF" },
@@ -21,9 +21,9 @@
 		"power_weapons": { "name": "Puissance armes", "label": "Armes", "on": "ON", "off": "OFF" },
 		"power_shields": { "name": "Puissance boucliers", "label": "Boucliers", "on": "ON", "off": "OFF" },
 		"power_main": { "name": "Puissance générale", "label": "Puissance", "on": "ON", "off": "OFF" },
-		"gimbals": { "name": "Cardan des armes", "label": "Cardan", "on": "VERROUILLÉ", "off": "LIBRE" },
+		"gimbals": { "name": "Cardan des armes", "label": "Cardan", "on": "BLOQUÉ", "off": "DÉBLOQUÉ" },
 		"staggered_fire": { "name": "Tir décalé", "label": "Tir décalé", "on": "ON", "off": "OFF" },
 		"doors_closed": { "name": "Portes (fermer / ouvrir)", "label": "Portes", "on": "FERMÉES", "off": "OUVERTES" },
-		"doors_locked": { "name": "Verrous des portes (verrouiller / déverrouiller)", "label": "Verrous", "on": "FERMÉS", "off": "OUVERTS" }
+		"doors_locked": { "name": "Verrous des portes (verrouiller / déverrouiller)", "label": "Verrou", "on": "BLOQUÉ", "off": "DÉBLOQUÉ" }
 	}
 }

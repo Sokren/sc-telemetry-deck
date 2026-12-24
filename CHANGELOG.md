@@ -18,11 +18,21 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Plugins: a plugin can offer its own overlay page (`"overlay"` in `plugin.json`), listed with the others if you accept it when turning on the plugin. This page has no access to the keyboard, the microphone, the camera or the Internet. API contract **1.25.0**: `/api/v1/overlays`.
 - External access: after **5 refused calls within 10 minutes**, the app **pauses** the access and closes its connections. The top bar and the External access window say so. Check its rights, then click **Resume**. Plugins are not concerned.
 - API contract **1.25.0**: `stopped.reason` is `refused` when the app paused the token itself.
+- API contract **1.25.0**: `health`, `oxygen`, `hunger`, `thirst` and `body_temperature` carry `current` and `max` as the game sends them, and `cap` (the lowered max, in percent) now exists for oxygen, hunger and thirst too.
+- Web app: a gauge whose max is lowered by the game, for example health at 80 % at most after a serious injury, shows it everywhere: the part out of reach is hatched red and the label says « max 80 % ». Before, only the Health dial of the Character tab did. Not drawn on the « key » look of a view.
+- API: **`hold_ms`** on `POST /api/v1/actions/{name}/trigger` keeps the action pressed, up to 10 seconds, for the actions the game lists as `holdable` (for example a charged ping).
 
 ### Changed
 - The app always opens on the **Character** tab. Reloading the page keeps the current tab, and a `?view=<id>` link still opens its view.
 - Logs of external access and plugins: **identical calls take a single line**, with their count (“× 42”) and the time of the last one. Hover the count to see when the first one came. A tool that retries in a loop no longer fills the log.
 - In these logs, calls that need your attention are **highlighted**, with the reason in plain words: red for a refusal or an error, orange for a plugin out of reach (404). The latter also counts in the ⚠ alerts.
+- API: texts are in **English** by default, like the game's own API. The language of the browser (`Accept-Language`) is no longer read: add `?lang=fr` for French. The web app stays in the language you chose.
+- API and web app: the state words are the **game's own**: COUPLED / DECOUPLED, LOCKED / UNLOCKED for the gimbals, DEPLOYED / RETRACTED for the landing gear, the VTOL and the transformation, CLOSED / OPENED for the doors, LOCKED / UNLOCKED for their locks, ON / OFF where the game only says yes or no. `state` does not change.
+
+### Fixed
+- On a ship with no quantum fuel tank, the quantum fuel shows « — », no longer 0 % in red.
+- In stealth mode, the NAV / SCM function says STEALTH, no longer « — ». A press goes to NAV.
+- API docs: the game's API is documented by CIG, needs a passphrase and sends 20 frames per second; 25 ship functions, `game` in the `state` event.
 
 ## [0.5.5] — 2026-12-22
 

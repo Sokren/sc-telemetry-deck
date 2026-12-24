@@ -115,11 +115,16 @@ export function litSegments(pct, count = SEGMENTS) {
 	return Math.min(count, Math.ceil(pct / (100 / count)));
 }
 
-/** Donnée de case → pourcentage borné (ou `null`), texte et niveau. */
+/**
+ * Donnée de case → pourcentage borné (ou `null`), texte et niveau. `cap`: the lowered max of the game (an injury), in
+ * percent, never below the value; `null` at a full max.
+ */
 export function gaugeModel(data) {
 	const p = data?.percent;
 	const pct = typeof p === "number" && Number.isFinite(p) ? Math.min(100, Math.max(0, p)) : null;
-	return { pct, text: data?.text ?? "—", level: data?.level ?? "none" };
+	const c = data?.cap;
+	const cap = pct !== null && typeof c === "number" && Number.isFinite(c) && c < 100 ? Math.max(pct, c) : null;
+	return { pct, cap, text: data?.text ?? "—", level: data?.level ?? "none" };
 }
 
 const el = (tag, cls, text) => {
@@ -157,11 +162,16 @@ function curve(kind) {
 	const value = shape();
 	value.setAttribute("class", "gval");
 	const text = svgEl("text", { x: 50, y: ring ? 52 : 46, class: "gtext", "text-anchor": "middle", "dominant-baseline": "middle" });
-	svg.append(track, value, text);
+	// Above the lowered max: out of reach, drawn as a thin red line on the track.
+	const blocked = shape();
+	blocked.setAttribute("class", "gblocked");
+	svg.append(track, blocked, value, text);
 	return {
 		node: svg,
 		set(m, data) {
 			value.setAttribute("stroke-dasharray", `${m.pct ?? 0} 100`);
+			blocked.style.display = m.cap === null ? "none" : "";
+			if (m.cap !== null) blocked.setAttribute("stroke-dasharray", `0 ${m.cap} ${100 - m.cap} 0`);
 			text.textContent = gaugeText(data);
 		},
 	};
@@ -171,10 +181,13 @@ function curve(kind) {
 function bar(vertical) {
 	const node = el("div", vertical ? "gbarv" : "gbar");
 	const fill = el("i");
-	node.append(fill);
+	const blocked = el("b", "gblock");
+	node.append(fill, blocked);
 	return {
 		node,
 		set(m) {
+			blocked.hidden = m.cap === null;
+			blocked.style[vertical ? "height" : "width"] = `${m.cap === null ? 0 : 100 - m.cap}%`;
 			fill.style[vertical ? "height" : "width"] = `${m.pct ?? 0}%`;
 		},
 	};
@@ -189,7 +202,11 @@ function segments(vertical) {
 		node,
 		set(m) {
 			const lit = litSegments(m.pct);
-			segs.forEach((s, i) => s.classList.toggle("on", i < lit));
+			const reach = m.cap === null ? SEGMENTS : Math.floor(m.cap / (100 / SEGMENTS));
+			segs.forEach((s, i) => {
+				s.classList.toggle("on", i < lit);
+				s.classList.toggle("blocked", i >= lit && i >= reach);
+			});
 		},
 	};
 }
@@ -215,7 +232,7 @@ function fitValue(value) {
 /**
  * Case dessinée dans un style. `null` pour `card` ou un style inconnu (l'appelant garde la carte).
  * @param {string} style
- * @param {{label: string, text: string, unit: string, percent?: number, level?: string}} data
+ * @param {{label: string, text: string, unit: string, percent?: number, cap?: number, capText?: string, level?: string}} data
  * @param {number} size largeur en cases 1× (0.5 = un emplacement)
  */
 export function renderGauge(style, data, size = 1) {
@@ -257,7 +274,7 @@ export function renderGauge(style, data, size = 1) {
 	const update = (d) => {
 		const m = gaugeModel(d);
 		root.className = `gauge g-${style} ${sz} level-${m.pct === null && style !== "number" ? "none" : m.level}`;
-		label.textContent = d.label ?? "";
+		label.textContent = m.cap !== null && d.capText ? `${d.label ?? ""} · ${d.capText}` : (d.label ?? "");
 		// Valeur sans pourcentage (style mal choisi, ou réglé par l'API) : la valeur reste lisible.
 		const text = valueText(d);
 		if (value.textContent !== text) {
@@ -265,7 +282,7 @@ export function renderGauge(style, data, size = 1) {
 			if (showValue) fitValue(value);
 		}
 		part?.set(m, d);
-		root.setAttribute("aria-label", `${d.label ?? ""} ${text}`.trim());
+		root.setAttribute("aria-label", `${label.textContent} ${text}`.trim());
 	};
 	update(data);
 	// Case redimensionnée (rotation du téléphone, autre largeur) : la valeur est ajustée à nouveau.

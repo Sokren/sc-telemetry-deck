@@ -575,7 +575,7 @@ export function createAccess(ctx) {
 	/** Catégories du jeu lancé, pour l'écran des droits ; jeu fermé : les 11 connues suffisent. */
 	async function loadCategories() {
 		try {
-			const r = await api("/api/v1/actions");
+			const r = await api(`/api/v1/actions?lang=${ctx.lang()}`);
 			if (!r.ok) return;
 			categories = ((await r.json()).groups ?? []).map((g) => g.category);
 			// Formulaire déjà ouvert : une catégorie qui arrive suit « actions.unknown », comme sur l'appli.

@@ -73,6 +73,29 @@ describe("POST /api/v1/actions/{name}/trigger", () => {
 		expect(received.map((r) => r.action_name)).toEqual(["v_self_destruct", "v_open_all_doors", "v_toggle_all_doorlocks"]);
 	});
 
+	test("hold_ms is passed to the game; 0 or absent is a normal press; a bad value sends nothing", async () => {
+		const received: TriggerRequest[] = [];
+		const s = await start({ game: { trigger: (req) => (received.push(req), { status: 1 }) } });
+		const press = (body: object) => s.call("POST", "/api/v1/actions/v_invoke_ping/trigger", { body });
+		expect((await press({ hold_ms: 1500 })).status).toBe(200);
+		expect((await press({ hold_ms: 0 })).status).toBe(200);
+		expect(received).toEqual([{ action_name: "v_invoke_ping", hold_ms: 1500 }, { action_name: "v_invoke_ping" }]);
+		for (const hold_ms of [-1, 1.5, 10_001, "1500", true]) {
+			const r = await press({ hold_ms });
+			expect(r.status, String(hold_ms)).toBe(400);
+			validateResponse("/api/v1/actions/{name}/trigger", "POST", 400, r.body);
+			expect(r.body).toEqual({ error: "invalid_hold_ms" });
+		}
+		expect(received).toHaveLength(2);
+	});
+
+	test("a hold the game refuses → 502 with its status", async () => {
+		const s = await start({ game: { trigger: () => ({ status: 6 }) } });
+		const r = await s.call("POST", "/api/v1/actions/emote_wave/trigger", { body: { hold_ms: 500 } });
+		expect(r.status).toBe(502);
+		expect(r.body.reason).toBe("TRIGGER_GAME_ACTION_STATUS_HOLD_NOT_ALLOWED");
+	});
+
 	test("refus du jeu ou jeu absent → 502 avec la raison", async () => {
 		const s = await start({ game: { trigger: () => ({ status: 3, message: "carte inactive" }) } });
 		const r = await s.call("POST", "/api/v1/actions/emote_wave/trigger");
@@ -99,13 +122,24 @@ describe("constantes et télémétrie brute", () => {
 		validateResponse("/api/v1/telemetry/{section}", "GET", 404, t.body);
 	});
 
+	test("texts in English unless ?lang=fr is asked, whatever the browser's language", async () => {
+		const s = await start({ game: { frames: [ACTOR_FRAME], holdOpen: true } });
+		const label = async (query: string) => {
+			const res = await fetch(`${s.url}/api/v1/vitals/oxygen${query}`, { headers: { authorization: `Bearer ${s.token}`, "accept-language": "fr-FR,fr;q=0.9" } });
+			return ((await res.json()) as { label: string }).label;
+		};
+		expect(await label("")).toBe("Oxygen");
+		expect(await label("?lang=en")).toBe("Oxygen");
+		expect(await label("?lang=fr")).toBe("Oxygène");
+	});
+
 	test("avec une image du flux : valeurs, niveaux, section brute", async () => {
 		const s = await start({ game: { frames: [ACTOR_FRAME], holdOpen: true } });
 		await waitFor(async () => (await s.call("GET", "/api/v1/telemetry/actor")).status === 200);
 		const ox = await s.call("GET", "/api/v1/vitals/oxygen?lang=fr");
 		expect(ox.status).toBe(200);
 		validateResponse("/api/v1/vitals/{id}", "GET", 200, ox.body);
-		expect(ox.body).toEqual({ id: "oxygen", label: "Oxygène", available: true, text: "100", unit: "%", percent: 100, level: "ok" });
+		expect(ox.body).toEqual({ id: "oxygen", label: "Oxygène", available: true, text: "100", unit: "%", current: 1, max: 1, percent: 100, level: "ok" });
 		const th = await s.call("GET", "/api/v1/vitals/thirst");
 		expect(th.body).toMatchObject({ percent: 40, level: "warn" });
 		// Yes / no value: the raw boolean too (the text is a word in the requested language).

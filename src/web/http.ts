@@ -2,7 +2,7 @@
 import crypto from "node:crypto";
 import net from "node:net";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { toLang, type Lang } from "../catalog/labels.js";
+import type { Lang } from "../catalog/labels.js";
 import { isLoopback } from "./lan.js";
 import { isStopped, PLUGIN_PREFIX, TOKEN_PREFIX, viewRightAllows, type AccessStore, type AccessToken, type Caller, type DangerPolicy } from "./access.js";
 import type { JournalLike, LogSource } from "./journal.js";
@@ -82,11 +82,13 @@ function sameToken(given: string | undefined, expected: string): boolean {
 	return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-/** Langue : `?lang=fr|en`, sinon `Accept-Language`, sinon anglais. */
-export function langOf(req: IncomingMessage, query: URLSearchParams): Lang {
-	const asked = query.get("lang");
-	if (asked === "fr" || asked === "en") return asked;
-	return toLang(req.headers["accept-language"]?.split(",")[0]?.trim() ?? "en");
+/**
+ * Language of the texts in a response: English, like the game's own API, unless the caller asks for French with
+ * `?lang=fr` (the web app does, for a page in French). `Accept-Language` is not read: the same request gives the same
+ * answer from a script and from a browser.
+ */
+export function langOf(query: URLSearchParams): Lang {
+	return query.get("lang") === "fr" ? "fr" : "en";
 }
 
 function readBody(req: IncomingMessage, limit: number): Promise<string> {
@@ -339,7 +341,7 @@ export function createHandler(
 				params: match.params,
 				query: url.searchParams,
 				body,
-				lang: langOf(req, url.searchParams),
+				lang: langOf(url.searchParams),
 				req,
 				res,
 				caller,

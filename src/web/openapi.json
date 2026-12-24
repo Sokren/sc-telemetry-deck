@@ -310,7 +310,7 @@
 					"Actions"
 				],
 				"summary": "Triggerable actions — actions déclenchables",
-				"description": "Actions the game accepts, grouped by category, with labels. Comes from the running game, or from the embedded snapshot when the game is closed (live: false). Dangerous actions are never listed. — FR : actions acceptées par le jeu, groupées par catégorie, avec libellés. Liste du jeu en marche, ou instantané embarqué quand le jeu est fermé (live: false). Les actions dangereuses ne sont jamais listées.",
+				"description": "Actions the game accepts, grouped by category, with labels. Comes from the running game, or from the embedded snapshot when the game is closed (live: false). holdable: the action accepts hold_ms. — FR : actions acceptées par le jeu, groupées par catégorie, avec libellés. Liste du jeu en marche, ou instantané embarqué quand le jeu est fermé (live: false). holdable : l'action accepte hold_ms.",
 				"parameters": [
 					{
 						"name": "lang",
@@ -322,7 +322,7 @@
 								"en"
 							]
 						},
-						"description": "Label language (default: Accept-Language) — FR : langue des libellés (par défaut : Accept-Language)"
+						"description": "Language of the texts: English unless fr is asked (since 1.25.0; Accept-Language is no longer read) — FR : langue des textes : anglais sauf si fr est demandé (depuis 1.25.0 ; Accept-Language n’est plus lu)"
 					}
 				],
 				"responses": {
@@ -382,6 +382,16 @@
 							}
 						}
 					},
+					"400": {
+						"description": "Invalid hold_ms, nothing sent — hold_ms invalide, rien n’est envoyé (invalid_hold_ms)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
 					"401": {
 						"$ref": "#/components/responses/Unauthorized"
 					},
@@ -423,6 +433,13 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"hold_ms": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 10000,
+										"default": 0,
+										"description": "Keeps the action pressed that many milliseconds, like the game's own hold_ms (since 1.25.0). Only for holdable actions; 0 or absent: a normal press — FR : garde l’action appuyée ce nombre de millisecondes, comme le hold_ms du jeu (depuis 1.25.0). Seulement pour les actions holdable ; 0 ou absent : appui normal"
+									},
 									"confirm": {
 										"type": "boolean",
 										"description": "The player confirmed this dangerous action on the device — FR : le joueur a confirmé cette action dangereuse sur l’appareil"
@@ -453,7 +470,7 @@
 								"en"
 							]
 						},
-						"description": "Label language (default: Accept-Language) — FR : langue des libellés (par défaut : Accept-Language)"
+						"description": "Language of the texts: English unless fr is asked (since 1.25.0; Accept-Language is no longer read) — FR : langue des textes : anglais sauf si fr est demandé (depuis 1.25.0 ; Accept-Language n’est plus lu)"
 					}
 				],
 				"responses": {
@@ -513,7 +530,7 @@
 								"en"
 							]
 						},
-						"description": "Label language (default: Accept-Language) — FR : langue des libellés (par défaut : Accept-Language)"
+						"description": "Language of the texts: English unless fr is asked (since 1.25.0; Accept-Language is no longer read) — FR : langue des textes : anglais sauf si fr est demandé (depuis 1.25.0 ; Accept-Language n’est plus lu)"
 					}
 				],
 				"responses": {
@@ -616,7 +633,7 @@
 					"Ship"
 				],
 				"summary": "Ship functions and their state — fonctions vaisseau et leur état",
-				"description": "The 17 ship functions of the Ship Toggle key with their live state. unknown: no ship data (game closed, character not seated); unavailable: the ship lacks the function. — FR : les 17 fonctions vaisseau de la touche Ship Toggle avec leur état réel. unknown : pas de données vaisseau (jeu fermé, perso pas assis) ; unavailable : le vaisseau n'a pas la fonction.",
+				"description": "The 25 ship functions of the Ship Toggle key with their live state. unknown: no ship data (game closed, character not seated); unavailable: the ship lacks the function. In stealth mode, master_nav is off and its word is STEALTH (since 1.25.0). — FR : les 25 fonctions vaisseau de la touche Ship Toggle avec leur état réel. unknown : pas de données vaisseau (jeu fermé, perso pas assis) ; unavailable : le vaisseau n'a pas la fonction. En mode furtif, master_nav est off et son mot est FURTIF (depuis 1.25.0).",
 				"parameters": [
 					{
 						"name": "lang",
@@ -628,7 +645,7 @@
 								"en"
 							]
 						},
-						"description": "Label language (default: Accept-Language) — FR : langue des libellés (par défaut : Accept-Language)"
+						"description": "Language of the texts: English unless fr is asked (since 1.25.0; Accept-Language is no longer read) — FR : langue des textes : anglais sauf si fr est demandé (depuis 1.25.0 ; Accept-Language n’est plus lu)"
 					}
 				],
 				"responses": {
@@ -688,7 +705,7 @@
 								"en"
 							]
 						},
-						"description": "Label language (default: Accept-Language) — FR : langue des libellés (par défaut : Accept-Language)"
+						"description": "Language of the texts: English unless fr is asked (since 1.25.0; Accept-Language is no longer read) — FR : langue des textes : anglais sauf si fr est demandé (depuis 1.25.0 ; Accept-Language n’est plus lu)"
 					}
 				],
 				"responses": {
@@ -1028,7 +1045,7 @@
 								"en"
 							]
 						},
-						"description": "Label language (default: Accept-Language) — FR : langue des libellés (par défaut : Accept-Language)"
+						"description": "Language of the texts: English unless fr is asked (since 1.25.0; Accept-Language is no longer read) — FR : langue des textes : anglais sauf si fr est demandé (depuis 1.25.0 ; Accept-Language n’est plus lu)"
 					}
 				],
 				"responses": {
@@ -1780,7 +1797,7 @@
 					"Realtime"
 				],
 				"summary": "Real-time events (SSE) — événements temps réel (SSE)",
-				"description": "Server-Sent Events stream. Events: status (same object as /status, when it changes), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (at most 4 per second, only when changed), views (same object as GET /views) on connection and whenever a view is created, saved or deleted. morse.progress: null, or the letter being sent {letter, code ('.' and '-'), sign (index of the lit sign, -1 between signs), round, rounds, wordGap (pause before the next word)}. A ': ping' comment every 15 s. Browsers' EventSource cannot send headers: pass the token as ?t=. — FR : flux Server-Sent Events. Événements : status (même objet que /status, quand il change), state {vitals, ship, character, shipStatus, morse {playing, text, light, progress}} (au plus 4 par seconde, seulement si changé), views (même objet que GET /views) à la connexion et à chaque création, enregistrement ou suppression d’une vue. morse.progress : null, ou la lettre en cours {letter, code (« . » et « - »), sign (indice du signe allumé, -1 entre deux signes), round, rounds, wordGap (pause avant le mot suivant)}. Un commentaire « : ping » toutes les 15 s. EventSource ne peut pas envoyer d'en-tête : passer le jeton en ?t=. External and plugin tokens first receive an access event { rev } (see GET /api/v1/access/me), and the stream only carries what their read.* rights allow (state parts absent, not null). — FR : les jetons externes et de plugin reçoivent d'abord un événement access { rev } (voir GET /api/v1/access/me), et le flux ne transporte que ce que leurs droits read.* permettent (parties de state absentes, pas null). Plugin stream: page.command {id, command, args} (its page) and plugin.call {id, command, args, from {kind: app | plugin | external, name}} (another tool), both answered with POST /api/v1/plugins/self/reply. — FR : flux d’un plugin : page.command {id, command, args} (sa page) et plugin.call {id, command, args, from {kind: app | plugin | external, name}} (un autre outil), tous deux avec réponse par POST /api/v1/plugins/self/reply.",
+				"description": "Server-Sent Events stream. Events: status (same object as /status, when it changes), state {vitals, ship, character, shipStatus, game, morse {playing, text, light, progress}} (at most 4 per second, only when changed), views (same object as GET /views) on connection and whenever a view is created, saved or deleted. morse.progress: null, or the letter being sent {letter, code ('.' and '-'), sign (index of the lit sign, -1 between signs), round, rounds, wordGap (pause before the next word)}. A ': ping' comment every 15 s. Browsers' EventSource cannot send headers: pass the token as ?t=. — FR : flux Server-Sent Events. Événements : status (même objet que /status, quand il change), state {vitals, ship, character, shipStatus, game, morse {playing, text, light, progress}} (au plus 4 par seconde, seulement si changé), views (même objet que GET /views) à la connexion et à chaque création, enregistrement ou suppression d’une vue. morse.progress : null, ou la lettre en cours {letter, code (« . » et « - »), sign (indice du signe allumé, -1 entre deux signes), round, rounds, wordGap (pause avant le mot suivant)}. Un commentaire « : ping » toutes les 15 s. EventSource ne peut pas envoyer d'en-tête : passer le jeton en ?t=. External and plugin tokens first receive an access event { rev } (see GET /api/v1/access/me), and the stream only carries what their read.* rights allow (state parts absent, not null). — FR : les jetons externes et de plugin reçoivent d'abord un événement access { rev } (voir GET /api/v1/access/me), et le flux ne transporte que ce que leurs droits read.* permettent (parties de state absentes, pas null). Plugin stream: page.command {id, command, args} (its page) and plugin.call {id, command, args, from {kind: app | plugin | external, name}} (another tool), both answered with POST /api/v1/plugins/self/reply. — FR : flux d’un plugin : page.command {id, command, args} (sa page) et plugin.call {id, command, args, from {kind: app | plugin | external, name}} (un autre outil), tous deux avec réponse par POST /api/v1/plugins/self/reply.",
 				"parameters": [
 					{
 						"name": "lang",
@@ -1850,7 +1867,7 @@
 								"en"
 							]
 						},
-						"description": "Label language (default: Accept-Language) — FR : langue des libellés (par défaut : Accept-Language)"
+						"description": "Language of the texts: English unless fr is asked (since 1.25.0; Accept-Language is no longer read) — FR : langue des textes : anglais sauf si fr est demandé (depuis 1.25.0 ; Accept-Language n’est plus lu)"
 					}
 				],
 				"responses": {
@@ -1899,7 +1916,7 @@
 								"en"
 							]
 						},
-						"description": "Label language (default: Accept-Language) — FR : langue des libellés (par défaut : Accept-Language)"
+						"description": "Language of the texts: English unless fr is asked (since 1.25.0; Accept-Language is no longer read) — FR : langue des textes : anglais sauf si fr est demandé (depuis 1.25.0 ; Accept-Language n’est plus lu)"
 					}
 				],
 				"responses": {
@@ -5059,7 +5076,7 @@
 								"en"
 							]
 						},
-						"description": "Label language (default: Accept-Language) — FR : langue des libellés (par défaut : Accept-Language)"
+						"description": "Language of the texts: English unless fr is asked (since 1.25.0; Accept-Language is no longer read) — FR : langue des textes : anglais sauf si fr est demandé (depuis 1.25.0 ; Accept-Language n’est plus lu)"
 					}
 				],
 				"responses": {
@@ -6303,7 +6320,15 @@
 						"type": "number",
 						"minimum": 0,
 						"maximum": 100,
-						"description": "health only, when the game lowers its max (an injury): the most health can come back to, in percent; absent at full max (since 1.23.0) — FR : santé seulement, quand le jeu baisse son max (blessure) : le maximum que la santé peut retrouver, en pourcentage ; absent au max complet (depuis 1.23.0)"
+						"description": "gauges, when the game lowers their max (e.g. health after an injury): the most the value can come back to, in percent; absent at full max (since 1.23.0 for health, 1.25.0 for oxygen, hunger and thirst) — FR : jauges, quand le jeu baisse leur max (ex. la santé après une blessure) : le maximum que la valeur peut retrouver, en pourcentage ; absent au max complet (depuis 1.23.0 pour la santé, 1.25.0 pour l’oxygène, la faim et la soif)"
+					},
+					"current": {
+						"type": "number",
+						"description": "gauges only (health, oxygen, hunger, thirst, body_temperature): current value as the game sends it; oxygen goes from 0 to 1 (since 1.25.0) — FR : jauges seulement : valeur actuelle telle que le jeu l’envoie ; l’oxygène va de 0 à 1 (depuis 1.25.0)"
+					},
+					"max": {
+						"type": "number",
+						"description": "gauges only: max as the game sends it, lowered by an injury for health (since 1.25.0) — FR : jauges seulement : max tel que le jeu l’envoie, baissé par une blessure pour la santé (depuis 1.25.0)"
 					}
 				}
 			},
@@ -6372,7 +6397,7 @@
 					},
 					"word": {
 						"type": "string",
-						"description": "State word as shown on the key (SORTI, ON, NAV, …, —) — FR : mot d'état affiché sur la touche"
+						"description": "State word as shown on the key (DEPLOYED, ON, NAV, …, —) — FR : mot d'état affiché sur la touche"
 					},
 					"words": {
 						"type": "object",
@@ -6381,7 +6406,7 @@
 							"on",
 							"off"
 						],
-						"description": "Words of both states, for a switch (SCM / NAV, RENTRÉ / SORTI, …) — FR : mots des deux états, pour un interrupteur (SCM / NAV, RENTRÉ / SORTI, …)",
+						"description": "Words of both states, for a switch (SCM / NAV, RETRACTED / DEPLOYED, …) — FR : mots des deux états, pour un interrupteur (SCM / NAV, RENTRÉ / SORTI, …)",
 						"properties": {
 							"on": {
 								"type": "string"

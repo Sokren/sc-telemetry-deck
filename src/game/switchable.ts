@@ -22,8 +22,8 @@ export class SwitchableGame implements GameApi {
 		return this.#inner.listActions(timeoutMs);
 	}
 
-	trigger(name: string, timeoutMs: number) {
-		return this.#inner.trigger(name, timeoutMs);
+	trigger(name: string, timeoutMs: number, holdMs?: number) {
+		return this.#inner.trigger(name, timeoutMs, holdMs);
 	}
 
 	openStream(onFrame: (frame: TelemetryFrame) => void, onEnd: (err?: Error) => void): StreamSubscription {

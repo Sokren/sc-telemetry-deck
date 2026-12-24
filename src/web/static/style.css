@@ -338,6 +338,28 @@ h2 {
 	border-radius: 3px;
 	background: var(--muted);
 }
+.card .bar,
+.gbar,
+.gbarv {
+	position: relative;
+}
+/* Above the game's lowered max (an injury): out of reach. */
+.gblock {
+	position: absolute;
+	top: 0;
+	right: 0;
+	height: 100%;
+	border-left: 2px solid var(--warn);
+	background: repeating-linear-gradient(45deg, var(--bad) 0 2px, transparent 2px 5px);
+}
+.gblock[hidden] {
+	display: none;
+}
+.gbarv .gblock {
+	width: 100%;
+	border-left: 0;
+	border-bottom: 2px solid var(--warn);
+}
 .card.level-ok .bar i {
 	background: var(--ok);
 }
@@ -3925,12 +3947,17 @@ dialog .opt-back {
 	max-width: 180px;
 }
 .gtrack,
+.gblocked,
 .gval {
 	fill: none;
 	stroke-width: 8;
 }
 .gtrack {
 	stroke: var(--line);
+}
+.gblocked {
+	stroke: var(--bad);
+	opacity: 0.6;
 }
 .gval {
 	stroke: var(--gc);
@@ -3999,6 +4026,9 @@ dialog .opt-back {
 }
 .gsegs span.on {
 	background: var(--gc);
+}
+.gsegs span.blocked {
+	background: repeating-linear-gradient(45deg, var(--bad) 0 2px, var(--line) 2px 5px);
 }
 .gsegs.gsegsv {
 	flex-direction: column-reverse;

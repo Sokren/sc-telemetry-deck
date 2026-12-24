@@ -3,7 +3,7 @@
 	"no": "Non",
 	"allWeapons": "Toutes",
 	"flight": { "flying": "En vol", "landed": "Posé" },
-	"gimbals": { "locked": "Fixes", "free": "Libres" },
+	"gimbals": { "locked": "Bloqués", "free": "Débloqués" },
 	"values": {
 		"health": { "short": "Santé", "long": "Santé" },
 		"oxygen": { "short": "O₂", "long": "Oxygène" },

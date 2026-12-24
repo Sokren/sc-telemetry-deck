@@ -14,6 +14,7 @@ The full contract is the OpenAPI file that the app serves.
 | Contract file | `GET /api/v1/openapi.json` (no token needed) |
 | Interactive docs | Swagger UI at `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
+| Language | Texts in English. Add `?lang=fr` for French (since contract 1.25.0, `Accept-Language` is not read) |
 | Real time | Server-Sent Events (SSE) at `/api/v1/events` |
 
 ## Prerequisites
@@ -146,15 +147,17 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/character` | Position, crew role, condition (alive, downed, dead), mode, location, armistice zone, CrimeStat, tracked mission |
-| `GET` | `/api/v1/vitals` | All vitals with text, unit, level (`ok`, `warn`, `bad`) and percent |
+| `GET` | `/api/v1/vitals` | All vitals with text, unit, level (`ok`, `warn`, `bad`) and percent. Gauges (`health`, `oxygen`, `hunger`, `thirst`, `body_temperature`) also carry `current` and `max` as the game sends them (since contract 1.25.0) |
 | `GET` | `/api/v1/vitals/{id}` | One vital (`health`, `oxygen`, `hunger`, `thirst`, `body_temperature`…) |
+
+`percent` is on the full scale. When the game lowers a gauge's `max`, for example health after a serious injury, `cap` says how far it can come back: health at 80 with a max of 80 gives `percent: 80`, `cap: 80`, not 100 %.
 
 ### Ship
 
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/ship/status` | Ship card, instruments, warning lights, quantum travel, shields in detail (`shields`: faces, down, weakest face, recharging, since 1.20.0) |
-| `GET` | `/api/v1/ship/functions` | The 18 ship functions and their state |
+| `GET` | `/api/v1/ship/functions` | The 25 ship functions and their state |
 | `GET` | `/api/v1/ship/functions/{id}` | One function (`gear`, `lights`, `vtol`, `decoupled`, `master_nav`, `power_engines`…) |
 | `POST` | `/api/v1/ship/functions/{id}/press` | Press a function. Body: `{"mode": "toggle" \| "on" \| "off"}` |
 
@@ -163,6 +166,7 @@ These codes are stable: new ones may be added, none is renamed or removed.
 - `toggle` sends the command opposite to the state read.
 - `on` and `off` send nothing when the function is already in that state (`decision: "noop"`).
 - `409` when the ship lacks the function (`code: "unavailable"`) or no command fits the state read (`code: "no_command"`: unknown state with no toggle, read-only cruise control).
+- In stealth mode, `master_nav` is `off` with the word `STEALTH` (since contract 1.25.0): `toggle` and `on` send NAV, `off` sends SCM.
 - Main power, doors and locks work both ways: turning off, opening and unlocking are sent.
 
 ### Actions
@@ -170,7 +174,9 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/actions` | Actions the game accepts, grouped by category, with labels |
-| `POST` | `/api/v1/actions/{name}/trigger` | Trigger one action by name (`v_lights_on`, `emote_wave`…) |
+| `POST` | `/api/v1/actions/{name}/trigger` | Trigger one action by name (`v_lights_on`, `emote_wave`…). Optional body: `{"hold_ms": 1500}` |
+
+`hold_ms` (since contract 1.25.0) keeps the action pressed, like the game's own field: 0 to 10,000 ms, only for actions listed with `holdable: true`. For example, `v_invoke_ping` held sends a charged ping. A value out of range gives `400 invalid_hold_ms`; the game refuses a hold on another action (`502`, `TRIGGER_GAME_ACTION_STATUS_HOLD_NOT_ALLOWED`).
 
 ### Morse
 
@@ -256,7 +262,7 @@ curl -H "Authorization: Bearer <TOKEN>" http://127.0.0.1:8743/api/v1/ship/functi
 ```
 
 ```json
-{"id":"gear","name":"Landing gear","label":"Gear","state":"on","word":"DOWN","words":{"on":"DOWN","off":"UP"}}
+{"id":"gear","name":"Landing gear","label":"Gear","state":"on","word":"DEPLOYED","words":{"on":"DEPLOYED","off":"RETRACTED"}}
 ```
 
 `state` is `on`, `off`, `moving-on`, `moving-off`, `unavailable` (the ship has no such function) or `unknown` (no reliable data).
@@ -313,7 +319,7 @@ data: {"views":[…]}
 | Event | When | Content |
 |---|---|---|
 | `status` | On connection, then when it changes | Same object as `GET /api/v1/status` |
-| `state` | When a value changes, 4 per second at most | `vitals`, `ship`, `character`, `shipStatus`, `morse` |
+| `state` | When a value changes, 4 per second at most | `vitals`, `ship`, `character`, `shipStatus`, `game`, `morse` |
 | `views` | On connection, then when a view is created, saved or deleted | Same object as `GET /api/v1/views` |
 
 The server sends a `: ping` comment every 15 seconds.

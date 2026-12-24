@@ -78,12 +78,12 @@ describe("shipView", () => {
 			expect(shipView("weapon_group", at({ preset_index: 3, weapons: [gun(true)] }), t, "en").text).toBe("3");
 		});
 
-		test("cardans : fixes / libres, sans jauge", () => {
+		test("cardans : bloqués / débloqués, sans jauge", () => {
 			const armed = (locked: boolean) => at({ ...(locked ? { settings: { gimbals_locked: true } } : {}), weapons: [gun(true)] });
-			expect(shipView("gimbals", armed(true), t, "fr")).toMatchObject({ short: "Cardans", text: "Fixes" });
-			expect(shipView("gimbals", armed(false), t, "fr").text).toBe("Libres");
+			expect(shipView("gimbals", armed(true), t, "fr")).toMatchObject({ short: "Cardans", text: "Bloqués" });
+			expect(shipView("gimbals", armed(false), t, "fr").text).toBe("Débloqués");
 			expect(shipView("gimbals", armed(true), t, "en").text).toBe("Locked");
-			expect(shipView("gimbals", armed(false), t, "en")).toMatchObject({ short: "Gimbals", text: "Free" });
+			expect(shipView("gimbals", armed(false), t, "en")).toMatchObject({ short: "Gimbals", text: "Unlocked" });
 			expect(shipView("gimbals", {}, t, "fr")).toMatchObject({ text: "—" });
 			expect(shipView("gimbals", {}, t, "fr").bar).toBeUndefined();
 		});

@@ -18,11 +18,21 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - Plugins : un plugin peut proposer sa propre page d'overlay (`"overlay"` dans `plugin.json`), listée avec les autres si tu l'acceptes en activant le plugin. Cette page n'a accès ni au clavier, ni au micro, ni à la caméra, ni à Internet. Contrat d'API **1.25.0** : `/api/v1/overlays`.
 - Accès externes : après **5 appels refusés en 10 minutes**, l'appli met l'accès **en pause** et coupe ses connexions. La barre du haut et la fenêtre Accès externes le signalent. Vérifie ses droits, puis clique sur **Reprendre**. Les plugins ne sont pas concernés.
 - Contrat de l'API **1.25.0** : `stopped.reason` vaut `refused` quand l'appli a mis le jeton en pause.
+- Contrat d’API **1.25.0** : `health`, `oxygen`, `hunger`, `thirst` et `body_temperature` portent `current` et `max` tels que le jeu les envoie, et `cap` (le max baissé, en pourcentage) existe aussi pour l’oxygène, la faim et la soif.
+- Appli web : une jauge dont le jeu baisse le max, par exemple la santé à 80 % au plus après une blessure grave, le montre partout : la partie hors d’atteinte est hachurée en rouge et le nom indique « max 80 % ». Avant, seul le cadran Santé de l’onglet Personnage le faisait. Pas dessiné sur l’apparence « touche » d’une vue.
+- API : **`hold_ms`** sur `POST /api/v1/actions/{name}/trigger` garde l’action appuyée, 10 secondes au plus, pour les actions que le jeu marque `holdable` (par exemple un ping chargé).
 
 ### Modifié
 - L'appli s'ouvre toujours sur l'onglet **Personnage**. Recharger la page garde l'onglet en cours, et un lien `?view=<id>` ouvre toujours sa vue.
 - Journaux des accès externes et des plugins : les **appels identiques tiennent sur une seule ligne**, avec leur nombre (« × 42 ») et l'heure du dernier. L'heure du premier s'affiche au survol. Un outil qui réessaie en boucle ne remplit plus le journal.
 - Dans ces journaux, les appels qui demandent ton attention sont **surlignés**, avec la raison en clair : rouge pour un refus ou une erreur, orange pour un plugin injoignable (404). Ce dernier compte aussi dans les alertes ⚠.
+- API : les textes sont en **anglais** par défaut, comme l’API du jeu. La langue du navigateur (`Accept-Language`) n’est plus lue : ajoute `?lang=fr` pour le français. L’appli web reste dans la langue que tu as choisie.
+- API et appli web : les mots d’état sont **ceux du jeu** : COUPLED / DECOUPLED (COUPLÉ / DÉCOUPLÉ en français), LOCKED / UNLOCKED pour les cardans (BLOQUÉ / DÉBLOQUÉ en français), DEPLOYED / RETRACTED pour le train, le VTOL et la transformation, CLOSED / OPENED pour les portes, LOCKED / UNLOCKED pour leurs verrous (BLOQUÉ / DÉBLOQUÉ en français), ON / OFF quand le jeu dit seulement oui ou non. `state` ne change pas.
+
+### Corrigé
+- Sur un vaisseau sans réservoir quantique, le carburant quantique affiche « — », et non plus 0 % en rouge.
+- En mode furtif, la fonction NAV / SCM indique FURTIF, et non plus « — ». Un appui passe en NAV.
+- Doc de l’API : l’API du jeu est documentée par CIG, demande une passphrase et envoie 20 trames par seconde ; 25 fonctions vaisseau, `game` dans l’événement `state`.
 
 ## [0.5.5] — 2026-12-22
 

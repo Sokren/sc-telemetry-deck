@@ -17,6 +17,7 @@ import { vitalOf, type Vital } from "./routes/vitals.js";
 type Obj = Record<string, unknown>;
 type Level = "ok" | "warn" | "bad" | "none";
 const TABLES = { fr, en };
+export const MASTER_MODE_LABELS = { fr: fr.masterMode, en: en.masterMode };
 const obj = (x: unknown): Obj | undefined => (x && typeof x === "object" && !Array.isArray(x) ? (x as Obj) : undefined);
 const num = (x: unknown): number => (typeof x === "number" && Number.isFinite(x) ? x : 0);
 
@@ -251,7 +252,8 @@ export function shipStatusOf(vehicle: Obj | undefined, actor: Obj | undefined, l
 		weapon("gimbals"),
 		// Non envoyé par certains vaisseaux (Prospector) → « — » plutôt qu'un faux 0 % rouge.
 		gauge("hydrogen", instr && typeof instr.hydrogen_fuel === "number" ? num(instr.hydrogen_fuel) : undefined),
-		gauge("quantum", instr ? num(instr.quantum_fuel) : undefined),
+		// Same for a ship with no quantum fuel tank (optional field: an empty tank is sent as 0).
+		gauge("quantum", instr && typeof instr.quantum_fuel === "number" ? num(instr.quantum_fuel) : undefined),
 		plain("speed", instr ? num(instr.speed) : undefined, "m/s"),
 		verticalSpeed(),
 		plain("radar_altitude", instr ? validAltitude(instr.radar_altitude) : undefined, "m"),
