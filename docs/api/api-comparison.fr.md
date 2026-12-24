@@ -2,7 +2,7 @@
 
 🇫🇷 Français · **EN** [English](api-comparison.md) · [API de l’appli web](web-app-api.fr.md) · [API du jeu](game-telemetry-api.fr.md)
 
-Chaque donnée de la Telemetry API de CIG, et son équivalent dans l’API de l’appli. L’appli montre cette page avec un menu et une recherche : **⚙ Options › Aide › Notre API face à celle de CIG**.
+Chaque donnée de la Telemetry API de CIG, et son équivalent dans l’API de l’appli. L’appli montre cette page avec un menu et une recherche : **📖 Docs**.
 
 ## L’essentiel
 

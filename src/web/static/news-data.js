@@ -85,7 +85,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"A page shows every ship in 3D, without the game: ⚙ Options > Ship > Every ship in 3D."
+							"A page shows every ship in 3D, without the game: 📖 Docs, at the top of the app."
 						],
 						[
 							"h",
@@ -106,6 +106,14 @@ export const NEWS = [
 						[
 							"li",
 							"When the game lowers the max of a gauge, the part out of reach is hatched red."
+						],
+						[
+							"h",
+							"Docs page"
+						],
+						[
+							"li",
+							"**📖 Docs**, at the top of the app, gathers the ships in 3D, the API and the guides."
 						],
 						[
 							"h",
@@ -262,7 +270,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"Une page montre tous les vaisseaux en 3D, sans le jeu : ⚙ Options > Vaisseau > Tous les vaisseaux en 3D."
+							"Une page montre tous les vaisseaux en 3D, sans le jeu : 📖 Docs, en haut de l'appli."
 						],
 						[
 							"h",
@@ -283,6 +291,14 @@ export const NEWS = [
 						[
 							"li",
 							"Quand le jeu baisse le max d'une jauge, la partie hors d'atteinte est hachurée en rouge."
+						],
+						[
+							"h",
+							"Page Docs"
+						],
+						[
+							"li",
+							"**📖 Docs**, en haut de l'appli, réunit les vaisseaux en 3D, l'API et les guides."
 						],
 						[
 							"h",

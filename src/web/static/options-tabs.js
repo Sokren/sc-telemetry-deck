@@ -24,7 +24,7 @@ export const OPT_TABS = [
 		key: "optTabShip",
 		device: true,
 		groups: [
-			{ key: "optGroupShields", sections: ["opt-s-sides", "opt-s-ship", "opt-s-ships"] },
+			{ key: "optGroupShields", sections: ["opt-s-sides", "opt-s-ship"] },
 			{ key: "optGroupFlight", sections: ["opt-s-heading", "opt-s-lights", "opt-s-recap", "opt-s-danger"] },
 			{ key: "optGroupCommands", sections: ["opt-s-ping"] },
 		],
@@ -32,7 +32,7 @@ export const OPT_TABS = [
 	{ id: "game", icon: "🎮", key: "optTabGame", device: false, groups: [{ sections: ["opt-pass", "opt-addr", "opt-schema"] }] },
 	{ id: "links", icon: "📱", key: "optTabLinks", device: false, groups: [{ sections: ["opt-s-lan", "opt-overlays", "opt-plugins", "opt-access"] }] },
 	{ id: "system", icon: "🛠️", key: "optTabSystem", device: false, groups: [{ sections: ["opt-s-update", "opt-logs", "opt-s-advanced"] }] },
-	{ id: "help", icon: "❓", key: "optTabHelp", device: false, groups: [{ sections: ["opt-s-help", "opt-s-news", "opt-s-about", "opt-s-api", "opt-s-compare"] }] },
+	{ id: "help", icon: "❓", key: "optTabHelp", device: false, groups: [{ sections: ["opt-s-help", "opt-s-news", "opt-s-about"] }] },
 ];
 
 /** Every section of a tab, in order. */

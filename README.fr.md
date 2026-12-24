@@ -72,7 +72,7 @@
 - **Accès externes surveillés** : après 5 appels refusés en 10 minutes, l'appli met l'accès en pause et te le signale. Dans les journaux, les appels identiques tiennent sur une ligne, et ceux qui demandent ton attention sont surlignés.
 - **Jauges au max baissé** : quand le jeu baisse le max d'une jauge, par exemple la santé après une blessure grave, la partie hors d'atteinte est hachurée en rouge.
 - **API en anglais** : les textes de l'API de l'appli sont en anglais par défaut, avec les mots du jeu (COUPLED, DEPLOYED…). Ajoute `?lang=fr` pour le français. L'appli reste dans la langue que tu as choisie.
-- **Hologramme** : neuf vaisseaux redessinés ressemblent plus aux vrais, et une page montre tous les vaisseaux en 3D, sans le jeu (⚙ Options › Vaisseau › Tous les vaisseaux en 3D).
+- **Hologramme** : neuf vaisseaux redessinés ressemblent plus aux vrais, et une page montre tous les vaisseaux en 3D, sans le jeu (**📖 Docs**, en haut de l'appli).
 - **Nouveautés dans l'appli** : elles s'affichent au premier démarrage d'une nouvelle version, et se relisent dans ⚙ Options › Aide › Nouveautés.
 - L'appli s'ouvre toujours sur l'onglet **Personnage**.
 
@@ -319,13 +319,15 @@ Le programme d'overlay affiche seulement des pages de l'appli et des plugins que
 **⚙ Options** a six onglets :
 
 - **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Cyan (HUD), Clair (jour)) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), vue automatique, cartes repliables.
-- **Vaisseau** (cet appareil) : 4 côtés pour les vaisseaux à 1 ou 2 boucliers, hologramme ou icône de l'appli au centre des boucliers, page de tous les vaisseaux en 3D, place du cap dans l'Instrument de bord et l'onglet Vaisseau, place des voyants dans l'Instrument de bord, résumé du perso en haut de l'onglet Vaisseau, contour rouge en état dangereux, durée de charge des pings en secondes.
+- **Vaisseau** (cet appareil) : 4 côtés pour les vaisseaux à 1 ou 2 boucliers, hologramme ou icône de l'appli au centre des boucliers, place du cap dans l'Instrument de bord et l'onglet Vaisseau, place des voyants dans l'Instrument de bord, résumé du perso en haut de l'onglet Vaisseau, contour rouge en état dangereux, durée de charge des pings en secondes.
 - **Jeu** : la passphrase du jeu (PC seulement), l'[adresse du jeu](#jeu-sur-un-autre-pc) (PC seulement) et le [schéma du jeu](#schéma-du-jeu) (scan sur le PC seulement, lecture seule ailleurs). Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu refuse la passphrase.
 - **Connexions** : Tablette / téléphone, Accès externes, Plugins et [Overlays](#overlays) (PC seulement).
 - **Système** : mises à jour, Journaux (PC seulement), Avancé (mode debug et 📡 Signal fantôme, cet appareil).
-- **Aide** : premiers pas, Nouveautés, À propos, API. La fenêtre Nouveautés s'ouvre aussi toute seule sur le PC, au premier démarrage d'une nouvelle version.
+- **Aide** : premiers pas, Nouveautés, À propos. La fenêtre Nouveautés s'ouvre aussi toute seule sur le PC, au premier démarrage d'une nouvelle version.
 
 **Chercher une option…**, en haut de la fenêtre, cherche dans tous les onglets : tape « bouclier » ou « ping », par exemple. Les Options s'ouvrent sur le dernier onglet utilisé, ou sur **Jeu** quand le jeu refuse la passphrase.
+
+**📖 Docs**, à côté de **⚙ Options**, réunit tous les vaisseaux en 3D, les pages de l'API et les guides.
 
 **Mises à jour** : l'appli vérifie sur GitHub au démarrage, puis chaque jour, s'il existe une version principale plus récente (préversions ignorées). Elle n'envoie aucune donnée et ne télécharge rien : un badge **⬆ x.y.z disponible** mène à la page de la version. Tu peux désactiver la vérification.
 
@@ -446,7 +448,7 @@ L'appli web expose une API REST documentée pour des overlays de stream, des bot
 
 Tous les points d'accès, avec des exemples : [référence de l'API de l'appli web](docs/api/web-app-api.fr.md).
 
-Pour retrouver une donnée de l'API de CIG dans la nôtre : [notre API face à l'API de CIG](docs/api/api-comparison.fr.md), aussi dans ⚙ Options › Aide › Notre API face à celle de CIG.
+Pour retrouver une donnée de l'API de CIG dans la nôtre : [notre API face à l'API de CIG](docs/api/api-comparison.fr.md), aussi dans **📖 Docs** dans l'appli.
 
 <p align="center"><img src="docs/images/api-swagger.png" width="800" alt="Swagger UI de l'API de l'appli web"></p>
 

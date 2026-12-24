@@ -70,7 +70,7 @@
 - **External access under watch**: after 5 refused calls within 10 minutes, the app pauses the access and tells you. In the logs, identical calls take a single line, and those that need your attention are highlighted.
 - **Lowered gauges**: when the game lowers the max of a gauge, for example health after a serious injury, the part out of reach is hatched red.
 - **API in English**: the texts of the app's API are in English by default, with the game's own words (COUPLED, DEPLOYED…). Add `?lang=fr` for French. The app stays in the language you chose.
-- **Hologram**: nine ships redrawn look more like the real ones, and a page shows every ship in 3D, without the game (⚙ Options › Ship › Every ship in 3D).
+- **Hologram**: nine ships redrawn look more like the real ones, and a page shows every ship in 3D, without the game (**📖 Docs**, at the top of the app).
 - **What's new in the app**: it shows the first time you start a new version, and you can read it again in ⚙ Options › Help › What's new.
 - The app always opens on the **Character** tab.
 
@@ -317,13 +317,15 @@ The overlay program only shows pages of the app and of the plugins you accepted,
 **⚙ Options** has six tabs:
 
 - **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Cyan (HUD), Light (day)) and accent color, language, number format (`1 234,5` or `1,234.5`), automatic view, foldable cards.
-- **Ship** (this device): four sides for ships with 1 or 2 shields, hologram or app icon in the middle of the shields, page with every ship in 3D, position of the heading on the Instrument panel and Ship tabs, position of the warning lights on the Instrument panel, character summary at the top of the Ship tab, red outline in a dangerous state, charge time of the pings in seconds.
+- **Ship** (this device): four sides for ships with 1 or 2 shields, hologram or app icon in the middle of the shields, position of the heading on the Instrument panel and Ship tabs, position of the warning lights on the Instrument panel, character summary at the top of the Ship tab, red outline in a dangerous state, charge time of the pings in seconds.
 - **Game**: the game passphrase (PC only), the [game address](#game-on-another-pc) (PC only) and the [game schema](#game-schema) (scan on the PC only, read-only elsewhere). A red **!** on **⚙ Options** and on this tab means the game refuses the passphrase.
 - **Connections**: Tablet / phone, External access, Plugins and [Overlays](#overlays) (PC only).
 - **System**: updates, Logs (PC only), Advanced (Debug mode and 📡 Ghost signal, this device).
-- **Help**: getting started, What's new, About, API. The What's new window also opens by itself on the PC, the first time you start a new version.
+- **Help**: getting started, What's new, About. The What's new window also opens by itself on the PC, the first time you start a new version.
 
 **Find an option…**, at the top of the window, searches every tab: type “shield” or “ping”, for example. Options opens on the last tab used, or on **Game** when the game refuses the passphrase.
+
+**📖 Docs**, next to **⚙ Options**, gathers every ship in 3D, the API pages and the guides.
 
 **Updates**: the app checks GitHub at startup, then every day, for a newer main version (pre-releases ignored). It sends no data and downloads nothing: a **⬆ x.y.z available** badge leads to the version's page. You can turn the check off.
 
@@ -444,7 +446,7 @@ The web app exposes a documented REST API for stream overlays, bots, dashboards 
 
 Every endpoint, with examples: [web app API reference](docs/api/web-app-api.md).
 
-To find a value of CIG's API in ours: [our API next to CIG's API](docs/api/api-comparison.md), also in ⚙ Options › Help › Our API next to CIG's.
+To find a value of CIG's API in ours: [our API next to CIG's API](docs/api/api-comparison.md), also in **📖 Docs** in the app.
 
 <p align="center"><img src="docs/images/api-swagger.png" width="800" alt="Swagger UI of the web app API"></p>
 

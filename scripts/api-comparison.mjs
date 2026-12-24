@@ -55,7 +55,7 @@ const TEXTS = {
 		field: "Nom d’un champ ou d’une action",
 		close: "Fermer",
 		copy: "Copier",
-		back: "← L’appli",
+		back: "← Docs",
 		other: "English",
 		ours: /^(nous$|nous renvoyons|api de sc telemetry deck)|chez nous|^champ de `\/character/i,
 		flow: ["Le jeu envoie sa trame à l’appli, qui la sert aux écrans et aux plugins", "Le jeu", "API de CIG", "gRPC, port 2942", "Lit, traduit, met en forme", "Notre API", "HTTP et JSON, port 8743", "Écrans et plugins", "PC, téléphone, tablette"],
@@ -82,7 +82,7 @@ const TEXTS = {
 		field: "Name of a field or an action",
 		close: "Close",
 		copy: "Copy",
-		back: "← The app",
+		back: "← Docs",
 		other: "Français",
 		ours: /^(ours$|we return|sc telemetry deck's api|our )|^field of `\/character/i,
 		flow: ["The game sends its frame to the app, which serves it to screens and plugins", "The game", "CIG's API", "gRPC, port 2942", "Reads, translates, formats", "Our API", "HTTP and JSON, port 8743", "Screens and plugins", "PC, phone, tablet"],
@@ -238,7 +238,7 @@ export function renderPage(lang, source, actions, names, game) {
 </head>
 <body>
 <header><button id="menu" type="button" aria-expanded="false" aria-controls="side">${t.menu}</button><a href="#home">SC Telemetry Deck</a><button id="find" type="button"><span>${t.find}</span><kbd>Ctrl K</kbd></button></header>
-<div class="wrap"><nav id="side" aria-label="${t.pages}"><p class="tools"><a href="./">${t.back}</a><a id="lang" href="api-comparison.${otherLang}.html" lang="${otherLang}">${t.other}</a></p>
+<div class="wrap"><nav id="side" aria-label="${t.pages}"><p class="tools"><a href="docs.html">${t.back}</a><a id="lang" href="api-comparison.${otherLang}.html" lang="${otherLang}">${t.other}</a></p>
 ${menu}</nav><main>
 ${articles.join("\n")}
 </main></div>

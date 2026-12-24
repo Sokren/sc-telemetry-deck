@@ -288,7 +288,8 @@ function applyTexts() {
 	document.documentElement.lang = lang;
 	$("title").textContent = t("title");
 	renderLangOption();
-	$("api").textContent = t("optOpenPage");
+	$("docs-open").querySelector("span").textContent = t("docsTitle");
+	$("docs-open").setAttribute("aria-label", t("docsTitle"));
 	$("tab-character").textContent = t("tabCharacter");
 	$("tab-quick").textContent = t("tabQuick");
 	$("tab-rpg").textContent = t("tabRpg");
@@ -393,10 +394,8 @@ function renderAbout() {
 		windowButton(t("newsOpen"), $("news"), () => news.open(lastStatus.version)),
 		windowButton(t("setupOpen"), $("setup"), () => setup.open()),
 		...[
-			[t("aboutGuide"), lang === "fr" ? `${REPO}/blob/main/README.fr.md` : `${REPO}#readme`],
 			[t("aboutIssues"), `${REPO}/issues`],
 			[t("aboutGithub"), REPO],
-			[t("aboutCig"), "https://developers.robertsspaceindustries.com"],
 			[t("aboutOfficial"), "https://robertsspaceindustries.com"],
 		].map(([label, href]) => {
 			const a = document.createElement("a");
@@ -510,9 +509,6 @@ let shipPicture = SHIP_PICTURES.includes(storageGet(PICTURE_KEY)) ? storageGet(P
 function renderPictureOption() {
 	$("opt-h-ship").textContent = t("optShip");
 	$("opt-ship-hint").textContent = t("optShipHint");
-	$("opt-h-ships").textContent = t("shipsAll");
-	$("opt-ships-hint").textContent = t("optHint_ships");
-	$("ships-open").textContent = t("optOpen");
 	$("opt-ship").replaceChildren(
 		...SHIP_PICTURES.map((id) => {
 			const b = document.createElement("button");
@@ -905,11 +901,7 @@ function renderOptions() {
 	$("opt-h-help").textContent = t("optSetup");
 	$("opt-h-news").textContent = t("newsOpen");
 	$("opt-h-about").textContent = t("about");
-	$("opt-h-api").textContent = t("api");
-	$("opt-h-compare").textContent = t("apiCompare");
-	$("compare-open").textContent = t("optOpen");
-	$("compare-open").href = `api-comparison.${lang}.html`;
-	for (const id of ["auto", "lan", "plugins", "access", "overlays", "logs", "help", "news", "about", "api", "compare"]) $(`opt-${id}-hint`).textContent = t(`optHint_${id}`);
+	for (const id of ["auto", "lan", "plugins", "access", "overlays", "logs", "help", "news", "about"]) $(`opt-${id}-hint`).textContent = t(`optHint_${id}`);
 	$("opt-search").placeholder = t("optSearch");
 	$("opt-search").setAttribute("aria-label", t("optSearch"));
 	$("opt-setup").textContent = t("optSetupOpen");

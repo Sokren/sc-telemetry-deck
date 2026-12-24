@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* « Docs » page (docs.html). Colours come from style.css. */
+.docs main {
+	display: block;
+	max-width: 1000px;
+	margin: 0 auto;
+}
+.docs main h2 {
+	margin: 26px 0 10px;
+}
+.docs-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+}
+.docs-card {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 24px;
+	padding: 16px 18px;
+	border: 1px solid var(--raised-line);
+	border-radius: 12px;
+	background: var(--panel);
+	color: var(--text);
+	text-decoration: none;
+}
+.docs-card:hover {
+	border-color: var(--accent);
+}
+.docs-card:focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 2px;
+}
+.docs-wide {
+	grid-column: 1 / -1;
+}
+.docs-words {
+	flex: 1 1 240px;
+	align-self: start;
+}
+.docs-words strong {
+	display: block;
+	margin-bottom: 4px;
+	font-size: 17px;
+}
+.docs-words .hint {
+	margin: 0;
+	font-size: 14px;
+}
+.docs-ships {
+	display: flex;
+	flex: 1 1 260px;
+	min-width: 0;
+}
+.docs-ships canvas {
+	flex: 1;
+	width: 0;
+	min-width: 0;
+	height: 130px;
+}
+@media (max-width: 599px) {
+	.docs-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.docs-ships canvas {
+		height: 100px;
+	}
+}

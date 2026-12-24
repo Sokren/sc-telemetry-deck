@@ -26,7 +26,7 @@ describe("Options in tabs", () => {
 
 	test("ship settings have their own tab, kept on this device like Display", () => {
 		const ship = TABS.find((t) => t.id === "ship")!;
-		expect(sectionsOf(ship)).toEqual(["opt-s-sides", "opt-s-ship", "opt-s-ships", "opt-s-heading", "opt-s-lights", "opt-s-recap", "opt-s-danger", "opt-s-ping"]);
+		expect(sectionsOf(ship)).toEqual(["opt-s-sides", "opt-s-ship", "opt-s-heading", "opt-s-lights", "opt-s-recap", "opt-s-danger", "opt-s-ping"]);
 		expect(TABS.filter((t) => t.device).map((t) => t.id)).toEqual(["display", "ship"]);
 	});
 

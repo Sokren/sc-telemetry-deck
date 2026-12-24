@@ -3112,6 +3112,12 @@ nav button.fullscreen[hidden] {
 }
 
 /* ---------- Options ---------- */
+/* On a phone, the icon alone: the buttons keep to one row. */
+@media (max-width: 599px) {
+	.docs-open span {
+		display: none;
+	}
+}
 .options-open {
 	position: relative;
 	border-color: var(--accent) !important;
