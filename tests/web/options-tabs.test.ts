@@ -33,7 +33,7 @@ describe("Options in tabs", () => {
 	test.each(["fr", "en"] as const)("every tab name exists (%s)", (lang) => {
 		for (const tab of TABS) expect(I18N[lang][tab.key], tab.key).toBeTruthy();
 		for (const g of TABS.flatMap((tab) => tab.groups)) if (g.key) expect(I18N[lang][g.key], g.key).toBeTruthy();
-		for (const id of TABS.flatMap(sectionsOf)) expect(I18N[lang][`optFind_${id}`], id).toBeTruthy();
+		for (const id of TABS.flatMap(sectionsOf)) expect(I18N[lang][`optFind_${id}`], String(id)).toBeTruthy();
 		expect(I18N[lang].optThisDevice).toBeTruthy();
 		expect(I18N[lang].optNeedsAttention).toBeTruthy();
 	});
