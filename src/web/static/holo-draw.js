@@ -330,23 +330,24 @@ function createGpu() {
 				t = Math.max(0, Math.min(1, (way - g.from) / (g.to - g.from))),
 				k = t * t * (3 - 2 * t),
 				a = g.turn + (g.open - g.turn) * k;
-			parts.push({ s: g, G: G.wings[i], at: around(turn(g.across ? [a, 0, 0] : [0, a, 0]), g.at, g.at) });
+			parts.push({ s: g, G: G.wings[i], at: around(turn(g.across ? [a, 0, 0] : [0, a, 0]), g.at, g.at.map((x, j) => x + g.slide[j] * k)) });
 		});
 		// Under the ship: never drawn seen from above, where only the tips of the feet would stick out.
 		const out = o.gear || 0,
 			above = m[2][2] > 0.97,
 			// Folded, nothing of it shows, even on a thin hull: the end of the way in also shrinks the legs into their joint.
-			size = Math.min(1, out / 0.25),
+			grown = (g) => Math.min(1, Math.max(0, g.late ? (out - g.from) / (1 - g.from) : out) / 0.25),
 			joints = [];
 		ship.gear.forEach((g, i) => {
-			const stowed = 1 - Math.max(0, (out - g.from) / (1 - g.from)),
+			const size = grown(g),
+				stowed = 1 - Math.max(0, (out - g.from) / (1 - g.from)),
 				t = stowed * g.turn,
 				by = joints[g.on],
 				d = by && g.at.map((x, k) => x - by.P[k]),
 				Q = (by ? by.Q.map((x, k) => x + by.M[k][0] * d[0] + by.M[k][1] * d[1] + by.M[k][2] * d[2]) : g.at).map((x, k) => x + stowed * g.slide[k] * (by ? size : 1)),
 				M = turn(g.roll ? [0, t, 0] : [t, 0, 0]).map((r) => r.map((x) => x * size));
 			joints.push({ M, P: g.at, Q });
-			if (out > 0 && !above) parts.push({ s: g, G: G.gear[i], at: around(M, g.at, Q) });
+			if (size > 0 && !above) parts.push({ s: g, G: G.gear[i], at: around(M, g.at, Q) });
 		});
 		for (const p of parts) up(skin, p.G.tri, { ...edge, ...p.at, grow: set.width * 1.25 });
 		for (const p of parts) up(skin, p.G.tri, { ...set, ...p.at });

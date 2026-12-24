@@ -29,7 +29,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - In these logs, calls that need your attention are **highlighted**, with the reason in plain words: red for a refusal or an error, orange for a plugin out of reach (404). The latter also counts in the ⚠ alerts.
 - API: texts are in **English** by default, like the game's own API. The language of the browser (`Accept-Language`) is no longer read: add `?lang=fr` for French. The web app stays in the language you chose.
 - API and web app: the state words are the **game's own**: COUPLED / DECOUPLED, LOCKED / UNLOCKED for the gimbals, DEPLOYED / RETRACTED for the landing gear, the VTOL and the transformation, CLOSED / OPENED for the doors, LOCKED / UNLOCKED for their locks, ON / OFF where the game only says yes or no. `state` does not change.
-- Web app, hologram: nine ships redrawn to look closer to the real ones (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin and P-72 Archimedes, Blade, Mustang, Sabre, MPUV), still by hand, with the help of CIG's official Fankit. Its notice is in the About window and the README.
+- Web app, hologram: nine ships redrawn to look closer to the real ones (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin and P-72 Archimedes, Blade, Mustang, Sabre, MPUV), still by hand, with the help of CIG's official Fankit. Its notice is in the About window and the README. Landed, the Defender moves its two arms back and tilts them.
 
 ### Fixed
 - Decoupled mode: the function says DECOUPLED, no longer « — », and its button goes back to coupled.

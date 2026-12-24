@@ -1133,7 +1133,7 @@ export function buildHull(text, round = 0.5, volume = "||", moves = {}) {
 		for (const s of g.both ? [1, -1] : [1]) {
 			force = 2 + gear.length;
 			gilt = g.foot;
-			gear.push({ n, s, on: g.on, from: g.from ?? 0, slide: [s * (g.slide?.[0] ?? 0), 0, g.slide?.[1] ?? 0], roll: !!g.both, turn: ((g.turn ?? 0) * s * Math.PI) / 180, at: [s * g.joint[1], g.joint[0], g.joint[2]] });
+			gear.push({ n, s, on: g.on, from: g.from ?? 0, late: !!g.late, slide: [s * (g.slide?.[0] ?? 0), 0, g.slide?.[1] ?? 0], roll: !!g.both, turn: ((g.turn ?? 0) * s * Math.PI) / 180, at: [s * g.joint[1], g.joint[0], g.joint[2]] });
 			for (const p of g.parts.split(";")) {
 				const [, k, opt, rest] = p.trim().match(/^([VAR])(\S+)\s+(.*)$/),
 					[a, b] = opt.split(",").map(Number),
@@ -1212,7 +1212,7 @@ export function buildHull(text, round = 0.5, volume = "||", moves = {}) {
 		vtol: moves.vtol ? { ...pick(1), pivot: fit([0, moves.vtol.pivot[0], moves.vtol.pivot[1]]) } : null,
 		gear: gear.map((g, i) => ({ ...pick(2 + i), ...g, at: fit(g.at), slide: g.slide.map((x) => x * f), on: gear.findIndex((h) => h.n === g.on && (h.s === g.s || !h.roll)) })),
 		// Folding wings: each turns around the line at `at`, along the ship (or across it: a canopy).
-		wings: (moves.wings ?? []).map((g, i) => ({ ...pick(WING + 1 + i), turn: ((g.turn ?? 0) * Math.PI) / 180, open: ((g.open ?? 0) * Math.PI) / 180, from: g.from ?? 0, to: g.to ?? 1, by: g.by ?? "wings", across: !!g.across, at: fit(g.across ? [0, ...g.hinge] : [g.hinge[0], 0, g.hinge[1]]) })),
+		wings: (moves.wings ?? []).map((g, i) => ({ ...pick(WING + 1 + i), turn: ((g.turn ?? 0) * Math.PI) / 180, open: ((g.open ?? 0) * Math.PI) / 180, from: g.from ?? 0, to: g.to ?? 1, by: g.by ?? "wings", across: !!g.across, slide: [g.slide?.[0] ?? 0, -(g.slide?.[1] ?? 0), g.slide?.[2] ?? 0].map((x) => x * f), at: fit(g.across ? [0, ...g.hinge] : [g.hinge[0], 0, g.hinge[1]]) })),
 		wheels: wheels.map((e) => ({ at: fit(e.at), r: e.r * f, w: e.w * f })),
 	};
 }
