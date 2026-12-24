@@ -165,7 +165,7 @@ Official references from CIG:
 
 #### Linux (Wine / LUG)
 
-Thanks to [u173487](https://github.com/u173487) for the first Linux steps ([issue #1](../../issues/1)). The game options or the `user.cfg` lines above should be enough, since the file is in the game folder, inside the Wine prefix. A community member tested it on Linux and it worked for them. The Stream Deck plugin is Windows only. On Linux, use the web app: run `sc-telemetry-web.exe` with Wine, in the same prefix.
+Thanks to [u173487](https://github.com/u173487) for the first Linux steps ([issue #1](../../issues/1)). The game options or the `user.cfg` lines above should be enough, since the file is in the game folder, inside the Wine prefix. A community member tested it on Linux and it worked for them. The Stream Deck plugin is Windows only. On Linux, use the web app: run `sc-telemetry-web-<version>.exe` with Wine, in the same prefix.
 
 ### 2. Download the web app
 
@@ -173,7 +173,7 @@ Get the files from the latest [release](../../releases/latest):
 
 | File | For whom | Installation |
 |---|---|---|
-| `sc-telemetry-web.exe` | Browser, tablet, phone, other tools | One file, nothing to install: double-click it and the page opens. The first time, Windows SmartScreen can warn you (unsigned file): **More info > Run anyway**. |
+| `sc-telemetry-web-<version>.exe` | Browser, tablet, phone, other tools | One file, nothing to install: double-click it and the page opens. The first time, Windows SmartScreen can warn you (unsigned file): **More info > Run anyway**. |
 | `sc-telemetry-web-<version>-portable.zip` | PCs where **Smart App Control** blocks the exe (a "potentially dangerous app" window with only **OK**) | Right-click the zip > **Properties** > tick **Unblock**, then **Extract all** and double-click `SC Telemetry Web.cmd`. Same app, started with the official signed `node.exe`. Details in the zip's `README.txt`. |
 | `sc-telemetry-voiceattack-<version>.zip` | You use VoiceAttack 2 | See [VoiceAttack](#voiceattack). |
 | `sc-telemetry-overlay-<version>.zip` | You want cards of the app over the game | Optional. See [Overlays](#overlays). |
@@ -183,7 +183,7 @@ Get the files from the latest [release](../../releases/latest):
 To check a downloaded file, compare its SHA-256 fingerprint with the one in the release notes or in the attached `SHA256SUMS.txt` file:
 
 ```powershell
-Get-FileHash .\sc-telemetry-web.exe -Algorithm SHA256
+Get-FileHash .\sc-telemetry-web-*.exe -Algorithm SHA256
 ```
 
 If the two fingerprints differ, do not run the file and download it again from the release page.
@@ -250,7 +250,7 @@ These tools come from the author of SC Telemetry Deck. They work **with the web 
 
 ## Web app
 
-A small local app serves the page to your browser. Run `sc-telemetry-web.exe`: the page `http://127.0.0.1:8743/` opens with your access token.
+A small local app serves the page to your browser. Run `sc-telemetry-web-<version>.exe`: the page `http://127.0.0.1:8743/` opens with your access token.
 
 ### Tabs
 
@@ -564,7 +564,7 @@ npx streamdeck link com.sokren.sc-telemetry.sdPlugin   # once, then restart the 
 npm run watch            # rebuilds and restarts the plugin on every change
 npm run build:web
 npm run start:web        # opens the page (add -- --no-open to not open it)
-npm run build:exe        # makes dist\sc-telemetry-web.exe (one file, Node SEA)
+npm run build:exe        # makes dist\sc-telemetry-web-<version>.exe (one file, Node SEA)
 npm run build:portable   # makes dist\sc-telemetry-web-<version>-portable.zip
 npm run build:voiceattack  # makes dist\sc-telemetry-voiceattack-<version>.zip (.NET 8 SDK)
 npm run build:overlay    # makes dist\sc-telemetry-overlay-<version>.zip (downloads Electron and Koffi)

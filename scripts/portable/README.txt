@@ -3,7 +3,7 @@ SC Telemetry Web {{VERSION}} - portable version / version portable
 
 EN
 --
-The same web app as sc-telemetry-web.exe, started with the official node.exe
+The same web app as sc-telemetry-web-{{VERSION}}.exe, started with the official node.exe
 (signed by the OpenJS Foundation), so Windows Smart App Control lets it run.
 
 Start
@@ -27,7 +27,7 @@ After a game patch: replace sc_extrait.desc / actions.json in app\data\.
 
 FR
 --
-La même appli web que sc-telemetry-web.exe, lancée avec le node.exe officiel
+La même appli web que sc-telemetry-web-{{VERSION}}.exe, lancée avec le node.exe officiel
 (signé par l'OpenJS Foundation) : Windows Smart App Control la laisse donc s'exécuter.
 
 Lancement

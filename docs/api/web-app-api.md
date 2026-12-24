@@ -19,7 +19,7 @@ The full contract is the OpenAPI file that the app serves.
 
 ## Prerequisites
 
-- The web app runs (`sc-telemetry-web.exe`, the portable zip, or `npm run start:web`).
+- The web app runs (`sc-telemetry-web-<version>.exe`, the portable zip, or `npm run start:web`).
 - For game data: Star Citizen runs with the local API turned on, and your character has spawned. See [the game API](game-telemetry-api.md#enable-the-api).
 
 ## Authentication

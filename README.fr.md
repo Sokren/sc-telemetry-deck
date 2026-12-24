@@ -167,7 +167,7 @@ Références officielles de CIG (en anglais) :
 
 #### Linux (Wine / LUG)
 
-Merci à [u173487](https://github.com/u173487) pour les premières étapes sous Linux ([issue n°1](../../issues/1)). Les options du jeu ou les lignes de `user.cfg` ci-dessus devraient suffire, puisque le fichier est dans le dossier du jeu, à l'intérieur du préfixe Wine. Une personne de la communauté l'a testé sous Linux et ça a marché chez elle. Le plugin Stream Deck est réservé à Windows. Sous Linux, utilise l'appli web : lance `sc-telemetry-web.exe` avec Wine, dans le même préfixe.
+Merci à [u173487](https://github.com/u173487) pour les premières étapes sous Linux ([issue n°1](../../issues/1)). Les options du jeu ou les lignes de `user.cfg` ci-dessus devraient suffire, puisque le fichier est dans le dossier du jeu, à l'intérieur du préfixe Wine. Une personne de la communauté l'a testé sous Linux et ça a marché chez elle. Le plugin Stream Deck est réservé à Windows. Sous Linux, utilise l'appli web : lance `sc-telemetry-web-<version>.exe` avec Wine, dans le même préfixe.
 
 ### 2. Télécharger l'appli web
 
@@ -175,7 +175,7 @@ Prends les fichiers de la dernière [release](../../releases/latest) :
 
 | Fichier | Pour qui | Installation |
 |---|---|---|
-| `sc-telemetry-web.exe` | Navigateur, tablette, téléphone, autres outils | Un seul fichier, rien à installer : double-clique dessus et la page s'ouvre. La première fois, Windows SmartScreen peut avertir (fichier non signé) : **Informations complémentaires > Exécuter quand même**. |
+| `sc-telemetry-web-<version>.exe` | Navigateur, tablette, téléphone, autres outils | Un seul fichier, rien à installer : double-clique dessus et la page s'ouvre. La première fois, Windows SmartScreen peut avertir (fichier non signé) : **Informations complémentaires > Exécuter quand même**. |
 | `sc-telemetry-web-<version>-portable.zip` | PC où **Smart App Control** bloque l'exe (fenêtre « application potentiellement dangereuse » avec seulement **OK**) | Clic droit sur le zip > **Propriétés** > coche **Débloquer**, puis **Extraire tout** et double-clique sur `SC Telemetry Web.cmd`. Même appli, lancée avec le `node.exe` officiel signé. Détails dans le `README.txt` du zip. |
 | `sc-telemetry-voiceattack-<version>.zip` | Tu utilises VoiceAttack 2 | Voir [VoiceAttack](#voiceattack). |
 | `sc-telemetry-overlay-<version>.zip` | Tu veux des cartes de l'appli par-dessus le jeu | Facultatif. Voir [Overlays](#overlays). |
@@ -185,7 +185,7 @@ Prends les fichiers de la dernière [release](../../releases/latest) :
 Pour vérifier un fichier téléchargé, compare son empreinte SHA-256 à celle des notes de la release ou du fichier `SHA256SUMS.txt` joint :
 
 ```powershell
-Get-FileHash .\sc-telemetry-web.exe -Algorithm SHA256
+Get-FileHash .\sc-telemetry-web-*.exe -Algorithm SHA256
 ```
 
 Si les deux empreintes diffèrent, ne lance pas le fichier et télécharge-le à nouveau depuis la page de la release.
@@ -252,7 +252,7 @@ Ces outils viennent de l'auteur de SC Telemetry Deck. Ils marchent **avec l'appl
 
 ## Appli web
 
-Une petite appli locale sert la page à ton navigateur. Lance `sc-telemetry-web.exe` : la page `http://127.0.0.1:8743/` s'ouvre avec ton jeton d'accès.
+Une petite appli locale sert la page à ton navigateur. Lance `sc-telemetry-web-<version>.exe` : la page `http://127.0.0.1:8743/` s'ouvre avec ton jeton d'accès.
 
 ### Onglets
 
@@ -566,7 +566,7 @@ npx streamdeck link com.sokren.sc-telemetry.sdPlugin   # une fois, puis redémar
 npm run watch            # reconstruit et redémarre le plugin à chaque modification
 npm run build:web
 npm run start:web        # ouvre la page (ajoute -- --no-open pour ne pas l'ouvrir)
-npm run build:exe        # fabrique dist\sc-telemetry-web.exe (un seul fichier, Node SEA)
+npm run build:exe        # fabrique dist\sc-telemetry-web-<version>.exe (un seul fichier, Node SEA)
 npm run build:portable   # fabrique dist\sc-telemetry-web-<version>-portable.zip
 npm run build:voiceattack  # fabrique dist\sc-telemetry-voiceattack-<version>.zip (SDK .NET 8)
 npm run build:overlay    # fabrique dist\sc-telemetry-overlay-<version>.zip (télécharge Electron et Koffi)

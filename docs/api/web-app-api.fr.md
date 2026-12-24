@@ -19,7 +19,7 @@ Le contrat complet est le fichier OpenAPI servi par l'appli.
 
 ## Prérequis
 
-- L'appli web tourne (`sc-telemetry-web.exe`, le zip portable ou `npm run start:web`).
+- L'appli web tourne (`sc-telemetry-web-<version>.exe`, le zip portable ou `npm run start:web`).
 - Pour les données du jeu : Star Citizen tourne avec l'API locale activée, et ton personnage est apparu. Voir [l'API du jeu](game-telemetry-api.fr.md#activer-lapi).
 
 ## Authentification
