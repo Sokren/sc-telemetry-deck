@@ -39,6 +39,9 @@
   - [Options](#options)
   - [Jeu sur un autre PC](#jeu-sur-un-autre-pc)
   - [Schéma du jeu](#schéma-du-jeu)
+  - [Données 5.0](#données-50)
+  - [Onglet Debug](#onglet-debug)
+  - [Journaux](#journaux)
 - [Tablette et téléphone](#tablette-et-téléphone)
 - [Brancher d'autres outils](#brancher-dautres-outils)
   - [API publique](#api-publique)
@@ -60,11 +63,16 @@
 ## Nouveautés de la 0.5.6
 
 - **Overlays par-dessus le jeu** : affiche les cartes de l'appli, tes vues ou un plugin par-dessus Star Citizen, sur un fond transparent. **Home** les place, **Inser** les cache. Chacun peut être retiré d'OBS. Il faut un programme facultatif : voir [Overlays](#overlays).
+- **Onglets et vues à ton goût** : modifie les onglets de l'appli, copie-les dans une vue, choisis tes couleurs, et reviens au départ quand tu veux. Voir [Vues](#vues).
+- **Onglet Vaisseau refait** dans le style de Personnage et Quick Commands, avec toutes les fonctions du vaisseau en touches.
+- **Vue Xeneon Edge – pilote refaite** : un grand écran Vaisseau · Vol à gauche, les mêmes dimensions dans tous les habillages et des barres plus modernes. Une vue déjà créée garde ses cases : crée-en une nouvelle pour les avoir.
+- **Pings chargés** : trois boutons dans Quick Commands, avec la durée de ton choix (⚙ Options › Affichage).
+- **Vaisseaux à 1 ou 2 boucliers** : une option les montre toujours avec 4 côtés.
+- **Couplage, G-Safe, limiteur, proximité** : leurs cases montrent le bon état, et leurs boutons marchent de nouveau. ESP et Stabilité sont en affichage seul, car le jeu ignore leurs commandes.
 - **Accès externes surveillés** : après 5 appels refusés en 10 minutes, l'appli met l'accès en pause et te le signale. Dans les journaux, les appels identiques tiennent sur une ligne, et ceux qui demandent ton attention sont surlignés.
 - **Jauges au max baissé** : quand le jeu baisse le max d'une jauge, par exemple la santé après une blessure grave, la partie hors d'atteinte est hachurée en rouge.
 - **API en anglais** : les textes de l'API de l'appli sont en anglais par défaut, avec les mots du jeu (COUPLED, DEPLOYED…). Ajoute `?lang=fr` pour le français. L'appli reste dans la langue que tu as choisie.
-- **Vaisseaux redessinés** : neuf vaisseaux de l'hologramme ressemblent plus aux vrais (Defender, Khartu-al, Hornet Mk I, Constellation, Merlin, Blade, Mustang, Sabre, MPUV).
-- **Tous les vaisseaux** : une page montre tous les vaisseaux de l'hologramme en 3D, sans le jeu (⚙ Options > À propos > Voir tous les vaisseaux).
+- **Hologramme** : neuf vaisseaux redessinés ressemblent plus aux vrais, et une page montre tous les vaisseaux en 3D, sans le jeu (⚙ Options › Aide › À propos › Voir tous les vaisseaux).
 - L'appli s'ouvre toujours sur l'onglet **Personnage**.
 
 ## Nouveautés de la 0.5.5
@@ -251,7 +259,7 @@ Une petite appli locale sert la page à ton navigateur. Lance `sc-telemetry-web.
 - **Quick Commands** : des touches façon Stream Deck pour le pilotage (train, phares, VTOL, découplage, G-safe, vision nocturne, limiteur, et la stabilité en affichage seul), la navigation (ATC, appontage, ping, trois pings chargés à la durée réglable, quantique), les actions perso, l'alimentation (prêt au vol, coupure maintenue 1,5 s, boucliers, armes) et tes émotes favorites.
 - **Fiche RPG** : identité, solde, lieu, juridiction, zone d'armistice, CrimeStat, effets, mission suivie, ressources et physiologie.
 - **Vaisseau** : un résumé du perso en haut (santé, oxygène, nutrition, hydratation, et une alerte si l'air est irrespirable), puis les boucliers et la boussole autour de l'hologramme du vaisseau, des cadrans pour la coque, le boost, l'hydrogène et le carburant quantique, les voyants, les valeurs de vol, d'armement et de saut quantique, et des touches rangées par usage : **Commandes** (avec **Prêt au vol**), **Aides au pilotage**, et **Énergie, armes et navigation**. Les 25 fonctions du vaisseau y sont, cliquables sauf la croisière, l'ESP et la stabilité (affichage seul). Couper l'alimentation et s'éjecter demandent de maintenir 1,5 s.
-- **🧭 Instrument de bord** : une vue toute faite pour une tablette posée à côté du clavier. Les voyants viennent en premier, puis la section Vaisseau (hologramme dans l'anneau de bouclier, vitesse, altitude radar, jauges à crans pour la coque, l'hydrogène, le carburant quantique et le boost, interrupteur NAV), **Navigation** (système, ce dont tu es près, le lieu, juridiction, zone d'armistice, puis le saut quantique et un bouton **Ouvrir carte stellaire** : l'API ne peut pas choisir de destination), les tuiles de fonctions, l'encart **Commandes** (ATC, prêt au vol, éjection en maintenant…), le perso, la mission suivie et les performances. Elle ne se modifie pas et ne compte pas dans tes 10 vues.
+- **🧭 Instrument de bord** : une vue toute faite pour une tablette posée à côté du clavier. Les voyants viennent en premier, puis la section Vaisseau (hologramme dans l'anneau de bouclier, vitesse, altitude radar, jauges à crans pour la coque, l'hydrogène, le carburant quantique et le boost, interrupteur NAV), **Navigation** (système, ce dont tu es près, le lieu, juridiction, zone d'armistice, puis le saut quantique et un bouton **Ouvrir carte stellaire** : l'API ne peut pas choisir de destination), les tuiles de fonctions, l'encart **Commandes** (ATC, prêt au vol, éjection en maintenant…), le perso, la mission suivie et les performances. Elle ne compte pas dans tes 10 vues.
 - **Tes vues** : voir [Vues](#vues).
 - **Onglets des plugins** : un plugin peut afficher sa page dans son propre onglet. Les pages qui servent seulement à régler un plugin partagent l'onglet **Réglages des plugins**. Voir [Installer et gérer les plugins](#installer-et-gérer-les-plugins).
 - **🐞 Debug** : désactivé par défaut, voir [Onglet Debug](#onglet-debug).
@@ -262,7 +270,7 @@ Un clic sur le titre d'une carte la replie ou la rouvre. Le bouton à droite des
 
 Une vue est ta propre disposition de cases. Tu peux en avoir 10, par exemple une par écran (PC, tablette, téléphone).
 
-- **Créer** : **＋ Nouvelle vue**. Pour chaque onglet de l'appli (*Personnage*, *Quick Commands*, *Fiche RPG*, *Vaisseau*, *Instrument de bord*), prends une **copie** complète ou une vue **vide** avec la même apparence. Ou pars d'une vue vierge, ou de *Xeneon Edge – pilote*, un poste de pilotage pour écran tactile large 2560×720 : il remplit l'écran sans défiler, surtout avec le bouton **Plein écran : cet onglet seulement**. Une copie porte « (copie) » dans son nom ; renomme-la quand tu veux.
+- **Créer** : **＋ Nouvelle vue**. Pour chaque onglet de l'appli (*Personnage*, *Quick Commands*, *Fiche RPG*, *Vaisseau*, *Instrument de bord*), prends une **copie** complète ou une vue **vide** avec la même apparence. Ou pars d'une vue vierge, ou de *Xeneon Edge – pilote*, un poste de pilotage pour écran tactile large 2560×720 : il remplit l'écran sans défiler, surtout avec le bouton **Plein écran : cet onglet seulement**. Une copie porte « (copie) » dans son nom ; renomme-la quand tu veux.
 - **Modifier** : ouvre le cadenas, puis ajoute des cases avec le menu **Ajouter** (constantes, instruments, voyants, fonctions du vaisseau, actions, émotes, morse) et déplace-les par glisser-déposer, à la souris ou au doigt. Range-les dans des sections nommées : pleine largeur, deux tiers, moitié ou tiers, hautes ou non. Ferme le cadenas pour utiliser la vue.
 - **Modifier un onglet de l'appli** : ouvre le cadenas sur *Personnage*, *Quick Commands*, *Fiche RPG*, *Vaisseau* ou *Instrument de bord*. Chaque élément se déplace, se renomme, change de taille ou de couleur, ou se retire, santé et oxygène compris. Un point orange marque un onglet que tu as modifié. **↺ Réinitialiser** le remet comme au départ, et **⧉ Dupliquer** le copie dans une nouvelle vue. Un onglet modifié ne compte pas dans les 10 vues. Les overlays d'un onglet gardent son apparence d'origine : pour montrer ta version par-dessus le jeu, duplique l'onglet, puis choisis la nouvelle vue.
 - **Personnaliser** : choisis l'**habillage** de la vue (*Standard*, *HUD vaisseau*, *Cockpit*, *Instrument de bord*, *HUD personnage*). Le bouton **⚙** d'une case change son nom affiché et son style : carte, anneau, arc, barre, segments, chiffre en gros, ligne, règle ou arc de cap, interrupteur, touche Stream Deck, et les dessins des onglets *Personnage* et *Quick Commands* (cadran, barre à crans, tracé du pouls, touche HUD…). Les boucliers ont leurs propres styles **anneau** et **segments** (un arc par face, la recharge est animée), et chaque face peut être une case à part. Les actions sensibles peuvent demander de **glisser** ou de **maintenir 1,5 s**. La largeur d'une case va de 1 à 16 emplacements (boutons **−** / **+**).
@@ -537,7 +545,7 @@ Remplace `<PASSPHRASE>` par celle copiée dans les options du jeu. `Bearer` pren
 - L'état de la **torche** n'est pas exposé : seule l'action `toggle_flashlight` existe.
 - Les événements de mort et de réapparition sont irréguliers : l'appli se base aussi sur la santé.
 - Une trame peut ne contenir qu'une partie des sections, et les valeurs nulles (`0`, `false`) ne sont pas envoyées (proto3).
-- Certaines actions du jeu sont **dangereuses** (`v_self_destruct`, `v_eject`, `v_power_set_off`, déverrouillage des portes…) et le jeu les exécute sans confirmation. Sur le PC, l'appli web les envoie en un appui, sauf l'éjection, le largage de la cargaison volatile et la coupure d'alimentation de l'onglet Quick Commands (rester appuyé 1,5 s). Depuis une tablette ou un téléphone, l'appli demande une confirmation par défaut. Les scripts de `tools/` ne les filtrent pas.
+- Certaines actions du jeu sont **dangereuses** (`v_self_destruct`, `v_eject`, `v_power_set_off`, déverrouillage des portes…) et le jeu les exécute sans confirmation. Sur le PC, l'appli web les envoie en un appui, sauf l'éjection, le largage de la cargaison volatile et la coupure d'alimentation des onglets Quick Commands et Vaisseau (rester appuyé 1,5 s). Depuis une tablette ou un téléphone, l'appli demande une confirmation par défaut. Les scripts de `tools/` ne les filtrent pas.
 
 ## Développement
 

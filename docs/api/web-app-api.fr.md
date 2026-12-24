@@ -165,7 +165,7 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 
 - `toggle` envoie la commande opposée à l'état lu.
 - `on` et `off` n'envoient rien si la fonction est déjà dans cet état (`decision: "noop"`).
-- `409` si le vaisseau n'a pas la fonction (`code: "unavailable"`) ou si aucune commande ne convient à l'état lu (`code: "no_command"` : état inconnu sans bascule, croisière en lecture seule).
+- `409` si le vaisseau n'a pas la fonction (`code: "unavailable"`) ou si aucune commande ne convient à l'état lu (`code: "no_command"` : état inconnu sans bascule, croisière, ESP et stabilité en lecture seule).
 - En mode furtif, `master_nav` est `off` avec le mot `STEALTH` (`FURTIF` avec `?lang=fr`, depuis le contrat 1.25.0) : `toggle` et `on` envoient NAV, `off` envoie SCM.
 - Puissance générale, portes et verrous marchent dans les deux sens : couper, ouvrir et déverrouiller sont envoyés.
 

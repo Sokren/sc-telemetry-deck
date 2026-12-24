@@ -37,6 +37,9 @@
   - [Options](#options)
   - [Game on another PC](#game-on-another-pc)
   - [Game schema](#game-schema)
+  - [5.0 data](#50-data)
+  - [Debug tab](#debug-tab)
+  - [Logs](#logs)
 - [Tablet and phone](#tablet-and-phone)
 - [Connect other tools](#connect-other-tools)
   - [Public API](#public-api)
@@ -58,11 +61,16 @@
 ## What's new in 0.5.6
 
 - **Overlays over the game**: show the cards of the app, your views or a plugin over Star Citizen, on a see-through background. **Home** places them, **Insert** hides them. Each one can be left out of OBS. This needs an optional program: see [Overlays](#overlays).
+- **Tabs and views your way**: change the app's own tabs, copy them into a view, pick your colors, and go back to the original when you like. See [Views](#views).
+- **Ship tab redrawn** in the style of Character and Quick Commands, with every ship function as a key.
+- **Xeneon Edge – pilot view redrawn**: a large Ship · Flight screen on the left, the same sizes in every look and more modern bars. A view already made keeps its items: make a new one to get them.
+- **Charged pings**: three buttons in Quick Commands, with the time you choose (⚙ Options › Display).
+- **Ships with 1 or 2 shields**: an option always shows them as four sides.
+- **Coupling, G-Safe, speed limiter, proximity**: their tiles show the right state, and their buttons work again. ESP and Stability are display only, because the game ignores their commands.
 - **External access under watch**: after 5 refused calls within 10 minutes, the app pauses the access and tells you. In the logs, identical calls take a single line, and those that need your attention are highlighted.
 - **Lowered gauges**: when the game lowers the max of a gauge, for example health after a serious injury, the part out of reach is hatched red.
 - **API in English**: the texts of the app's API are in English by default, with the game's own words (COUPLED, DEPLOYED…). Add `?lang=fr` for French. The app stays in the language you chose.
-- **Ships redrawn**: nine ships of the hologram look more like the real ones (Defender, Khartu-al, Hornet Mk I, Constellation, Merlin, Blade, Mustang, Sabre, MPUV).
-- **All the ships**: a page shows every ship of the hologram in 3D, without the game (⚙ Options > About > See all the ships).
+- **Hologram**: nine ships redrawn look more like the real ones, and a page shows every ship in 3D, without the game (⚙ Options › Help › About › See all the ships).
 - The app always opens on the **Character** tab.
 
 ## What's new in 0.5.5
@@ -249,7 +257,7 @@ A small local app serves the page to your browser. Run `sc-telemetry-web.exe`: t
 - **Quick Commands**: Stream Deck-like keys for piloting (gear, lights, VTOL, decoupled, G-safe, night vision, speed limiter, and stability as display only), navigation (ATC, docking, ping, three charged pings with a time you set, quantum), personal actions, power (flight ready, power cut held 1.5 s, shields, weapons) and your favorite emotes.
 - **RPG sheet**: identity, balance, place, jurisdiction, armistice zone, CrimeStat, effects, tracked mission, resources and physiology.
 - **Ship**: a character summary at the top (health, oxygen, food, water, and a warning when the air cannot be breathed), then the shields and the compass around the hologram of the ship, dials for the hull, boost, hydrogen and quantum fuel, the warning lights, flight, weapons and quantum jump values, and keys grouped by use: **Controls** (with **Flight ready**), **Flight aids**, and **Power, weapons and navigation**. All 25 ship functions are there, clickable except cruise, ESP and stability (display only). Cutting the power and ejecting need a 1.5 s hold.
-- **🧭 Instrument panel**: a ready-made view for a tablet next to the keyboard. The warning lights come first, then the Ship section (hologram in the shield ring, speed, radar altitude, notched gauges for hull, hydrogen, quantum fuel and boost, NAV switch), **Navigation** (system, what you are near, the place, jurisdiction, armistice zone, then the quantum drive and an **Open the star map** button: the API cannot choose a destination), the function tiles, the **Commands** card (ATC, flight ready, eject by holding…), the character, the tracked mission and the performance. It cannot be edited and does not count in your 10 views.
+- **🧭 Instrument panel**: a ready-made view for a tablet next to the keyboard. The warning lights come first, then the Ship section (hologram in the shield ring, speed, radar altitude, notched gauges for hull, hydrogen, quantum fuel and boost, NAV switch), **Navigation** (system, what you are near, the place, jurisdiction, armistice zone, then the quantum drive and an **Open the star map** button: the API cannot choose a destination), the function tiles, the **Commands** card (ATC, flight ready, eject by holding…), the character, the tracked mission and the performance. It does not count in your 10 views.
 - **Your views**: see [Views](#views).
 - **Plugin tabs**: a plugin can show its page in its own tab. The pages only used to set a plugin up share the **Plugin settings** tab. See [Install and manage plugins](#install-and-manage-plugins).
 - **🐞 Debug**: off by default, see [Debug tab](#debug-tab).
@@ -535,7 +543,7 @@ Replace `<PASSPHRASE>` with the one copied from the game options. `Bearer` takes
 - The **flashlight** state is not exposed: only the `toggle_flashlight` action exists.
 - Death and respawn events are irregular: the app also relies on health.
 - A frame can contain only some sections, and zero values (`0`, `false`) are not sent (proto3).
-- Some game actions are **dangerous** (`v_self_destruct`, `v_eject`, `v_power_set_off`, unlocking doors…) and the game runs them without confirmation. On the PC, the web app sends them on one press, except eject, jettison of volatile cargo and the power cut of the Quick Commands tab (1.5 s hold). From a tablet or a phone, the app asks for a confirmation by default. The scripts in `tools/` do not filter them.
+- Some game actions are **dangerous** (`v_self_destruct`, `v_eject`, `v_power_set_off`, unlocking doors…) and the game runs them without confirmation. On the PC, the web app sends them on one press, except eject, jettison of volatile cargo and the power cut of the Quick Commands and Ship tabs (1.5 s hold). From a tablet or a phone, the app asks for a confirmation by default. The scripts in `tools/` do not filter them.
 
 ## Development
 
