@@ -4660,6 +4660,64 @@ dialog .opt-back {
 	text-align: right;
 	font-size: 17px;
 }
+/* Modern bars: a thin rounded rail with marks at each quarter, a fill that brightens towards its tip, and a light on the
+   tip. The rail does not clip, so the light can shine outside it. */
+:is(#myview, #instrument-view).cockpit .g-bar .gbar {
+	height: 8px;
+	border-radius: 4px;
+	overflow: visible;
+	background:
+		linear-gradient(90deg, transparent calc(25% - 1px), var(--line-strong) 0 25%, transparent 0 calc(50% - 1px), var(--line-strong) 0 50%, transparent 0 calc(75% - 1px), var(--line-strong) 0 75%, transparent 0),
+		color-mix(in srgb, var(--gc) 14%, var(--bg));
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gc) 26%, transparent);
+}
+:is(#myview, #instrument-view).cockpit .g-bar .gbar i {
+	position: relative;
+	border-radius: 4px;
+	background: linear-gradient(90deg, color-mix(in srgb, var(--gc) 35%, var(--bg)), var(--gc));
+	box-shadow: 0 0 10px color-mix(in srgb, var(--gc) 45%, transparent);
+}
+:is(#myview, #instrument-view).cockpit .g-bar .gbar i:not([style*="width: 0%"])::after {
+	content: "";
+	position: absolute;
+	top: -4px;
+	bottom: -4px;
+	right: -1px;
+	width: 3px;
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--gc) 35%, var(--text));
+	box-shadow: 0 0 8px var(--gc);
+}
+:is(#myview, #instrument-view).cockpit .g-bar .gblock {
+	border-radius: 0 4px 4px 0;
+}
+:is(#myview, #instrument-view).cockpit .g-bar .gvalue {
+	font-variant-numeric: tabular-nums;
+	color: color-mix(in srgb, var(--gc) 30%, var(--text));
+}
+/* One colour per resource. Orange and red alerts, and a colour picked by the player, stay. */
+:is(#myview, #instrument-view).cockpit .vitem:not(.tinted) .g-bar.level-ok {
+	--gc: var(--bar, var(--ok));
+}
+.cockpit .vitem:is([data-ref="shields"], [data-ref="oxygen"]) {
+	--bar: #4aa8ff;
+}
+.cockpit .vitem[data-ref="hull"] {
+	--bar: #9fb4c8;
+}
+.cockpit .vitem:is([data-ref="hydrogen"], [data-ref="thirst"]) {
+	--bar: #2cc9d4;
+}
+.cockpit .vitem[data-ref="quantum"] {
+	--bar: #9a7cff;
+}
+.cockpit .vitem:is([data-ref="boost"], [data-ref="hunger"]) {
+	--bar: #a4d944;
+}
+/* The one-colour themes keep their own colour. */
+:is([data-theme="green"], [data-theme="amber"]) .vitem.vitem[data-ref] {
+	--bar: initial;
+}
 /* Chiffres en tuiles : nom en petit en haut, valeur en gros. */
 :is(#myview, #instrument-view).cockpit .gauge.g-number {
 	align-items: flex-start;
@@ -7960,7 +8018,10 @@ dialog.vnew-dlg {
 	.tab-only #myview:not(:has(.tab-laid), .editing) .gauge.g-shield_ring:not(.gs2) .sv-draw {
 		max-width: 150px;
 	}
-	.tab-only #myview:not(:has(.tab-laid), .editing) .g-bar .gbar {
+	.tab-only #myview.cockpit:not(:has(.tab-laid), .editing) .g-bar .gbar {
+		height: 10px;
+	}
+	.tab-only #myview:not(:has(.tab-laid), .editing, .cockpit) .g-bar .gbar {
 		height: 14px;
 	}
 }
