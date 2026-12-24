@@ -1327,6 +1327,9 @@ export const I18N = {
 		deckAtc: "Appeler l’ATC",
 		deckDock: "Appontage",
 		deckPing: "Ping radar",
+		deckPingCharged: "Ping chargé",
+		deckPingHold: "Maintenu {0} s en jeu",
+		deckCharging: "Charge…",
 		deckQuantum: "Quantique",
 	},
 	en: {
@@ -2654,6 +2657,9 @@ export const I18N = {
 		deckAtc: "Call ATC",
 		deckDock: "Docking",
 		deckPing: "Radar ping",
+		deckPingCharged: "Charged ping",
+		deckPingHold: "Held {0} s in game",
+		deckCharging: "Charging…",
 		deckQuantum: "Quantum",
 	},
 };

@@ -1168,6 +1168,35 @@
   color: var(--cool);
 }
 
+/* Charged ping: a wide key that fills up during the charge. */
+#sctd-deck .dt-key.dt-wide {
+  grid-column: 1/-1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 58px;
+}
+
+#sctd-deck .dt-key.dt-wide .dt-key-text {
+  flex: 1;
+  text-align: left;
+}
+
+#sctd-deck .dt-key.dt-charging:before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: var(--cool);
+  transform-origin: left;
+  animation: dt-charge var(--charge,2s) linear both;
+}
+
+@keyframes dt-charge {
+  from { transform: scaleX(0); }
+}
+
 #sctd-deck .dt-key[data-hold] {
   touch-action: none;
   -webkit-touch-callout: none;

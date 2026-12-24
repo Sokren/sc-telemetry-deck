@@ -45,6 +45,10 @@ const NAV_ACTIONS = [
 	["v_invoke_ping", "radar", "deckPing"],
 	["v_toggle_qdrive_engagement", "orbit", "deckQuantum"],
 ];
+/** Charged ping: one press, the game keeps the ping held this long (`hold_ms`), then sends it. */
+const PING = "v_invoke_ping";
+const CHARGED = "ping:charged";
+export const CHARGE_MS = 2000;
 const READY = "v_flightready";
 /** Ship functions added to the Power group, so it lines up with Navigation (2 × 2). */
 const POWER_FUNCTIONS = [
@@ -459,6 +463,15 @@ export function createDeck(ctx) {
 			<span class="dt-key-line">${icon(playing ? "radio" : "lightbulb")}${off ? icon("lock-keyhole") : icon("arrow-up-right")}</span>
 			<span class="dt-key-text"><span class="dt-klabel">${esc(t("deckSos"))}</span>${code}<span class="dt-kstate">${esc(status)}</span></span></button>`;
 	}
+	/** Wide key under Navigation: it fills up while the game charges the ping. */
+	function chargedPingKey(off, why) {
+		const m = marks.get(CHARGED);
+		const status = off ? why : m === "busy" ? t("deckCharging") : m === "ok" ? t("deckAccepted") : t("deckPingHold").replace("{0}", CHARGE_MS / 1000);
+		return `<button type="button" class="cursor-interaction dt-key dt-wide${markOf(CHARGED)}${m === "busy" ? " dt-charging" : ""}" style="--charge:${CHARGE_MS}ms" data-key="${CHARGED}" data-cmd="${CHARGED}"${disabled(off)}>
+			<span class="dt-key-line">${icon("radar")}</span>
+			<span class="dt-key-text"><span class="dt-klabel">${esc(t("deckPingCharged"))}</span><span class="dt-kstate">${esc(status)}</span></span>
+			<span class="dt-key-line">${icon(off ? "lock-keyhole" : "timer")}</span></button>`;
+	}
 	function keyPage() {
 		const ship = inShip();
 		const navOff = (n) => !has(n) || !ship;
@@ -470,7 +483,7 @@ export function createDeck(ctx) {
 		const readyOff = !has(READY) || !ship;
 		return `<div class="dt-grid dt-console">
 			<div class="dt-box dt-keybox${foldBox("piloting")}">${foldCaption("piloting", "joystick", t("deckPiloting"))}<div class="dt-command">${PILOT_FUNCTIONS.map(functionKey).join("")}</div></div>
-			<div class="dt-box dt-keybox${foldBox("navigation")}">${foldCaption("navigation", "compass", t("deckNavigation"))}<div class="dt-command half">${nav.join("")}</div></div>
+			<div class="dt-box dt-keybox${foldBox("navigation")}">${foldCaption("navigation", "compass", t("deckNavigation"))}<div class="dt-command half">${nav.join("")}${chargedPingKey(navOff(PING), t(ship ? "deckUnavailable" : "deckNotInShip"))}</div></div>
 		</div>
 		<div class="dt-grid dt-tools">
 			<div class="dt-box dt-keybox dt-personal${foldBox("personal")}">${foldCaption("personal", "user-round", t("deckPersonal"))}<div class="dt-command">${personal.join("")}${sosKey()}${picker(true)}</div></div>
@@ -603,10 +616,17 @@ export function createDeck(ctx) {
 	}
 
 	// ---------- Commands ----------
-	async function run(k, labelText, doSend) {
+	/** The game may answer before the hold is over: the key stays busy for the whole charge. A refusal shows at once. */
+	async function chargePing(el) {
+		const over = new Promise((done) => setTimeout(done, CHARGE_MS));
+		const r = await ctx.send(PING, el, false, CHARGE_MS);
+		if (r?.ok) await over;
+		return r;
+	}
+	async function run(k, labelText, doSend, sending = t("deckSending")) {
 		if (marks.get(k) === "busy") return;
 		mark(k, "busy");
-		say(`${labelText} · ${t("deckSending")}`);
+		say(`${labelText} · ${sending}`);
 		let r = null;
 		try {
 			r = await doSend();
@@ -634,6 +654,7 @@ export function createDeck(ctx) {
 			setTimeout(draw, 4100);
 			return say(t("deckHelmetAsk"), "warn");
 		}
+		if (name === CHARGED) return run(CHARGED, t("deckPingCharged"), () => chargePing(el), t("deckCharging"));
 		helmetAsk = 0;
 		run(name, label(name), () => ctx.send(name, el));
 	}

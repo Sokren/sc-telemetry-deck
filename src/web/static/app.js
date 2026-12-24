@@ -170,13 +170,13 @@ const foldable = {
 const deck = createDeck({
 	t: (key) => t(key),
 	fold: foldable,
-	send: (name, el, held = false) =>
+	send: (name, el, held = false, holdMs = 0) =>
 		deckCommand(
 			(confirmed) =>
 				fetch(`/api/v1/actions/${encodeURIComponent(name)}/trigger`, {
 					method: "POST",
-					headers: { authorization: `Bearer ${token}`, "x-sctd-origin": "character", ...(confirmed ? { "content-type": "application/json" } : {}) },
-					...(confirmed ? { body: JSON.stringify({ confirm: true }) } : {}),
+					headers: { authorization: `Bearer ${token}`, "x-sctd-origin": "character", ...(confirmed || holdMs ? { "content-type": "application/json" } : {}) },
+					...(confirmed || holdMs ? { body: JSON.stringify({ ...(confirmed ? { confirm: true } : {}), ...(holdMs ? { hold_ms: holdMs } : {}) }) } : {}),
 				}),
 			el,
 			held,

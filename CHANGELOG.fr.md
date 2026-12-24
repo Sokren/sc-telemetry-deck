@@ -22,6 +22,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - Appli web : une jauge dont le jeu baisse le max, par exemple la santé à 80 % au plus après une blessure grave, le montre partout : la partie hors d’atteinte est hachurée en rouge et le nom indique « max 80 % ». Avant, seul le cadran Santé de l’onglet Personnage le faisait. Pas dessiné sur l’apparence « touche » d’une vue.
 - API : **`hold_ms`** sur `POST /api/v1/actions/{name}/trigger` garde l’action appuyée, 10 secondes au plus, pour les actions que le jeu marque `holdable` (par exemple un ping chargé).
 - Appli web : une **page avec tous les vaisseaux de l'hologramme** (⚙ Options > À propos > Voir tous les vaisseaux) : tourne et zoome chacun en 3D, et essaie son train, son VTOL, ses ailes, sa porte et sa flamme, sans le jeu.
+- Quick Commands : une touche **Ping chargé**. Un appui suffit : le jeu garde le ping maintenu 2 secondes, puis l'envoie. La touche se remplit pendant la charge.
 
 ### Modifié
 - L'appli s'ouvre toujours sur l'onglet **Personnage**. Recharger la page garde l'onglet en cours, et un lien `?view=<id>` ouvre toujours sa vue.
