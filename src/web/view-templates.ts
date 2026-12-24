@@ -72,12 +72,14 @@ function xeneonPilot(lang: Lang): ViewInput {
 		// Personnage empilés dans la 3e colonne. Une ligne pleine = 4×, une ligne de tiers = 2×.
 		sections: [
 			section("ship", t("ship"), "full", [
+				// Two rows (style.css): the shields, boost, heading and lights take both; noise goes under decoys (column 3).
+				item("shield_ring", "instrument", "shields", 0.5, "shield_ring"),
 				item("decoys", "instrument", "decoys", 0.5, "line"),
-				item("noise", "instrument", "noise", 0.5, "line"),
 				item("boost_light", "ship_info", "boost", 0.5),
 				// In the middle of the screen: 6 columns out of 16 on each side.
 				item("heading", "instrument", "heading", 1, "tape"),
 				item("annunciators", "annunciators", undefined, 1.5),
+				item("noise", "instrument", "noise", 0.5, "line", 3),
 			]),
 			section("flight", t("flight"), "third", [
 				item("flight_ready", "action", "v_flightready", 2),

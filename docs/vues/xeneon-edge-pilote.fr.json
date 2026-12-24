@@ -13,18 +13,18 @@
 					"width": "full",
 					"items": [
 						{
-							"id": "decoys",
+							"id": "shield_ring",
 							"kind": "instrument",
-							"ref": "decoys",
+							"ref": "shields",
 							"size": 0.5,
 							"display": {
-								"style": "line"
+								"style": "shield_ring"
 							}
 						},
 						{
-							"id": "noise",
+							"id": "decoys",
 							"kind": "instrument",
-							"ref": "noise",
+							"ref": "decoys",
 							"size": 0.5,
 							"display": {
 								"style": "line"
@@ -49,6 +49,16 @@
 							"id": "annunciators",
 							"kind": "annunciators",
 							"size": 1.5
+						},
+						{
+							"id": "noise",
+							"kind": "instrument",
+							"ref": "noise",
+							"size": 0.5,
+							"col": 3,
+							"display": {
+								"style": "line"
+							}
 						}
 					]
 				},

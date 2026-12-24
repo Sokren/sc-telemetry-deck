@@ -4814,6 +4814,12 @@ dialog .opt-back {
 :is(#myview, #instrument-view).cockpit .vhint {
 	display: none;
 }
+/* Ship bar with the shield ring: two rows, so decoys and noise stand one above the other beside it. */
+@media (min-width: 1021px) {
+	#myview.cockpit .vsec:not(.half, .third)[data-id="ship"] .vgrid:has(> .vitem[data-id="shield_ring"]) > .vitem:is([data-id="shield_ring"], [data-id="boost_light"], [data-id="heading"], [data-id="annunciators"]) {
+		grid-row: span 2;
+	}
+}
 :is(#myview, #instrument-view).cockpit .vcontent > .card.red {
 	border-color: var(--bad);
 	background: color-mix(in srgb, var(--bad) 14%, var(--bg));
@@ -7875,6 +7881,11 @@ dialog.vnew-dlg {
 		padding: 0 4px;
 		font-size: 15px;
 	}
+	/* Shield ring: as large as a two-row ship bar allows. */
+	#myview:not(:has(.tab-laid), .editing) .gauge.g-shield_ring:not(.gs2) {
+		min-height: 0;
+		padding: 2px;
+	}
 	/* Heading tape: larger value, marks and numbers. */
 	#myview:not(:has(.tab-laid), .editing) .g-tape {
 		min-height: 64px;
@@ -7926,6 +7937,9 @@ dialog.vnew-dlg {
 		font-size: 20px;
 	}
 	.tab-only #myview:not(:has(.tab-laid), .editing) .g-bar .glabel {
+		max-width: 150px;
+	}
+	.tab-only #myview:not(:has(.tab-laid), .editing) .gauge.g-shield_ring:not(.gs2) .sv-draw {
 		max-width: 150px;
 	}
 	.tab-only #myview:not(:has(.tab-laid), .editing) .g-bar .gbar {

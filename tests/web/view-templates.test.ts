@@ -27,8 +27,11 @@ describe("modèles de vues", () => {
 		expect(fr.look).toBe("cockpit");
 		const items = (id: string) => fr.sections.find((s) => s.id === id)!.items;
 		const find = (sec: string, id: string) => items(sec).find((i) => i.id === id)!;
-		// The heading in the middle of the top bar: as much room on its left as on its right.
-		const bar = items("ship");
+		// The heading in the middle of the top bar: as much room on its left as on its right. Shields first; noise is
+		// not counted, as it goes on the second row, under decoys.
+		expect([items("ship")[0].ref, items("ship")[0].display?.style]).toEqual(["shields", "shield_ring"]);
+		expect(find("ship", "noise").col).toBe(3);
+		const bar = items("ship").filter((i) => i.id !== "noise");
 		const at = bar.findIndex((i) => i.id === "heading");
 		const room = (list: typeof bar) => list.reduce((n, i) => n + i.size, 0);
 		expect([room(bar.slice(0, at)), room(bar.slice(at + 1))]).toEqual([1.5, 1.5]);
