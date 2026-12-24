@@ -21,8 +21,8 @@
 ## Contents
 
 - [Demo](#-demo)
+- [What's new in 0.5.6](#whats-new-in-056)
 - [What's new in 0.5.5](#whats-new-in-055)
-- [What's new in 0.5.4](#whats-new-in-054)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Plugins](#plugins)
@@ -53,18 +53,19 @@
 
 ▶️ [Watch on YouTube](https://youtu.be/m7dSLhBj_5g)
 
+## What's new in 0.5.6
+
+- **Overlays over the game**: show the cards of the app, your views or a plugin over Star Citizen, on a see-through background. **Home** places them, **Insert** hides them. Each one can be left out of OBS. This needs an optional program: see [Overlays](#overlays).
+- **External access under watch**: after 5 refused calls within 10 minutes, the app pauses the access and tells you. In the logs, identical calls take a single line, and those that need your attention are highlighted.
+- **Lowered gauges**: when the game lowers the max of a gauge, for example health after a serious injury, the part out of reach is hatched red.
+- **API in English**: the texts of the app's API are in English by default, with the game's own words (COUPLED, DEPLOYED…). Add `?lang=fr` for French. The app stays in the language you chose.
+- The app always opens on the **Character** tab.
+
 ## What's new in 0.5.5
 
 - **Hologram of your ship**: the ship you fly shows in 3D in the middle of the shields, with its flame, landing gear, wings and hull state; a tap opens it in large. The ships are drawn by hand, from pictures of the ships: there may be mistakes. **⚙ Options › Display** brings the app icon back.
 - **Character status**: a badge in the Character tab says where your character is (on foot, pilot, gunner, EVA, downed…), with a warning next to it when the air is not breathable.
 - **Plugin settings**: one tab holds the pages only used to set a plugin up. A plugin tab no longer stays on "This content is blocked" after the app restarts.
-
-## What's new in 0.5.4
-
-- **Full screen on one tab**: a second full screen button shows the open tab only, without the header and the tabs. **Exit** (or Esc) leaves it.
-- **Recoverable health**: when an injury lowers the health max, the health dial in the Character tab shows that max ("MAX 95 %"), what you can still recover and what is blocked.
-- **Pulse and temperature**: in the Character tab, the pulse sweeps like a medical monitor and turns orange then red when it races; the body temperature takes a colour when it is too low or too high.
-- **Shields**: an icon replaces the word "Down": a red crossed-out shield when they are down, a grey shield when they are switched off (NAV mode or generators off).
 
 The details of these versions and all the earlier ones are in the [changelog](CHANGELOG.md).
 
@@ -427,6 +428,7 @@ The web app exposes a documented REST API for stream overlays, bots, dashboards 
 - Read the character, the ship instruments, the warning lights and the ship functions.
 - Trigger actions, press ship functions and manage views.
 - Get real-time updates with Server-Sent Events (SSE) on `/api/v1/events`.
+- The texts are in English. Add `?lang=fr` to a request for French.
 - Each request needs a token (`Authorization: Bearer …`). The app's admin token, saved in `%APPDATA%\SC Telemetry Deck\settings.json`, only works on the PC.
 
 Every endpoint, with examples: [web app API reference](docs/api/web-app-api.md).

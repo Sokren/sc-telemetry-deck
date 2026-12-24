@@ -23,8 +23,8 @@
 ## Sommaire
 
 - [Démo](#-démo)
+- [Nouveautés de la 0.5.6](#nouveautés-de-la-056)
 - [Nouveautés de la 0.5.5](#nouveautés-de-la-055)
-- [Nouveautés de la 0.5.4](#nouveautés-de-la-054)
 - [Prérequis](#prérequis)
 - [Installation](#installation)
 - [Plugins](#plugins)
@@ -55,18 +55,19 @@
 
 ▶️ [Voir sur YouTube](https://youtu.be/m7dSLhBj_5g)
 
+## Nouveautés de la 0.5.6
+
+- **Overlays par-dessus le jeu** : affiche les cartes de l'appli, tes vues ou un plugin par-dessus Star Citizen, sur un fond transparent. **Home** les place, **Inser** les cache. Chacun peut être retiré d'OBS. Il faut un programme facultatif : voir [Overlays](#overlays).
+- **Accès externes surveillés** : après 5 appels refusés en 10 minutes, l'appli met l'accès en pause et te le signale. Dans les journaux, les appels identiques tiennent sur une ligne, et ceux qui demandent ton attention sont surlignés.
+- **Jauges au max baissé** : quand le jeu baisse le max d'une jauge, par exemple la santé après une blessure grave, la partie hors d'atteinte est hachurée en rouge.
+- **API en anglais** : les textes de l'API de l'appli sont en anglais par défaut, avec les mots du jeu (COUPLED, DEPLOYED…). Ajoute `?lang=fr` pour le français. L'appli reste dans la langue que tu as choisie.
+- L'appli s'ouvre toujours sur l'onglet **Personnage**.
+
 ## Nouveautés de la 0.5.5
 
 - **Hologramme de ton vaisseau** : le vaisseau que tu pilotes s'affiche en 3D au centre des boucliers, avec sa flamme, son train, ses ailes et l'état de sa coque ; un appui l'ouvre en grand. Les vaisseaux sont dessinés à la main, d'après des images des vaisseaux : il peut y avoir des erreurs. **⚙ Options › Affichage** remet l'icône de l'appli.
 - **Statut du perso** : une pastille dans l'onglet Personnage dit où en est ton perso (à pied, pilote, mitrailleur, EVA, à terre…), avec un avertissement à côté quand l'air est irrespirable.
 - **Réglages des plugins** : un seul onglet réunit les pages qui servent seulement à régler un plugin. L'onglet d'un plugin ne reste plus sur « Ce contenu est bloqué » après un redémarrage de l'appli.
-
-## Nouveautés de la 0.5.4
-
-- **Plein écran d'un onglet** : un second bouton plein écran n'affiche que l'onglet ouvert, sans l'en-tête ni les onglets. **Quitter** (ou Échap) en sort.
-- **Santé récupérable** : quand une blessure baisse le max de santé, la jauge Santé de l'onglet Personnage montre ce max (« MAX 95 % »), ce qui reste récupérable et ce qui est bloqué.
-- **Pouls et température** : dans l'onglet Personnage, le pouls défile comme sur un moniteur médical et passe en orange puis en rouge quand il s'emballe ; la température du corps prend une couleur selon qu'elle est trop basse ou trop haute.
-- **Boucliers** : une icône remplace le mot « Tombés » : bouclier barré rouge quand ils sont tombés, bouclier gris quand ils sont désactivés (mode Navigation ou générateurs coupés).
 
 Le détail de ces versions et toutes les précédentes sont dans le [journal des modifications](CHANGELOG.fr.md).
 
@@ -429,6 +430,7 @@ L'appli web expose une API REST documentée pour des overlays de stream, des bot
 - Lis le perso, les instruments du vaisseau, les voyants et les fonctions du vaisseau.
 - Déclenche des actions, appuie sur les fonctions du vaisseau et gère les vues.
 - Reçois les mises à jour en temps réel avec les Server-Sent Events (SSE) sur `/api/v1/events`.
+- Les textes sont en anglais. Ajoute `?lang=fr` à une requête pour les avoir en français.
 - Chaque requête demande un jeton (`Authorization: Bearer …`). Le jeton admin de l'appli, enregistré dans `%APPDATA%\SC Telemetry Deck\settings.json`, ne marche que sur le PC.
 
 Tous les points d'accès, avec des exemples : [référence de l'API de l'appli web](docs/api/web-app-api.fr.md).

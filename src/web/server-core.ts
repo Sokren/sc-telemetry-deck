@@ -22,7 +22,7 @@ import { overlayProgram } from "./overlay-program.js";
 import { isLoopback, lanCards, LanManager } from "./lan.js";
 import { staticFiles } from "./static-files.js";
 
-export const VERSION = "0.5.5";
+export const VERSION = "0.5.6";
 
 /**
  * Name shown next to the app's name (page title, top bar, console) when `SCTD_LABEL` is set: tells a test copy of the
