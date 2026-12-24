@@ -22,7 +22,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Web app: a gauge whose max is lowered by the game, for example health at 80 % at most after a serious injury, shows it everywhere: the part out of reach is hatched red and the label says « max 80 % ». Before, only the Health dial of the Character tab did. Not drawn on the « key » look of a view.
 - API: **`hold_ms`** on `POST /api/v1/actions/{name}/trigger` keeps the action pressed, up to 10 seconds, for the actions the game lists as `holdable` (for example a charged ping).
 - Web app: a **page with every ship of the hologram** (⚙ Options > About > See all the ships): turn and zoom each one in 3D, and try its landing gear, VTOL, wings, door and flame, without the game.
-- Quick Commands: a **Charged ping** key. One press is enough: the game keeps the ping held for 2 seconds, then sends it. The key fills up during the charge.
+- Quick Commands: a **Charged ping** key. Its charge lasts as long as your press, 10 seconds at most (the game's limit). The game starts charging when you release the key. Slide off the key to cancel.
 
 ### Changed
 - The app always opens on the **Character** tab. Reloading the page keeps the current tab, and a `?view=<id>` link still opens its view.
@@ -37,6 +37,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 - Decoupled mode: the function says DECOUPLED, no longer “—”, and its button goes back to coupled.
 - The coupling button works again: the game accepts the “decouple” and “couple” commands but does nothing, so the app sends its toggle.
 - Flight settings turned off (G-Safe, speed limiter…): the function says OFF, no longer “—”, and its button sends the command again.
+- Proximity assist: the function says ON as soon as the setting is on, even far from any obstacle. It used to stay OFF and its button seemed to do nothing. Same for G-Safe and ESP while the game keeps them waiting.
 - On a ship with no quantum fuel tank, the quantum fuel shows « — », no longer 0 % in red.
 - In stealth mode, the NAV / SCM function says STEALTH, no longer « — ». A press goes to NAV.
 - API docs: the game's API is documented by CIG, needs a passphrase and sends 20 frames per second; 25 ship functions, `game` in the `state` event.

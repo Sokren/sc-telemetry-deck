@@ -22,7 +22,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - Appli web : une jauge dont le jeu baisse le max, par exemple la santé à 80 % au plus après une blessure grave, le montre partout : la partie hors d’atteinte est hachurée en rouge et le nom indique « max 80 % ». Avant, seul le cadran Santé de l’onglet Personnage le faisait. Pas dessiné sur l’apparence « touche » d’une vue.
 - API : **`hold_ms`** sur `POST /api/v1/actions/{name}/trigger` garde l’action appuyée, 10 secondes au plus, pour les actions que le jeu marque `holdable` (par exemple un ping chargé).
 - Appli web : une **page avec tous les vaisseaux de l'hologramme** (⚙ Options > À propos > Voir tous les vaisseaux) : tourne et zoome chacun en 3D, et essaie son train, son VTOL, ses ailes, sa porte et sa flamme, sans le jeu.
-- Quick Commands : une touche **Ping chargé**. Un appui suffit : le jeu garde le ping maintenu 2 secondes, puis l'envoie. La touche se remplit pendant la charge.
+- Quick Commands : une touche **Ping chargé**. Sa charge dure le temps de ton appui, 10 secondes au plus (limite du jeu). Le jeu commence la charge quand tu relâches la touche. Glisse hors de la touche pour annuler.
 
 ### Modifié
 - L'appli s'ouvre toujours sur l'onglet **Personnage**. Recharger la page garde l'onglet en cours, et un lien `?view=<id>` ouvre toujours sa vue.
@@ -37,6 +37,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 - Mode découplé : la fonction indique DÉCOUPLÉ, et non plus « — », et son bouton remet le couplage.
 - Le bouton Couplage agit de nouveau : le jeu accepte les commandes « découpler » et « coupler » sans rien faire, l'appli envoie donc sa bascule.
 - Réglages de vol coupés (G-Safe, limiteur de vitesse…) : la fonction indique OFF, et non plus « — », et son bouton envoie de nouveau la commande.
+- Assistance de proximité : la fonction indique ON dès que le réglage est activé, même loin de tout obstacle. Avant, elle restait sur OFF et son bouton semblait sans effet. De même pour G-Safe et l'ESP quand le jeu les met en attente.
 - Sur un vaisseau sans réservoir quantique, le carburant quantique affiche « — », et non plus 0 % en rouge.
 - En mode furtif, la fonction NAV / SCM indique FURTIF, et non plus « — ». Un appui passe en NAV.
 - Doc de l’API : l’API du jeu est documentée par CIG, demande une passphrase et envoie 20 trames par seconde ; 25 fonctions vaisseau, `game` dans l’événement `state`.

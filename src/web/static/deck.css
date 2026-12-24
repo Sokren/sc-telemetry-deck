@@ -1168,8 +1168,12 @@
   color: var(--cool);
 }
 
-/* Charged ping: a wide key that fills up during the charge. */
+/* Charged ping: a wide key that fills up while held, then empties while the game charges. */
 #sctd-deck .dt-key.dt-wide {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
   grid-column: 1/-1;
   flex-direction: row;
   align-items: center;
@@ -1183,18 +1187,27 @@
   text-align: left;
 }
 
-#sctd-deck .dt-key.dt-charging:before {
+#sctd-deck .dt-key:is(.dt-filling,.dt-charging):before {
   content: "";
   position: absolute;
   inset: auto 0 0;
   height: 5px;
   background: var(--cool);
   transform-origin: left;
-  animation: dt-charge var(--charge,2s) linear both;
+  animation: dt-fill var(--charge) linear both;
 }
 
-@keyframes dt-charge {
+#sctd-deck .dt-key.dt-charging:before {
+  animation-name: dt-empty;
+}
+
+@keyframes dt-fill {
   from { transform: scaleX(0); }
+}
+
+@keyframes dt-empty {
+  from { transform: scaleX(var(--level)); }
+  to { transform: scaleX(0); }
 }
 
 #sctd-deck .dt-key[data-hold] {

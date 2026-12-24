@@ -45,10 +45,18 @@ const NAV_ACTIONS = [
 	["v_invoke_ping", "radar", "deckPing"],
 	["v_toggle_qdrive_engagement", "orbit", "deckQuantum"],
 ];
-/** Charged ping: one press, the game keeps the ping held this long (`hold_ms`), then sends it. */
+/**
+ * Charged ping: the time the button is held becomes `hold_ms`. The game takes a duration, not a press then a release,
+ * so its own charge starts when the player lets go.
+ */
 const PING = "v_invoke_ping";
 const CHARGED = "ping:charged";
-export const CHARGE_MS = 2000;
+/** Longest hold the game accepts (MAX_HOLD_MS on the server). */
+export const CHARGE_MAX_MS = 10_000;
+/** Shorter than this is a tap: a normal ping. */
+export const CHARGE_TAP_MS = 250;
+/** `hold_ms` to send for a button held `ms`; 0 = a normal press. */
+export const chargeFor = (ms) => (ms < CHARGE_TAP_MS ? 0 : Math.min(CHARGE_MAX_MS, Math.round(ms)));
 const READY = "v_flightready";
 /** Ship functions added to the Power group, so it lines up with Navigation (2 × 2). */
 const POWER_FUNCTIONS = [
@@ -59,6 +67,8 @@ const POWER = "power_main";
 /** Morse SOS key (not a game action: it goes through the app's Morse player). */
 const SOS = "morse:sos";
 export const HOLD_MS = 1500;
+/** Keys used by holding them: power cut and charged ping. */
+const HELD_KEYS = "[data-hold], [data-charge]";
 
 export const FAV_KEY = "sctd-emote-favorites";
 export const FAV_MAX = 12;
@@ -169,6 +179,8 @@ export function createDeck(ctx) {
 	let noteTimer;
 	let helmetAsk = 0;
 	let held = null;
+	/** Hold sent with the last charged ping, in ms (0: a tap). */
+	let charge = 0;
 
 	function safeGet(k) {
 		try {
@@ -463,11 +475,15 @@ export function createDeck(ctx) {
 			<span class="dt-key-line">${icon(playing ? "radio" : "lightbulb")}${off ? icon("lock-keyhole") : icon("arrow-up-right")}</span>
 			<span class="dt-key-text"><span class="dt-klabel">${esc(t("deckSos"))}</span>${code}<span class="dt-kstate">${esc(status)}</span></span></button>`;
 	}
-	/** Wide key under Navigation: it fills up while the game charges the ping. */
+	const seconds = (ms) => `${(ms / 1000).toLocaleString(t("deckLocale"), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+	/** Wide key under Navigation: it fills up while held (10 s = full), then empties while the game charges the ping. */
 	function chargedPingKey(off, why) {
 		const m = marks.get(CHARGED);
-		const status = off ? why : m === "busy" ? t("deckCharging") : m === "ok" ? t("deckAccepted") : t("deckPingHold").replace("{0}", CHARGE_MS / 1000);
-		return `<button type="button" class="cursor-interaction dt-key dt-wide${markOf(CHARGED)}${m === "busy" ? " dt-charging" : ""}" style="--charge:${CHARGE_MS}ms" data-key="${CHARGED}" data-cmd="${CHARGED}"${disabled(off)}>
+		const holding = held?.key === CHARGED;
+		const charging = m === "busy" && charge > 0;
+		const status = holding ? seconds(heldMs()) : off ? why : charging ? `${t("deckCharging")} ${seconds(charge)}` : m === "ok" ? t("deckAccepted") : t("deckPingHold").replace("{0}", CHARGE_MAX_MS / 1000);
+		const vars = holding ? ` style="--charge:${CHARGE_MAX_MS}ms"` : charging ? ` style="--charge:${charge}ms;--level:${charge / CHARGE_MAX_MS}"` : "";
+		return `<button type="button" class="cursor-interaction dt-key dt-wide${markOf(CHARGED)}${holding ? " dt-filling" : charging ? " dt-charging" : ""}"${vars} data-key="${CHARGED}" data-charge${disabled(off)}>
 			<span class="dt-key-line">${icon("radar")}</span>
 			<span class="dt-key-text"><span class="dt-klabel">${esc(t("deckPingCharged"))}</span><span class="dt-kstate">${esc(status)}</span></span>
 			<span class="dt-key-line">${icon(off ? "lock-keyhole" : "timer")}</span></button>`;
@@ -617,9 +633,9 @@ export function createDeck(ctx) {
 
 	// ---------- Commands ----------
 	/** The game may answer before the hold is over: the key stays busy for the whole charge. A refusal shows at once. */
-	async function chargePing(el) {
-		const over = new Promise((done) => setTimeout(done, CHARGE_MS));
-		const r = await ctx.send(PING, el, false, CHARGE_MS);
+	async function chargePing(el, ms) {
+		const over = new Promise((done) => setTimeout(done, ms));
+		const r = await ctx.send(PING, el, false, ms);
 		if (r?.ok) await over;
 		return r;
 	}
@@ -654,7 +670,6 @@ export function createDeck(ctx) {
 			setTimeout(draw, 4100);
 			return say(t("deckHelmetAsk"), "warn");
 		}
-		if (name === CHARGED) return run(CHARGED, t("deckPingCharged"), () => chargePing(el), t("deckCharging"));
 		helmetAsk = 0;
 		run(name, label(name), () => ctx.send(name, el));
 	}
@@ -681,15 +696,44 @@ export function createDeck(ctx) {
 	}
 
 	// Power off: hold 1.5 s (releasing or leaving the button cancels).
+	// Charged ping: releasing sends it, leaving the button cancels.
+	const heldMs = () => Math.min(CHARGE_MAX_MS, performance.now() - held.start);
 	function stopHold(cancelled = true) {
 		if (!held) return;
 		clearTimeout(held.timer);
+		clearInterval(held.tick);
+		const text = t(held.key === CHARGED ? "deckPingCancelled" : "deckHoldCancelled");
 		held = null;
-		if (cancelled) say(t("deckHoldCancelled"), "warn");
+		if (cancelled) say(text, "warn");
 		else draw();
 	}
+	function startCharge(el, token) {
+		if (marks.get(CHARGED) === "busy") return;
+		held = {
+			key: CHARGED,
+			token,
+			el,
+			start: performance.now(),
+			timer: setTimeout(sendCharge, CHARGE_MAX_MS),
+			tick: setInterval(() => {
+				const line = held.el.querySelector(".dt-kstate");
+				if (line) line.textContent = seconds(heldMs());
+			}, 100),
+		};
+		say(t("deckPingRelease"));
+	}
+	function sendCharge() {
+		const { el } = held;
+		charge = chargeFor(heldMs());
+		stopHold(false);
+		if (el.disabled) return say(t("deckPingCancelled"), "warn");
+		run(CHARGED, t("deckPingCharged"), () => chargePing(el, charge), charge ? `${t("deckCharging")} ${seconds(charge)}` : undefined);
+	}
+	/** Pointer or key released on the button. */
+	const letGo = () => (held.key === CHARGED ? sendCharge() : stopHold());
 	function startHold(el, token) {
 		if (held || el.disabled) return;
+		if (el.hasAttribute("data-charge")) return startCharge(el, token);
 		held = {
 			key: el.dataset.key,
 			token,
@@ -719,29 +763,29 @@ export function createDeck(ctx) {
 		if (!b || b.disabled || !root.contains(b)) return;
 		if (b.dataset.pick) return openEmotes(b.dataset.pick === "open");
 		if (b.dataset.fav) return onFavorite(b);
-		if (b.dataset.hold) return; // pointer and keys below
+		if (b.matches(HELD_KEYS)) return; // pointer and keys below
 		if (b.dataset.fn) return onFunction(b);
 		if (b.dataset.cmd) return onCommand(b);
 	});
 	root.addEventListener("pointerdown", (e) => {
-		const b = e.target.closest("[data-hold]");
+		const b = e.target.closest(HELD_KEYS);
 		if (!b || e.button !== 0 || b.disabled) return;
 		e.preventDefault();
 		b.setPointerCapture?.(e.pointerId);
 		startHold(b, e.pointerId);
 	});
-	const release = (e) => {
-		if (held && held.token === e.pointerId) stopHold();
-	};
-	root.addEventListener("pointerup", release);
-	root.addEventListener("pointercancel", release);
+	root.addEventListener("pointerup", (e) => held && held.token === e.pointerId && letGo());
+	root.addEventListener("pointercancel", (e) => held && held.token === e.pointerId && stopHold());
+	// A long press must not open the browser's menu, and a key released in another window is never seen.
+	root.addEventListener("contextmenu", (e) => e.target.closest?.(HELD_KEYS) && e.preventDefault());
+	window.addEventListener("blur", () => stopHold());
 	root.addEventListener("pointermove", (e) => {
 		if (!held || held.token !== e.pointerId) return;
 		const r = held.el.getBoundingClientRect();
 		if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) stopHold();
 	});
 	root.addEventListener("keydown", (e) => {
-		const b = e.target.closest?.("[data-hold]");
+		const b = e.target.closest?.(HELD_KEYS);
 		if (b && (e.key === " " || e.key === "Enter")) {
 			e.preventDefault();
 			if (!e.repeat) startHold(b, "key");
@@ -749,7 +793,7 @@ export function createDeck(ctx) {
 		if (e.key === "Escape" && emotesOpen) openEmotes(false);
 	});
 	root.addEventListener("keyup", (e) => {
-		if (held?.token === "key" && (e.key === " " || e.key === "Enter")) stopHold();
+		if (held?.token === "key" && (e.key === " " || e.key === "Enter")) letGo();
 	});
 	root.addEventListener("toggle", (e) => {
 		if (e.target.tagName !== "DETAILS") return;

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { countdown, dialCap, EMOTE_GROUPS, esc, FAV_MAX, readFavorites, toggleFavorite } from "../../src/web/static/deck.js";
+import { CHARGE_MAX_MS, chargeFor, countdown, dialCap, EMOTE_GROUPS, esc, FAV_MAX, readFavorites, toggleFavorite } from "../../src/web/static/deck.js";
+import { MAX_HOLD_MS } from "../../src/web/routes/actions.js";
 import actions from "../../schema/actions.json" with { type: "json" };
 
 describe("deck: favorite emotes", () => {
@@ -19,6 +20,15 @@ describe("deck: favorite emotes", () => {
 		const full = Array.from({ length: FAV_MAX }, (_, i) => `emote_x${i}`);
 		expect(toggleFavorite(full, "emote_wave")).toBeNull();
 		expect(toggleFavorite(full, "emote_x0")).toHaveLength(FAV_MAX - 1);
+	});
+});
+
+describe("deck: charged ping", () => {
+	test("the time held is the hold sent: a tap is a normal ping, the game's limit is never passed", () => {
+		expect(chargeFor(120)).toBe(0);
+		expect(chargeFor(1499.6)).toBe(1500);
+		expect(chargeFor(60_000)).toBe(MAX_HOLD_MS);
+		expect(CHARGE_MAX_MS).toBe(MAX_HOLD_MS);
 	});
 });
 

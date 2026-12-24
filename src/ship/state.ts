@@ -28,14 +28,15 @@ function deployment(x: unknown): ShipState {
 const answers = (settings: Obj): boolean => Object.values(settings).some((s) => obj(s)?.enabled === true);
 
 /**
- * `Availability{enabled, active}` of a flight setting. The game empties it (`{}`: no `enabled`, no `active`) when the
- * player turns the setting off, seen in game on `ifcs_coupled` and `ifcs_cruise_mode` (2026-12-24): empty reads as off.
+ * `Availability{enabled, active}` of a flight setting. The game empties it (`{}`) when the player turns the setting off,
+ * whatever the setting (tried in game on six of them, 2026-12-24): empty reads as off. `enabled` without `active` is a
+ * setting turned on that has nothing to do right now (proximity assist away from obstacles, ESP in NAV): on.
  * Setting absent, or no setting at all that can be toggled: the ship does not have it.
  */
 function availability(settings: Obj, key: string): ShipState {
 	const a = obj(settings[key]);
 	if (!a || !answers(settings)) return "unavailable";
-	return bool(a.active);
+	return bool(a.enabled === true || a.active === true);
 }
 
 /** Decoupled = not coupled. */
@@ -109,7 +110,8 @@ export function readShipState(id: ShipFunctionId, vehicle: Obj | undefined, acto
 		case "wind_comp":
 			return availability(settings, "ifcs_wind_compensation");
 		case "ifcs_core":
-			return availability(settings, "ifcs_core");
+			// The core itself: `enabled` without `active` is a core that is offline.
+			return availability(settings, "ifcs_core") === "unavailable" ? "unavailable" : bool(obj(settings.ifcs_core)?.active);
 		case "night_vision":
 			return flight ? bool(settings.flight_light_amplification) : "unavailable";
 		case "master_nav":
