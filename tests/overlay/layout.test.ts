@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { describe, expect, test } from "vitest";
 
-const { EDGES, fit, firstPlace, firstWidth, nextOpacity, nextWidth, pageUrl, resize, sizeOf, zoomOf } = createRequire(import.meta.url)("../../overlay/layout.js");
+const { EDGES, fit, firstPlace, firstWidth, nextOpacity, pageUrl, resize, sizeOf, zoomOf } = createRequire(import.meta.url)("../../overlay/layout.js");
 const screen = { x: 0, y: 0, width: 3440, height: 1440 };
 
 describe("overlay windows", () => {
@@ -37,10 +37,12 @@ describe("overlay windows", () => {
 		expect(places.every((p) => p.x >= 0 && p.y >= 0 && p.y < 1080)).toBe(true);
 	});
 
-	test("buttons: width within limits, background in steps then back to 0", () => {
-		expect(nextWidth(500, 1)).toBe(550);
-		expect(nextWidth(165, -1)).toBe(160);
-		expect(nextWidth(3800, 1)).toBe(3840);
+	test("buttons hidden: the window is as low as its card", () => {
+		expect(sizeOf({ width: 260, naturalWidth: 520 }, page(120), true, true)).toEqual({ width: 260, height: 60 });
+		expect(sizeOf({ width: 260, naturalWidth: 520 }, page(20), true, true)).toEqual({ width: 260, height: 32 });
+	});
+
+	test("background in steps then back to 0", () => {
 		expect([0, 45, 50, 90, 100].map(nextOpacity)).toEqual([15, 60, 60, 100, 0]);
 	});
 

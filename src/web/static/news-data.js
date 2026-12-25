@@ -45,7 +45,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"While placing, pull a side to close the empty room, or a corner to make everything bigger; ↺ brings the original size back."
+							"While placing, pull a side to close the empty room, or a corner to make everything bigger; ↺ brings the original size back, and ▾ hides the buttons to see the cards better."
 						],
 						[
 							"li",
@@ -53,7 +53,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"They need the optional `sc-telemetry-overlay-0.5.6.zip` and the game in **Borderless Window**. The mouse goes through them: their buttons show their state but cannot be clicked."
+							"They need the overlay program, already in the portable version (for the exe: `sc-telemetry-overlay-0.5.6.zip`), and the game in **Borderless Window**. The mouse goes through them: their buttons show their state but cannot be clicked."
 						],
 						[
 							"li",
@@ -246,7 +246,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"Pendant le placement, tire un bord pour resserrer les espaces vides, ou un coin pour tout agrandir ; ↺ remet la taille d'origine."
+							"Pendant le placement, tire un bord pour resserrer les espaces vides, ou un coin pour tout agrandir ; ↺ remet la taille d'origine, et ▾ cache les boutons pour mieux voir les cartes."
 						],
 						[
 							"li",
@@ -254,7 +254,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"Il faut le fichier facultatif `sc-telemetry-overlay-0.5.6.zip` et le jeu en **Fenêtré sans bordure**. La souris les traverse : leurs boutons montrent leur état, mais on ne peut pas cliquer dessus."
+							"Il faut le programme d'overlay, déjà dans la version portable (pour l'exe : `sc-telemetry-overlay-0.5.6.zip`), et le jeu en **Fenêtré sans bordure**. La souris les traverse : leurs boutons montrent leur état, mais on ne peut pas cliquer dessus."
 						],
 						[
 							"li",

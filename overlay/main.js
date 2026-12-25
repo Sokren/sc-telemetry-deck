@@ -8,7 +8,7 @@ const { appendFileSync, mkdirSync, readFileSync, writeFileSync } = require("node
 const { join } = require("node:path");
 const { guard } = require("./guard.js");
 const { KEYS, POLL_MS: KEYS_MS, shortcuts, windowsKeys } = require("./keys.js");
-const { EDGES, firstPlace, firstWidth, fit, nextOpacity, nextWidth, pageUrl, resize, sizeOf, zoomOf } = require("./layout.js");
+const { EDGES, firstPlace, firstWidth, fit, nextOpacity, pageUrl, resize, sizeOf, zoomOf } = require("./layout.js");
 
 const SETTINGS = join(process.env.APPDATA ?? app.getPath("home"), "SC Telemetry Deck");
 const POLL_MS = 1000;
@@ -28,11 +28,11 @@ const FR = {
 	hide: "Tout cacher (Inser)",
 	captured: "Visible ou non dans OBS et les captures d'écran",
 	quit: "Quitter",
-	smaller: "Plus petit",
-	bigger: "Plus grand",
 	reset: "Taille d'origine",
 	background: "Force du fond",
 	remove: "Ne plus l'afficher",
+	bare: "Cacher les boutons (Home termine le placement)",
+	options: "Montrer les boutons",
 	done: "Terminer le placement",
 };
 const EN = {
@@ -40,11 +40,11 @@ const EN = {
 	hide: "Hide all (Insert)",
 	captured: "Visible or not in OBS and screenshots",
 	quit: "Quit",
-	smaller: "Smaller",
-	bigger: "Bigger",
 	reset: "Original size",
 	background: "Background strength",
 	remove: "Stop showing it",
+	bare: "Hide the buttons (Home finishes placing)",
+	options: "Show the buttons",
 	done: "Finish placing",
 };
 
@@ -66,6 +66,8 @@ let wantsMouse = false;
 let active = false;
 /** The app does not answer: nothing is shown, whatever a page still reports. */
 let offline = false;
+/** Buttons hidden on every overlay while placing, to see the cards as they are. */
+let bare = false;
 let missed = 0;
 
 /** What was shown or hidden and why (`overlay/overlay.log` in the settings folder, started again each time; no game data). */
@@ -113,7 +115,9 @@ const changeAll = (body) => change("/api/v1/overlays", body);
 async function poll() {
 	const asked = changes;
 	try {
-		const next = await call("POST", "/api/v1/overlays/program", { running: true });
+		let next = await call("POST", "/api/v1/overlays/program", { running: true });
+		// Asked again at once: the names came in the language before.
+		if (speak(next.lang)) next = await call("POST", "/api/v1/overlays/program", { running: true });
 		lastAnswer = Date.now();
 		missed = 0;
 		if (!appRuns()) appPid = undefined;
@@ -133,6 +137,15 @@ async function poll() {
 		}
 	}
 	setTimeout(poll, POLL_MS);
+}
+
+/** Language of the app's page on the PC; Windows' own until the page has said it. */
+function speak(lang) {
+	const next = lang === "fr" ? FR : lang === "en" ? EN : words;
+	if (next === words) return false;
+	words = next;
+	menuKey = "";
+	return true;
 }
 
 /** Process of the app that started this program; forgotten once it ended while another app answers in its place. */
@@ -211,7 +224,7 @@ function drag(w, phase, edge) {
 	if (phase === "move") {
 		const { edge, start, mouse, area, before } = w.drag;
 		const now = screen.getCursorScreenPoint();
-		const { patch, bounds } = resize(before, w.page, start, edge, now.x - mouse.x, now.y - mouse.y, area);
+		const { patch, bounds } = resize(before, w.page, start, edge, now.x - mouse.x, now.y - mouse.y, area, bare);
 		w.item = { ...before, ...patch, x: bounds.x, y: bounds.y };
 		update(w);
 		return;
@@ -321,7 +334,7 @@ function update(w) {
 		win.webContents.setZoomFactor(zoom);
 	}
 	if (item.x !== undefined) {
-		const size = sizeOf(item, w.page, placing);
+		const size = sizeOf(item, w.page, placing, bare);
 		const area = screen.getDisplayMatching({ x: Math.round(item.x), y: Math.round(item.y), ...size }).bounds;
 		const b = fit({ x: item.x, y: item.y, ...size }, area);
 		// Only when the wanted place changed: a window being dragged is left alone.
@@ -335,7 +348,7 @@ function update(w) {
 		w.mouse = placing;
 		win.setIgnoreMouseEvents(!placing);
 	}
-	if (w.loaded) win.webContents.send("placing", placing ? { name: item.name, opacity: item.kind === "plugin" ? undefined : item.opacity, captured: item.captured, zoom, pageHeight: item.pageHeight, words } : undefined);
+	if (w.loaded) win.webContents.send("placing", placing ? { name: item.name, opacity: item.kind === "plugin" ? undefined : item.opacity, captured: item.captured, zoom, pageHeight: item.pageHeight, bare, words } : undefined);
 	// Left out of screen captures (Windows 10 2004 or later) before it is ever shown.
 	if (w.captured !== item.captured) {
 		w.captured = item.captured;
@@ -415,10 +428,11 @@ function start() {
 	ipcMain.on("button", (e, name) => {
 		const w = from(e);
 		if (!w || !state?.placing) return;
-		const { id, width, opacity, captured } = w.item;
-		if (name === "smaller") void changeItem(id, { width: nextWidth(width, -1) });
-		else if (name === "bigger") void changeItem(id, { width: nextWidth(width, 1) });
-		else if (name === "reset") void changeItem(id, { width: firstWidth(w.item), pageWidth: null, pageHeight: null });
+		const { id, opacity, captured } = w.item;
+		if (name === "bare" || name === "options") {
+			bare = name === "bare";
+			for (const other of windows.values()) update(other);
+		} else if (name === "reset") void changeItem(id, { width: firstWidth(w.item), pageWidth: null, pageHeight: null });
 		else if (name === "background") void changeItem(id, { opacity: nextOpacity(opacity) });
 		else if (name === "captured") void changeItem(id, { captured: !captured });
 		else if (name === "remove") void changeItem(id, { on: false });

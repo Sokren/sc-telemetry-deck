@@ -10029,6 +10029,10 @@
 					"hidden": {
 						"type": "boolean"
 					},
+					"lang": {
+						"type": "string",
+						"description": "Language of the PC's page, once it has said it: the overlay program speaks it too — langue de la page du PC, dès qu'elle l'a dite : le programme d'overlay la prend aussi"
+					},
 					"program": {
 						"type": "object",
 						"required": [

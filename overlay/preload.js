@@ -6,6 +6,7 @@ const { ipcRenderer } = require("electron");
 let placing;
 let frame;
 let bar;
+let options;
 let title;
 let background;
 let captured;
@@ -89,7 +90,11 @@ function build() {
 		button:hover{background:#2a323d}
 		button[data-name=done]{background:#e2b84a;color:#12161c}
 		button[data-off]{text-decoration:line-through;color:#8b95a3}
-		button[hidden]{display:none}`;
+		button[hidden],.bar[hidden]{display:none}
+		/* Nearly see-through, not quite: Windows gives the mouse of a see-through point to the window behind. */
+		.frame[data-bare]{background:rgba(18,22,28,.02)}
+		button[data-name=options]{position:absolute;top:0;right:0;margin:4px 18px 0 0;min-width:24px;height:22px;padding:0 5px;font:600 12px system-ui,sans-serif;opacity:.65}
+		button[data-name=options]:hover{opacity:1}`;
 	frame = document.createElement("div");
 	frame.className = "frame";
 	bar = document.createElement("div");
@@ -98,8 +103,9 @@ function build() {
 	title.className = "title";
 	background = button("background", "◐");
 	captured = button("captured", "OBS");
-	bar.append(title, button("smaller", "−"), button("bigger", "+"), button("reset", "↺"), background, captured, button("remove", "✕"), button("done", "OK"));
-	frame.append(...["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(handle), bar);
+	options = button("options", "☰");
+	bar.append(title, button("reset", "↺"), background, captured, button("remove", "✕"), button("bare", "▾"), button("done", "OK"));
+	frame.append(...["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(handle), bar, options);
 	shadow.append(style, frame);
 	document.body.append(host);
 	show();
@@ -121,13 +127,16 @@ function show() {
 	if (placing && pageHeight !== tall) setTall(pageHeight);
 	if (!placing) return;
 	// The page is zoomed to its chosen size; the buttons keep theirs.
-	bar.style.zoom = String(1 / placing.zoom);
+	for (const part of [bar, options]) part.style.zoom = String(1 / placing.zoom);
+	bar.hidden = placing.bare;
+	options.hidden = !placing.bare;
+	frame.toggleAttribute("data-bare", placing.bare);
 	frame.style.setProperty("--k", String(1 / placing.zoom));
 	title.textContent = placing.name;
 	background.hidden = placing.opacity === undefined;
 	background.textContent = `◐ ${placing.opacity} %`;
 	captured.toggleAttribute("data-off", !placing.captured);
-	for (const b of bar.querySelectorAll("button")) b.title = placing.words[b.dataset.name];
+	for (const b of [...bar.querySelectorAll("button"), options]) b.title = placing.words[b.dataset.name];
 }
 
 ipcRenderer.on("placing", (_e, value) => {

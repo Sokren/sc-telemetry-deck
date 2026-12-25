@@ -43,6 +43,7 @@ function stateOf(d: OverlayDeps, lang: Lang) {
 		})),
 		placing: d.store.placing,
 		hidden: d.store.hidden,
+		...(d.store.look["sctd-lang"] ? { lang: d.store.look["sctd-lang"] } : {}),
 		program: { installed: d.program.installed(), running: d.store.running },
 	};
 }

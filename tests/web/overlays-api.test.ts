@@ -83,6 +83,9 @@ describe("/api/v1/overlays", () => {
 		await s.call("PUT", "/api/v1/overlays", { body: { look: { "sctd-lang": "fr", "sctd-token": "secret" } } });
 		const page = await s.call("GET", "/api/v1/overlays/page?id=instrument:ship");
 		validateResponse("/api/v1/overlays/page", "GET", 200, page.body);
+		const all = await s.call("GET", "/api/v1/overlays");
+		validateResponse("/api/v1/overlays", "GET", 200, all.body);
+		expect(all.body.lang).toBe("fr");
 		expect(page.body).toEqual({ look: { "sctd-lang": "fr" }, opacity: 0, hide: [], placing: true, naturalWidth: 520 });
 		expect((await s.call("GET", "/api/v1/overlays/page?id=view:nope")).status).toBe(404);
 		for (const body of [{}, { placing: 1 }, { look: [] }, { x: true }]) expect((await s.call("PUT", "/api/v1/overlays", { body })).status).toBe(400);

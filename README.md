@@ -174,9 +174,9 @@ Get the files from the latest [release](../../releases/latest):
 | File | For whom | Installation |
 |---|---|---|
 | `sc-telemetry-web-<version>.exe` | Browser, tablet, phone, other tools | One file, nothing to install: double-click it and the page opens. The first time, Windows SmartScreen can warn you (unsigned file): **More info > Run anyway**. |
-| `sc-telemetry-web-<version>-portable.zip` | PCs where **Smart App Control** blocks the exe (a "potentially dangerous app" window with only **OK**) | Right-click the zip > **Properties** > tick **Unblock**, then **Extract all** and double-click `SC Telemetry Web.cmd`. Same app, started with the official signed `node.exe`. Details in the zip's `README.txt`. |
+| `sc-telemetry-web-<version>-portable.zip` | PCs where **Smart App Control** blocks the exe (a "potentially dangerous app" window with only **OK**) | Right-click the zip > **Properties** > tick **Unblock**, then **Extract all** and double-click `SC Telemetry Web.cmd`. Same app, started with the official signed `node.exe`, with the [overlay](#overlays) program. Smart App Control may block this program, which is not signed: the rest still works. Details in the zip's `README.txt`. |
 | `sc-telemetry-voiceattack-<version>.zip` | You use VoiceAttack 2 | See [VoiceAttack](#voiceattack). |
-| `sc-telemetry-overlay-<version>.zip` | You want cards of the app over the game | Optional. See [Overlays](#overlays). |
+| `sc-telemetry-overlay-<version>.zip` | You use the exe and want cards of the app over the game | Optional, already in the portable version. See [Overlays](#overlays). |
 
 **You have a Stream Deck?** Use [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), CIG's official plugin, from the [Elgato Marketplace](https://marketplace.elgato.com/). The SC Telemetry Deck Stream Deck plugin is no longer attached to the releases; its last version, [0.5.0](../../releases/tag/v0.5.0), keeps working with the web app.
 
@@ -285,11 +285,11 @@ Views are saved in `view.json`, next to `settings.json`, and survive an app rest
 
 Show parts of the app over the game, on a see-through background: a card of the Character, RPG sheet, Ship or Instrument panel tab, a [view](#views) you made, one section of it, or a [plugin](#install-and-manage-plugins) that offers one.
 
-1. Download `sc-telemetry-overlay-<version>.zip` from the [release](../../releases/latest) and extract its `overlay` folder next to the app.
+1. With the portable version, the overlay program is already there: skip this step. With the exe, download `sc-telemetry-overlay-<version>.zip` from the [release](../../releases/latest) and extract its `overlay` folder next to the app.
 1. Set the game to **Borderless Window** (game graphics options). A game in full screen hides the overlays.
 1. Open **⚙ Options › Connections › 🪟 Choose the overlays** and turn on what you want to see. The choices are sorted by tab, and each overlay follows its tab: same content, look and colors, your own changes included. The overlay program starts by itself. The **📖 Guide** button of this window gives these steps too.
 1. **Settings**, on each overlay, opens its background, content and OBS. **Content** chooses what it shows: only the health in **Vital signs**, for example.
-1. Drag each overlay where you want it, change its size, set its background (**◐**), then press **OK**. A side closes or opens the empty room, and the text keeps its size. A corner, **−** and **+** make everything bigger or smaller. **↺** brings the original size back.
+1. Drag each overlay where you want it, change its size, set its background (**◐**), then press **OK**. A side closes or opens the empty room, and the text keeps its size. A corner makes everything bigger or smaller. **↺** brings the original size back. **▾** hides the buttons to see the cards better, **☰** brings them back.
 
 | Shortcut | Effect |
 |---|---|

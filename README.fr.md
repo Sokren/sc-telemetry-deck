@@ -176,9 +176,9 @@ Prends les fichiers de la dernière [release](../../releases/latest) :
 | Fichier | Pour qui | Installation |
 |---|---|---|
 | `sc-telemetry-web-<version>.exe` | Navigateur, tablette, téléphone, autres outils | Un seul fichier, rien à installer : double-clique dessus et la page s'ouvre. La première fois, Windows SmartScreen peut avertir (fichier non signé) : **Informations complémentaires > Exécuter quand même**. |
-| `sc-telemetry-web-<version>-portable.zip` | PC où **Smart App Control** bloque l'exe (fenêtre « application potentiellement dangereuse » avec seulement **OK**) | Clic droit sur le zip > **Propriétés** > coche **Débloquer**, puis **Extraire tout** et double-clique sur `SC Telemetry Web.cmd`. Même appli, lancée avec le `node.exe` officiel signé. Détails dans le `README.txt` du zip. |
+| `sc-telemetry-web-<version>-portable.zip` | PC où **Smart App Control** bloque l'exe (fenêtre « application potentiellement dangereuse » avec seulement **OK**) | Clic droit sur le zip > **Propriétés** > coche **Débloquer**, puis **Extraire tout** et double-clique sur `SC Telemetry Web.cmd`. Même appli, lancée avec le `node.exe` officiel signé, avec le programme d'[overlay](#overlays). Smart App Control peut bloquer ce programme, qui n'est pas signé : le reste marche quand même. Détails dans le `README.txt` du zip. |
 | `sc-telemetry-voiceattack-<version>.zip` | Tu utilises VoiceAttack 2 | Voir [VoiceAttack](#voiceattack). |
-| `sc-telemetry-overlay-<version>.zip` | Tu veux des cartes de l'appli par-dessus le jeu | Facultatif. Voir [Overlays](#overlays). |
+| `sc-telemetry-overlay-<version>.zip` | Tu utilises l'exe et tu veux des cartes de l'appli par-dessus le jeu | Facultatif, déjà dans la version portable. Voir [Overlays](#overlays). |
 
 **Tu as un Stream Deck ?** Utilise [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), le plugin officiel de CIG, depuis l'[Elgato Marketplace](https://marketplace.elgato.com/). Le plugin Stream Deck de SC Telemetry Deck n'est plus joint aux versions ; sa dernière version, la [0.5.0](../../releases/tag/v0.5.0), continue de marcher avec l'appli web.
 
@@ -287,11 +287,11 @@ Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et s
 
 Affiche des éléments de l'appli par-dessus le jeu, sur un fond transparent : une carte des onglets Personnage, Fiche RPG, Vaisseau ou Instrument de bord, une [vue](#vues) que tu as composée, une seule de ses sections, ou un [plugin](#installer-et-gérer-les-plugins) qui le propose.
 
-1. Télécharge `sc-telemetry-overlay-<version>.zip` depuis la [release](../../releases/latest) et extrais son dossier `overlay` à côté de l'appli.
+1. Avec la version portable, le programme d'overlay est déjà là : passe cette étape. Avec l'exe, télécharge `sc-telemetry-overlay-<version>.zip` depuis la [release](../../releases/latest) et extrais son dossier `overlay` à côté de l'appli.
 1. Mets le jeu en **Fenêtré sans bordure** (options graphiques du jeu). Un jeu en plein écran cache les overlays.
 1. Ouvre **⚙ Options › Connexions › 🪟 Choisir les overlays** et active ce que tu veux voir. Les choix sont rangés par onglet, et chaque overlay suit le sien : même contenu, même habillage, mêmes couleurs, tes modifications comprises. Le programme d'overlay se lance tout seul. Le bouton **📖 Guide** de cette fenêtre reprend ces étapes.
 1. **Réglages**, sur chaque overlay, ouvre son fond, son contenu et OBS. **Contenu** choisit ce qu'il affiche : seulement la santé dans **Signes vitaux**, par exemple.
-1. Glisse chaque overlay où tu veux, change sa taille, règle son fond (**◐**), puis appuie sur **OK**. Un bord resserre ou écarte les espaces vides, et le texte garde sa taille. Un coin, **−** et **+** agrandissent ou réduisent tout. **↺** remet la taille d'origine.
+1. Glisse chaque overlay où tu veux, change sa taille, règle son fond (**◐**), puis appuie sur **OK**. Un bord resserre ou écarte les espaces vides, et le texte garde sa taille. Un coin agrandit ou réduit tout. **↺** remet la taille d'origine. **▾** cache les boutons pour mieux voir les cartes, **☰** les remontre.
 
 | Raccourci | Effet |
 |---|---|
