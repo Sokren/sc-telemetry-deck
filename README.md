@@ -58,6 +58,11 @@
 
 ▶️ [Watch on YouTube](https://youtu.be/m7dSLhBj_5g)
 
+Shorts:
+
+- [What's new in 0.5.6](https://youtube.com/shorts/qpHkDwWMgmc) (30 seconds)
+- [Overlays: install and usage](https://youtube.com/shorts/JdnSEFixclM) (42 seconds)
+
 ## What's new in 0.5.6
 
 - **Overlays over the game**: show the cards of the app, your views or a plugin over Star Citizen, on a see-through background. **Home** places them, **Insert** hides them. Each one can be left out of OBS. This needs an optional program: see [Overlays](#overlays).
@@ -284,6 +289,8 @@ Views are saved in `view.json`, next to `settings.json`, and survive an app rest
 ### Overlays
 
 Show parts of the app over the game, on a see-through background: a card of the Character, RPG sheet, Ship or Instrument panel tab, a [view](#views) you made, one section of it, or a [plugin](#install-and-manage-plugins) that offers one.
+
+▶️ [Watch the Short: install and usage](https://youtube.com/shorts/JdnSEFixclM) (42 seconds)
 
 1. With the portable version, the overlay program is already there: skip this step. With the exe, download `sc-telemetry-overlay-<version>.zip` from the [release](../../releases/latest) and extract its `overlay` folder next to the app.
 1. Set the game to **Borderless Window** (game graphics options). A game in full screen hides the overlays.
