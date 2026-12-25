@@ -22,7 +22,8 @@ function guard(contents, page) {
 	session.webRequest.onBeforeRequest((d, answer) => answer({ cancel: !allowed(d.url, page) }));
 	session.on("will-download", (e) => e.preventDefault());
 	contents.setWindowOpenHandler(() => ({ action: "deny" }));
-	contents.on("will-navigate", (e) => e.preventDefault());
+	// Loading itself again is fine (the app's page does it when the language or the theme changes): Electron asks for that too.
+	contents.on("will-navigate", (e) => e.url !== contents.getURL() && e.preventDefault());
 	// While placing, the windows are in front of the game: what is typed then is not for the page.
 	contents.on("before-input-event", (e) => e.preventDefault());
 }

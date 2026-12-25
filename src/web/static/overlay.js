@@ -3,7 +3,7 @@
 // overlay program (over the game) and for OBS. The rest of the page is hidden by CSS rules aimed at stable classes, not
 // by marking elements: cards are built again as the game data comes in. Nothing is written on this device.
 
-const ID = /^(instrument:(ship|lights|quantum|functions|character|mission|perf)|character:(bio|env|mission)|rpg:(identity|effects|mission|resources)|ship:(card|instruments|lights|functions)|view:[A-Za-z0-9_-]{1,64}(:[A-Za-z0-9_-]{1,32})?)$/;
+const ID = /^((character|quick|rpg|ship|instrument):[A-Za-z0-9_-]{1,32}|view:[A-Za-z0-9_-]{1,64}(:[A-Za-z0-9_-]{1,32})?)$/;
 const POLL_MS = 1000;
 
 /** Overlay asked for by the address, `null` for the normal page (also for an unknown id). */
@@ -19,6 +19,9 @@ export const overlayTab = (id) => {
 	return where === "view" ? `view:${view}` : where;
 };
 
+/** Cards about the ship: sections of the Ship tab and of the Instrument panel. */
+const SHIP_CARDS = new Set([...["ship", "state", "flight", "weapons", "jump", "functions", "piloting", "power"].map((s) => `ship:${s}`), "instrument:ship", "instrument:lights", "instrument:functions"]);
+
 /**
  * Is there something to show? Nothing while the game sends nothing. In its menu or while it loads (no character yet),
  * every overlay is there, with dashes; once in the world, a card without a ship or a mission shows nothing at all.
@@ -27,15 +30,8 @@ export function overlayHasData(id, live, state) {
 	if (!live || !state) return false;
 	const ship = !!state.shipStatus?.available;
 	if (!state.character?.available || id.startsWith("view:")) return true;
+	if (SHIP_CARDS.has(id)) return ship;
 	switch (id) {
-		case "instrument:ship":
-		case "instrument:lights":
-		case "instrument:functions":
-		case "ship:card":
-		case "ship:instruments":
-		case "ship:lights":
-		case "ship:functions":
-			return ship;
 		case "instrument:quantum":
 			return ship && !!state.shipStatus.quantum;
 		case "instrument:mission":
@@ -56,63 +52,69 @@ export function emptyReason(id, live, state) {
 
 const ROOT = ":root.overlay";
 const HIDE = "{display:none!important}";
-/** Boxes of static/deck.js, by the name of their fold button. */
-const BOX = { "character:bio": "vitals", "character:env": "env", "character:mission": "actor-mission", "rpg:identity": "identity", "rpg:effects": "effects", "rpg:mission": "mission", "rpg:resources": "resources" };
+/** Boxes of static/deck.js by overlay (ids: `DRAWN` in src/web/overlays.ts), named after their fold button. */
+const BOX = { "character:vitals": "vitals", "character:env": "env", "character:mission": "actor-mission", "rpg:identity": "identity", "rpg:effects": "effects", "rpg:mission": "mission", "rpg:resources": "resources", "rpg:physio": "sheet-physio" };
 const nth = (list, i) => `${list}>:nth-child(${i})`;
 /** Parts of those boxes that can be left out. */
 const BOX_PARTS = {
-	"character:bio": {
+	"character:vitals": {
 		health: nth(".dt-instruments", 1),
-		pulse: nth(".dt-vitals", 1),
-		body: nth(".dt-vitals", 2),
+		heart_rate: nth(".dt-vitals", 1),
+		body_temperature: nth(".dt-vitals", 2),
 		oxygen: nth(".dt-instruments", 3),
-		food: nth(".dt-resources", 1),
-		water: nth(".dt-resources", 2),
+		hunger: nth(".dt-resources", 1),
+		thirst: nth(".dt-resources", 2),
 	},
-	"character:env": Object.fromEntries(["air", "outside", "pressure", "gravity", "radiation", "intoxication"].map((id, i) => [id, nth(".dt-rows", i + 1)])),
+	"character:env": Object.fromEntries(["breathable", "external_temperature", "pressure", "gravity", "radiation", "intoxication"].map((id, i) => [id, nth(".dt-rows", i + 1)])),
 	"rpg:identity": { profile: ".dt-profile", wallet: ".dt-wallet", details: ".dt-line" },
-	"rpg:resources": Object.fromEntries(["health", "oxygen", "food", "water"].map((id, i) => [id, nth(".dt-gaugelist", i + 1)])),
+	"rpg:resources": Object.fromEntries(["health", "oxygen", "hunger", "thirst"].map((id, i) => [id, nth(".dt-gaugelist", i + 1)])),
 };
 
-/** Rules that leave only the asked card; `[data-overlay]` rules common to every overlay are in style.css. */
-export function overlayCss(id) {
-	const [where, card, section] = id.split(":");
+/**
+ * Rules that leave only the asked card; `[data-overlay]` rules common to every overlay are in style.css.
+ * @param {{ view: string, section: string }} [shown] section of a view it is (a tab drawn as a view too)
+ */
+export function overlayCss(id, shown) {
+	const [where, card] = id.split(":");
+	if (shown) return `${ROOT} #myview .vsec:not([data-id="${shown.section}"])${HIDE}${ROOT} #myview .vsec{grid-column:1/-1!important}`;
 	if (where === "instrument") return `${ROOT} #instrument-view .vsec:not([data-id="${card}"])${HIDE}`;
-	if (where === "view") return section ? `${ROOT} #myview .vsec:not([data-id="${section}"])${HIDE}${ROOT} #myview .vsec{grid-column:1/-1!important}` : "";
-	if (where === "ship") return card === "card" ? `${ROOT} #panel-ship>:not(.ship-top,#ship-head),${ROOT} #ship-qt${HIDE}` : `${ROOT} #panel-ship>:not(:has(>#ship-${card}))${HIDE}`;
+	if (where === "view") return "";
 	// The box that holds its title, whatever is around it.
 	const holds = `:has([data-fold="deck:${BOX[id]}"])`;
 	return `${ROOT} #sctd-deck :is(.dt-box,.dt-stack,.dt-page>*,.dt-context):not(${holds})${HIDE}`;
 }
 
 /** Rules that leave out the parts the player does not want (`hide`), and let what is left take the room. */
-export function partsCss(id, hide) {
+export function partsCss(id, hide, shown) {
 	if (!hide.length) return "";
-	const [where, , section] = id.split(":");
+	const [where] = id.split(":");
 	const out = [];
-	if (where === "view" && !section) out.push(...hide.map((s) => `#myview .vsec[data-id="${s}"]`));
-	else if (where === "view" || where === "instrument") {
-		const root = where === "view" ? `#myview .vsec[data-id="${section}"]` : "#instrument-view";
+	if (shown || where === "instrument") {
+		const root = shown ? `#myview .vsec[data-id="${shown.section}"]` : "#instrument-view";
 		out.push(...hide.map((p) => (p === "title" ? `${root} .vhead` : `${root} .vitem[data-id="${p}"]`)));
-	} else {
+	} else if (where === "view") out.push(...hide.map((s) => `#myview .vsec[data-id="${s}"]`));
+	else {
 		const parts = BOX_PARTS[id] ?? {};
-		out.push(...hide.flatMap((p) => (p === "title" ? [where === "ship" ? "#panel-ship h2" : "#sctd-deck .dt-caption"] : parts[p] ? [`#sctd-deck ${parts[p]}`] : [])));
-		if (id === "character:bio") {
-			if (hide.includes("pulse") && hide.includes("body")) out.push("#sctd-deck .dt-vitals");
-			if (hide.includes("food") && hide.includes("water")) out.push("#sctd-deck .dt-resources");
-			if (["health", "oxygen", "pulse", "body"].every((p) => hide.includes(p))) out.push("#sctd-deck .dt-instruments");
+		out.push(...hide.flatMap((p) => (p === "title" ? ["#sctd-deck .dt-caption"] : parts[p] ? [`#sctd-deck ${parts[p]}`] : [])));
+		if (id === "character:vitals") {
+			if (hide.includes("heart_rate") && hide.includes("body_temperature")) out.push("#sctd-deck .dt-vitals");
+			if (hide.includes("hunger") && hide.includes("thirst")) out.push("#sctd-deck .dt-resources");
+			if (["health", "oxygen", "heart_rate", "body_temperature"].every((p) => hide.includes(p))) out.push("#sctd-deck .dt-instruments");
 		}
 	}
 	return out.length ? `${out.map((s) => `${ROOT} ${s}`).join(",")}${HIDE}` : "";
 }
 
+/** What an overlay page is started with; another one: it starts again. */
+export const startedWith = (page) => JSON.stringify([page.look, page.shown ?? null]);
+
 /**
  * Runs the page as an overlay: follows its background strength and the display options of the PC's page (`look`), and
  * says how tall it is (`data-overlay-height`, read by the overlay program).
  * @param {{ id: string, key: string }} overlay
- * @param {string} lookText options the page was started with (JSON)
+ * @param {{ look: object, shown?: { view: string, section: string } }} first answer of `readOverlay` the page was started with
  */
-export function startOverlay(overlay, lookText) {
+export function startOverlay(overlay, first) {
 	const root = document.documentElement;
 	const main = document.querySelector("main");
 	let live = false;
@@ -122,6 +124,9 @@ export function startOverlay(overlay, lookText) {
 	let gone = false;
 	/** Parts left out, as last drawn. */
 	let hidden = "";
+	const started = startedWith(first);
+	/** Already started again for this: once is enough if the page is kept as it is. */
+	let asked = started;
 	const parts = document.createElement("style");
 	document.head.append(parts);
 	const paint = () => {
@@ -136,12 +141,15 @@ export function startOverlay(overlay, lookText) {
 		const page = await readOverlay(overlay);
 		gone = page === "gone";
 		if (page && !gone) {
-			// Another language, theme or number format chosen on the PC: started again with it.
-			if (JSON.stringify(page.look) !== lookText) return location.reload();
+			// Another language, theme or number format chosen on the PC, tab changed or reset: started again with it.
+			// Goes on meanwhile, so that the other settings are still followed if the page cannot be loaded again.
+			const wanted = startedWith(page);
+			if (wanted !== started && wanted !== asked) location.reload();
+			asked = wanted;
 			placing = page.placing;
 			if (page.hide.join() !== hidden) {
 				hidden = page.hide.join();
-				parts.textContent = partsCss(overlay.id, page.hide);
+				parts.textContent = partsCss(overlay.id, page.hide, first.shown);
 				root.classList.toggle("overlay-parts", page.hide.some((p) => p !== "title"));
 			}
 			root.style.setProperty("--overlay-bg", String(page.opacity / 100));
@@ -163,7 +171,7 @@ export function startOverlay(overlay, lookText) {
 	};
 }
 
-/** `{ look, opacity, hide, placing }`, `"gone"` when it no longer exists, `null` while the app does not answer. */
+/** `{ look, opacity, hide, placing, shown? }`, `"gone"` when it no longer exists, `null` while the app does not answer. */
 export async function readOverlay({ id, key }) {
 	try {
 		const r = await fetch(`/api/v1/overlays/page?id=${encodeURIComponent(id)}`, { headers: { authorization: `Bearer ${key}` } });

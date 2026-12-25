@@ -289,7 +289,7 @@ Affiche des éléments de l'appli par-dessus le jeu, sur un fond transparent : 
 
 1. Télécharge `sc-telemetry-overlay-<version>.zip` depuis la [release](../../releases/latest) et extrais son dossier `overlay` à côté de l'appli.
 1. Mets le jeu en **Fenêtré sans bordure** (options graphiques du jeu). Un jeu en plein écran cache les overlays.
-1. Ouvre **⚙ Options › Connexions › 🪟 Choisir les overlays** et active ce que tu veux voir. Les choix sont rangés par onglet. Le programme d'overlay se lance tout seul. Le bouton **📖 Guide** de cette fenêtre reprend ces étapes.
+1. Ouvre **⚙ Options › Connexions › 🪟 Choisir les overlays** et active ce que tu veux voir. Les choix sont rangés par onglet, et chaque overlay suit le sien : même contenu, même habillage, mêmes couleurs, tes modifications comprises. Le programme d'overlay se lance tout seul. Le bouton **📖 Guide** de cette fenêtre reprend ces étapes.
 1. **Réglages**, sur chaque overlay, ouvre son fond, son contenu et OBS. **Contenu** choisit ce qu'il affiche : seulement la santé dans **Signes vitaux**, par exemple.
 1. Glisse chaque overlay où tu veux, change sa taille (**−** / **+**) et son fond (**◐**), puis appuie sur **OK**.
 

@@ -2383,7 +2383,11 @@ export function createView(ctx) {
 			input?.select();
 		},
 		/** Name of an item as it shows (also for one of another view). */
-		itemLabel: (item) => shownLabel(item),
+		/** `live`: latest state, which holds the names (this view gets none while another tab is shown). */
+		itemLabel: (item, live) => {
+			if (live) state = live;
+			return shownLabel(item);
+		},
 		/** Vue intégrée (mode `fixed`) : affiche cette vue telle quelle. */
 		setFixedView(v) {
 			view = v ? structuredClone(v) : null;

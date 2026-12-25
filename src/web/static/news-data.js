@@ -41,6 +41,10 @@ export const NEWS = [
 						],
 						[
 							"li",
+							"An overlay follows its tab: same content, look and colors, your own changes included."
+						],
+						[
+							"li",
 							"Each overlay can be left out of screen captures (OBS, Discord, screenshots), or copied as a link for an OBS Browser source."
 						],
 						[
@@ -231,6 +235,10 @@ export const NEWS = [
 						[
 							"li",
 							"**Home** place les overlays, **Inser** les cache. Chacun a sa place, sa taille, son fond et son contenu."
+						],
+						[
+							"li",
+							"Un overlay suit son onglet : même contenu, même habillage, mêmes couleurs, tes modifications comprises."
 						],
 						[
 							"li",

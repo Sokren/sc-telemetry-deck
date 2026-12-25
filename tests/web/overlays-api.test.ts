@@ -27,11 +27,11 @@ describe("/api/v1/overlays", () => {
 		expect(r.status).toBe(200);
 		validateResponse("/api/v1/overlays", "GET", 200, r.body);
 		const ids = r.body.overlays.map((o: Item) => o.id);
-		expect(ids).toEqual(expect.arrayContaining(["instrument:ship", "instrument:lights", "character:bio", "view:main"]));
+		expect(ids).toEqual(expect.arrayContaining(["instrument:ship", "instrument:lights", "character:vitals", "view:main"]));
 		expect(ids).not.toContain("instrument:commands");
 		expect(r.body.overlays.every((o: Item) => !o.on)).toBe(true);
-		expect(r.body.overlays.find((o: Item) => o.id === "character:bio").name).toBe("Signes vitaux");
-		expect((await list()).overlays.find((o) => o.id === "character:bio")!.name).toBe("Vital signs");
+		expect(r.body.overlays.find((o: Item) => o.id === "character:vitals").name).toBe("Signes vitaux");
+		expect((await list()).overlays.find((o) => o.id === "character:vitals")!.name).toBe("Vital signs");
 	});
 
 	test("the address holds a read-only key, never the app token", async () => {
@@ -89,26 +89,26 @@ describe("/api/v1/overlays", () => {
 	});
 
 	test("seen in screen captures or not, each one its own way; saved", async () => {
-		const p = "/api/v1/overlays/character:bio";
-		const bio = async () => (await list()).overlays.find((o) => o.id === "character:bio")!;
+		const p = "/api/v1/overlays/character:vitals";
+		const bio = async () => (await list()).overlays.find((o) => o.id === "character:vitals")!;
 		expect((await bio()).captured).toBe(true);
 		const r = await s.call("PUT", p, { body: { captured: false } });
 		validateResponse("/api/v1/overlays/{id}", "PUT", 200, r.body);
 		expect((await bio()).captured).toBe(false);
 		expect((await list()).overlays.find((o) => o.id === "instrument:ship")!.captured).toBe(true);
-		expect(JSON.parse(fs.readFileSync(file, "utf-8")).places["character:bio"].captured).toBe(false);
+		expect(JSON.parse(fs.readFileSync(file, "utf-8")).places["character:vitals"].captured).toBe(false);
 		expect((await s.call("PUT", p, { body: { captured: "no" } })).status).toBe(400);
 	});
 
 	test("parts left out: the window shrinks with its card; unknown parts are refused", async () => {
-		const p = "/api/v1/overlays/character:bio";
-		const bio = async () => (await list()).overlays.find((o) => o.id === "character:bio")!;
+		const p = "/api/v1/overlays/character:vitals";
+		const bio = async () => (await list()).overlays.find((o) => o.id === "character:vitals")!;
 		await s.call("PUT", p, { body: { width: 1040 } });
-		const only = ["title", "oxygen", "pulse", "body", "food", "water"];
+		const only = ["title", "oxygen", "heart_rate", "body_temperature", "hunger", "thirst"];
 		const r = await s.call("PUT", p, { body: { hide: only } });
 		validateResponse("/api/v1/overlays/{id}", "PUT", 200, r.body);
 		expect(await bio()).toMatchObject({ hide: only, naturalWidth: 230, width: 460 });
-		const page = await s.call("GET", "/api/v1/overlays/page?id=character:bio");
+		const page = await s.call("GET", "/api/v1/overlays/page?id=character:vitals");
 		validateResponse("/api/v1/overlays/page", "GET", 200, page.body);
 		expect(page.body.hide).toEqual(only);
 		await s.call("PUT", p, { body: { hide: [] } });
@@ -116,13 +116,29 @@ describe("/api/v1/overlays", () => {
 		for (const hide of [["nope"], "health", [1], ['x"]{}']]) expect((await s.call("PUT", p, { body: { hide } })).status).toBe(400);
 	});
 
+	test("overlay of a tab drawn as a view: its page says which section, and follows the tab once changed and reset", async () => {
+		const shown = async (id: string) => {
+			const page = await s.call("GET", `/api/v1/overlays/page?id=${id}`);
+			validateResponse("/api/v1/overlays/page", "GET", 200, page.body);
+			return page.body.shown;
+		};
+		expect(await shown("ship:state")).toEqual({ view: "tab-ship", section: "state" });
+		expect(await shown("character:env")).toBeUndefined();
+		const sections = [{ id: "env", title: "Air", width: "half", items: [{ id: "o2", kind: "vital", ref: "oxygen", size: 1 }] }];
+		expect((await s.call("PUT", "/api/v1/views/tabs/character", { body: { name: "Me", sections } })).status).toBe(200);
+		expect(await shown("character:env")).toEqual({ view: "tab-character", section: "env" });
+		expect((await list()).overlays.filter((o) => o.id.startsWith("character:")).map((o) => o.name)).toEqual(["Air"]);
+		await s.call("DELETE", "/api/v1/views/tabs/character");
+		expect(await shown("character:env")).toBeUndefined();
+	});
+
 	test("one turned on while all are hidden: shown again", async () => {
 		await s.call("PUT", "/api/v1/overlays", { body: { hidden: true } });
-		await s.call("PUT", "/api/v1/overlays/character:bio", { body: { opacity: 40 } });
+		await s.call("PUT", "/api/v1/overlays/character:vitals", { body: { opacity: 40 } });
 		expect((await s.call("GET", "/api/v1/overlays")).body.hidden).toBe(true);
-		const r = await s.call("PUT", "/api/v1/overlays/character:bio", { body: { on: true } });
+		const r = await s.call("PUT", "/api/v1/overlays/character:vitals", { body: { on: true } });
 		expect(r.body.hidden).toBe(false);
-		await s.call("PUT", "/api/v1/overlays/character:bio", { body: { on: false } });
+		await s.call("PUT", "/api/v1/overlays/character:vitals", { body: { on: false } });
 	});
 
 	test("each section of a view is an overlay of its own", async () => {

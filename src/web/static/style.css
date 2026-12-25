@@ -509,16 +509,6 @@ h2 {
 .card.level-bad .value {
 	color: var(--bad);
 }
-/* Shields card of the Ship tab: the faces drawn around the ship (static/shieldviz.js). */
-.shield-ring {
-	display: flex;
-	justify-content: center;
-	margin-top: 6px;
-}
-.shield-ring .sv {
-	width: 100%;
-	max-width: 96px;
-}
 /* Shield drawing (static/shieldviz.js): theme colours only, like the gauges. */
 .sv {
 	display: block;
@@ -602,9 +592,6 @@ h2 {
 .sv-stage:has(.sv-is-down) .holo {
 	opacity: 0.6;
 }
-.shield-ring .sv-stage {
-	max-width: 96px;
-}
 /* Large view of the hologram (static/holo-view.js). */
 dialog.holo-view:focus {
 	outline: none;
@@ -667,15 +654,6 @@ dialog.holo-view {
 .sv-is-off .sv-track,
 .sv-is-off .sv-notch {
 	opacity: 0.6;
-}
-.card .value.value-icon {
-	display: flex;
-	align-items: center;
-	height: 28px;
-}
-.card .value.value-icon .sv-ico {
-	width: 26px;
-	height: 26px;
 }
 .sv-rch {
 	fill: none;
@@ -2839,32 +2817,6 @@ ul.lan-steps li + li {
 }
 
 /* ---------- Encart « Mon vaisseau » ---------- */
-#ship-card {
-	max-width: 560px;
-	margin: 4px 0 6px;
-}
-/* Encart « Mon vaisseau » et, à côté, encart « Saut quantique » (l'un sous l'autre sur un écran étroit). */
-.ship-top {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0 12px;
-	align-items: stretch;
-}
-.ship-top > #ship-card {
-	flex: 1 1 400px;
-}
-#ship-qt {
-	flex: 1 1 300px;
-	max-width: 420px;
-	margin: 4px 0 6px;
-}
-#ship-qt[hidden] {
-	display: none;
-}
-#ship-qt > .shipcard,
-#ship-card > .shipcard {
-	height: 100%;
-}
 .shipcard {
 	background: var(--card);
 	border: 1px solid var(--line);
@@ -7923,20 +7875,21 @@ dialog#overlays {
 :root.overlay.overlay-empty main {
 	visibility: hidden;
 }
-:root.overlay :is(#panel-instrument, #panel-myview, #panel-character, #panel-rpg, #panel-ship, #instrument-view, #myview, #sctd-deck, .vsections, .dt-grid, .dt-stack) {
+:root.overlay :is(#panel-instrument, #panel-myview, #panel-character, #panel-rpg, #instrument-view, #myview, #sctd-deck, .vsections, .dt-grid, .dt-stack) {
 	margin: 0 !important;
 	padding: 0 !important;
 	border: 0 !important;
 	background: none !important;
 	box-shadow: none !important;
 }
-:root.overlay :is(#panel-instrument, #panel-myview, #panel-character, #panel-rpg, #panel-ship, #instrument-view, #myview, #sctd-deck, .vsections, .dt-grid, .dt-stack)::before,
-:root.overlay :is(#panel-instrument, #panel-myview, #panel-character, #panel-rpg, #panel-ship, #instrument-view, #myview, #sctd-deck, .vsections, .dt-grid, .dt-stack)::after {
+:root.overlay :is(#panel-instrument, #panel-myview, #panel-character, #panel-rpg, #instrument-view, #myview, #sctd-deck, .vsections, .dt-grid, .dt-stack)::before,
+:root.overlay :is(#panel-instrument, #panel-myview, #panel-character, #panel-rpg, #instrument-view, #myview, #sctd-deck, .vsections, .dt-grid, .dt-stack)::after {
 	display: none !important;
 }
-:root.overlay :is(.vsec, .ship-part, #ship-card > *, #sctd-deck .dt-box) {
+:root.overlay :is(.vsec, #sctd-deck .dt-box) {
 	margin: 0 !important;
-	background: rgb(8 12 18 / var(--overlay-bg, 0.45)) !important;
+	/* The card colour of the theme or of the view, so that the text on it stays readable. */
+	background: rgb(from var(--card) r g b / var(--overlay-bg, 0.45)) !important;
 	box-shadow: none !important;
 }
 :root.overlay :is(#instrument-view .vsec, #sctd-deck .dt-box) {
@@ -7947,20 +7900,9 @@ dialog#overlays {
 :root.overlay :is(.vhint, #instrument-view .vsec[data-id="quantum"] .vitem[data-id="starmap"]) {
 	display: none !important;
 }
-/* A view's items follow the same background strength as its cards. */
-:root.overlay #myview .vcontent > :is(.card, .gauge) {
-	background: rgb(8 12 18 / var(--overlay-bg, 0.45)) !important;
-}
-:root.overlay #panel-ship :is(.ship-part, .ship-top) {
-	margin: 0 !important;
-}
-:root.overlay #ship-head {
-	margin: 0 !important;
-	background: rgb(8 12 18 / var(--overlay-bg, 0.45)) !important;
-}
-:root.overlay :is(.ship-part, #ship-head) {
-	border-radius: 10px;
-	padding: 12px 14px;
+/* A view's items follow the same background strength as its cards; its keys keep theirs, which says if they are on. */
+:root.overlay #myview .vcontent > :is(.card:not(.function), .gauge) {
+	background: rgb(from var(--card) r g b / var(--overlay-bg, 0.45)) !important;
 }
 /* Some parts left out: what is left takes the room. */
 :root.overlay.overlay-parts #sctd-deck .dt-instruments {

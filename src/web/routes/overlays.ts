@@ -88,7 +88,7 @@ export function overlayRoutes(d: OverlayDeps): Route[] {
 				const source = d.sources(lang).find((s) => s.id === query.get("id"));
 				if (!source) return notFound;
 				const { opacity, hide } = store.place(source);
-				return { status: 200, json: { look: store.look, opacity, hide, placing: store.placing } };
+				return { status: 200, json: { look: store.look, opacity, hide, placing: store.placing, ...(source.shown ? { shown: source.shown } : {}) } };
 			}),
 		},
 		{

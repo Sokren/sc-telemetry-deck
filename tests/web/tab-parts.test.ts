@@ -8,7 +8,7 @@ describe("page: only the shown tab is redrawn on each live update", () => {
 		["character", ["deck"]],
 		["quick", ["deck"]],
 		["rpg", ["deck"]],
-		["ship", ["ship"]],
+		["ship", []],
 		["instrument", ["instrument"]],
 		["debug", ["debug"]],
 		["view:main", ["view"]],

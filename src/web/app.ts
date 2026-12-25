@@ -328,7 +328,7 @@ export function createApp(deps: AppDeps): App {
 		}
 		return deps.settings.overlayKey;
 	};
-	const overlayList = (lang: Lang) => overlaySources(lang, views.list(lang), plugins?.overlays() ?? []);
+	const overlayList = (lang: Lang) => overlaySources(lang, views.list(lang), plugins?.overlays() ?? [], views.tabs());
 	const program = deps.overlayProgram ?? { installed: () => false, start: () => false };
 	const explorer = (dir: string) => openFolderInFront(dir);
 	const openFolder = deps.plugins?.openFolder ?? explorer;

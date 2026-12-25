@@ -4,7 +4,7 @@
 import { I18N } from "./i18n.js";
 import { createAutoSwitch, MODES, parseAutoSettings, SITUATIONS, situationOf } from "./autoswitch.js";
 import { statusIcon } from "./playerstatus.js";
-import { perfSection, quantumCard } from "./situation.js";
+import { perfSection } from "./situation.js";
 import { createLan } from "./lan.js";
 import { createAccess } from "./access.js";
 import { createPlugins } from "./plugins.js";
@@ -19,12 +19,11 @@ import { createSetup } from "./setup.js";
 import { createNews, NEWS_KEY } from "./news.js";
 import { createDebug, failureText } from "./debug.js";
 import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.js";
-import { shipCard } from "./shipcard.js";
-import { ringHologram, setShieldSides, SHIELD_SIDES, shieldDrawing, shieldIcon, shieldsOff, withHologram } from "./shieldviz.js";
+import { setShieldSides, SHIELD_SIDES } from "./shieldviz.js";
 import { hologramData, SHIP_PICTURES } from "./holo.js";
 import { createHologramView } from "./holo-view.js";
 import { HEADING_LOOKS } from "./headingviz.js";
-import { FOLDED_KEY, FOLD_PLACES, LIGHTS_PLACES, foldSummary, litState, readFolded, toggleFolded, withWarningLights } from "./instrument-lights.js";
+import { FOLDED_KEY, FOLD_PLACES, LIGHTS_PLACES, foldSummary, readFolded, toggleFolded, withWarningLights } from "./instrument-lights.js";
 import { createView } from "./view.js";
 import { num, setNumberFormat, withVitalDecimals } from "./numbers.js";
 import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
@@ -57,19 +56,22 @@ const usedBefore = (() => {
 const overlay = overlayFrom(location.search);
 /** Options of the PC's page (`sctd-…` keys); retried until the app answers (OBS may start first). */
 let overlayLook = {};
+/** Answer the overlay page starts with (`readOverlay`). */
+let overlayStart = null;
 if (overlay) {
 	document.documentElement.classList.add("overlay", "overlay-empty");
-	const style = document.createElement("style");
-	style.textContent = overlayCss(overlay.id);
-	document.head.append(style);
 	for (;;) {
 		const page = await readOverlay(overlay);
 		if (page && page !== "gone") {
 			overlayLook = page.look;
+			overlayStart = page;
 			break;
 		}
 		await new Promise((r) => setTimeout(r, 2000));
 	}
+	const style = document.createElement("style");
+	style.textContent = overlayCss(overlay.id, overlayStart.shown);
+	document.head.append(style);
 }
 
 /** Page run as an overlay (static/overlay.js), once connected. */
@@ -162,7 +164,8 @@ const $ = (id) => document.getElementById(id);
  * on the Ship tab and `deck:<box>` on the Character, Quick Commands and RPG sheet tabs. Each title that folds carries
  * its key in `data-fold`, inside the box (`data-fold-box`) that gets the `folded` class.
  */
-let foldedCards = readFolded(storageGet(FOLDED_KEY));
+// In an overlay, all is open (« Physiology » is closed by default: its key means open).
+let foldedCards = overlay ? ["deck:sheet-physio"] : readFolded(storageGet(FOLDED_KEY));
 const foldable = {
 	isFolded: (id) => foldedCards.includes(id),
 	toggle(id) {
@@ -302,9 +305,6 @@ function applyTexts() {
 	$("view-add").setAttribute("aria-label", t("addView"));
 	$("tab-select").setAttribute("aria-label", t("tabs"));
 	renderTabs();
-	$("h-instruments").textContent = t("instruments");
-	$("h-lights").textContent = t("warningLights");
-	$("h-functions").textContent = t("functions");
 	renderFoldAll();
 	$("about-open").textContent = t("optOpen");
 	$("news-open").textContent = t("optOpen");
@@ -588,8 +588,6 @@ $("opt-ping-press").addEventListener("change", (e) => {
 /** Hologram of the ship being flown, `null` when the app icon is shown instead. */
 const hologramOf = (status, functions) => (shipPicture === "holo" ? hologramData(status, functions) : null);
 const hologramView = createHologramView({ dialog: $("holo"), t: (k) => t(k) });
-/** One hologram for the Shields card of the Ship tab, which is built again on every frame. */
-const shipTabHologram = ringHologram();
 
 // Where cards fold (per device): on a phone or a tablet only (default), or on a PC too. The `can-fold` class on the
 // page turns folding on (view.js, deck.js, style.css, deck.css).
@@ -1220,9 +1218,10 @@ let tabInEdit = null;
 let shownView = null;
 /** Default tabs always drawn as a view, from their template. */
 const VIEW_TABS = ["ship"];
-/** View to show for a tab. The overlays of a card keep the original tabs, which hold these cards. */
+/** View to show for a tab. An overlay shows the one the app says, the same as the page's. */
 function viewOf(name) {
-	if (!overlay && EDIT_TABS.includes(name) && (VIEW_TABS.includes(name) || changedTabs.has(name) || tabInEdit === name)) return `tab-${name}`;
+	if (overlay) return overlayStart?.shown?.view ?? viewId(name);
+	if (EDIT_TABS.includes(name) && (VIEW_TABS.includes(name) || changedTabs.has(name) || tabInEdit === name)) return `tab-${name}`;
 	return viewId(name);
 }
 /** Tabs drawn by static/deck.js, and the deck page each one shows. */
@@ -1324,7 +1323,7 @@ function showTab(name) {
 		if (!overlay) sessionStorage.setItem(TAB_KEY, name);
 	} catch {}
 	renderTabs();
-	myView?.show(shownView, !overlay && EDIT_TABS.includes(name) ? name : null);
+	myView?.show(shownView, EDIT_TABS.includes(name) && (!overlay || shownView !== null) ? name : null);
 	myView?.setVisible(shownView !== null);
 	$("pilot-recap").hidden = true;
 	debugTab.setVisible(name === "debug");
@@ -1689,33 +1688,6 @@ function card(item) {
 }
 
 /**
- * Shields card: a red crossed-out shield when every face is at 0, a grey one when they are switched off (`off`, see
- * `shieldsOff`), « ▲ recharging » under the label, then the faces drawn around the ship.
- */
-function shieldsCard(item, sh, off, hologram) {
-	const el = card(sh.down ? { ...item, text: "", unit: "", level: off ? "none" : "bad" } : item);
-	if (sh.down) {
-		const word = t(off ? "shieldsOff" : "shieldsDown");
-		const value = el.querySelector(".value");
-		value.className = "value value-icon";
-		value.title = word;
-		value.setAttribute("aria-label", word);
-		value.append(shieldIcon(off ? "off" : "down"));
-	}
-	if (sh.recharging) el.querySelector(".label").textContent = `${item.label} ▲ ${t("shieldsRecharging")}`;
-	// The faces around the ship of the app icon: a bubble for one face, front / back for two, four quarters for four.
-	const ring = document.createElement("div");
-	ring.className = "shield-ring";
-	const drawing = shieldDrawing("shield_ring");
-	drawing.set(sh, off);
-	const stage = withHologram(drawing, shipTabHologram);
-	ring.append(stage.el);
-	stage.set(hologram);
-	el.append(ring);
-	return el;
-}
-
-/**
  * Données du build 13273298 : état du jeu (barre du haut), qui / où / mode et mission (Personnage), saut quantique
  * (Vaisseau), performances (Debug). Chaque encart est caché tant que le jeu n'envoie pas ses données.
  */
@@ -1729,12 +1701,6 @@ function renderSituation(s, parts) {
 		pill.dataset.state = g.state;
 		pill.title = channel ? `${t("gameStateTitle")} · ${t("channelTitle")}` : t("gameStateTitle");
 	}
-	// Navigation (where the player is, quantum travel): card next to « My ship », same style.
-	if (parts.has("ship")) {
-		const q = s.shipStatus.quantum;
-		$("ship-qt").hidden = !q;
-		if (q) $("ship-qt").replaceChildren(quantumCard(s, t));
-	}
 	if (parts.has("debug")) fillSection(debugPerf, perfSection(s, t));
 }
 
@@ -1745,14 +1711,6 @@ function renderState(s) {
 	const parts = partsFor(shownView === null ? currentTab : `view:${shownView}`);
 	deck.feed(s);
 	if (parts.has("deck")) deck.setState(s);
-	if (parts.has("ship")) {
-		renderShip(s.shipStatus, s.ship);
-		// Encart « Mon vaisseau » en tête de l'onglet Vaisseau (remplace la ligne de résumé).
-		const inShip = s.shipStatus.available && !!s.shipStatus.model;
-		$("ship-card").hidden = !inShip;
-		$("ship-head").hidden = inShip;
-		if (inShip) $("ship-card").replaceChildren(shipCard(s, 2, t));
-	}
 	renderPilotRecap(s.character);
 	renderSituation(s, parts);
 	if (parts.has("view")) myView?.setState(s);
@@ -1875,7 +1833,6 @@ async function sendMorse(body, el) {
 }
 
 // ---------- Vaisseau ----------
-// The Ship tab is a view (`VIEW_TABS`); the cards drawn below (#panel-ship) are those of its overlays.
 async function pressFunction(id, el, origin = "ship", mode = "toggle") {
 	try {
 		const r = await withConfirm(
@@ -1896,48 +1853,6 @@ async function pressFunction(id, el, origin = "ship", mode = "toggle") {
 		flashOn(el, "alert");
 		showFailure(el, { reason: "UNAVAILABLE" });
 	}
-}
-
-function renderShip(status, functions) {
-	if (status.available) {
-		const parts = [status.name, status.landed === null ? null : status.landed ? t("landed") : t("flying"), status.masterModeLabel];
-		$("ship-head").textContent = parts.filter((x) => x && x !== "—").join(" · ");
-	} else $("ship-head").textContent = t("notInShip");
-	// The faces already sit under the Shields card: their own items are for views only.
-	const cards = status.instruments.filter((i) => !i.id.startsWith("shield_"));
-	$("ship-instruments").replaceChildren(...cards.map((i) => (i.id === "shields" && status.shields ? shieldsCard(i, status.shields, shieldsOff(status, functions), hologramOf(status, functions)) : card(i))));
-	$("ship-lights").replaceChildren(
-		...status.annunciators.map((a) => {
-			const el = document.createElement("span");
-			el.className = `light light-${a.state}${a.flashing ? " flashing" : ""}`;
-			el.textContent = a.label;
-			return el;
-		}),
-	);
-	// Les cartes de fonction sont gardées d'un rendu à l'autre (clic et ✔ / ⚠ stables).
-	const box = $("ship-functions");
-	functions.forEach((f, i) => {
-		let el = box.children[i];
-		if (!el || el.dataset.id !== f.id) {
-			el = document.createElement("button");
-			el.type = "button";
-			el.className = "card function";
-			el.dataset.id = f.id;
-			el.innerHTML = '<div class="label"></div><div class="value"></div><span class="flash"></span>';
-			el.addEventListener("click", () => {
-				if (el.dataset.readonly !== "1") pressFunction(f.id, el);
-			});
-			if (box.children[i]) box.children[i].replaceWith(el);
-			else box.append(el);
-		}
-		el.querySelector(".label").textContent = f.label;
-		el.querySelector(".value").textContent = f.word;
-		el.dataset.state = litState(f);
-		// Lecture seule (ex. croisière) : pas d'appui, une info-bulle explique pourquoi.
-		el.dataset.readonly = f.readOnly ? "1" : "";
-		el.classList.toggle("danger", !!f.danger);
-		el.title = f.readOnly ? t("readOnlyFunction") : "";
-	});
 }
 
 // ---------- Résumé du perso (onglet Vaisseau) ----------
@@ -2061,7 +1976,6 @@ function setLang(next) {
 	storageSet(LANG_KEY, lang);
 	setNumberFormat(lang, storageGet(NUMBERS_KEY));
 	applyTexts();
-	$("ship-functions").replaceChildren();
 	connect();
 	sendHostAll();
 }
@@ -2339,7 +2253,7 @@ overlaysPanel = createOverlays({
 	t,
 	token: () => token,
 	lang: () => lang,
-	itemLabel: (item) => myView?.itemLabel(item) ?? item.ref ?? item.id,
+	itemLabel: (item) => myView?.itemLabel(item, lastState) ?? item.ref ?? item.id,
 	emptyReason: (id) => emptyReason(id, lastStatus.telemetry === "live", lastState),
 	look: () => Object.fromEntries(LOOK_KEYS.flatMap((k) => (storageGet(k) === null ? [] : [[k, storageGet(k)]])).concat([["sctd-lang", lang]])),
 });
@@ -2379,7 +2293,7 @@ if (!token) {
 			connect();
 		},
 	});
-	if (overlay) overlayPage = startOverlay(overlay, JSON.stringify(overlayLook));
+	if (overlay) overlayPage = startOverlay(overlay, overlayStart);
 	else checkPanels();
 }
 function checkPanels() {

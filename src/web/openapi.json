@@ -5871,6 +5871,23 @@
 										},
 										"placing": {
 											"type": "boolean"
+										},
+										"shown": {
+											"type": "object",
+											"description": "Section of a view this overlay is: a section of the player's view, or of a tab drawn as a view (tab-ship…); absent otherwise — section de vue que montre cet overlay",
+											"required": [
+												"view",
+												"section"
+											],
+											"additionalProperties": false,
+											"properties": {
+												"view": {
+													"type": "string"
+												},
+												"section": {
+													"type": "string"
+												}
+											}
 										}
 									}
 								}

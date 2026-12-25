@@ -21,7 +21,7 @@ describe("what the page of an overlay may do", () => {
 			setPermissionCheckHandler: (f: typeof check) => (check = f),
 			webRequest: { onBeforeRequest: (f: typeof request) => (request = f) },
 		});
-		const contents = Object.assign(new EventEmitter(), { session, setWindowOpenHandler: (f: typeof open) => (open = f) });
+		const contents = Object.assign(new EventEmitter(), { session, getURL: () => PAGE, setWindowOpenHandler: (f: typeof open) => (open = f) });
 		guard(contents, PAGE);
 		const said: unknown[] = [];
 		ask(null, "media", (v) => said.push(v));
@@ -33,8 +33,11 @@ describe("what the page of an overlay may do", () => {
 		let stopped = 0;
 		const event = { preventDefault: () => stopped++ };
 		session.emit("will-download", event);
-		contents.emit("will-navigate", event);
+		contents.emit("will-navigate", { ...event, url: "http://127.0.0.1:8815/other.html" });
 		contents.emit("before-input-event", event);
+		expect(stopped).toBe(3);
+		// Its own page again: that is how a new language or theme gets there.
+		contents.emit("will-navigate", { ...event, url: PAGE });
 		expect(stopped).toBe(3);
 	});
 });

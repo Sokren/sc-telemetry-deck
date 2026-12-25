@@ -4,17 +4,18 @@
 // state shared with the overlay program (placing, hidden, last sign of life).
 import fs from "node:fs";
 import type { Lang } from "../catalog/labels.js";
-import type { ViewSection } from "./view.js";
-import { templateById } from "./view-templates.js";
+import type { ItemKind, TabView, ViewSection, ViewTab } from "./view.js";
+import { VIEW_TEMPLATES } from "./view-templates.js";
 
 export type OverlayKind = "card" | "view" | "plugin";
 /** Something inside a card that can be left out. `kind`, `ref`, `label`: those of the view item, which the page names. */
 export type OverlayPart = { id: string; kind?: string; ref?: string; label?: string };
 /**
  * Something that can be shown. `tab`, `from`: tab of the page it comes from (id and name). `width`: natural width of its
- * page (CSS px) with all its parts, scaled to the width the player chose.
+ * page (CSS px) with all its parts, scaled to the width the player chose. `shown`: section of a view it is (view id, section id);
+ * absent: whole view, card drawn by the page itself (static/deck.js, Instrument panel) or plugin.
  */
-export type OverlaySource = { id: string; kind: OverlayKind; name: string; tab: string; from: string; width: number; height?: number; url?: string; parts?: OverlayPart[] };
+export type OverlaySource = { id: string; kind: OverlayKind; name: string; tab: string; from: string; width: number; height?: number; url?: string; parts?: OverlayPart[]; shown?: { view: string; section: string } };
 /**
  * Saved by the player: shown or not, place on the screen, width on screen (px), background (0 to 100 %), seen in screen
  * captures too (OBS, Discord, screenshots) or on the player's screen only, parts left out.
@@ -41,71 +42,79 @@ const MAX_LOOK = 200;
 const PART_ID = /^[A-Za-z0-9_-]{1,32}$/;
 const MAX_HIDDEN = 100;
 
-/** Cards of the Instrument panel tab (its « Commands » card has only buttons: useless where the mouse goes through). */
-const INSTRUMENT_CARDS = ["ship", "quantum", "functions", "character", "mission", "perf"];
+/** Items that only do something when pressed: a section with nothing else is useless where the mouse goes through. */
+const BUTTONS: readonly ItemKind[] = ["action", "morse", "morse_free", "emotes", "emote_favorites"];
+/** Tabs with their own overlays (Quick Commands has only keys: once changed by the player), in the order of the page. */
+const TABS: readonly ViewTab[] = ["character", "quick", "rpg", "ship", "instrument"];
 /** Natural width of a section of a view, by its width in the view. */
 const SECTION_WIDTH = { full: 900, two_thirds: 700, half: CARD_WIDTH, third: 360 } as const;
 /** Title of a card: a part like the others. */
 export const TITLE_PART = "title";
 const part = (id: string): OverlayPart => ({ id });
 const TEXT = {
-	character: { fr: "Personnage", en: "Character" },
-	rpg: { fr: "Fiche RPG", en: "RPG sheet" },
-	ship: { fr: "Vaisseau", en: "Ship" },
-	instrument: { fr: "Instrument de bord", en: "Instrument panel" },
 	plugins: { fr: "Plugins", en: "Plugins" },
 	lights: { fr: "Voyants", en: "Warning lights" },
-	bio: { fr: "Signes vitaux", en: "Vital signs" },
-	env: { fr: "Environnement", en: "Environment" },
-	mission: { fr: "Mission suivie", en: "Tracked mission" },
-	identity: { fr: "Identité", en: "Identity" },
-	effects: { fr: "Effets", en: "Effects" },
-	resources: { fr: "Ressources", en: "Resources" },
-	card: { fr: "Fiche du vaisseau", en: "Ship card" },
-	instruments: { fr: "Instruments", en: "Instruments" },
-	functions: { fr: "Fonctions", en: "Functions" },
 	whole: { fr: "Vue entière", en: "Whole view" },
 } satisfies Record<string, Record<Lang, string>>;
-/** Cards of the tabs that are not made of view items, and their parts (selectors: static/overlay.js). */
-const CARDS: [tab: "character" | "rpg" | "ship", card: keyof typeof TEXT, parts: string[]][] = [
-	["character", "bio", ["health", "oxygen", "pulse", "body", "food", "water"]],
-	["character", "env", ["air", "outside", "pressure", "gravity", "radiation", "intoxication"]],
-	["character", "mission", []],
-	["rpg", "identity", ["profile", "wallet", "details"]],
-	["rpg", "effects", []],
-	["rpg", "mission", []],
-	["rpg", "resources", ["health", "oxygen", "food", "water"]],
-	["ship", "card", []],
-	["ship", "instruments", []],
-	["ship", "lights", []],
-	["ship", "functions", []],
-];
+/**
+ * Tabs drawn by the page itself until the player changes them (static/deck.js): sections of their template that exist as a
+ * card there, and the parts of each one (selectors: static/overlay.js). Same ids as in the template, so that an overlay
+ * keeps its place when the tab is changed or reset.
+ */
+export const DRAWN: Partial<Record<ViewTab, Record<string, string[]>>> = {
+	character: {
+		vitals: ["health", "heart_rate", "oxygen", "body_temperature", "hunger", "thirst"],
+		env: ["breathable", "external_temperature", "pressure", "gravity", "radiation", "intoxication"],
+		mission: [],
+	},
+	quick: {},
+	rpg: { identity: ["profile", "wallet", "details"], effects: [], mission: [], resources: ["health", "oxygen", "hunger", "thirst"], physio: [] },
+};
 
 const obj = (x: unknown): Record<string, unknown> | undefined => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : undefined);
 const inRange = (x: unknown, min: number, max: number): x is number => typeof x === "number" && Number.isFinite(x) && x >= min && x <= max;
 
-/** Everything that can be shown, tab by tab in the order of the page: ready-made cards, the player's views and their sections, plugins. */
-export function overlaySources(lang: Lang, views: { id: string; name: string; sections: ViewSection[] }[], plugins: PluginOverlay[]): OverlaySource[] {
-	const cards = CARDS.map(([tab, card, parts]): OverlaySource => {
-		const all = [...(card === "card" ? [] : [part(TITLE_PART)]), ...parts.map(part)];
-		return { id: `${tab}:${card}`, kind: "card", name: TEXT[card][lang], tab, from: TEXT[tab][lang], width: CARD_WIDTH, ...(all.length > 1 ? { parts: all } : {}) };
-	});
+/**
+ * Everything that can be shown, tab by tab in the order of the page: the sections of each tab as it is now (its template, or
+ * `tabs`: as the player changed it), the player's views and their sections, plugins.
+ */
+export function overlaySources(lang: Lang, views: { id: string; name: string; sections: ViewSection[] }[], plugins: PluginOverlay[], tabs: TabView[] = []): OverlaySource[] {
 	const itemParts = (s: ViewSection): OverlayPart[] => [part(TITLE_PART), ...s.items.map((i) => ({ id: i.id, kind: i.kind, ...(i.ref ? { ref: i.ref } : {}), ...(i.label ? { label: i.label } : {}) }))];
-	const instrument = (id: string, name: string, parts?: OverlayPart[]): OverlaySource => ({ id: `instrument:${id}`, kind: "card", name, tab: "instrument", from: TEXT.instrument[lang], width: CARD_WIDTH, ...(parts ? { parts } : {}) });
-	const sections = (templateById("instrument_panel")?.build(lang).sections ?? [])
-		.filter((s) => INSTRUMENT_CARDS.includes(s.id))
-		// The star map button is never shown in an overlay.
-		.map((s) => instrument(s.id, s.title, s.items.length > 2 ? itemParts(s) : undefined));
+	const useful = (s: ViewSection) => s.items.some((i) => !BUTTONS.includes(i.kind));
+	const tabCards = (tab: ViewTab): OverlaySource[] => {
+		const template = VIEW_TEMPLATES.find((x) => x.tab === tab)?.build(lang);
+		const changed = tabs.find((v) => v.tab === tab);
+		const from = { kind: "card" as const, tab, from: template?.name ?? tab };
+		const drawn = DRAWN[tab];
+		/** Named like the item of the template it stands for, when there is one. */
+		const drawnPart = (s: ViewSection) => (id: string) => itemParts(s).find((x) => x.id === id) ?? part(id);
+		const sections = changed?.sections ?? template?.sections ?? [];
+		if (!changed && drawn)
+			return sections
+				.filter((s) => drawn[s.id])
+				.map((s) => ({ id: `${tab}:${s.id}`, ...from, name: s.title, width: CARD_WIDTH, ...(drawn[s.id].length ? { parts: [TITLE_PART, ...drawn[s.id]].map(drawnPart(s)) } : {}) }));
+		// The Instrument panel as it is has its own drawing, warning lights included (⚙ Options); the star map button is never shown.
+		const own = !changed && tab === "instrument";
+		const cards = sections.filter(useful).map(
+			(s): OverlaySource => ({
+				id: `${tab}:${s.id}`,
+				...from,
+				name: s.title,
+				width: own || drawn?.[s.id] ? CARD_WIDTH : SECTION_WIDTH[s.width],
+				...(!own || s.items.length > 2 ? { parts: itemParts(s) } : {}),
+				...(own ? {} : { shown: { view: `tab-${tab}`, section: s.id } }),
+			}),
+		);
+		if (own) cards.splice(1, 0, { id: "instrument:lights", ...from, name: TEXT.lights[lang], width: CARD_WIDTH });
+		return cards;
+	};
 	return [
-		...cards,
-		...sections.slice(0, 1),
-		instrument("lights", TEXT.lights[lang]),
-		...sections.slice(1),
+		...TABS.flatMap(tabCards),
 		...views.flatMap((v): OverlaySource[] => {
 			const from = { kind: "view" as const, tab: `view:${v.id}`, from: v.name };
 			return [
 				{ id: `view:${v.id}`, ...from, name: TEXT.whole[lang], width: VIEW_WIDTH, ...(v.sections.length > 1 ? { parts: v.sections.map((s) => ({ id: s.id, label: s.title })) } : {}) },
-				...v.sections.filter((s) => s.items.length).map((s) => ({ id: `view:${v.id}:${s.id}`, ...from, name: s.title, width: SECTION_WIDTH[s.width], parts: itemParts(s) })),
+				...v.sections.filter((s) => s.items.length).map((s) => ({ id: `view:${v.id}:${s.id}`, ...from, name: s.title, width: SECTION_WIDTH[s.width], parts: itemParts(s), shown: { view: v.id, section: s.id } })),
 			];
 		}),
 		...plugins.map((p): OverlaySource => ({ id: `plugin:${p.id}`, kind: "plugin", name: p.name, tab: "plugins", from: TEXT.plugins[lang], width: p.width, height: p.height, url: `http://127.0.0.1:${p.port}${p.path}` })),
@@ -118,9 +127,9 @@ export function naturalWidth(source: OverlaySource, hide: string[]): number {
 	const left = parts.filter((p) => !hide.includes(p.id));
 	if (!left.length || left.length === parts.length) return source.width;
 	const has = (...ids: string[]) => ids.filter((id) => left.some((p) => p.id === id)).length;
-	if (source.id === "character:bio") {
-		const top = has("health", "oxygen") * 190 + (has("pulse", "body") ? 130 : 0);
-		return Math.min(source.width, 40 + Math.max(top, has("food", "water") * 200));
+	if (source.id === "character:vitals" && !source.shown) {
+		const top = has("health", "oxygen") * 190 + (has("heart_rate", "body_temperature") ? 130 : 0);
+		return Math.min(source.width, 40 + Math.max(top, has("hunger", "thirst") * 200));
 	}
 	const whole = source.kind === "view" && source.id === source.tab;
 	const wide = left[0].kind?.endsWith("_card") || left[0].ref === "shields" || left[0].kind === "annunciators";
@@ -176,7 +185,10 @@ export class OverlayStore {
 	}
 
 	place(source: OverlaySource): OverlayPlace {
-		return this.#places.get(source.id) ?? defaultPlace(source);
+		const place = this.#places.get(source.id);
+		if (!place) return defaultPlace(source);
+		// Parts removed since (section or tab changed): forgotten, a list sent back with them would be refused.
+		return { ...place, hide: place.hide.filter((id) => source.parts?.some((p) => p.id === id)) };
 	}
 
 	/** The overlay program gave a sign of life less than a few seconds ago. */
