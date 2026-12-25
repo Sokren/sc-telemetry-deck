@@ -49,7 +49,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"The « Choose the overlays » window has a step-by-step guide to install them."
+							"The **📖 Guide** button of the overlays window explains step by step how to install them."
 						],
 						[
 							"li",
@@ -242,7 +242,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"La fenêtre « Choisir les overlays » contient un guide d'installation pas à pas."
+							"Le bouton **📖 Guide** de la fenêtre des overlays explique l'installation pas à pas."
 						],
 						[
 							"li",

@@ -287,8 +287,8 @@ Show parts of the app over the game, on a see-through background: a card of the 
 
 1. Download `sc-telemetry-overlay-<version>.zip` from the [release](../../releases/latest) and extract its `overlay` folder next to the app.
 1. Set the game to **Borderless Window** (game graphics options). A game in full screen hides the overlays.
-1. Open **⚙ Options › Connections › 🪟 Choose the overlays** and turn on what you want to see. The choices are sorted by tab. The overlay program starts by itself.
-1. **Content** chooses what an overlay shows: only the health in **Vital signs**, for example.
+1. Open **⚙ Options › Connections › 🪟 Choose the overlays** and turn on what you want to see. The choices are sorted by tab. The overlay program starts by itself. The **📖 Guide** button of this window gives these steps too.
+1. **Settings**, on each overlay, opens its background, content and OBS. **Content** chooses what it shows: only the health in **Vital signs**, for example.
 1. Drag each overlay where you want it, change its size (**−** / **+**) and its background (**◐**), then press **OK**.
 
 | Shortcut | Effect |
@@ -305,12 +305,12 @@ Overlays appear as soon as the game sends data, from its main menu on, with dash
 
 The overlay program only shows pages of the app and of the plugins you accepted, in its own windows. It does not touch the game: no change to its files, no memory reading. It stops when you close the app.
 
-**Visible in OBS**, on each overlay, chooses who sees it (also the **OBS** button while placing):
+**Visible in OBS**, in the **Settings** of each overlay, chooses who sees it (also the **OBS** button while placing):
 
 - **On**: OBS shows it with a **Display Capture**, like Discord and Windows screenshots. **Game Capture** only films the game, so it never shows overlays.
 - **Off**: it stays on your screen only (Windows 10 version 2004 or later).
 
-**OBS links**: **OBS link** copies the address of an overlay. Paste it in a **Browser** source, with the width given when you hover the button. This works without the overlay program, and for an overlay hidden from captures. The link only works on this PC and only reads the game state. Do not show it on stream. OBS can keep about five of these links live at the same time: to show more cards, put them in one view and use its link.
+**OBS links**: **OBS link**, in the same **Settings**, copies the address of an overlay. Paste it in a **Browser** source, with the width given when you hover the button. This works without the overlay program, and for an overlay hidden from captures. The link only works on this PC and only reads the game state. Do not show it on stream. OBS can keep about five of these links live at the same time: to show more cards, put them in one view and use its link.
 
 ### Options
 

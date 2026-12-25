@@ -7733,13 +7733,23 @@ nav button.fold-all-top.fold-all-close svg {
 	height: 20px;
 }
 
-/* ---------- « Over the game » window (overlays.js) ---------- */
+/* ---------- « Overlays » window (overlays.js) ---------- */
 dialog#overlays {
 	width: min(820px, calc(100vw - 32px));
 	max-width: min(820px, calc(100vw - 32px));
 }
+.ov-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 6px;
+}
+.ov-head h2 {
+	margin: 0;
+}
 .ov-warn,
-.ov-guide {
+.ov-missing {
 	font-size: 14px;
 	background: var(--inset);
 	border-left: 3px solid var(--warn);
@@ -7747,23 +7757,23 @@ dialog#overlays {
 	padding: 10px 12px;
 	margin: 0 0 12px;
 }
-.ov-guide {
+.ov-missing {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 6px 14px;
 	border-left-color: var(--accent);
 }
-.ov-guide summary {
-	cursor: pointer;
-	font-weight: 600;
-}
-.ov-guide :is(ol, p) {
-	margin: 8px 0 0;
-}
-.ov-guide ol {
-	display: grid;
-	gap: 6px;
-	padding-left: 22px;
-}
-.ov-guide a {
+:is(.ov-missing, .ov-steps) a {
 	color: var(--accent);
+}
+.ov-steps {
+	display: grid;
+	gap: 12px;
+	margin: 14px 0;
+	padding-left: 22px;
+	font-size: 15px;
+	line-height: 1.45;
 }
 .ov-list {
 	display: grid;
@@ -7794,26 +7804,39 @@ dialog#overlays {
 }
 .ov-row {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 250px;
+	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 6px 14px;
 	background: var(--inset);
 	border-radius: 10px;
-	padding: 8px 14px;
+	padding: 6px 14px;
 }
-.ov-more {
+.ov-set {
+	background: none;
+	border-color: transparent;
+	color: var(--muted);
+	font-size: 14px;
+	padding: 5px 8px;
+	white-space: nowrap;
+}
+.ov-panel {
 	grid-column: 1 / -1;
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
 	align-items: center;
-	justify-content: flex-end;
-	gap: 8px;
+	gap: 10px 22px;
+	border-top: 1px solid var(--line);
+	padding: 10px 0 4px;
+}
+.ov-parts-h {
+	grid-column: 1 / -1;
+	color: var(--muted);
+	font-size: 13px;
 }
 .ov-seen {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	margin-right: auto;
 	font-size: 14px;
 	cursor: pointer;
 }
@@ -7826,8 +7849,6 @@ dialog#overlays {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
 	gap: 6px 14px;
-	border-top: 1px solid var(--line);
-	padding: 8px 0 4px;
 	font-size: 14px;
 }
 .ov-parts label {
@@ -7871,8 +7892,9 @@ dialog#overlays {
 	color: var(--muted);
 }
 @media (max-width: 699px) {
-	.ov-row {
+	.ov-panel {
 		grid-template-columns: 1fr;
+		justify-items: start;
 	}
 }
 

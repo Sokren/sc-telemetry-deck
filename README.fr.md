@@ -289,8 +289,8 @@ Affiche des éléments de l'appli par-dessus le jeu, sur un fond transparent : 
 
 1. Télécharge `sc-telemetry-overlay-<version>.zip` depuis la [release](../../releases/latest) et extrais son dossier `overlay` à côté de l'appli.
 1. Mets le jeu en **Fenêtré sans bordure** (options graphiques du jeu). Un jeu en plein écran cache les overlays.
-1. Ouvre **⚙ Options › Connexions › 🪟 Choisir les overlays** et active ce que tu veux voir. Les choix sont rangés par onglet. Le programme d'overlay se lance tout seul.
-1. **Contenu** choisit ce qu'un overlay affiche : seulement la santé dans **Signes vitaux**, par exemple.
+1. Ouvre **⚙ Options › Connexions › 🪟 Choisir les overlays** et active ce que tu veux voir. Les choix sont rangés par onglet. Le programme d'overlay se lance tout seul. Le bouton **📖 Guide** de cette fenêtre reprend ces étapes.
+1. **Réglages**, sur chaque overlay, ouvre son fond, son contenu et OBS. **Contenu** choisit ce qu'il affiche : seulement la santé dans **Signes vitaux**, par exemple.
 1. Glisse chaque overlay où tu veux, change sa taille (**−** / **+**) et son fond (**◐**), puis appuie sur **OK**.
 
 | Raccourci | Effet |
@@ -307,12 +307,12 @@ Les overlays apparaissent dès que le jeu envoie des données, donc dès son men
 
 Le programme d'overlay affiche seulement des pages de l'appli et des plugins que tu as acceptés, dans ses propres fenêtres. Il ne touche pas au jeu : aucun fichier modifié, aucune lecture de sa mémoire. Il s'arrête quand tu fermes l'appli.
 
-**Visible dans OBS**, sur chaque overlay, choisit qui le voit (aussi avec le bouton **OBS** pendant le placement) :
+**Visible dans OBS**, dans les **Réglages** de chaque overlay, choisit qui le voit (aussi avec le bouton **OBS** pendant le placement) :
 
 - **Activé** : OBS le montre avec une **Capture d'écran**, comme Discord et les captures Windows. La **Capture de jeu** ne filme que le jeu, donc elle ne montre jamais les overlays.
 - **Désactivé** : il reste sur ton écran seulement (Windows 10 version 2004 ou plus récent).
 
-**Liens OBS** : **Lien OBS** copie l'adresse d'un overlay. Colle-la dans une source **Navigateur**, avec la largeur indiquée au survol du bouton. Ça marche sans le programme d'overlay, et aussi pour un overlay caché des captures. Le lien ne marche que sur ce PC et ne fait que lire l'état du jeu. Ne le montre pas en stream. OBS peut garder environ cinq de ces liens en direct à la fois : pour afficher plus de cartes, mets-les dans une seule vue et utilise son lien.
+**Liens OBS** : **Lien OBS**, dans les mêmes **Réglages**, copie l'adresse d'un overlay. Colle-la dans une source **Navigateur**, avec la largeur indiquée au survol du bouton. Ça marche sans le programme d'overlay, et aussi pour un overlay caché des captures. Le lien ne marche que sur ce PC et ne fait que lire l'état du jeu. Ne le montre pas en stream. OBS peut garder environ cinq de ces liens en direct à la fois : pour afficher plus de cartes, mets-les dans une seule vue et utilise son lien.
 
 ### Options
 

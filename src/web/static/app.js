@@ -74,7 +74,7 @@ if (overlay) {
 
 /** Page run as an overlay (static/overlay.js), once connected. */
 let overlayPage = null;
-/** « Over the game » window (static/overlays.js), made with the other windows below. */
+/** « Overlays » window (static/overlays.js), made with the other windows below. */
 let overlaysPanel = null;
 
 function storageGet(k) {

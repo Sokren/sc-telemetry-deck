@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// Overlays (⚙ Options › Links › « Over the game »): list, places, shared state with the overlay program. Admin token
+// Overlays (⚙ Options › Links › Overlays): list, places, shared state with the overlay program. Admin token
 // only, from the PC; the page of an overlay itself reads `/api/v1/overlays/page` with the read-only overlay key.
 import type { IncomingMessage } from "node:http";
 import type { Lang } from "../../catalog/labels.js";
