@@ -82,7 +82,7 @@ describe("buildExport / readImport", () => {
 		doc.views[0].name = "x".repeat(40);
 		doc.views[1].name = "   ";
 		const r = readImport(doc, "fr") as any;
-		expect(r.views.map((v: any) => v.name)).toEqual(["x".repeat(24), "Vue"]);
+		expect(r.views.map((v: any) => v.name)).toEqual(["x".repeat(32), "Vue"]);
 	});
 });
 

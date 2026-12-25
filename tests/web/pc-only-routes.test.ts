@@ -5,6 +5,7 @@ import { accessRoutes } from "../../src/web/routes/access.js";
 import { gameAuthRoutes } from "../../src/web/routes/game-auth.js";
 import { lanRoutes } from "../../src/web/routes/lan.js";
 import { logsRoutes } from "../../src/web/routes/logs.js";
+import { overlayRoutes } from "../../src/web/routes/overlays.js";
 import { pluginRoutes } from "../../src/web/routes/plugins.js";
 
 // The PC-only routes check the caller's address themselves too (defence in depth, behind the HTTP layer).
@@ -18,6 +19,7 @@ const factories: [string, () => Route[]][] = [
 	["game-auth", () => gameAuthRoutes(anyDeps({ isLocal: offPc }))],
 	["lan", () => lanRoutes(anyDeps({ isLocal: offPc }))],
 	["logs", () => logsRoutes(anyDeps({ isLocal: offPc }))],
+	["overlays", () => overlayRoutes(anyDeps({ isLocal: offPc }))],
 	["plugins", () => pluginRoutes(anyDeps({ isLocal: offPc }))],
 ];
 

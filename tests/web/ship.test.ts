@@ -10,8 +10,8 @@ afterEach(async () => {
 	await Promise.all(servers.map((s) => s.close()));
 	servers = [];
 });
-async function inShip(trigger?: (r: TriggerRequest) => { status: number; message?: string }) {
-	const s = await startTestServer({ game: { frames: [titan], holdOpen: true, trigger } });
+async function inShip(trigger?: (r: TriggerRequest) => { status: number; message?: string }, frame: object = titan) {
+	const s = await startTestServer({ game: { frames: [frame], holdOpen: true, trigger } });
 	servers.push(s);
 	for (let i = 0; i < 40 && (await s.call("GET", "/api/v1/telemetry/vehicle")).status !== 200; i++) await new Promise((r) => setTimeout(r, 50));
 	return s;
@@ -30,7 +30,7 @@ describe("GET /api/v1/ship/functions", () => {
 		// Croisière : lecture seule (aucune commande du jeu) ; les autres fonctions n'ont pas le marqueur.
 		const cruise = r.body.find((f: { id: string }) => f.id === "cruise");
 		expect(cruise).toMatchObject({ label: "Croisière", readOnly: true });
-		expect(r.body.filter((f: { readOnly?: boolean }) => f.readOnly).map((f: { id: string }) => f.id)).toEqual(["cruise"]);
+		expect(r.body.filter((f: { readOnly?: boolean }) => f.readOnly).map((f: { id: string }) => f.id)).toEqual(["cruise", "esp", "stability"]);
 		// Aucun état dangereux ici (portes absentes) : pas de marqueur danger.
 		expect(r.body.some((f: { danger?: boolean }) => f.danger)).toBe(false);
 	});
@@ -44,6 +44,19 @@ describe("GET /api/v1/ship/functions", () => {
 		expect(by(fr).gear.words).toEqual({ on: "SORTI", off: "RENTRÉ" });
 		expect(by(en).master_nav.words).toEqual({ on: "NAV", off: "SCM" });
 		validateResponse("/api/v1/ship/functions", "GET", 200, fr);
+	});
+
+	test("stealth mode: master_nav is off and says so; toggle and on send NAV, off sends SCM", async () => {
+		const received: TriggerRequest[] = [];
+		const frame = structuredClone(titan);
+		frame.vehicle.state.master_mode = { mode: "VEHICLE_MASTER_MODE_STEALTH" };
+		const s = await inShip((r) => (received.push(r), { status: 1 }), frame);
+		const r = await s.call("GET", "/api/v1/ship/functions/master_nav");
+		validateResponse("/api/v1/ship/functions/{id}", "GET", 200, r.body);
+		expect(r.body).toMatchObject({ state: "off", word: "STEALTH", words: { on: "NAV", off: "STEALTH" } });
+		expect((await s.call("GET", "/api/v1/ship/functions/master_nav?lang=fr")).body.word).toBe("FURTIF");
+		for (const mode of ["toggle", "on", "off"]) await s.call("POST", "/api/v1/ship/functions/master_nav/press", { body: { mode } });
+		expect(received.map((x) => x.action_name)).toEqual(["v_master_mode_set_nav", "v_master_mode_set_nav", "v_master_mode_set_scm"]);
 	});
 
 	test("une fonction ; inconnue → 404 ; jeu fermé → unknown", async () => {

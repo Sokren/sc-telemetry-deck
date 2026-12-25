@@ -427,6 +427,30 @@ describe("plugin page in an app tab: the player's consent", () => {
 	});
 });
 
+describe("plugin over the game: the player's consent (overlay)", () => {
+	test("off by default; only for a plugin with an overlay; kept when absent; taken back", async () => {
+		const overlay = { port: 8815, path: "/overlay.html", width: 320, height: 384 };
+		write("p", KEEP_ALIVE, { overlay });
+		write("q", KEEP_ALIVE);
+		await mgr.startEnabled();
+		const go = (id: string, extra: Record<string, unknown>) => mgr.enable(id, { hash: info(id).hash!, grant: grant(), ...extra });
+		go("p", {});
+		expect(info("p")).toMatchObject({ state: "running", overlayShown: false });
+		expect(mgr.overlays()).toEqual([]);
+		go("p", { overlay: true });
+		expect(info("p").overlayShown).toBe(true);
+		expect(mgr.overlays()).toMatchObject([{ id: "p", ...overlay }]);
+		expect(parseSavedPlugins(settings.plugins).p.overlay).toBe(true);
+		go("p", {});
+		expect(info("p").overlayShown).toBe(true);
+		go("p", { overlay: false });
+		expect(mgr.overlays()).toEqual([]);
+		expect(settings.plugins?.p.overlay).toBeUndefined();
+		expect(go("p", { overlay: 1 })).toBe("invalid");
+		expect(go("q", { overlay: true })).toBe("invalid");
+	});
+});
+
 describe("plugin page relayed to tablets and phones: the player's consent (pageLan)", () => {
 	test("off by default; only with the page consent; kept when absent; cleared with the page", async () => {
 		write("p", KEEP_ALIVE, { page: { port: 8791 } });

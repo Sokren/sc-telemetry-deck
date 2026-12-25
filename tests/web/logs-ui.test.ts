@@ -11,6 +11,7 @@ const DATA: Record<string, Record<string, unknown>> = {
 	token_renewed: { token: "tk_1" },
 	token_revoked: { token: "tk_1" },
 	token_level_changed: { token: "tk_1", from: "read", to: "pilot" },
+	token_paused: { token: "tk_1" },
 	plugin_enabled: { level: "read" },
 	plugin_rights_changed: { level: "pilot" },
 	plugin_rights_requested: { rights: "actions.spaceship_power" },

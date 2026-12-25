@@ -189,6 +189,15 @@ describe("plugin page shown in the app (« page »)", () => {
 		expect(none.ok && none.manifest.page).toBeUndefined();
 	});
 
+	test("overlay: port, path and size of a page of this PC; anything else refused", () => {
+		const good = { port: 8815, path: "/stream.html", width: 320, height: 320 };
+		const read = (folder: string, overlay: unknown) => readPlugin(plugin(folder, { ...ok, overlay }), { finder, contract: CONTRACT, appPort: 8743 });
+		const r = read("o0", good);
+		expect(r.ok && r.manifest.overlay).toEqual(good);
+		for (const [i, bad] of [true, { ...good, port: 80 }, { ...good, port: 8743 }, { ...good, path: "stream.html" }, { ...good, path: "//example.org/x" }, { ...good, path: "/a?b" }, { ...good, width: 10 }, { ...good, height: undefined }, { ...good, url: "x" }].entries())
+			expect(read(`o${i + 1}`, bad), JSON.stringify(bad)).toMatchObject({ ok: false, reason: "manifest_invalid" });
+	});
+
 	test("page.tab: « settings » kept, with or without a port; anything else refused", () => {
 		const read = (id: string, page: unknown) => readPlugin(plugin(id, { ...ok, page }), { finder, contract: CONTRACT, appPort: 8743 });
 		const a = read("t1", { tab: "settings" });

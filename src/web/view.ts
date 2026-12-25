@@ -27,30 +27,38 @@ export const ITEM_KINDS = [
 	"game_info",
 	// RPG sheet: effects computed from existing values, wanted level.
 	"effects_card",
+	// Button that opens the emotes menu, and the favorite emotes of the device (Character and Quick Commands tabs).
+	"emotes",
+	"emote_favorites",
 	// Raw field: any schema path, even one the app does not use yet (Options › Game › scan).
 	"raw",
 ] as const;
 /** Encarts sans `ref` ni nom modifiable, jamais plus petits que 1×. */
-export const CARD_KINDS: readonly ItemKind[] = ["ship_card", "quantum_card", "who_card", "mission_card", "perf_card", "effects_card"];
+export const CARD_KINDS: readonly ItemKind[] = ["ship_card", "quantum_card", "who_card", "mission_card", "perf_card", "effects_card", "emote_favorites"];
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 /**
  * Réglages d'une case morse : `morse` = message enregistré (`text`), `morse_free` = message tapé sur le moment (pas de
- * `text` enregistré). Mêmes bornes que la touche Morse Code.
+ * `text` enregistré). Mêmes bornes que la touche Morse Code. Light `auto`: the ship lights when seated in a ship, the
+ * flashlight otherwise (chosen by the page when the message is sent).
  */
-export type MorseItemSettings = { text?: string; light: MorseLight; unitMs: number; repeat: number };
+export type MorseItemSettings = { text?: string; light: MorseLight | "auto"; unitMs: number; repeat: number };
 
 /** Styles d'affichage d'une case de valeur (`card` = carte, le défaut, jamais enregistré). */
-export const ITEM_STYLES = ["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line", "tape", "shield_ring", "shield_segments", "switch", "slide", "hold", "key"] as const;
+export const ITEM_STYLES = ["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line", "tape", "heading_arc", "shield_ring", "shield_segments", "switch", "slide", "hold", "key", "dial", "meter", "pulse", "thermo", "icon_line", "hud_key", "hud_button"] as const;
 export type ItemStyle = (typeof ITEM_STYLES)[number];
 /** Habillages d'une vue (`standard` = le défaut, jamais enregistré). */
-export const VIEW_LOOKS = ["standard", "hud", "cockpit", "instrument", "rpg"] as const;
+export const VIEW_LOOKS = ["standard", "hud", "cockpit", "instrument", "rpg", "deck"] as const;
 /** Habillage enregistré (le défaut `standard` ne l'est jamais). */
 export type SavedLook = Exclude<(typeof VIEW_LOOKS)[number], "standard">;
 export type ViewLook = (typeof VIEW_LOOKS)[number];
 /** Types de case qui acceptent un style. */
-export const STYLED_KINDS: readonly ItemKind[] = ["vital", "instrument", "character_info", "ship_info", "game_info", "ship_function", "action"];
+export const STYLED_KINDS: readonly ItemKind[] = ["vital", "instrument", "character_info", "ship_info", "game_info", "ship_function", "action", "morse", "emotes"];
 const GAUGE_STYLES = ["ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line"] as const;
+/** Drawings of the Character, Quick Commands and RPG sheet tabs, on their own in any view (static/deck.js). */
+const DECK_GAUGE_STYLES = ["dial", "meter", "icon_line"] as const;
+/** Values with a percentage: the round dial and the notched bar need one. */
+const DECK_GAUGES = ["health", "oxygen", "hunger", "thirst", "shields", "shield_front", "shield_back", "shield_left", "shield_right", "hull", "hydrogen", "quantum", "boost"];
 
 /**
  * Styles permis (hors carte, le défaut) pour un type de case : jauges sur les valeurs, chiffre seulement sur les infos
@@ -58,24 +66,27 @@ const GAUGE_STYLES = ["ring", "arc", "bar", "vbar", "segments", "vsegments", "nu
  * sur le voyant boost.
  */
 export function stylesAllowed(kind: ItemKind, ref?: unknown): readonly Exclude<ItemStyle, "card">[] {
+	const deck = DECK_GAUGES.includes(ref as string) ? DECK_GAUGE_STYLES : (["icon_line"] as const);
 	switch (kind) {
 		case "vital":
-			return [...GAUGE_STYLES, "key"];
+			return [...GAUGE_STYLES, "key", ...deck, ...(ref === "heart_rate" ? (["pulse"] as const) : ref === "body_temperature" ? (["thermo"] as const) : [])];
 		case "instrument":
 			// Shields: the faces drawn around the ship (ring or notches).
-			if (ref === "shields") return [...GAUGE_STYLES, "shield_ring", "shield_segments"];
-			return ref === "heading" ? [...GAUGE_STYLES, "tape"] : GAUGE_STYLES;
+			if (ref === "shields") return [...GAUGE_STYLES, "shield_ring", "shield_segments", ...deck];
+			return ref === "heading" ? [...GAUGE_STYLES, "tape", "heading_arc", ...deck] : [...GAUGE_STYLES, ...deck];
 		case "character_info":
 		case "game_info":
-			return ["number", "line"];
+			return ["number", "line", "icon_line"];
 		case "ship_info":
-			return ref === "boost" ? [] : ["number", "line"];
+			return ref === "boost" ? [] : ["number", "line", "icon_line"];
 		case "ship_function":
-			return ["switch", "key"];
+			return ["switch", "key", "hud_key"];
 		case "action":
-			return ["slide", "hold", "key"];
+			return ["slide", "hold", "key", "hud_key", "hud_button"];
 		case "morse":
-			return ["key"];
+			return ["key", "hud_key", "hud_button"];
+		case "emotes":
+			return ["hud_key", "hud_button"];
 		default:
 			return [];
 	}
@@ -87,11 +98,13 @@ export const MONEY_LENGTHS = ["full", "k", "m"] as const;
 export const KEY_LOOKS = ["led", "fill"] as const;
 /** What a ship function button sends: `on` / `off` only (absent = toggle). */
 export const PRESS_MODES = ["on", "off"] as const;
+/** The action that `mode: "charged"` applies to: the press is held to charge the ping (`hold_ms`). */
+export const CHARGED_ACTION = "v_invoke_ping";
 export type ItemDisplay = {
 	style?: Exclude<ItemStyle, "card">;
 	length?: (typeof MONEY_LENGTHS)[number];
 	keyLook?: (typeof KEY_LOOKS)[number];
-	mode?: (typeof PRESS_MODES)[number];
+	mode?: (typeof PRESS_MODES)[number] | "charged";
 };
 
 /**
@@ -119,6 +132,8 @@ export type ViewItem = {
 	settings?: MorseItemSettings;
 	label?: string;
 	display?: ItemDisplay;
+	/** Accent colour of this item only (`#rrggbb`); absent = the colour of its section or view. */
+	color?: string;
 	/** Only for `raw` (its `label` is required). */
 	raw?: RawItemSettings;
 };
@@ -140,26 +155,39 @@ function parseRawSettings(x: unknown): RawItemSettings | undefined {
 		...(o.max !== undefined ? { max: o.max as number | "field" } : {}),
 	};
 }
-/** Largeur d'une section : pleine, demie ou tiers d'écran. */
-export const SECTION_WIDTHS = ["full", "half", "third"] as const;
+/** Largeur d'une section : pleine, deux tiers, demie ou tiers d'écran. */
+export const SECTION_WIDTHS = ["full", "two_thirds", "half", "third"] as const;
 export type SectionWidth = (typeof SECTION_WIDTHS)[number];
 /** `tall` (seulement s'il est vrai) : section haute, sur deux lignes de la grille (grand écran). */
-export type ViewSection = { id: string; title: string; width: SectionWidth; tall?: true; items: ViewItem[] };
+export type ViewSection = { id: string; title: string; width: SectionWidth; tall?: true; color?: string; items: ViewItem[] };
 export type Layout = { sections: ViewSection[] };
-export type ViewInput = { name: string; sections: ViewSection[]; look?: SavedLook };
+/** Ready-made palettes of the page (static/themes.js). */
+export const VIEW_THEMES = ["current", "green", "amber", "blue", "cyan", "light"] as const;
+/**
+ * Colours of a view: a palette, then the player's own (`#rrggbb`) over it. An absent key follows the page's theme. The
+ * alert colours (green, orange, red) cannot be set.
+ */
+export type ViewColors = { theme?: (typeof VIEW_THEMES)[number]; accent?: string; bg?: string; card?: string; text?: string };
+export type ViewInput = { name: string; sections: ViewSection[]; look?: SavedLook; colors?: ViewColors };
 /** `plugin` : dossier du plugin qui a créé la vue (il peut la modifier ou la supprimer) ; absent = vue du joueur. */
 export type NamedView = { id: string; plugin?: string } & ViewInput;
+/** Default tabs the player can change in place. */
+export const VIEW_TABS = ["character", "quick", "rpg", "ship", "instrument"] as const;
+export type ViewTab = (typeof VIEW_TABS)[number];
+/** A default tab as changed by the player; deleting it brings the original back. */
+export type TabView = { id: string; tab: ViewTab } & ViewInput;
 
 export const MAX_VIEWS = 10;
 export const MAX_SECTIONS = 20;
 export const MAX_ITEMS = 40;
 export const MAX_TITLE = 40;
-export const MAX_NAME = 24;
+export const MAX_NAME = 32;
 export const MAIN_ID = "main";
 export const MAX_MORSE_TEXT = 60;
 
 const ID = /^[A-Za-z0-9_-]{1,32}$/;
-const ACTION = /^[a-z0-9_]{1,64}$/;
+/** Name of a game action; a few have capitals (`toggleEquipHelmet`). */
+const ACTION = /^[A-Za-z0-9_]{1,64}$/;
 
 /** Valeurs permises de `ref` pour les types fermés (`annunciators` n'en a pas, `action` est vérifié à part). */
 const REFS: Partial<Record<ItemKind, readonly string[]>> = {
@@ -228,11 +256,11 @@ const intIn = (x: unknown, min: number, max: number): number | undefined =>
 function parseMorseSettings(x: unknown, withText: boolean): MorseItemSettings | undefined {
 	const o = obj(x);
 	if (!o) return undefined;
-	if (o.light !== "flashlight" && o.light !== "ship_lights") return undefined;
+	if (o.light !== "flashlight" && o.light !== "ship_lights" && o.light !== "auto") return undefined;
 	const unitMs = intIn(o.unitMs, 100, 2000);
 	const repeat = intIn(o.repeat, 1, 10);
 	if (unitMs === undefined || repeat === undefined) return undefined;
-	const settings: MorseItemSettings = { light: morseLight(o.light), unitMs, repeat };
+	const settings: MorseItemSettings = { light: o.light === "auto" ? "auto" : morseLight(o.light), unitMs, repeat };
 	if (!withText) return settings;
 	const text = typeof o.text === "string" ? o.text.trim() : "";
 	if (!text || text.length > MAX_MORSE_TEXT) return undefined;
@@ -251,12 +279,33 @@ function parseDisplay(kind: ItemKind, ref: unknown, x: unknown): ItemDisplay | u
 		if (display.style === "key" && (KEY_LOOKS as readonly unknown[]).includes(o.keyLook)) display.keyLook = o.keyLook as ItemDisplay["keyLook"];
 		if ((PRESS_MODES as readonly unknown[]).includes(o.mode)) display.mode = o.mode as ItemDisplay["mode"];
 	}
+	if (kind === "action" && ref === CHARGED_ACTION && o.mode === "charged") display.mode = "charged";
 	return Object.keys(display).length ? display : undefined;
 }
 
 /** `look` normalisé : habillages connus gardés (le défaut et les valeurs inconnues sont omis). */
 export const lookOf = (x: unknown): { look?: SavedLook } =>
 	x !== "standard" && (VIEW_LOOKS as readonly unknown[]).includes(x) ? { look: x as SavedLook } : {};
+
+/** `#rrggbb` in lower case, or nothing. */
+const hexColor = (x: unknown): string | undefined => (typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x) ? x.toLowerCase() : undefined);
+const colorOf = (x: unknown): { color?: string } => {
+	const color = hexColor(x);
+	return color ? { color } : {};
+};
+
+/** `colors` normalised: known palette and valid colours kept, anything else left out (no key when nothing is left). */
+export function colorsOf(x: unknown): { colors?: ViewColors } {
+	const o = obj(x);
+	if (!o) return {};
+	const colors: ViewColors = {};
+	if ((VIEW_THEMES as readonly unknown[]).includes(o.theme)) colors.theme = o.theme as ViewColors["theme"];
+	for (const key of ["accent", "bg", "card", "text"] as const) {
+		const color = hexColor(o[key]);
+		if (color) colors[key] = color;
+	}
+	return Object.keys(colors).length ? { colors } : {};
+}
 
 /** Nom affiché : 1 à 24 caractères (un emoji compte pour un), espaces autour retirés ; sinon rien. */
 function parseLabel(kind: ItemKind, x: unknown): { label?: string } {
@@ -266,9 +315,9 @@ function parseLabel(kind: ItemKind, x: unknown): { label?: string } {
 }
 
 /** Clés optionnelles d'une case, dans l'ordre enregistré (après `size` / `settings`). */
-function extras(kind: ItemKind, o: Obj): { label?: string; display?: ItemDisplay } {
+function extras(kind: ItemKind, o: Obj): { label?: string; display?: ItemDisplay; color?: string } {
 	const display = parseDisplay(kind, o.ref, o.display);
-	return { ...parseLabel(kind, o.label), ...(display ? { display } : {}) };
+	return { ...parseLabel(kind, o.label), ...(display ? { display } : {}), ...colorOf(o.color) };
 }
 
 /** Colonne de départ gardée si c'est un entier de 1 à 16 (ligne pleine), sinon ignorée. */
@@ -283,7 +332,7 @@ function parseItem(x: unknown): ViewItem | undefined {
 	const size = ((o.size as number) < 1 && MIN_SIZE_1.includes(kind) ? 1 : o.size) as ItemSize;
 	const col = colOf(o.col);
 	// Cases sans `ref` : voyants, encart « Mon vaisseau ».
-	if (kind === "annunciators" || CARD_KINDS.includes(kind)) return { id: o.id, kind, size, ...col, ...extras(kind, o) };
+	if (kind === "annunciators" || kind === "emotes" || CARD_KINDS.includes(kind)) return { id: o.id, kind, size, ...col, ...extras(kind, o) };
 	if (kind === "morse" || kind === "morse_free") {
 		const settings = parseMorseSettings(o.settings, kind === "morse");
 		return settings ? { id: o.id, kind, size, ...col, settings, ...extras(kind, o) } : undefined;
@@ -292,7 +341,7 @@ function parseItem(x: unknown): ViewItem | undefined {
 	if (kind === "raw") {
 		const raw = parseRawSettings(o.raw);
 		const { label } = parseLabel(kind, o.label);
-		return isRawPath(o.ref) && raw && label ? { id: o.id, kind, ref: o.ref, size, ...col, label, raw } : undefined;
+		return isRawPath(o.ref) && raw && label ? { id: o.id, kind, ref: o.ref, size, ...col, label, ...colorOf(o.color), raw } : undefined;
 	}
 	if (kind === "action") {
 		if (!ACTION.test(o.ref)) return undefined;
@@ -308,7 +357,7 @@ function parseSection(x: unknown): ViewSection | undefined {
 	const items = o.items.map(parseItem);
 	if (items.some((i) => !i)) return undefined;
 	const title = (typeof o.title === "string" ? o.title.trim() : "").slice(0, MAX_TITLE).trim() || "Section";
-	return { id: o.id, title, width: o.width as SectionWidth, ...(o.tall === true ? { tall: true as const } : {}), items: items as ViewItem[] };
+	return { id: o.id, title, width: o.width as SectionWidth, ...(o.tall === true ? { tall: true as const } : {}), ...colorOf(o.color), items: items as ViewItem[] };
 }
 
 /** Sections validées (ids de sections et de cases uniques dans la vue), ou `undefined`. */
@@ -323,16 +372,16 @@ function parseSections(x: unknown): ViewSection[] | undefined {
 	return sections;
 }
 
-/** Corps de création / modification d'une vue, normalisé (nom ≤ 24, vide → « Vue » / « View »), ou `undefined`. Sans `sections` : vue vide. */
+/** Corps de création / modification d'une vue, normalisé (nom ≤ 32, vide → « Vue » / « View »), ou `undefined`. Sans `sections` : vue vide. */
 export function parseViewInput(x: unknown, lang: Lang): ViewInput | undefined {
 	const o = obj(x);
 	if (!o || (o.name !== undefined && typeof o.name !== "string")) return undefined;
 	const sections = o.sections === undefined ? [] : parseSections(o.sections);
 	if (!sections) return undefined;
-	return { name: normalizeViewName(o.name, lang), sections, ...lookOf(o.look) };
+	return { name: normalizeViewName(o.name, lang), sections, ...lookOf(o.look), ...colorsOf(o.colors) };
 }
 
-/** Nom de vue normalisé : ≤ 24 caractères sans espaces autour ; vide ou absent → « Vue » / « View ». */
+/** Nom de vue normalisé : ≤ 32 caractères sans espaces autour ; vide ou absent → « Vue » / « View ». */
 export function normalizeViewName(x: unknown, lang: Lang): string {
 	return (typeof x === "string" ? x : "").trim().slice(0, MAX_NAME).trim() || EMPTY_NAME[lang];
 }
@@ -412,7 +461,7 @@ const looseSections = (x: unknown): ViewSection[] => readSections(x).sections;
  * Contenu d'un `view.json` : version 2 (liste de vues) ou version 1 (une seule vue sans nom → ses sections).
  * `lossy` : quelque chose a été retiré (l'ancien fichier est alors gardé en `.bak`). `undefined` : illisible.
  */
-function parseFile(x: unknown): ({ views: NamedView[] } | { legacy: ViewSection[] }) & { lossy: boolean } | undefined {
+function parseFile(x: unknown): ({ views: NamedView[]; tabs: TabView[] } | { legacy: ViewSection[] }) & { lossy: boolean } | undefined {
 	const o = obj(x);
 	if (o?.version === 1 && Array.isArray(o.sections)) {
 		const legacy = looseSections(o.sections);
@@ -426,10 +475,24 @@ function parseFile(x: unknown): ({ views: NamedView[] } | { legacy: ViewSection[
 		if (views.some((w) => w.id === vo.id)) continue;
 		const name = vo.name.trim().slice(0, MAX_NAME).trim() || EMPTY_NAME.fr;
 		const plugin = typeof vo.plugin === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(vo.plugin) ? { plugin: vo.plugin } : {};
-		views.push({ id: vo.id, ...plugin, name, sections: looseSections(vo.sections), ...lookOf(vo.look) });
+		views.push({ id: vo.id, ...plugin, name, sections: looseSections(vo.sections), ...lookOf(vo.look), ...colorsOf(vo.colors) });
 	}
-	if (!views.length) return undefined;
-	return { views, lossy: JSON.stringify(views) !== JSON.stringify(o.views) };
+	// An empty list is a choice (every view deleted); a list with nothing readable in it is a broken file.
+	if (!views.length && o.views.length) return undefined;
+	const tabs = readTabs(o.tabs);
+	return { views, tabs, lossy: JSON.stringify(views) !== JSON.stringify(o.views) || (o.tabs !== undefined && JSON.stringify(tabs) !== JSON.stringify(o.tabs)) };
+}
+
+const tabId = (tab: ViewTab) => `tab-${tab}`;
+
+/** Changed default tabs of a file: one per tab, in the order of the tab bar. */
+function readTabs(x: unknown): TabView[] {
+	const list = Array.isArray(x) ? x.map(obj) : [];
+	return VIEW_TABS.flatMap((tab) => {
+		const o = list.find((t) => t?.tab === tab);
+		if (!o || !Array.isArray(o.sections)) return [];
+		return [{ id: tabId(tab), tab, name: normalizeViewName(o.name, "en"), sections: looseSections(o.sections), ...lookOf(o.look), ...colorsOf(o.colors) }];
+	});
 }
 
 /**
@@ -440,6 +503,7 @@ function parseFile(x: unknown): ({ views: NamedView[] } | { legacy: ViewSection[
 export class ViewStore {
 	#views: NamedView[] | undefined;
 	#legacy: ViewSection[] | undefined;
+	#tabs: TabView[] = [];
 	readonly #listeners = new Set<() => void>();
 
 	constructor(private readonly file?: string) {
@@ -454,13 +518,37 @@ export class ViewStore {
 		const content = parseFile(parsed);
 		if (!content || content.lossy) fs.writeFileSync(`${file}.bak`, text);
 		if (!content) return;
-		if ("views" in content) this.#views = content.views;
-		else this.#legacy = content.legacy;
+		if ("views" in content) {
+			this.#views = content.views;
+			this.#tabs = content.tabs;
+		} else this.#legacy = content.legacy;
 	}
 
 	/** Vues dans l'ordre de création. */
 	list(lang: Lang): NamedView[] {
 		return this.#views ?? [this.#initial(lang)];
+	}
+
+	/** Default tabs the player changed, in the order of the tab bar. */
+	tabs(): TabView[] {
+		return this.#tabs;
+	}
+
+	/** Saves a default tab as changed by the player (created the first time). */
+	setTab(tab: ViewTab, input: ViewInput, lang: Lang): TabView {
+		this.#materialize(lang);
+		const view: TabView = { id: tabId(tab), tab, ...input };
+		this.#tabs = VIEW_TABS.flatMap((t) => (t === tab ? [view] : this.#tabs.filter((v) => v.tab === t)));
+		this.#save();
+		return view;
+	}
+
+	/** Back to the original tab. */
+	resetTab(tab: ViewTab): boolean {
+		if (!this.#tabs.some((v) => v.tab === tab)) return false;
+		this.#tabs = this.#tabs.filter((v) => v.tab !== tab);
+		this.#save();
+		return true;
 	}
 
 	/** `plugin` : la vue appartient à ce plugin. */
@@ -499,10 +587,8 @@ export class ViewStore {
 		return view;
 	}
 
-	remove(id: string, lang: Lang): true | "unknown" | "last" {
-		const current = this.list(lang);
-		if (!current.some((v) => v.id === id)) return "unknown";
-		if (current.length === 1) return "last";
+	remove(id: string, lang: Lang): true | "unknown" {
+		if (!this.list(lang).some((v) => v.id === id)) return "unknown";
 		const views = this.#materialize(lang);
 		views.splice(views.findIndex((v) => v.id === id), 1);
 		this.#save();
@@ -534,7 +620,7 @@ export class ViewStore {
 	}
 
 	#save(): void {
-		if (this.file) fs.writeFileSync(this.file, `${JSON.stringify({ version: 2, views: this.#views }, null, "\t")}\n`);
+		if (this.file) fs.writeFileSync(this.file, `${JSON.stringify({ version: 2, views: this.#views, ...(this.#tabs.length ? { tabs: this.#tabs } : {}) }, null, "\t")}\n`);
 		for (const fn of this.#listeners) fn();
 	}
 }

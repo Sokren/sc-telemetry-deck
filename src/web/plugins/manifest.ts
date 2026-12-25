@@ -34,6 +34,11 @@ export type PluginManifest = {
 	 * to set the plugin up, shown in the shared « Plugin settings » tab instead of a tab of its own.
 	 */
 	page?: { port?: number; tab?: "settings" };
+	/**
+	 * A see-through page made to be shown over the game or in OBS, that the plugin serves itself on this PC
+	 * (`http://127.0.0.1:<port><path>`); `width` × `height`: the size it is drawn for.
+	 */
+	overlay?: { port: number; path: string; width: number; height: number };
 	/** Commands its page may send (`_sct/cmd`): checked by the app before they reach the plugin; none other exists. */
 	commands?: Record<string, PageCommandSpec>;
 	/** Where its new versions are published (a public GitHub repository, `owner/name`): the app shows them. */
@@ -98,6 +103,8 @@ export type ExecFinder = { node: () => string | undefined; python: () => string 
 
 export { PLUGIN_ID, validPluginId } from "./plugin-id.js";
 const VERSION = /^[0-9A-Za-z.+-]{1,20}$/;
+/** One slash first, never two (`//host` would be another address). */
+const OVERLAY_PATH = /^\/(?!\/)[A-Za-z0-9/_.-]{0,99}$/;
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 /** Caractères d'une ligne de commande : jamais dans `exec` (le lancement se fait sans shell, mais on refuse net). */
 const SHELL_CHARS = /[&|;<>^"%`$\n\r\0]/;
@@ -241,6 +248,18 @@ function parseManifest(raw: unknown, contract: string, appPort?: number): Plugin
 			if (page.tab !== "settings") return invalid(`page.tab: ${shown(page.tab)} must be "settings", or left out (a tab of its own)`);
 			m.page.tab = "settings";
 		}
+	}
+	if (o.overlay !== undefined) {
+		const v = obj(o.overlay);
+		if (!v) return invalid(`overlay: must be { "port": number, "path": "/…", "width": number, "height": number }, got ${kindOf(o.overlay)}`);
+		const extra = Object.keys(v).find((k) => !["port", "path", "width", "height"].includes(k));
+		if (extra !== undefined) return invalid(`overlay: unknown key "${extra}" (allowed: port, path, width, height)`);
+		if (!Number.isInteger(v.port) || (v.port as number) < 1024 || (v.port as number) > 65535) return invalid(`overlay.port: ${shown(v.port)} must be a whole number from 1024 to 65535`);
+		if (v.port === appPort) return invalid(`overlay.port: ${v.port} is the port the app itself uses: choose another one`);
+		if (typeof v.path !== "string" || !OVERLAY_PATH.test(v.path)) return invalid(`overlay.path: ${shown(v.path)} must start with "/" (letters, digits, "/", "_", "-", ".", 100 characters at most)`);
+		const size = (["width", "height"] as const).find((k) => !Number.isInteger(v[k]) || (v[k] as number) < 50 || (v[k] as number) > 2000);
+		if (size) return invalid(`overlay.${size}: ${shown(v[size])} must be a whole number from 50 to 2000`);
+		m.overlay = { port: v.port as number, path: v.path, width: v.width as number, height: v.height as number };
 	}
 	if (o.commands !== undefined) {
 		const commands = parseCommands(o.commands);

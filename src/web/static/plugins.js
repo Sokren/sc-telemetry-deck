@@ -3,7 +3,7 @@
 // (dossier `plugins` à côté de l'appli). Sur le PC seulement (l'API répond 403 ailleurs). Un plugin nouveau ou modifié
 // ne se lance qu'après la fenêtre de consentement, qui montre la commande exacte, les fichiers et ce qu'il demande.
 
-import { isAlert } from "./access.js";
+import { attentionOf, groupCalls } from "./log-groups.js";
 import { createRedrawGuard } from "./redraw-guard.js";
 import { callChoices, callsToSend, canTick, capRights, ceilingOf, detectLevel, groupsFor, labelKey, presetRights, renderCallGroup, renderRights } from "./rights-ui.js";
 
@@ -196,6 +196,7 @@ export function canDo(manifest, rights, level, extra = {}) {
 	const v = extra.views;
 	if (v && (v.read || v.create || (v.edit !== false && v.edit !== undefined && !(Array.isArray(v.edit) && !v.edit.length)))) lines.push({ kind: "views", views: v });
 	if (extra.page) lines.push({ kind: "page", lan: extra.pageLan === true });
+	if (extra.overlay) lines.push({ kind: "overlay" });
 	if (extra.calls?.length) lines.push({ kind: "query", names: extra.calls });
 	return lines;
 }
@@ -311,7 +312,7 @@ export function createPlugins(ctx) {
 		const l = logs[id];
 		if (!l) return 0;
 		const since = seen[id] ?? "";
-		return l.calls.entries.filter((e) => isAlert(e.status) && e.at > since).length + l.output.filter((o) => o.stream === "err" && o.at > since).length;
+		return l.calls.entries.filter((e) => attentionOf(e) && e.at > since).length + l.output.filter((o) => o.stream === "err" && o.at > since).length;
 	};
 	function markSeen(id) {
 		const l = logs[id];
@@ -347,6 +348,7 @@ export function createPlugins(ctx) {
 		const names = (list) => list.map((p) => p.manifest?.name ?? p.id).join(", ");
 		pill.className = `plg-pill ${failed.length ? "bad" : errors || toSee ? "warn" : "ok"}`;
 		pill.textContent = `🧩 ${fmt(running.length === 1 ? "pluginsOne" : "pluginsMany", running.length)}${failed.length ? ` · ${fmt("pluginsFailedCount", failed.length)}` : ""}${toSee ? ` · ⚠ ${fmt("pluginsAttentionCount", toSee)}` : !failed.length && errors ? ` · ⚠ ${errors}` : ""}`;
+		pill.dataset.short = `🧩 ${running.length}`;
 		const piloting = running.filter((p) => p.grant.level !== "read").length;
 		pill.title = [
 			fmt("pluginsPillRunning", running.length, piloting),
@@ -435,6 +437,8 @@ export function createPlugins(ctx) {
 			pageLan: p.pageRelay === true,
 			// Where it shows: the player's choice, otherwise what the plugin asks for.
 			pageTab: p.pageTab ?? "own",
+			// Over the game: never ticked until the player does it.
+			overlay: p.overlayShown === true,
 			// Plugins it may query (ticked one by one, never by a level).
 			calls: [...(p.grant?.calls ?? [])],
 		};
@@ -481,6 +485,7 @@ export function createPlugins(ctx) {
 					...(g.rights ? { rights: g.rights } : {}),
 					views: { read: c.read, edit: c.edit === false || (Array.isArray(c.edit) && !c.edit.length) ? false : c.edit, create: c.create },
 					...(c.p.manifest.page ? { page: c.page, pageLan: c.page && c.pageLan, pageTab: c.pageTab } : {}),
+					...(c.p.manifest.overlay ? { overlay: c.overlay } : {}),
 					calls: callsToSend(callChoices(data?.plugins, c.calls, c.p.id), c.calls),
 				}),
 			});
@@ -620,10 +625,18 @@ export function createPlugins(ctx) {
 			else {
 				if (l.calls.refused) box.append(el("p", "acc-refused", fmt("accessRefused", l.calls.refused)));
 				const list = el("ol", "acc-entries");
-				for (const e of [...l.calls.entries].reverse()) {
-					const li = el("li", isAlert(e.status) ? "bad" : "");
-					li.append(el("span", "acc-at", time(e.at)), el("code", "", `${e.method} ${e.path}`), el("span", "acc-status", String(e.status)));
+				for (const { last: e, first, count } of groupCalls(l.calls.entries)) {
+					const why = attentionOf(e);
+					const li = el("li", why?.level ?? "");
+					li.append(el("span", "acc-at", time(e.at)), el("code", "", `${e.method} ${e.path}`));
+					if (count > 1) {
+						const n = el("span", "acc-count", `× ${count}`);
+						n.title = fmt("accessLogSame", count, time(first), time(e.at));
+						li.append(n);
+					}
+					li.append(el("span", "acc-status", String(e.status)));
 					if (e.sensitive) li.append(el("span", "acc-sensitive", `⚠ ${t("accessSensitive")}`));
+					if (why) li.append(el("span", "acc-why", `⚠ ${t(why.key)}`));
 					list.append(li);
 				}
 				box.append(list);
@@ -746,6 +759,7 @@ export function createPlugins(ctx) {
 			views: p.manifest.views?.length ? { read: c.read, create: c.create, edit: c.edit } : undefined,
 			page: p.manifest.page ? c.page : false,
 			pageLan: c.page && c.pageLan,
+			overlay: Boolean(p.manifest.overlay) && c.overlay,
 			// Plugins it may query (ticked).
 			calls: callChoices(data?.plugins, c.calls, p.id)
 				.filter((x) => x.checked)
@@ -772,7 +786,8 @@ export function createPlugins(ctx) {
 				else if (Array.isArray(v.edit) && v.edit.length) parts.push(fmt("pluginsViewsEditSome", v.edit.length));
 				if (v.create) parts.push(t("pluginsViewsCreate"));
 				text = fmt("pluginsCanViews", parts.join(", "));
-			} else text = t(l.lan ? "pluginsCanPageLan" : "pluginsCanPage");
+			} else if (l.kind === "overlay") text = t("pluginsCanOverlay");
+			else text = t(l.lan ? "pluginsCanPageLan" : "pluginsCanPage");
 			list.append(el("li", l.danger ? "danger" : "", text));
 		}
 		box.append(list);
@@ -925,7 +940,15 @@ export function createPlugins(ctx) {
 			if (asked.has("create")) box.append(checkLine(fmt("pluginsViewsCreateLong", p.manifest.name), c.create, (v) => (c.create = v)));
 		}
 
-		// 6. Its page.
+		// 6. Over the game.
+		if (p.manifest.overlay) {
+			box.append(el("h4", "", t("pluginsOverlayTitle")));
+			const l = checkLine(t("pluginsOverlayShow"), c.overlay, (v) => (c.overlay = v));
+			l.append(el("span", "rgt-asked", t("rightsAsked")));
+			box.append(l, el("p", "acc-muted", t("pluginsOverlayHelp")));
+		}
+
+		// 7. Its page.
 		if (p.manifest.page) {
 			box.append(el("h4", "", t("pluginsPageTitle")));
 			const l = checkLine(t("pluginsPageShow"), c.page, (v) => (c.page = v));

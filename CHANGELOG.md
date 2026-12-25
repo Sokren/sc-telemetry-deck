@@ -9,7 +9,69 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 > **Beta** — the game's telemetry API is new; CIG documents it since December 18, 2026, but it may change with any patch.
 > Star Citizen 5.0 (LIVE): display + actions.
 
-## [Unreleased]
+## [0.5.6] — 2026-12-26
+
+### Added
+- **What's new in the app**: the first time you start a new version, a window on the PC shows what changed, including in the versions you skipped. Read it again in ⚙ Options > Help > What's new, with the earlier versions.
+- Option **Ships with 1 or 2 shields** (⚙ Options > Ship): always show the shields as four sides (default), or as the game sends them. A single shield lowers the four sides together; with two, the top shows the front, the bottom the back, and the sides the average of the two.
+- **The look of the app's tabs in your views**: **＋ New view** offers, for Character, Quick Commands, RPG sheet, Ship and Instrument panel, a full copy or an empty view with the same look. The ⚙ button of an item offers the drawings of these tabs, each with a preview: dial, notched bar, pulse trace, temperature scale, line with icon, HUD key and HUD button.
+- **Change the app's own tabs**: the padlock now opens them too. Every item can be moved, renamed, resized, recolored or removed. **↺ Reset** brings the original tab back, **⧉ Duplicate** copies any tab or view into a new view, and an orange dot marks a changed tab.
+- **Colors of a view**: a ready-made palette or your own accent, background, cards and text, for the whole view, one section or one item. The alert colors stay the same.
+- Views: sections two thirds wide, the emotes menu and the favorite emotes as items, and a Morse light that follows where your character is.
+- API contract **1.25.0**: `colors`, `color`, look `deck`, width `two_thirds`, new item kinds and styles in views; `tabs` in `GET /api/v1/views`; `PUT` and `DELETE /api/v1/views/tabs/{tab}`.
+- **Overlays over the game** (⚙ Options > Connections > Choose the overlays): show a card of a tab, a view of yours or one of its sections, on a see-through background. The choices are sorted by tab. An overlay shows the same content, look and colors as its tab, your own changes to the tab included. Each overlay has its place, its size, its background and its content (only the health in Vital signs, for example). Home places them, Insert hides them. While placing, pull a side to close the empty room or a corner to make everything bigger, and one button on each overlay opens its options (original size, background, OBS). This needs a small program, already in the portable version and optional for the exe (`sc-telemetry-overlay-<version>.zip`), and the game in Borderless Window. The mouse goes through the overlays: their buttons show their state but cannot be clicked.
+- **Overlay guide in the app**: the 📖 Guide button of the « Choose the overlays » window explains step by step how to install the overlay program and use it, with a link to a short video.
+- **Overlays visible or not in OBS**: each overlay can be left out of screen captures (OBS, Discord, screenshots), so that only you see it.
+- **OBS links**: each overlay has an address to paste in an OBS Browser source, without the overlay program. It works on this PC only and can only read.
+- Plugins: a plugin can offer its own overlay page (`"overlay"` in `plugin.json`), listed with the others if you accept it when turning on the plugin. This page has no access to the keyboard, the microphone, the camera or the Internet. API contract **1.25.0**: `/api/v1/overlays`.
+- External access: after **5 refused calls within 10 minutes**, the app **pauses** the access and closes its connections. The top bar and the External access window say so. Check its rights, then click **Resume**. Plugins are not concerned.
+- API contract **1.25.0**: `stopped.reason` is `refused` when the app paused the token itself.
+- API contract **1.25.0**: `health`, `oxygen`, `hunger`, `thirst` and `body_temperature` carry `current` and `max` as the game sends them, and `cap` (the lowered max, in percent) now exists for oxygen, hunger and thirst too.
+- Web app: a gauge whose max is lowered by the game, for example health at 80 % at most after a serious injury, shows it everywhere: the part out of reach is hatched red and the label says « max 80 % ». Before, only the Health dial of the Character tab did. Not drawn on the « key » look of a view.
+- API: **`hold_ms`** on `POST /api/v1/actions/{name}/trigger` keeps the action pressed, up to 10 seconds, for the actions the game lists as `holdable` (for example a charged ping).
+- Web app: a **Docs page** (☰ > Docs, at the top of the app): the ships in 3D, the API and the guides in one place. The **API** link left ⚙ Options > Help.
+- Web app: a **page with every ship of the hologram** (☰ > Docs): turn and zoom each one in 3D, and try its landing gear, VTOL, wings, door, engines (speed, boost, quantum), shields and hull damage, without the game. The colours of the app can be tried on the page too, and a button hides the variants with the same drawing. The list and the names are checked for Star Citizen 5.0, and ships not in the game yet are marked "concept".
+- Quick Commands: three **charged ping** buttons. A press starts the charge at once, and the game sends the ping when it ends. The time of each button is set in seconds in ⚙ Options > Ship, 10 at most (the game's limit). An option replaces them with a single button to hold: the charge then lasts as long as your press, but the game only starts it when you let go.
+- **Comparison with CIG's API** (☰ > Docs): each value of the game's API and its name in the app's API, with a menu and a search, without the game. Also in [`docs/api/`](docs/api/api-comparison.md).
+
+### Changed
+- **Lighter top bar**: it keeps the state of the game, the padlock, the full screen of the tab and **⚙ Options**. The full screen of the whole app, Docs and the version are in the new **☰** menu. Plugins and external access are an icon with a number, and show their text when something needs your attention. On a phone, the bar takes one row instead of three.
+- **About** brought up to date: the game address can be set, what the app reads on the Internet, the credits of the logo and the license.
+- **⚙ Options reorganised**: a **Find an option…** field searches every tab, accents or not. A new **Ship** tab gathers the shields, the heading, the warning lights, the red outline and the charged ping, which were in the middle of **Display**. Each setting has its own card, with a small drawing for the shield, heading and warning light choices. The window keeps the same size from one tab to the next, and a phone shows the name of every tab.
+- **Ship tab redrawn** in the style of the Character and Quick Commands tabs: shields with the compass, dials, warning lights, flight, weapons and quantum jump values, and every ship function as a key, grouped by use. It adds the ATC, docking, radar ping, quantum drive, cargo area and eject keys. The character summary at the top takes the bars of the RPG sheet.
+- Keys of a function the ship does not have say « Unavailable », no longer « Not in a ship ».
+- Views: more modern bars in **every look**, thin, with a gradient, a lit tip and marks at each quarter. Each resource has its colour (shields, hull, hydrogen, quantum, boost…); orange and red stay for low levels, and a colour you picked is kept. On a large screen, the keys are centred and light up when the function is on.
+- **Xeneon Edge – pilot template**: it keeps its Cockpit look and fills the 2560×720 screen without scrolling, with or without the full screen of the tab. The warning lights and the names are no longer cut, and **＋ New view** shows its picture. On the left, a **large Ship · Flight screen** takes the full height: the shields around the ship hologram, the flight readings beside it and the flight controls below. The heading and the warning lights are at the top right. A view already made keeps its items: make a new one from the template to get them.
+- **Cockpit** look: the warning lights are in two rows, and their names are no longer cut. In a narrow item, they take more rows.
+- **Xeneon Edge – pilot** view: every look takes the **sizes of the Cockpit look**. Changing the look changes the drawing and the colours, not the place or the size of the items. This also holds in a smaller window, from 1000 pixels wide: the names stay beside the bars and the text adapts to the width.
+- Wide and short screen (Xeneon Edge): a view fills the height in **every look**, with gauges on one line, larger names and the warning lights in two rows. It keeps its proportions with Windows scaling (125 or 150%) or in a browser window, the header gets thinner, and the full screen of the tab enlarges the text.
+- You can **delete all your views**, the last one included. The API no longer answers `409 last_view`.
+- The **heading tape** of a view has a mark every 30°, like the compass, and the value in the middle no longer hides the marks. It takes the colour of the theme, of the view or of the item, like the compass. New **Heading arc** style: the arc of the Instrument panel, in an item of any view, flattened in a wide and low item.
+- Views: a copy has “(copy)” in its name, and a view name can have 32 characters instead of 24.
+- The app always opens on the **Character** tab. Reloading the page keeps the current tab, and a `?view=<id>` link still opens its view.
+- Logs of external access and plugins: **identical calls take a single line**, with their count (“× 42”) and the time of the last one. Hover the count to see when the first one came. A tool that retries in a loop no longer fills the log.
+- In these logs, calls that need your attention are **highlighted**, with the reason in plain words: red for a refusal or an error, orange for a plugin out of reach (404). The latter also counts in the ⚠ alerts.
+- API: texts are in **English** by default, like the game's own API. The language of the browser (`Accept-Language`) is no longer read: add `?lang=fr` for French. The web app stays in the language you chose.
+- Web app: the coupling tile is **lit when COUPLED** and off when DECOUPLED (it was the other way round).
+- API and web app: the state words are the **game's own**: COUPLED / DECOUPLED, LOCKED / UNLOCKED for the gimbals, DEPLOYED / RETRACTED for the landing gear, the VTOL and the transformation, CLOSED / OPENED for the doors, LOCKED / UNLOCKED for their locks, ON / OFF where the game only says yes or no. `state` does not change.
+- **ESP** and **Stability**: display only. The game answers OK to their commands and changes nothing, so the app no longer sends them. Change them in game: the tile follows. The VoiceAttack profiles no longer have the “ESP” order.
+- Web app, hologram: nine ships redrawn to look closer to the real ones (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin and P-72 Archimedes, Blade, Mustang, Sabre, MPUV), still by hand, with the help of CIG's official Fankit. Its notice is in the About window and the README. Landed, the Defender moves its two arms back and tilts them.
+- **Game schema** up to date: 5.0.205.33738 LIVE (build 13468618), shown in ⚙ Options > Game. Its content is the same as before.
+- **Plugins**: the page of a plugin you just turned on shows by itself when you open its tab. You used to have to press “Reload the app”.
+- The web app's file has the version in its name: `sc-telemetry-web-<version>.exe`, like the zips. Shortcuts to the old file have to be made again.
+
+### Removed
+- **New view**: the *Stream Deck keys*, *RPG sheet (former)* and *Mining* templates, and the *RPG sheet (former)* look. The views you already made from them stay as they are.
+
+### Fixed
+- Decoupled mode: the function says DECOUPLED, no longer “—”, and its button goes back to coupled.
+- The coupling button works again: the game accepts the “decouple” and “couple” commands but does nothing, so the app sends its toggle.
+- Flight settings turned off (G-Safe, speed limiter…): the function says OFF, no longer “—”, and its button sends the command again.
+- Proximity assist: the function says ON as soon as the setting is on, even far from any obstacle. It used to stay OFF and its button seemed to do nothing. Same for G-Safe and ESP while the game keeps them waiting.
+- On a ship with no quantum fuel tank, the quantum fuel shows « — », no longer 0 % in red.
+- In stealth mode, the NAV / SCM function says STEALTH, no longer « — ». A press goes to NAV.
+- Plugins with Node 25 or later: a warning from Node no longer counts as two errors at each start. The plugin's own errors still show.
+- API docs: the game's API is documented by CIG, needs a passphrase and sends 20 frames per second; 25 ship functions, `game` in the `state` event.
 
 ## [0.5.5] — 2026-12-22
 
@@ -410,6 +472,7 @@ First release.
 ### Known issues
 - In 5.0 PTU the game accepts the `mobiglas` action but does not open the mobiGlas.
 
+[0.5.6]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.6
 [0.5.5]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.5
 [0.5.4]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.4
 [0.5.3]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.3

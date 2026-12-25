@@ -32,9 +32,11 @@ export type ShipFunctionId = (typeof SHIP_FUNCTION_IDS)[number];
 
 /**
  * Commandes du jeu d'une fonction. `onlyOn` : la touche agit toujours comme « On » (plus utilisé depuis que
- * portes, verrous et puissance générale marchent dans les deux sens, 22/11/2026).
+ * portes, verrous et puissance générale marchent dans les deux sens, 22/11/2026). `toggleOnly`: `on` and `off` exist
+ * but have no effect in the game, so a press sends `toggle` (state known) or nothing. `ignored`: the game answers OK to
+ * every command and changes nothing, so the function is read only until CIG fixes it (then remove the flag).
  */
-export type ShipFunction = { id: ShipFunctionId; on?: string; off?: string; toggle?: string; onlyOn: boolean };
+export type ShipFunction = { id: ShipFunctionId; on?: string; off?: string; toggle?: string; onlyOn: boolean; toggleOnly?: true; ignored?: true };
 
 const fn = (id: ShipFunctionId, on: string | undefined, off: string | undefined, toggle: string | undefined): ShipFunction => ({
 	id,
@@ -49,15 +51,17 @@ export const SHIP_FUNCTIONS: readonly ShipFunction[] = [
 	fn("lights", "v_lights_on", "v_lights_off", "v_lights"),
 	fn("vtol", "v_vtol_on", "v_vtol_off", "v_vtol_toggle"),
 	fn("transform", "v_transform_deploy", "v_transform_retract", "v_transform_cycle"),
-	fn("decoupled", "v_ifcs_vector_decoupling_on", "v_ifcs_vector_decoupling_off", "v_ifcs_vector_decoupling_toggle"),
+	// The game answers OK to its `_on` and `_off` but does nothing (5.0 LIVE, tried in game on 2026-12-24): toggle only.
+	{ ...fn("decoupled", "v_ifcs_vector_decoupling_on", "v_ifcs_vector_decoupling_off", "v_ifcs_vector_decoupling_toggle"), toggleOnly: true },
 	fn("gsafe", "v_ifcs_gsafe_on", "v_ifcs_gsafe_off", "v_ifcs_toggle_gforce_safety"),
 	// Lecture seule : le jeu (5.0 PTU) n'a aucune action pour la croisière (Alt+C en jeu).
 	fn("cruise", undefined, undefined, undefined),
 	fn("proximity", "v_ifcs_proximity_assist_on", "v_ifcs_proximity_assist_off", "v_ifcs_proximity_assist_toggle"),
-	fn("esp", undefined, undefined, "v_ifcs_toggle_esp"),
+	// ESP and stability: tried in game on two ships (5.0 LIVE, 2026-12-24). Changed in game, ESP does show in the stream.
+	{ ...fn("esp", undefined, undefined, "v_ifcs_toggle_esp"), ignored: true },
 	fn("speed_limiter", "v_ifcs_speed_limiter_on", "v_ifcs_speed_limiter_off", "v_ifcs_speed_limiter_toggle"),
 	fn("gravity_comp", "v_ifcs_gravity_compensation_on", "v_ifcs_gravity_compensation_off", "v_ifcs_gravity_compensation_toggle"),
-	fn("stability", "v_ifcs_stability_on", "v_ifcs_stability_off", "v_ifcs_stability_toggle"),
+	{ ...fn("stability", "v_ifcs_stability_on", "v_ifcs_stability_off", "v_ifcs_stability_toggle"), ignored: true },
 	fn("wind_comp", "v_ifcs_wind_compensation_on", "v_ifcs_wind_compensation_off", "v_ifcs_wind_compensation_toggle"),
 	fn("ifcs_core", "v_ifcs_core_on", "v_ifcs_core_off", "v_ifcs_core_toggle"),
 	fn("advanced_hud", "v_flight_advanced_hud_on", "v_flight_advanced_hud_off", "v_flight_advanced_hud_toggle"),
@@ -81,8 +85,8 @@ export function isDangerState(id: ShipFunctionId, state: string): boolean {
 	return (id === "doors_closed" || id === "doors_locked" || id === "ifcs_core") && (state === "off" || state === "moving-off");
 }
 
-/** Fonction sans aucune commande du jeu : l'état se lit, mais un appui ne peut rien envoyer. */
-export const isReadOnly = (f: ShipFunction): boolean => !f.on && !f.off && !f.toggle;
+/** Function without a game command, or whose commands the game ignores: the state is read, a press sends nothing. */
+export const isReadOnly = (f: ShipFunction): boolean => f.ignored === true || (!f.on && !f.off && !f.toggle);
 
 /** Fonction par identifiant ; identifiant inconnu → train d'atterrissage. */
 export function shipFunction(id: unknown): ShipFunction {

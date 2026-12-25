@@ -2,12 +2,13 @@
 import { viewRightAllows, type Caller, type ViewGrant } from "../access.js";
 import type { Route } from "../http.js";
 import type { Lang } from "../../catalog/labels.js";
-import { MAX_VIEWS, normalizeViewName, parseViewInput, type ViewInput, type ViewStore } from "../view.js";
+import { MAX_VIEWS, normalizeViewName, parseViewInput, VIEW_TABS, type ViewInput, type ViewStore, type ViewTab } from "../view.js";
 import { buildExport, encodeCode, readImport } from "../view-export.js";
 import { templateById, templateSummary, VIEW_TEMPLATES } from "../view-templates.js";
 
 const invalid = { status: 400, json: { error: "invalid_view" } } as const;
 const unknown = { status: 404, json: { error: "unknown_view" } } as const;
+const unknownTab = { status: 404, json: { error: "unknown_tab" } } as const;
 const noView = { status: 403, json: { error: "forbidden", reason: "view" } } as const;
 
 /** Plugin appelant (jeton de plugin), sinon `undefined` (jeton principal : tous les droits). */
@@ -21,12 +22,12 @@ const MAX_IMPORT_BODY = 1_048_576;
 
 /**
  * Corps `{ template, name? }` : contenu du modèle (nom du modèle, ou celui donné) ; `undefined` sans `template`.
- * `template` avec `sections` ou `look` → corps invalide.
+ * `template` avec `sections`, `look` ou `colors` → corps invalide.
  */
 function fromTemplate(body: unknown, lang: Lang): ViewInput | "unknown_template" | null | undefined {
 	if (!body || typeof body !== "object" || !("template" in body)) return undefined;
 	const o = body as Record<string, unknown>;
-	if ("sections" in o || "look" in o || (o.name !== undefined && typeof o.name !== "string")) return null;
+	if ("sections" in o || "look" in o || "colors" in o || (o.name !== undefined && typeof o.name !== "string")) return null;
 	const t = templateById(o.template);
 	if (!t) return "unknown_template";
 	const view = t.build(lang);
@@ -89,8 +90,23 @@ export function viewsRoutes(deps: { views: ViewStore; version: string }): Route[
 			views: "read",
 			handle: async ({ lang, caller }) => {
 				// Sans « lire » : seulement ses vues et celles qu'il peut modifier (la route refuse déjà sans aucun droit).
-				return { status: 200, json: { views: visibleViews(caller, deps.views.list(lang)) ?? [] } };
+				// The changed default tabs are the player's own screens: the app's page only.
+				return { status: 200, json: { views: visibleViews(caller, deps.views.list(lang)) ?? [], ...(caller.kind === "external" ? {} : { tabs: deps.views.tabs() }) } };
 			},
+		},
+		{
+			method: "PUT",
+			path: "/api/v1/views/tabs/{tab}",
+			handle: async ({ body, lang, params }) => {
+				if (!(VIEW_TABS as readonly string[]).includes(params.tab)) return unknownTab;
+				const input = parseViewInput(body, lang);
+				return input ? { status: 200, json: deps.views.setTab(params.tab as ViewTab, input, lang) } : invalid;
+			},
+		},
+		{
+			method: "DELETE",
+			path: "/api/v1/views/tabs/{tab}",
+			handle: async ({ params }) => (deps.views.resetTab(params.tab as ViewTab) ? { status: 204 } : unknownTab),
 		},
 		{
 			method: "GET",
@@ -132,10 +148,7 @@ export function viewsRoutes(deps: { views: ViewStore; version: string }): Route[
 				const p = pluginOf(caller);
 				const target = deps.views.list(lang).find((v) => v.id === params.id);
 				if (p && target && !mayEdit(p, target)) return noView;
-				const result = deps.views.remove(params.id, lang);
-				if (result === "unknown") return unknown;
-				if (result === "last") return { status: 409, json: { error: "last_view" } };
-				return { status: 204 };
+				return deps.views.remove(params.id, lang) === "unknown" ? unknown : { status: 204 };
 			},
 		},
 	];

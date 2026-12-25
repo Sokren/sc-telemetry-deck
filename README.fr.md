@@ -18,13 +18,15 @@
 >
 > Ceci est un site de fans de Star Citizen non officiel, sans lien avec le groupe de sociétés Cloud Imperium. Tout contenu de ce site qui n'est pas écrit par son hébergeur ou ses utilisateurs appartient à ses propriétaires respectifs. Site officiel : [robertsspaceindustries.com](https://robertsspaceindustries.com).
 >
+> Quelques vaisseaux de l'hologramme sont dessinés à l'œil en s'appuyant sur le Fankit officiel de CIG, dont voici la mention : This site is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.. Star Citizen®, Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.
+>
 > *This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.*
 
 ## Sommaire
 
 - [Démo](#-démo)
+- [Nouveautés de la 0.5.6](#nouveautés-de-la-056)
 - [Nouveautés de la 0.5.5](#nouveautés-de-la-055)
-- [Nouveautés de la 0.5.4](#nouveautés-de-la-054)
 - [Prérequis](#prérequis)
 - [Installation](#installation)
 - [Plugins](#plugins)
@@ -33,9 +35,13 @@
 - [Appli web](#appli-web)
   - [Onglets](#onglets)
   - [Vues](#vues)
+  - [Overlays](#overlays)
   - [Options](#options)
   - [Jeu sur un autre PC](#jeu-sur-un-autre-pc)
   - [Schéma du jeu](#schéma-du-jeu)
+  - [Données 5.0](#données-50)
+  - [Onglet Debug](#onglet-debug)
+  - [Journaux](#journaux)
 - [Tablette et téléphone](#tablette-et-téléphone)
 - [Brancher d'autres outils](#brancher-dautres-outils)
   - [API publique](#api-publique)
@@ -54,18 +60,32 @@
 
 ▶️ [Voir sur YouTube](https://youtu.be/m7dSLhBj_5g)
 
+Shorts :
+
+- [Les nouveautés de la 0.5.6](https://youtube.com/shorts/qpHkDwWMgmc) (en anglais, 30 secondes)
+- [Overlays : installation et utilisation](https://youtube.com/shorts/Bu_Qqabemyw) (42 secondes)
+
+## Nouveautés de la 0.5.6
+
+- **Overlays par-dessus le jeu** : affiche les cartes de l'appli, tes vues ou un plugin par-dessus Star Citizen, sur un fond transparent. **Home** les place, **Inser** les cache. Chacun peut être retiré d'OBS. Il faut un programme facultatif : voir [Overlays](#overlays).
+- **Onglets et vues à ton goût** : modifie les onglets de l'appli, copie-les dans une vue, choisis tes couleurs, et reviens au départ quand tu veux. Voir [Vues](#vues).
+- **Onglet Vaisseau refait** dans le style de Personnage et Quick Commands, avec toutes les fonctions du vaisseau en touches.
+- **Vue Xeneon Edge – pilote refaite** : un grand écran Vaisseau · Vol à gauche, les mêmes dimensions dans tous les habillages et des barres plus modernes. Une vue déjà créée garde ses cases : crée-en une nouvelle pour les avoir.
+- **Pings chargés** : trois boutons dans Quick Commands, avec la durée de ton choix (⚙ Options › Vaisseau).
+- **Vaisseaux à 1 ou 2 boucliers** : ils s'affichent maintenant toujours avec 4 côtés. Une option les montre comme le jeu les envoie.
+- **Couplage, G-Safe, limiteur, proximité** : leurs cases montrent le bon état, et leurs boutons marchent de nouveau. ESP et Stabilité sont en affichage seul, car le jeu ignore leurs commandes.
+- **Accès externes surveillés** : après 5 appels refusés en 10 minutes, l'appli met l'accès en pause et te le signale. Dans les journaux, les appels identiques tiennent sur une ligne, et ceux qui demandent ton attention sont surlignés.
+- **Jauges au max baissé** : quand le jeu baisse le max d'une jauge, par exemple la santé après une blessure grave, la partie hors d'atteinte est hachurée en rouge.
+- **API en anglais** : les textes de l'API de l'appli sont en anglais par défaut, avec les mots du jeu (COUPLED, DEPLOYED…). Ajoute `?lang=fr` pour le français. L'appli reste dans la langue que tu as choisie.
+- **Hologramme** : neuf vaisseaux redessinés ressemblent plus aux vrais, et une page montre tous les vaisseaux en 3D, sans le jeu (**☰** › **Docs**, en haut de l'appli).
+- **Nouveautés dans l'appli** : elles s'affichent au premier démarrage d'une nouvelle version, et se relisent dans ⚙ Options › Aide › Nouveautés.
+- L'appli s'ouvre toujours sur l'onglet **Personnage**.
+
 ## Nouveautés de la 0.5.5
 
-- **Hologramme de ton vaisseau** : le vaisseau que tu pilotes s'affiche en 3D au centre des boucliers, avec sa flamme, son train, ses ailes et l'état de sa coque ; un appui l'ouvre en grand. Les vaisseaux sont dessinés à la main, d'après des images des vaisseaux : il peut y avoir des erreurs. **⚙ Options › Affichage** remet l'icône de l'appli.
+- **Hologramme de ton vaisseau** : le vaisseau que tu pilotes s'affiche en 3D au centre des boucliers, avec sa flamme, son train, ses ailes et l'état de sa coque ; un appui l'ouvre en grand. Les vaisseaux sont dessinés à la main, d'après des images des vaisseaux : il peut y avoir des erreurs. **⚙ Options › Vaisseau** remet l'icône de l'appli.
 - **Statut du perso** : une pastille dans l'onglet Personnage dit où en est ton perso (à pied, pilote, mitrailleur, EVA, à terre…), avec un avertissement à côté quand l'air est irrespirable.
 - **Réglages des plugins** : un seul onglet réunit les pages qui servent seulement à régler un plugin. L'onglet d'un plugin ne reste plus sur « Ce contenu est bloqué » après un redémarrage de l'appli.
-
-## Nouveautés de la 0.5.4
-
-- **Plein écran d'un onglet** : un second bouton plein écran n'affiche que l'onglet ouvert, sans l'en-tête ni les onglets. **Quitter** (ou Échap) en sort.
-- **Santé récupérable** : quand une blessure baisse le max de santé, la jauge Santé de l'onglet Personnage montre ce max (« MAX 95 % »), ce qui reste récupérable et ce qui est bloqué.
-- **Pouls et température** : dans l'onglet Personnage, le pouls défile comme sur un moniteur médical et passe en orange puis en rouge quand il s'emballe ; la température du corps prend une couleur selon qu'elle est trop basse ou trop haute.
-- **Boucliers** : une icône remplace le mot « Tombés » : bouclier barré rouge quand ils sont tombés, bouclier gris quand ils sont désactivés (mode Navigation ou générateurs coupés).
 
 Le détail de ces versions et toutes les précédentes sont dans le [journal des modifications](CHANGELOG.fr.md).
 
@@ -152,7 +172,7 @@ Références officielles de CIG (en anglais) :
 
 #### Linux (Wine / LUG)
 
-Merci à [u173487](https://github.com/u173487) pour les premières étapes sous Linux ([issue n°1](../../issues/1)). Les options du jeu ou les lignes de `user.cfg` ci-dessus devraient suffire, puisque le fichier est dans le dossier du jeu, à l'intérieur du préfixe Wine. Une personne de la communauté l'a testé sous Linux et ça a marché chez elle. Le plugin Stream Deck est réservé à Windows. Sous Linux, utilise l'appli web : lance `sc-telemetry-web.exe` avec Wine, dans le même préfixe.
+Merci à [u173487](https://github.com/u173487) pour les premières étapes sous Linux ([issue n°1](../../issues/1)). Les options du jeu ou les lignes de `user.cfg` ci-dessus devraient suffire, puisque le fichier est dans le dossier du jeu, à l'intérieur du préfixe Wine. Une personne de la communauté l'a testé sous Linux et ça a marché chez elle. Le plugin Stream Deck est réservé à Windows. Sous Linux, utilise l'appli web : lance `sc-telemetry-web-<version>.exe` avec Wine, dans le même préfixe.
 
 ### 2. Télécharger l'appli web
 
@@ -160,16 +180,17 @@ Prends les fichiers de la dernière [release](../../releases/latest) :
 
 | Fichier | Pour qui | Installation |
 |---|---|---|
-| `sc-telemetry-web.exe` | Navigateur, tablette, téléphone, autres outils | Un seul fichier, rien à installer : double-clique dessus et la page s'ouvre. La première fois, Windows SmartScreen peut avertir (fichier non signé) : **Informations complémentaires > Exécuter quand même**. |
-| `sc-telemetry-web-<version>-portable.zip` | PC où **Smart App Control** bloque l'exe (fenêtre « application potentiellement dangereuse » avec seulement **OK**) | Clic droit sur le zip > **Propriétés** > coche **Débloquer**, puis **Extraire tout** et double-clique sur `SC Telemetry Web.cmd`. Même appli, lancée avec le `node.exe` officiel signé. Détails dans le `README.txt` du zip. |
+| `sc-telemetry-web-<version>.exe` | Navigateur, tablette, téléphone, autres outils | Un seul fichier, rien à installer : double-clique dessus et la page s'ouvre. La première fois, Windows SmartScreen peut avertir (fichier non signé) : **Informations complémentaires > Exécuter quand même**. |
+| `sc-telemetry-web-<version>-portable.zip` | PC où **Smart App Control** bloque l'exe (fenêtre « application potentiellement dangereuse » avec seulement **OK**) | Clic droit sur le zip > **Propriétés** > coche **Débloquer**, puis **Extraire tout** et double-clique sur `SC Telemetry Web.cmd`. Même appli, lancée avec le `node.exe` officiel signé, avec le programme d'[overlay](#overlays). Smart App Control peut bloquer ce programme, qui n'est pas signé : le reste marche quand même. Détails dans le `README.txt` du zip. |
 | `sc-telemetry-voiceattack-<version>.zip` | Tu utilises VoiceAttack 2 | Voir [VoiceAttack](#voiceattack). |
+| `sc-telemetry-overlay-<version>.zip` | Tu utilises l'exe et tu veux des cartes de l'appli par-dessus le jeu | Facultatif, déjà dans la version portable. Voir [Overlays](#overlays). |
 
 **Tu as un Stream Deck ?** Utilise [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), le plugin officiel de CIG, depuis l'[Elgato Marketplace](https://marketplace.elgato.com/). Le plugin Stream Deck de SC Telemetry Deck n'est plus joint aux versions ; sa dernière version, la [0.5.0](../../releases/tag/v0.5.0), continue de marcher avec l'appli web.
 
 Pour vérifier un fichier téléchargé, compare son empreinte SHA-256 à celle des notes de la release ou du fichier `SHA256SUMS.txt` joint :
 
 ```powershell
-Get-FileHash .\sc-telemetry-web.exe -Algorithm SHA256
+Get-FileHash .\sc-telemetry-web-*.exe -Algorithm SHA256
 ```
 
 Si les deux empreintes diffèrent, ne lance pas le fichier et télécharge-le à nouveau depuis la page de la release.
@@ -236,33 +257,30 @@ Ces outils viennent de l'auteur de SC Telemetry Deck. Ils marchent **avec l'appl
 
 ## Appli web
 
-Une petite appli locale sert la page à ton navigateur. Lance `sc-telemetry-web.exe` : la page `http://127.0.0.1:8743/` s'ouvre avec ton jeton d'accès.
+Une petite appli locale sert la page à ton navigateur. Lance `sc-telemetry-web-<version>.exe` : la page `http://127.0.0.1:8743/` s'ouvre avec ton jeton d'accès.
 
 ### Onglets
 
 - **Personnage** : nom, rôle ou vaisseau, lieu et pastille de statut (à pied, pilote, mitrailleur, EVA, à terre…), constantes (santé, pouls, température du corps, oxygène, nourriture, eau), environnement (air respirable, température extérieure, pression, gravité, radiations, intoxication), mission suivie, une ligne **Actions** (carte stellaire, mobiGlas, torche, casque, visière, inventaire, SOS morse) et le menu **Émotes** avec ses 34 émotes. L'étoile à côté d'une émote l'épingle dans **Émotes favorites** (12 au plus, gardées sur cet appareil).
-- **Quick Commands** : des touches façon Stream Deck pour le pilotage (train, phares, VTOL, découplage, G-safe, vision nocturne, limiteur, stabilité), la navigation (ATC, appontage, ping, quantique), les actions perso, l'alimentation (prêt au vol, coupure maintenue 1,5 s, boucliers, armes) et tes émotes favorites.
+- **Quick Commands** : des touches façon Stream Deck pour le pilotage (train, phares, VTOL, découplage, G-safe, vision nocturne, limiteur, et la stabilité en affichage seul), la navigation (ATC, appontage, ping, trois pings chargés à la durée réglable, quantique), les actions perso, l'alimentation (prêt au vol, coupure maintenue 1,5 s, boucliers, armes) et tes émotes favorites.
 - **Fiche RPG** : identité, solde, lieu, juridiction, zone d'armistice, CrimeStat, effets, mission suivie, ressources et physiologie.
-- **Vaisseau** : un résumé du perso sur une ligne, l'encart **Mon vaisseau** (modèle, constructeur, en vol ou posé, mode, boost), l'encart **Navigation**, un gros bouton **✈ Prêt au vol**, les instruments (avec l'anneau de bouclier, un arc par face, et l'hologramme du vaisseau au centre), les voyants et les 25 fonctions, cliquables sauf la croisière.
-- **🧭 Instrument de bord** : une vue toute faite pour une tablette posée à côté du clavier. Les voyants viennent en premier, puis la section Vaisseau (hologramme dans l'anneau de bouclier, vitesse, altitude radar, jauges à crans pour la coque, l'hydrogène, le carburant quantique et le boost, interrupteur NAV), **Navigation** (système, ce dont tu es près, le lieu, juridiction, zone d'armistice, puis le saut quantique et un bouton **Ouvrir carte stellaire** : l'API ne peut pas choisir de destination), les tuiles de fonctions, l'encart **Commandes** (ATC, prêt au vol, éjection en maintenant…), le perso, la mission suivie et les performances. Elle ne se modifie pas et ne compte pas dans tes 10 vues.
+- **Vaisseau** : un résumé du perso en haut (santé, oxygène, nutrition, hydratation, et une alerte si l'air est irrespirable), puis les boucliers et la boussole autour de l'hologramme du vaisseau, des cadrans pour la coque, le boost, l'hydrogène et le carburant quantique, les voyants, les valeurs de vol, d'armement et de saut quantique, et des touches rangées par usage : **Commandes** (avec **Prêt au vol**), **Aides au pilotage**, et **Énergie, armes et navigation**. Les 25 fonctions du vaisseau y sont, cliquables sauf la croisière, l'ESP et la stabilité (affichage seul). Couper l'alimentation et s'éjecter demandent de maintenir 1,5 s.
+- **🧭 Instrument de bord** : une vue toute faite pour une tablette posée à côté du clavier. Les voyants viennent en premier, puis la section Vaisseau (hologramme dans l'anneau de bouclier, vitesse, altitude radar, jauges à crans pour la coque, l'hydrogène, le carburant quantique et le boost, interrupteur NAV), **Navigation** (système, ce dont tu es près, le lieu, juridiction, zone d'armistice, puis le saut quantique et un bouton **Ouvrir carte stellaire** : l'API ne peut pas choisir de destination), les tuiles de fonctions, l'encart **Commandes** (ATC, prêt au vol, éjection en maintenant…), le perso, la mission suivie et les performances. Elle ne compte pas dans tes 10 vues.
 - **Tes vues** : voir [Vues](#vues).
 - **Onglets des plugins** : un plugin peut afficher sa page dans son propre onglet. Les pages qui servent seulement à régler un plugin partagent l'onglet **Réglages des plugins**. Voir [Installer et gérer les plugins](#installer-et-gérer-les-plugins).
 - **🐞 Debug** : désactivé par défaut, voir [Onglet Debug](#onglet-debug).
 
-Un clic sur le titre d'une carte la replie ou la rouvre. Le bouton à droite des onglets le fait pour toutes les cartes : **Tout ouvrir** ou **Tout replier**. Deux boutons en haut affichent la page en plein écran : toute l'appli, ou seulement l'onglet ouvert (ils sont cachés quand le navigateur ne le permet pas, par exemple sur iPhone).
+Un clic sur le titre d'une carte la replie ou la rouvre. Le bouton à droite des onglets le fait pour toutes les cartes : **Tout ouvrir** ou **Tout replier**. Le bouton à côté du cadenas affiche seulement l'onglet ouvert, en plein écran. **☰** › **Plein écran : tout** affiche toute l'appli (les deux sont cachés quand le navigateur ne le permet pas, par exemple sur iPhone).
 
 ### Vues
 
 Une vue est ta propre disposition de cases. Tu peux en avoir 10, par exemple une par écran (PC, tablette, téléphone).
 
-- **Créer** : **＋ Nouvelle vue**, vierge ou depuis un modèle :
-  - *Commandes rapides* : les commandes courantes, dessinées comme des touches Stream Deck ;
-  - *Fiche RPG* : personnage, solde, barres de ressources, effets et quête en cours ;
-  - *Instrument de bord* : une copie modifiable de l'onglet du même nom ;
-  - *Xeneon Edge – pilote* : un poste de pilotage pour écran tactile large 2560×720 ;
-  - *Minage* : type de laser, consommables, module, scan et largage de la cargaison volatile, pour un vaisseau de minage.
-- **Modifier** : ouvre le cadenas, puis ajoute des cases avec le menu **Ajouter** (constantes, instruments, voyants, fonctions du vaisseau, actions, émotes, morse) et déplace-les par glisser-déposer, à la souris ou au doigt. Range-les dans des sections nommées : pleine largeur, moitié ou tiers, hautes ou non. Ferme le cadenas pour utiliser la vue.
-- **Personnaliser** : choisis l'**habillage** de la vue (*Standard*, *HUD vaisseau*, *Cockpit*, *Instrument de bord*, *Fiche RPG*). Le bouton **⚙** d'une case change son nom affiché et son style : carte, anneau, arc, barre, segments, chiffre en gros, ligne, règle de cap, interrupteur, touche Stream Deck… Les boucliers ont leurs propres styles **anneau** et **segments** (un arc par face, la recharge est animée), et chaque face peut être une case à part. Les actions sensibles peuvent demander de **glisser** ou de **maintenir 1,5 s**. La largeur d'une case va de 1 à 16 emplacements (boutons **−** / **+**).
+- **Créer** : **＋ Nouvelle vue**. Pour chaque onglet de l'appli (*Personnage*, *Quick Commands*, *Fiche RPG*, *Vaisseau*, *Instrument de bord*), prends une **copie** complète ou une vue **vide** avec la même apparence. Ou pars d'une vue vierge, ou de *Xeneon Edge – pilote*, un poste de pilotage pour écran tactile large 2560×720 : il remplit l'écran sans défiler, surtout avec le bouton **Plein écran : cet onglet seulement**. Une copie porte « (copie) » dans son nom ; renomme-la quand tu veux.
+- **Modifier** : ouvre le cadenas, puis ajoute des cases avec le menu **Ajouter** (constantes, instruments, voyants, fonctions du vaisseau, actions, émotes, morse) et déplace-les par glisser-déposer, à la souris ou au doigt. Range-les dans des sections nommées : pleine largeur, deux tiers, moitié ou tiers, hautes ou non. Ferme le cadenas pour utiliser la vue.
+- **Modifier un onglet de l'appli** : ouvre le cadenas sur *Personnage*, *Quick Commands*, *Fiche RPG*, *Vaisseau* ou *Instrument de bord*. Chaque élément se déplace, se renomme, change de taille ou de couleur, ou se retire, santé et oxygène compris. Un point orange marque un onglet que tu as modifié. **↺ Réinitialiser** le remet comme au départ, et **⧉ Dupliquer** le copie dans une nouvelle vue. Un onglet modifié ne compte pas dans les 10 vues. Les overlays d'un onglet suivent tes changements.
+- **Personnaliser** : choisis l'**habillage** de la vue (*Standard*, *HUD vaisseau*, *Cockpit*, *Instrument de bord*, *HUD personnage*). Le bouton **⚙** d'une case change son nom affiché et son style : carte, anneau, arc, barre, segments, chiffre en gros, ligne, règle ou arc de cap, interrupteur, touche Stream Deck, et les dessins des onglets *Personnage* et *Quick Commands* (cadran, barre à crans, tracé du pouls, touche HUD…). Les boucliers ont leurs propres styles **anneau** et **segments** (un arc par face, la recharge est animée), et chaque face peut être une case à part. Les actions sensibles peuvent demander de **glisser** ou de **maintenir 1,5 s**. La largeur d'une case va de 1 à 16 emplacements (boutons **−** / **+**).
+- **Couleurs** : **🎨 Couleurs** applique une palette toute faite à la vue, ou tes propres couleurs d'accent, de fond, de cartes et de texte. **🎨** d'une section et **⚙** d'une case changent leur couleur à elles seules. Le vert, l'orange et le rouge d'alerte ne changent pas.
 - **Morse** (une macro pour le jeu de rôle, voir **Morse Code** dans [Plugin Stream Deck](#plugin-stream-deck)) : une case envoie un message enregistré (texte, torche ou phares, vitesse, répétitions, réglés avec ✏️), ou un message tapé sur le moment.
 - **📡 Signal fantôme** (⚙ Options › Système › Avancé, cet appareil) : l'onglet **📡 Fantôme** du menu **Ajouter** met n'importe quel champ du jeu dans une case, lu tel quel. Le jeu ne donne ni nom ni unité : c'est toi qui les choisis, avec un affichage texte ou jauge. Les nouveaux champs du dernier [scan du schéma](#schéma-du-jeu) viennent en premier. Une case brute a un bord en pointillés et une étiquette « brut ».
 - **Partager** : **⇪ Exporter** et **📥 Importer** une vue ou toutes tes vues, en fichier `.json` ou en code `SCTD1:…` à copier-coller (Discord, Reddit…). L'aperçu d'import liste les cases que ta version ne sait pas lire ; les vues importées s'ajoutent aux tiennes. Des vues prêtes à importer sont dans [`docs/vues/`](docs/vues/).
@@ -270,17 +288,53 @@ Une vue est ta propre disposition de cases. Tu peux en avoir 10, par exemple une
 
 Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et survivent au redémarrage de l'appli. Un lien finissant par `?view=<id>` ouvre directement une vue.
 
+### Overlays
+
+Affiche des éléments de l'appli par-dessus le jeu, sur un fond transparent : une carte des onglets Personnage, Fiche RPG, Vaisseau ou Instrument de bord, une [vue](#vues) que tu as composée, une seule de ses sections, ou un [plugin](#installer-et-gérer-les-plugins) qui le propose.
+
+▶️ [Voir le Short : installation et utilisation](https://youtube.com/shorts/Bu_Qqabemyw) (42 secondes)
+
+1. Avec la version portable, le programme d'overlay est déjà là : passe cette étape. Avec l'exe, télécharge `sc-telemetry-overlay-<version>.zip` depuis la [release](../../releases/latest) et extrais son dossier `overlay` à côté de l'appli.
+1. Dans le jeu, ouvre **Options › Graphics** et mets **Window Mode** sur **Borderless Window**. Un jeu en plein écran cache les overlays.
+1. Ouvre **⚙ Options › Connexions › 🪟 Choisir les overlays** et active ce que tu veux voir. Les choix sont rangés par onglet, et chaque overlay suit le sien : même contenu, même habillage, mêmes couleurs, tes modifications comprises. Le programme d'overlay se lance tout seul. Le bouton **📖 Guide** de cette fenêtre reprend ces étapes.
+1. **Réglages**, sur chaque overlay, ouvre son fond, son contenu et OBS. **Contenu** choisit ce qu'il affiche : seulement la santé dans **Signes vitaux**, par exemple.
+1. Glisse chaque overlay où tu veux, change sa taille, puis appuie sur **OK**. Un bord resserre ou écarte les espaces vides, et le texte garde sa taille. Un coin agrandit ou réduit tout. Le bouton à côté d'**OK** ouvre et ferme les options de l'overlay : taille d'origine (**↺**), fond (**◐**), OBS, et **✕** pour ne plus l'afficher.
+
+| Raccourci | Effet |
+|---|---|
+| Home | Placer les overlays (le jeu libère la souris pendant ce temps), ou terminer le placement |
+| Inser | Cacher ou remontrer tous les overlays |
+
+Le programme d'overlay regarde seulement l'état de ces touches (Home, Inser, et Maj, Ctrl et Alt, qui doivent être relâchées), pour qu'elles marchent aussi quand le jeu tient la souris. Si le jeu est lancé en administrateur, Windows peut les bloquer.
+
+> [!WARNING]
+> **On ne peut pas cliquer sur les boutons d'un overlay.** En jeu, la souris le traverse. Les boutons montrent leur état (phares allumés, train sorti…), mais pour appuyer dessus, utilise l'appli dans un navigateur, sur une tablette ou sur un téléphone.
+
+Les overlays apparaissent dès que le jeu envoie des données, donc dès son menu principal, avec des tirets tant que ton perso n'est pas dans le monde. Ensuite, une carte de vaisseau, de saut ou de mission s'affiche seulement quand il y en a un.
+
+Le programme d'overlay affiche seulement des pages de l'appli et des plugins que tu as acceptés, dans ses propres fenêtres. Il ne touche pas au jeu : aucun fichier modifié, aucune lecture de sa mémoire. Il s'arrête quand tu fermes l'appli.
+
+**Visible dans OBS**, dans les **Réglages** de chaque overlay, choisit qui le voit (aussi avec le bouton **OBS** pendant le placement) :
+
+- **Activé** : OBS le montre avec une **Capture d'écran**, comme Discord et les captures Windows. La **Capture de jeu** ne filme que le jeu, donc elle ne montre jamais les overlays.
+- **Désactivé** : il reste sur ton écran seulement (Windows 10 version 2004 ou plus récent).
+
+**Liens OBS** : **Lien OBS**, dans les mêmes **Réglages**, copie l'adresse d'un overlay. Colle-la dans une source **Navigateur**, avec la largeur indiquée au survol du bouton. Ça marche sans le programme d'overlay, et aussi pour un overlay caché des captures. Le lien ne marche que sur ce PC et ne fait que lire l'état du jeu. Ne le montre pas en stream. OBS peut garder environ cinq de ces liens en direct à la fois : pour afficher plus de cartes, mets-les dans une seule vue et utilise son lien.
+
 ### Options
 
-**⚙ Options** a cinq onglets :
+**⚙ Options** a six onglets :
 
-- **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Cyan (HUD), Clair (jour)) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), résumé du perso en haut de l'onglet Vaisseau, place du cap et des voyants dans l'Instrument de bord, hologramme ou icône de l'appli au centre des boucliers, cartes repliables, contour rouge en état dangereux, vue automatique.
+- **Affichage** (cet appareil) : thème de couleurs (Actuel, Cockpit vert, Ambre, Bleu nuit, Cyan (HUD), Clair (jour)) et couleur d'accent, langue, format des nombres (`1 234,5` ou `1,234.5`), vue automatique, cartes repliables.
+- **Vaisseau** (cet appareil) : 4 côtés pour les vaisseaux à 1 ou 2 boucliers, hologramme ou icône de l'appli au centre des boucliers, place du cap dans l'Instrument de bord et l'onglet Vaisseau, place des voyants dans l'Instrument de bord, résumé du perso en haut de l'onglet Vaisseau, contour rouge en état dangereux, durée de charge des pings en secondes.
 - **Jeu** : la passphrase du jeu (PC seulement), l'[adresse du jeu](#jeu-sur-un-autre-pc) (PC seulement) et le [schéma du jeu](#schéma-du-jeu) (scan sur le PC seulement, lecture seule ailleurs). Un **!** rouge sur **⚙ Options** et sur cet onglet veut dire que le jeu refuse la passphrase.
-- **Connexions** : Tablette / téléphone, Accès externes et Plugins (PC seulement).
+- **Connexions** : Tablette / téléphone, Accès externes, Plugins et [Overlays](#overlays) (PC seulement).
 - **Système** : mises à jour, Journaux (PC seulement), Avancé (mode debug et 📡 Signal fantôme, cet appareil).
-- **Aide** : premiers pas, À propos, API.
+- **Aide** : premiers pas, Nouveautés, À propos. La fenêtre Nouveautés s'ouvre aussi toute seule sur le PC, au premier démarrage d'une nouvelle version.
 
-Les Options s'ouvrent sur le dernier onglet utilisé, ou sur **Jeu** quand le jeu refuse la passphrase.
+**Chercher une option…**, en haut de la fenêtre, cherche dans tous les onglets : tape « bouclier » ou « ping », par exemple. Les Options s'ouvrent sur le dernier onglet utilisé, ou sur **Jeu** quand le jeu refuse la passphrase.
+
+**☰**, à côté de **⚙ Options**, contient le plein écran de toute l'appli, **Docs** (tous les vaisseaux en 3D, les pages de l'API et les guides) et la version de l'appli. Dans la barre du haut, 🧩 compte les plugins en marche et 🔑 les nouveaux appels des accès externes : leur texte s'affiche quand quelque chose demande ton attention. Sur téléphone, ils sont dans **☰** tant que tout va bien.
 
 **Mises à jour** : l'appli vérifie sur GitHub au démarrage, puis chaque jour, s'il existe une version principale plus récente (préversions ignorées). Elle n'envoie aucune donnée et ne télécharge rien : un badge **⬆ x.y.z disponible** mène à la page de la version. Tu peux désactiver la vérification.
 
@@ -312,7 +366,7 @@ Les nouveaux champs se voient alors dans l'onglet Debug et dans les cases [📡 
 L'appli affiche ces données quand le jeu les envoie. Elles sont arrivées avec le build 13273298 et sont de nouveau vérifiées en jeu depuis le build 5.0.205.26720.
 
 - Barre du haut : **état du jeu** (menu principal, chargement, en jeu, menu ouvert).
-- Onglet Vaisseau : encart **Navigation** (où tu es, puis le saut quantique : destination, temps restant, distance, charge, calibrage). Assis dans un vaisseau, le jeu n'envoie que le système ; à pied, il envoie aussi la planète ou la station et le lieu.
+- Onglet Vaisseau : ligne **Lieu**, et carte **Navigation** pour le saut quantique (état, destination, distance, temps restant, calibrage). Assis dans un vaisseau, le jeu n'envoie que le système ; à pied, il envoie aussi la planète ou la station et le lieu.
 - Onglet Personnage : pseudo, lieu, zone d'armistice (à pied) et **mission suivie**.
 - Fiche RPG : juridiction, zone d'armistice et **CrimeStat**.
 - Cases de vue seulement : le **mode** (vol, combat, minage, récupération…).
@@ -392,13 +446,16 @@ La première fois, Windows peut demander d'autoriser l'appli dans le pare-feu :
 
 L'appli web expose une API REST documentée pour des overlays de stream, des bots, des tableaux de bord ou de la domotique.
 
-- Ouvre la Swagger UI sur `http://127.0.0.1:8743/api/docs` pour lire le contrat OpenAPI (version **1.24.0**) et essayer chaque requête. Le contrat est aussi sur `/api/v1/openapi.json`.
+- Ouvre la Swagger UI sur `http://127.0.0.1:8743/api/docs` pour lire le contrat OpenAPI (version **1.25.0**) et essayer chaque requête. Le contrat est aussi sur `/api/v1/openapi.json`.
 - Lis le perso, les instruments du vaisseau, les voyants et les fonctions du vaisseau.
 - Déclenche des actions, appuie sur les fonctions du vaisseau et gère les vues.
 - Reçois les mises à jour en temps réel avec les Server-Sent Events (SSE) sur `/api/v1/events`.
+- Les textes sont en anglais. Ajoute `?lang=fr` à une requête pour les avoir en français.
 - Chaque requête demande un jeton (`Authorization: Bearer …`). Le jeton admin de l'appli, enregistré dans `%APPDATA%\SC Telemetry Deck\settings.json`, ne marche que sur le PC.
 
 Tous les points d'accès, avec des exemples : [référence de l'API de l'appli web](docs/api/web-app-api.fr.md).
+
+Pour retrouver une donnée de l'API de CIG dans la nôtre : [notre API face à l'API de CIG](docs/api/api-comparison.fr.md), aussi dans **☰** › **Docs** dans l'appli.
 
 <p align="center"><img src="docs/images/api-swagger.png" width="800" alt="Swagger UI de l'API de l'appli web"></p>
 
@@ -417,7 +474,8 @@ Tous les points d'accès, avec des exemples : [référence de l'API de l'appli 
 - Le droit **Minage** (modules, type de laser) fait partie du niveau Pilotage.
 - Choisis si le jeton marche aussi depuis le réseau local.
 - Le jeton n'est montré qu'une fois. Ensuite, tu peux le **renouveler** (l'ancien cesse aussitôt de marcher), le **stopper** 15 min, 1 h ou jusqu'à reprise, ou le **révoquer**.
-- Un **journal en direct** montre ses derniers appels ; chaque action dangereuse y est marquée « action sensible ».
+- Un **journal en direct** montre ses derniers appels, les identiques regroupés sur une ligne. Ceux qui demandent ton attention sont surlignés, avec la raison ; chaque action dangereuse y est marquée « action sensible ».
+- Après **5 appels refusés** en 10 minutes, l'appli met l'accès **en pause** et te le signale en haut de la page. Vérifie ses droits, puis clique sur **Reprendre**.
 - Un outil connaît ses propres droits avec `GET /api/v1/access/me`.
 
 ### VoiceAttack
@@ -457,6 +515,12 @@ Installation et commandes : [guide VoiceAttack](examples/voiceattack/README.fr.
 
 Un plugin peut avoir sa propre page web sur ce PC et l'afficher dans un **onglet** de l'appli, si tu coches *Afficher sa page dans l'appli*. Une page qui sert seulement à régler le plugin va dans l'onglet commun **Réglages des plugins**. Avec *Aussi sur tablette et téléphone*, l'appli relaie sa page aux appareils connectés ; le plugin, lui, reste fermé au réseau.
 
+**Overlay d'un plugin**
+
+Un plugin qui dessine une page transparente apparaît dans **⚙ Options › Connexions › 🪟 Choisir les overlays**, onglet **Plugins**, si tu coches *Proposer son overlay* en l'activant et quand il tourne. Tu le places, le caches et le retires des captures comme les autres [overlays](#overlays).
+
+Le plugin dessine ce qu'il veut dans cet overlay, et peut y jouer des sons. En jeu, cette page ne reçoit ni tes clics ni ton clavier. Le programme d'overlay lui refuse le micro, la caméra, les téléchargements et Internet : elle ne lit que l'adresse du plugin sur ce PC. **Inser** la cache aussitôt.
+
 **Interroger un plugin**
 
 Un autre outil (VoiceAttack, un bot, un autre plugin) peut appeler les commandes qu'un plugin ouvre aux autres, depuis le PC seulement, si tu as coché « Interroger <nom> » pour son jeton. Sans la case, l'outil reçoit la même réponse que pour un plugin qui n'existe pas.
@@ -487,13 +551,14 @@ Remplace `<PASSPHRASE>` par celle copiée dans les options du jeu. `Bearer` pren
 
 ## Limites connues
 
+- **Overlays** : Windows seulement, avec le jeu en **Borderless Window**, et on ne peut pas cliquer sur leurs boutons.
 - **Version du jeu** : les actions (émotes, commandes du vaisseau, morse) demandent la **5.0**. Avec une version plus ancienne, seul l'affichage fonctionne : les touches affichent ⚠ et la page web affiche un bandeau.
 - **Passphrase** : depuis le build 5.0.205.26720, l'API demande la passphrase du jeu. Les builds 5.0.202.35026 à 5.0.205.24958 n'ouvraient pas l'API locale.
 - Le **plugin Stream Deck** est réservé à Windows. L'appli web marche aussi sous Linux avec Wine : voir [Linux (Wine / LUG)](#linux-wine--lug).
 - L'état de la **torche** n'est pas exposé : seule l'action `toggle_flashlight` existe.
 - Les événements de mort et de réapparition sont irréguliers : l'appli se base aussi sur la santé.
 - Une trame peut ne contenir qu'une partie des sections, et les valeurs nulles (`0`, `false`) ne sont pas envoyées (proto3).
-- Certaines actions du jeu sont **dangereuses** (`v_self_destruct`, `v_eject`, `v_power_set_off`, déverrouillage des portes…) et le jeu les exécute sans confirmation. Sur le PC, l'appli web les envoie en un appui, sauf l'éjection, le largage de la cargaison volatile et la coupure d'alimentation de l'onglet Quick Commands (rester appuyé 1,5 s). Depuis une tablette ou un téléphone, l'appli demande une confirmation par défaut. Les scripts de `tools/` ne les filtrent pas.
+- Certaines actions du jeu sont **dangereuses** (`v_self_destruct`, `v_eject`, `v_power_set_off`, déverrouillage des portes…) et le jeu les exécute sans confirmation. Sur le PC, l'appli web les envoie en un appui, sauf l'éjection, le largage de la cargaison volatile et la coupure d'alimentation des onglets Quick Commands et Vaisseau (rester appuyé 1,5 s). Depuis une tablette ou un téléphone, l'appli demande une confirmation par défaut. Les scripts de `tools/` ne les filtrent pas.
 
 ## Développement
 
@@ -508,9 +573,10 @@ npx streamdeck link com.sokren.sc-telemetry.sdPlugin   # une fois, puis redémar
 npm run watch            # reconstruit et redémarre le plugin à chaque modification
 npm run build:web
 npm run start:web        # ouvre la page (ajoute -- --no-open pour ne pas l'ouvrir)
-npm run build:exe        # fabrique dist\sc-telemetry-web.exe (un seul fichier, Node SEA)
+npm run build:exe        # fabrique dist\sc-telemetry-web-<version>.exe (un seul fichier, Node SEA)
 npm run build:portable   # fabrique dist\sc-telemetry-web-<version>-portable.zip
 npm run build:voiceattack  # fabrique dist\sc-telemetry-voiceattack-<version>.zip (SDK .NET 8)
+npm run build:overlay    # fabrique dist\sc-telemetry-overlay-<version>.zip (télécharge Electron et Koffi)
 ```
 
 ### Publier une release
@@ -518,9 +584,9 @@ npm run build:voiceattack  # fabrique dist\sc-telemetry-voiceattack-<version>.zi
 1. Mets à jour `VERSION` dans `src/web/server-core.ts`.
 1. Mets à jour `schema/actions.json` pour la version actuelle du jeu, dans un commit séparé qui nomme cette version.
 1. Relis les README en entier, en anglais et en français, et compare-les au code et au journal des modifications.
-1. Écris les notes dans `docs/releases/vX.Y.Z.md`, en anglais puis en français, séparés par une ligne `---`.
+1. Écris les notes dans `docs/releases/vX.Y.Z.md`, en anglais puis en français, séparés par une ligne `---`. L'appli les affiche dans sa fenêtre Nouveautés : une fois la date mise dans le journal des modifications, lance `npm run news:build`.
 1. Lance les tests et les constructions ci-dessus, puis `npm run license:check`.
-1. Copie dans `dist/release` l'exe, le zip portable, le zip VoiceAttack et `dist-web/THIRD_PARTY_NOTICES.txt`.
+1. Copie dans `dist/release` l'exe, le zip portable, le zip VoiceAttack, le zip d'overlay et `dist-web/THIRD_PARTY_NOTICES.txt`.
 1. Écris les empreintes SHA-256 de ces fichiers dans `dist/release/SHA256SUMS.txt` et dans les notes.
 1. Crée le tag et la release :
 
@@ -560,6 +626,6 @@ Les **exemples** ([`examples/`](examples/) : plugin d'exemple, plugin VoiceAtta
 
 **Forks, en bref** : un fichier repris de ce projet garde son en-tête de licence (MPL 2.0 §3.4) ; les fichiers neufs que tu écris sont à toi, sous la licence de ton choix. Les licences des logiciels tiers livrés dans le plugin, l'appli web et l'exe sont dans `THIRD_PARTY_NOTICES.txt`, à côté d'eux.
 
-**Logo et icônes** : © Sokren, tous droits réservés. Ils ne sont couverts ni par la MPL-2.0 ni par la licence MIT des exemples : tu ne peux pas les réutiliser, y compris dans un fork (mets ta propre icône). Cela concerne `favicon.svg`, `logo.svg` et `apple-touch-icon.png` de l'appli web (`src/web/static/`) et les icônes du plugin dans `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Dessinés par [Eman Graphic](https://www.fiverr.com/eman_graphic).
+**Logo et icônes** : © Sokren, tous droits réservés. Ils ne sont couverts ni par la MPL-2.0 ni par la licence MIT des exemples : tu ne peux pas les réutiliser, y compris dans un fork (mets ta propre icône). Cela concerne `favicon.svg`, `logo.svg` et `apple-touch-icon.png` de l'appli web (`src/web/static/`) et les icônes du plugin dans `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Seul le logo est dessiné par [Eman Graphic](https://www.fiverr.com/eman_graphic).
 
 Tiers : les QR codes de l'appli web sont faits avec [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) de Kazuhiko Arase (licence MIT). « QR Code » est une marque déposée de DENSO WAVE INCORPORATED.

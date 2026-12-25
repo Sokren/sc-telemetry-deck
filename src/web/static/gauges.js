@@ -4,11 +4,13 @@
 // `level-*` et variables du thème (style.css) : aucune couleur ici.
 
 import { num } from "./numbers.js";
-import { unwrapHeading } from "./headingviz.js";
+import { renderHeadingArc, unwrapHeading } from "./headingviz.js";
 import { renderShield, SHIELD_STYLES } from "./shieldviz.js";
 
 export const STYLES = ["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line"];
-const STYLED_KINDS = ["vital", "instrument", "character_info", "ship_info", "game_info", "ship_function", "action"];
+const STYLED_KINDS = ["vital", "instrument", "character_info", "ship_info", "game_info", "ship_function", "action", "morse", "emotes"];
+/** Values with a percentage (same list as DECK_GAUGES in src/web/view.ts). */
+const DECK_GAUGES = ["health", "oxygen", "hunger", "thirst", "shields", "shield_front", "shield_back", "shield_left", "shield_right", "hull", "hydrogen", "quantum", "boost"];
 const SEGMENTS = 10;
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -21,17 +23,20 @@ const SVG = "http://www.w3.org/2000/svg";
  */
 export function stylesFor(kind, isGauge, ref) {
 	// Saved Morse message: card or Stream Deck key (free Morse has no fixed text to draw).
-	if (kind === "morse") return ["card", "key"];
+	if (kind === "morse") return ["card", "key", "hud_key", "hud_button"];
+	if (kind === "emotes") return ["hud_key", "hud_button"];
 	if (!STYLED_KINDS.includes(kind)) return ["card"];
 	// Mêmes règles que l'appli (stylesAllowed dans src/web/view.ts).
 	// « key » : drawn like the Stream Deck key (vitals, ship functions, actions).
-	if (kind === "ship_function") return ["card", "switch", "key"];
-	if (kind === "action") return ["card", "slide", "hold", "key"];
+	if (kind === "ship_function") return ["card", "switch", "key", "hud_key"];
+	if (kind === "action") return ["card", "slide", "hold", "key", "hud_key", "hud_button"];
 	if (kind === "ship_info" && ref === "boost") return ["card"];
 	const base = isGauge === false ? ["card", "number", "line"] : [...STYLES];
-	if (kind === "vital") return [...base, "key"];
-	if (kind === "instrument" && ref === "shields" && isGauge !== false) return [...base, ...SHIELD_STYLES];
-	return kind === "instrument" && ref === "heading" ? [...base, "tape"] : base;
+	// Drawings of the Character, Quick Commands and RPG sheet tabs (static/deck.js).
+	const deck = [...(DECK_GAUGES.includes(ref) ? ["dial", "meter"] : []), "icon_line"];
+	if (kind === "vital") return [...base, "key", ...(ref === "heart_rate" ? ["pulse"] : ref === "body_temperature" ? ["thermo"] : []), ...deck];
+	if (kind === "instrument" && ref === "shields" && isGauge !== false) return [...base, ...SHIELD_STYLES, ...deck];
+	return kind === "instrument" && ref === "heading" ? [...base, "tape", "heading_arc", ...deck] : [...base, ...deck];
 }
 
 /** Décalage (px) de la bande de la règle de cap pour un cap donné (0–359°, ramené dans le tour). */
@@ -46,7 +51,7 @@ const CARDINAL = { 0: "N", 90: "E", 180: "S", 270: "W" };
 export { unwrapHeading };
 
 /**
- * Règle de cap : bande graduée (5°, chiffres tous les 45°, N / E / S / W) qui défile sans fin, cap encadré au
+ * Règle de cap : bande graduée (5°, dizaines de degrés tous les 30° comme sur la boussole, N / E / S / W) qui défile sans fin, cap encadré au
  * centre. Le cap reçu (≈ 20 fois par seconde) est suivi en douceur image par image ; la bande couvre un tour et
  * demi de chaque côté et se recentre d'un tour entier (invisible, elle se répète) quand on s'en éloigne.
  */
@@ -55,14 +60,16 @@ function renderTape(data, size) {
 	const root = el("div", `gauge g-tape ${sz}`);
 	root.setAttribute("role", "img");
 	const strip = el("div", "tstrip");
+	const wests = [];
 	for (let d = -540; d <= 900; d += 5) {
 		const n = ((d % 360) + 360) % 360;
 		const tick = el("i", n % 15 ? "" : "major");
 		tick.style.left = `${d * TAPE_PX}px`;
 		strip.append(tick);
-		const word = CARDINAL[n] ?? (n % 45 === 0 ? String(n).padStart(3, "0") : null);
+		const word = CARDINAL[n] ?? (n % 30 === 0 ? String(n / 10).padStart(2, "0") : null);
 		if (word) {
-			const b = el("b", CARDINAL[n] ? "card" : "", word);
+			const b = el("b", CARDINAL[n] ? "cardinal" : "", word);
+			if (n === 270) wests.push(b);
 			b.style.left = `${d * TAPE_PX}px`;
 			strip.append(b);
 		}
@@ -102,6 +109,7 @@ function renderTape(data, size) {
 			} else if (!raf && typeof requestAnimationFrame === "function") raf = requestAnimationFrame(step);
 		}
 		value.textContent = known ? `${String(Math.round(((h % 360) + 360) % 360) % 360).padStart(3, "0")}°` : "—";
+		for (const b of wests) b.textContent = d.west ?? "W";
 		label.textContent = d.label ?? "";
 		root.setAttribute("aria-label", `${d.label ?? ""} ${value.textContent}`.trim());
 	};
@@ -115,11 +123,16 @@ export function litSegments(pct, count = SEGMENTS) {
 	return Math.min(count, Math.ceil(pct / (100 / count)));
 }
 
-/** Donnée de case → pourcentage borné (ou `null`), texte et niveau. */
+/**
+ * Donnée de case → pourcentage borné (ou `null`), texte et niveau. `cap`: the lowered max of the game (an injury), in
+ * percent, never below the value; `null` at a full max.
+ */
 export function gaugeModel(data) {
 	const p = data?.percent;
 	const pct = typeof p === "number" && Number.isFinite(p) ? Math.min(100, Math.max(0, p)) : null;
-	return { pct, text: data?.text ?? "—", level: data?.level ?? "none" };
+	const c = data?.cap;
+	const cap = pct !== null && typeof c === "number" && Number.isFinite(c) && c < 100 ? Math.max(pct, c) : null;
+	return { pct, cap, text: data?.text ?? "—", level: data?.level ?? "none" };
 }
 
 const el = (tag, cls, text) => {
@@ -157,11 +170,16 @@ function curve(kind) {
 	const value = shape();
 	value.setAttribute("class", "gval");
 	const text = svgEl("text", { x: 50, y: ring ? 52 : 46, class: "gtext", "text-anchor": "middle", "dominant-baseline": "middle" });
-	svg.append(track, value, text);
+	// Above the lowered max: out of reach, drawn as a thin red line on the track.
+	const blocked = shape();
+	blocked.setAttribute("class", "gblocked");
+	svg.append(track, blocked, value, text);
 	return {
 		node: svg,
 		set(m, data) {
 			value.setAttribute("stroke-dasharray", `${m.pct ?? 0} 100`);
+			blocked.style.display = m.cap === null ? "none" : "";
+			if (m.cap !== null) blocked.setAttribute("stroke-dasharray", `0 ${m.cap} ${100 - m.cap} 0`);
 			text.textContent = gaugeText(data);
 		},
 	};
@@ -171,10 +189,13 @@ function curve(kind) {
 function bar(vertical) {
 	const node = el("div", vertical ? "gbarv" : "gbar");
 	const fill = el("i");
-	node.append(fill);
+	const blocked = el("b", "gblock");
+	node.append(fill, blocked);
 	return {
 		node,
 		set(m) {
+			blocked.hidden = m.cap === null;
+			blocked.style[vertical ? "height" : "width"] = `${m.cap === null ? 0 : 100 - m.cap}%`;
 			fill.style[vertical ? "height" : "width"] = `${m.pct ?? 0}%`;
 		},
 	};
@@ -189,7 +210,11 @@ function segments(vertical) {
 		node,
 		set(m) {
 			const lit = litSegments(m.pct);
-			segs.forEach((s, i) => s.classList.toggle("on", i < lit));
+			const reach = m.cap === null ? SEGMENTS : Math.floor(m.cap / (100 / SEGMENTS));
+			segs.forEach((s, i) => {
+				s.classList.toggle("on", i < lit);
+				s.classList.toggle("blocked", i >= lit && i >= reach);
+			});
 		},
 	};
 }
@@ -215,11 +240,12 @@ function fitValue(value) {
 /**
  * Case dessinée dans un style. `null` pour `card` ou un style inconnu (l'appelant garde la carte).
  * @param {string} style
- * @param {{label: string, text: string, unit: string, percent?: number, level?: string}} data
+ * @param {{label: string, text: string, unit: string, percent?: number, cap?: number, capText?: string, level?: string}} data
  * @param {number} size largeur en cases 1× (0.5 = un emplacement)
  */
 export function renderGauge(style, data, size = 1) {
 	if (style === "tape") return renderTape(data, size);
+	if (style === "heading_arc") return renderHeadingArc(data);
 	if (SHIELD_STYLES.includes(style)) return renderShield(style, data, size);
 	let part;
 	switch (style) {
@@ -257,7 +283,7 @@ export function renderGauge(style, data, size = 1) {
 	const update = (d) => {
 		const m = gaugeModel(d);
 		root.className = `gauge g-${style} ${sz} level-${m.pct === null && style !== "number" ? "none" : m.level}`;
-		label.textContent = d.label ?? "";
+		label.textContent = m.cap !== null && d.capText ? `${d.label ?? ""} · ${d.capText}` : (d.label ?? "");
 		// Valeur sans pourcentage (style mal choisi, ou réglé par l'API) : la valeur reste lisible.
 		const text = valueText(d);
 		if (value.textContent !== text) {
@@ -265,7 +291,7 @@ export function renderGauge(style, data, size = 1) {
 			if (showValue) fitValue(value);
 		}
 		part?.set(m, d);
-		root.setAttribute("aria-label", `${d.label ?? ""} ${text}`.trim());
+		root.setAttribute("aria-label", `${label.textContent} ${text}`.trim());
 	};
 	update(data);
 	// Case redimensionnée (rotation du téléphone, autre largeur) : la valeur est ajustée à nouveau.

@@ -3,9 +3,9 @@
 **EN** English · 🇫🇷 [Français](game-telemetry-api.fr.md) · Web app API: [web-app-api.md](web-app-api.md)
 
 This page documents the local telemetry API of the Star Citizen game client, as observed by SC Telemetry Deck.
-Cloud Imperium Games (CIG) does not publish documentation for it.
-Everything here comes from the schema embedded in `StarCitizen.exe`, the game log, and tests in game.
-Any patch can change it.
+Cloud Imperium Games (CIG) documents it since December 18, 2026, on the [RSI Developers site](https://developers.robertsspaceindustries.com/): that site is the reference.
+This page adds what we saw in the schema embedded in `StarCitizen.exe`, in the game log, and in tests in game.
+Any patch can change the API.
 
 ## Status by game build
 
@@ -25,7 +25,10 @@ Nothing listens on `127.0.0.1:2942`.
 ## Enable the API
 
 The API is off by default.
-Add these lines to `user.cfg` in the game channel folder, for example `StarCitizen\PTU\user.cfg`:
+In the game, open **Options › Comms, FOIP, VR & Head Tracking**, set **Game Telemetry** to **Yes**, and turn on **Game Telemetry Actions** to trigger actions.
+Copy the **Game Telemetry Passphrase**: every call must send it.
+
+You can also set it in a file. Add these lines to `user.cfg` in the game channel folder, for example `StarCitizen\PTU\user.cfg`:
 
 ```ini
 server.game.telemetry.enabled=1
@@ -47,23 +50,24 @@ Check `Game.log` after launch:
 - The `Register Service` line means the server runs. It is missing on builds 13273298 and 13284307.
 - The `Initializing Game Telemetry` line appears after your character spawns. The stream sends data only after this line.
 
-Other settings found in the executable since build 13273298 (not tested):
+Other settings. CIG documents the first three; the others were found in the executable (not tested):
 
-| Setting | Probable purpose |
+| Setting | Purpose |
 |---|---|
-| `server.game.telemetry.trigger.debounce.ms` | Minimum delay between two actions |
-| `server.game.telemetry.stream.interval.ms` | Delay between two stream frames |
-| `server.game.telemetry.generate.without.clients` | Build frames with no client connected |
-| `server.game.telemetry.test.data` | Send test data |
+| `server.game.telemetry.passphrase` | The passphrase, up to 128 printable ASCII characters. Empty: the game makes one |
+| `server.game.telemetry.stream.interval.ms` | Delay between two stream frames (50 by default) |
 | `server.game.telemetry.debug.displayinfo` | Fill the `game.debug` performance fields |
+| `server.game.telemetry.trigger.debounce.ms` | Probably the minimum delay between two actions |
+| `server.game.telemetry.generate.without.clients` | Probably builds frames with no client connected |
+| `server.game.telemetry.test.data` | Probably sends test data |
 
 ## Connection
 
 | Property | Value |
 |---|---|
-| Address | `127.0.0.1:2942` (this PC only) |
+| Address | `127.0.0.1:2942` (this PC only by default) |
 | Protocol | gRPC over HTTP/2, **plain text** (no TLS) |
-| Authentication | None |
+| Authentication | Passphrase, in the gRPC metadata `authorization: Bearer <passphrase>` (`Bearer` is case-sensitive). Seen since build 13461600 |
 | Server reflection | **Not supported**: you need the schema (`.proto` or `.desc`) |
 | Package | `sc.game.telemetry.v1` |
 | Service | `GameTelemetryService` |
@@ -72,23 +76,31 @@ The schema is in this repository: [`schema/sc_extrait.desc`](../../schema/sc_ext
 See [schema/README.md](../../schema/README.md) to extract it again after a patch.
 The web app can also read it from the installed game: **⚙ Options › Game › Scan the game…**.
 
+Errors of the passphrase:
+
+| gRPC code | Cause |
+|---|---|
+| `UNAUTHENTICATED` | Passphrase missing or wrong. Open streams also end with it when the player makes a new passphrase |
+| `RESOURCE_EXHAUSTED` | Burst of wrong passphrases: every call fails for up to 1 second, even with the right one |
+| `UNAVAILABLE` | The game has no passphrase yet, or is not running |
+
 ## Remote procedure calls (RPC)
 
 | RPC | Request | Response | Purpose |
 |---|---|---|---|
-| `TelemetryStream` | `TelemetryStreamRequest {}` | stream of `TelemetryStreamResponse` | Game state, about 17 frames per second |
+| `TelemetryStream` | `TelemetryStreamRequest {}` | stream of `TelemetryStreamResponse` | Game state, 20 frames per second by default |
 | `ListTriggerableActions` | `ListTriggerableActionsRequest {}` | `ListTriggerableActionsResponse { actions[] }` | Actions that `TriggerGameAction` accepts |
 | `TriggerGameAction` | `TriggerGameActionRequest { action_name, hold_ms? }` | `TriggerGameActionResponse { status, message }` | Trigger one action, as if you pressed its key |
 
 ### Try it with grpcurl
 
 [grpcurl](https://github.com/fullstorydev/grpcurl) needs the schema file because the server has no reflection.
-Run these commands from the repository root, with your character spawned.
+Run these commands from the repository root, with your character spawned. Replace `<PASSPHRASE>` with the one shown in the game options.
 
 List the actions:
 
 ```bash
-grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/ListTriggerableActions
+grpcurl -plaintext -H "authorization: Bearer <PASSPHRASE>" -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/ListTriggerableActions
 ```
 
 Output (first entries):
@@ -112,13 +124,13 @@ Output (first entries):
 Turn on the ship lights:
 
 ```bash
-grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{\"action_name\": \"v_lights_on\"}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/TriggerGameAction
+grpcurl -plaintext -H "authorization: Bearer <PASSPHRASE>" -protoset schema/sc_extrait.desc -d "{\"action_name\": \"v_lights_on\"}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/TriggerGameAction
 ```
 
 Read the stream (press Ctrl+C to stop):
 
 ```bash
-grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/TelemetryStream
+grpcurl -plaintext -H "authorization: Bearer <PASSPHRASE>" -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/TelemetryStream
 ```
 
 ### Action status codes
@@ -130,7 +142,7 @@ grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.ga
 | `TRIGGER_GAME_ACTION_STATUS_OK` | The game accepted the action |
 | `TRIGGER_GAME_ACTION_STATUS_UNKNOWN_ACTION` | No action with this name |
 | `TRIGGER_GAME_ACTION_STATUS_MAP_INACTIVE` | The action exists, but not in the current context (for example a ship action while on foot) |
-| `TRIGGER_GAME_ACTION_STATUS_RATE_LIMITED` | Too many actions in a short time |
+| `TRIGGER_GAME_ACTION_STATUS_RATE_LIMITED` | Same action sent again too soon, or a hold of this action is still running |
 | `TRIGGER_GAME_ACTION_STATUS_FAILED` | The game refused the action. All 9 door, lock and port actions return it in 5.0 PTU |
 | `TRIGGER_GAME_ACTION_STATUS_HOLD_NOT_ALLOWED` | `hold_ms` sent for an action that is not `holdable` |
 | `TRIGGER_GAME_ACTION_STATUS_FILTERED` | Not allowed in the current situation |
@@ -266,6 +278,7 @@ Always read the list from the game: a patch can add or remove actions.
 | `spaceship_weapons` | 21 | `v_weapon_gimbals_state_toggle`, `v_weapon_pip_set_lead` |
 
 - `holdable` actions (they accept `hold_ms`): `foip_viewownplayer`, `v_ifcs_speed_limiter_down`, `v_ifcs_speed_limiter_up`, `v_invoke_ping`, `v_scanning_trigger_scan`.
+- `hold_ms` keeps the action pressed that many milliseconds, 10,000 at most. The game drops the hold if the action becomes unavailable, for example when you leave the seat.
 - Prefer the `*_on` / `*_off` actions to the toggles when the stream gives the state. A toggle sent on a wrong state reading inverts the result.
 - Some actions have serious effects: `v_self_destruct`, `v_eject`, `v_emergency_exit`, `v_power_set_off`, `v_power_toggle`, `v_open_all_doors`, `v_toggle_all_doors`, `v_unlock_all_doors`, `v_unlock_all_ports`.
 
@@ -276,8 +289,8 @@ Always read the list from the game: a patch can add or remove actions.
 - **proto3 defaults**: `0`, `false` and `""` are not sent. Example: `lights_enabled` is sent as `true` when the lights are on, and is absent when they are off.
 - **Optional fields**: only fields marked `optional` (`gear`, `vtol`, `doors`, `flight`, `power`…) tell "absent" from "default". An absent `gear` means the ship has no landing gear.
 - **Altitude**: `altitude` is `3.4e38` (FLT_MAX) when landed or far from a surface.
-- **Events**: only `ACTOR_ENTER_SEAT` and `ACTOR_LEAVE_SEAT` arrived in tests, and not every time. No death or respawn event arrived. Detect death with `actor.vitals.health` (0, then 100 % at respawn).
-- **Downed state**: not detectable.
+- **Events**: only `ACTOR_ENTER_SEAT` and `ACTOR_LEAVE_SEAT` arrived in tests, and not every time. CIG also documents spawn, downed, death and respawn events: we have not seen them arrive yet.
+- **Downed state**: the `ACTOR_DOWNED` event, when it arrives. Otherwise `actor.vitals.health` at 0 means downed; it stays at 0 until the respawn, so health alone does not tell downed from dead.
 - **Doors**: `vehicle.state.doors` was never sent (Titan, Corsair), and door actions return `FAILED`. The keys in game still work.
 - **Shields**: `faces` holds 1 (bubble), 2 (front / back) or 4 values, in the order front, back, left, right (comment in CIG's SDK proto). Each is a ratio of the maximum with every generator on. A face the ship does not have is absent, not 0. The game does not say whether shields are recharging.
 - **Mining**: the API gives nothing about the rock, the laser head, its modules or the gadget, nor the laser's mode (fracture or extraction). Only the seat's mode (`actor.state.operator_mode`, `ACTOR_OPERATOR_MODE_MINING`) and the `spaceship_mining` actions.

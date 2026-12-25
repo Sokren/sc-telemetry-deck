@@ -24,11 +24,25 @@ function deployment(x: unknown): ShipState {
 	return (typeof x === "string" && DEPLOYMENT[x]) || "unknown";
 }
 
-/** `Availability{enabled, active}` : sous-message absent ou `enabled` faux → indisponible. */
-function availability(x: unknown, invert = false): ShipState {
-	const a = obj(x);
-	if (!a || a.enabled !== true) return "unavailable";
-	return (a.active === true) !== invert ? "on" : "off";
+/** At least one flight setting the pilot can toggle: the ship answers, an empty setting is then a real "off". */
+const answers = (settings: Obj): boolean => Object.values(settings).some((s) => obj(s)?.enabled === true);
+
+/**
+ * `Availability{enabled, active}` of a flight setting. The game empties it (`{}`) when the player turns the setting off,
+ * whatever the setting (tried in game on six of them, 2026-12-24): empty reads as off. `enabled` without `active` is a
+ * setting turned on that has nothing to do right now (proximity assist away from obstacles, ESP in NAV): on.
+ * Setting absent, or no setting at all that can be toggled: the ship does not have it.
+ */
+function availability(settings: Obj, key: string): ShipState {
+	const a = obj(settings[key]);
+	if (!a || !answers(settings)) return "unavailable";
+	return bool(a.enabled === true || a.active === true);
+}
+
+/** Decoupled = not coupled. */
+function decoupled(settings: Obj): ShipState {
+	if (obj(settings.ifcs_coupled)?.active === true) return "off";
+	return answers(settings) ? "on" : "unavailable";
 }
 
 /** Valeur d'enum attendue → on / off, absente ou autre → unknown. */
@@ -40,6 +54,13 @@ function enumPair(x: unknown, on: string, off: string): ShipState {
 
 const NAV = "VEHICLE_MASTER_MODE_NAVIGATION";
 const SCM = "VEHICLE_MASTER_MODE_SCM";
+const STEALTH = "VEHICLE_MASTER_MODE_STEALTH";
+
+/** Third master mode, neither NAV nor SCM: `readShipState` says `unknown`, the web app and its API name it. */
+export function isStealthMode(vehicle: Obj | undefined, actor: Obj | undefined): boolean {
+	if (actor && obj(actor.state)?.locomotion !== "ACTOR_LOCOMOTION_STATE_SEATED") return false;
+	return obj(obj(vehicle?.state)?.master_mode)?.mode === STEALTH;
+}
 
 /**
  * Lit l'état d'une fonction. `vehicle` : section `vehicle` du flux (état sous `.state`), `undefined`
@@ -69,27 +90,28 @@ export function readShipState(id: ShipFunctionId, vehicle: Obj | undefined, acto
 		case "lights":
 			return bool(state.lights_enabled);
 		case "decoupled":
-			return availability(settings.ifcs_coupled, true);
+			return decoupled(settings);
 		case "gsafe":
-			return availability(settings.ifcs_g_safe);
+			return availability(settings, "ifcs_g_safe");
 		case "cruise":
 			// Activée : {enabled, active} ; coupée : rien du tout (pas « indisponible »).
 			if (!obj(flight?.settings)) return "unavailable";
 			return obj(settings.ifcs_cruise_mode)?.active === true ? "on" : "off";
 		case "proximity":
-			return availability(settings.ifcs_proximity_assist);
+			return availability(settings, "ifcs_proximity_assist");
 		case "esp":
-			return availability(settings.ifcs_esp);
+			return availability(settings, "ifcs_esp");
 		case "speed_limiter":
-			return availability(settings.ifcs_speed_limiter);
+			return availability(settings, "ifcs_speed_limiter");
 		case "gravity_comp":
-			return availability(settings.ifcs_gravity_compensation);
+			return availability(settings, "ifcs_gravity_compensation");
 		case "stability":
-			return availability(settings.ifcs_stability);
+			return availability(settings, "ifcs_stability");
 		case "wind_comp":
-			return availability(settings.ifcs_wind_compensation);
+			return availability(settings, "ifcs_wind_compensation");
 		case "ifcs_core":
-			return availability(settings.ifcs_core);
+			// The core itself: `enabled` without `active` is a core that is offline.
+			return availability(settings, "ifcs_core") === "unavailable" ? "unavailable" : bool(obj(settings.ifcs_core)?.active);
 		case "night_vision":
 			return flight ? bool(settings.flight_light_amplification) : "unavailable";
 		case "master_nav":

@@ -64,6 +64,7 @@ Les messages du kit sont en anglais : ils vont dans le journal du plugin.
 | `rights` | droits un par un, clés de `can` (ex. `["read.status", "actions.lights_controller"]`). Le joueur en accorde une partie, jamais au-dessus de `access` |
 | `contract` | version minimale du contrat d'API (sinon refus lisible `contract_too_new`) |
 | `page` | `{}` pour une page (port choisi par l'appli à chaque lancement), ou `{ "port": 8811 }` pour un port fixe (1024–65535). Une page qui sert seulement à régler le plugin ajoute `"tab": "settings"` : elle va dans l'onglet commun **Réglages des plugins** (contrat 1.24.0 ; une appli plus ancienne l'ignore et lui donne son onglet). Le joueur peut choisir l'autre place |
+| `overlay` | `{ "port": 8815, "path": "/overlay.html", "width": 320, "height": 320 }` : une page transparente que le plugin sert lui-même sur `127.0.0.1`, listée avec les overlays de l'appli (par-dessus le jeu, OBS). `width` × `height` : la taille pour laquelle elle est dessinée, de 50 à 2000. Contrat 1.25.0 ; une appli plus ancienne l'ignore |
 | `commands` | commandes que sa page peut envoyer : `{ "nom": { "args": { "x": "number" } } }`. Avec `"external": true` (et une `description` d'une ligne), d'autres outils peuvent les appeler |
 | `updates` | `{ "github": "propriétaire/dépôt" }` d'un dépôt GitHub **public** (facultatif), pour signaler les nouvelles versions |
 
@@ -153,6 +154,32 @@ L'appli évolue. Un plugin doit vérifier ce qu'il utilise et se dégrader propr
   `location.origin` : une page sandbox a l'origine `"null"`, et le message porte l'origine de l'appli, donc la
   comparaison rejetterait tout. Garde seulement les couleurs `#rrggbb`, et range-les dans des variables CSS.
   L'exemple `page-telemetrie/page/app.js` le fait.
+
+### Overlay du plugin
+
+Un plugin peut aussi dessiner par-dessus le jeu (contrat 1.25.0). Il sert une page transparente, et l'appli s'occupe du
+reste : la fenêtre, sa place, sa taille, les raccourcis et la visibilité dans OBS.
+
+1. Déclare-la dans `plugin.json` : `"overlay": { "port": 8815, "path": "/overlay.html", "width": 320, "height": 320 }`.
+   Le port est **fixe** : choisis-en un que les autres plugins n'utilisent pas.
+1. Sers la page sur `127.0.0.1`. Avec le kit :
+   `servePage("overlay", 8815).listen(8815, "127.0.0.1")`, où `overlay` est le dossier de la page.
+1. Laisse le fond transparent : `html, body { margin: 0; background: transparent; overflow: hidden }`.
+1. Dessine pour `width` × `height` : l'appli agrandit ou réduit toute la page quand le joueur change la taille.
+
+À savoir :
+
+- La souris traverse la page : ni bouton, ni lien, ni survol. Les réglages vont dans la page du plugin.
+- La page n'a **aucun jeton** et ne peut pas appeler l'API. Ton plugin lit le jeu, et la page lui demande quoi afficher
+  (par exemple `fetch("state.json")` sur le même port). Tout programme du PC peut lire ce port : n'y mets rien de privé.
+- `servePage` ne sert que des fichiers. Pour des données, écris ton petit serveur, et refuse les demandes dont l'en-tête `Host` n'est pas `127.0.0.1:<port>` : un site web ne doit pas pouvoir la lire.
+- Dans le programme d'overlay, la page ne lit que sa propre adresse : ni Internet, ni autre port, ni micro, ni caméra, ni
+  clavier. Mets ses images, polices et scripts dans le plugin.
+- Le son démarre sans clic dans l'overlay, comme dans OBS.
+- Elle apparaît dans **Choisir les overlays**, onglet **Plugins**, si le
+  joueur a coché *Proposer son overlay* en activant le plugin, et seulement quand il tourne. **Lien OBS** donne son
+  adresse.
+- Ajouter ou changer `overlay` change `plugin.json` : le joueur doit revoir et réactiver le plugin.
 
 ## 8. Appeler un plugin depuis un autre outil
 

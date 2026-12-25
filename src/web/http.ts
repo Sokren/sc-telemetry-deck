@@ -2,7 +2,7 @@
 import crypto from "node:crypto";
 import net from "node:net";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { toLang, type Lang } from "../catalog/labels.js";
+import type { Lang } from "../catalog/labels.js";
 import { isLoopback } from "./lan.js";
 import { isStopped, PLUGIN_PREFIX, TOKEN_PREFIX, viewRightAllows, type AccessStore, type AccessToken, type Caller, type DangerPolicy } from "./access.js";
 import type { JournalLike, LogSource } from "./journal.js";
@@ -48,6 +48,8 @@ export type Route = {
 	 * niveau. Un jeton externe stoppé ou appelé hors du PC sans la case « réseau local » reste refusé.
 	 */
 	self?: true;
+	/** Read by the page of an overlay: also open, on the PC, to the read-only overlay key. */
+	overlay?: true;
 	/** Taille maximale du corps en octets (64 Ko par défaut). */
 	maxBody?: number;
 	handle(ctx: Ctx): Promise<Reply>;
@@ -80,11 +82,13 @@ function sameToken(given: string | undefined, expected: string): boolean {
 	return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-/** Langue : `?lang=fr|en`, sinon `Accept-Language`, sinon anglais. */
-export function langOf(req: IncomingMessage, query: URLSearchParams): Lang {
-	const asked = query.get("lang");
-	if (asked === "fr" || asked === "en") return asked;
-	return toLang(req.headers["accept-language"]?.split(",")[0]?.trim() ?? "en");
+/**
+ * Language of the texts in a response: English, like the game's own API, unless the caller asks for French with
+ * `?lang=fr` (the web app does, for a page in French). `Accept-Language` is not read: the same request gives the same
+ * answer from a script and from a browser.
+ */
+export function langOf(query: URLSearchParams): Lang {
+	return query.get("lang") === "fr" ? "fr" : "en";
 }
 
 function readBody(req: IncomingMessage, limit: number): Promise<string> {
@@ -132,6 +136,8 @@ export type Auth = {
 	/** Rule for dangerous actions from a device (default: confirmation on the device). */
 	dangerous?: () => DangerPolicy;
 	store?: AccessStore;
+	/** Read-only key of the overlay pages (`?t=` in their address), once made: reads of the `overlay` routes only, on the PC. */
+	overlayKey?: () => string | undefined;
 	isLocal?: (req: IncomingMessage) => boolean;
 	/** Journaux sur disque (refus, actions dangereuses, erreurs internes) ; absent → rien n'est écrit. */
 	journal?: JournalLike;
@@ -246,11 +252,22 @@ export function createHandler(
 				const header = req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7).trim() : undefined;
 				const external = header?.startsWith(TOKEN_PREFIX) || header?.startsWith(PLUGIN_PREFIX) ? auth.store?.find(header) : undefined;
 				const device = !external && given ? auth.device?.(given) : undefined;
+				const overlayKey = auth.overlayKey?.();
 				if (sameToken(given, auth.main())) caller = { kind: "main" };
 				else if (device) {
 					caller = { kind: "mobile", device: device.id, dangerous: auth.dangerous?.() ?? "confirm" };
 					auth.seen?.(device.id);
 				} else if (external) caller = { kind: "external", token: external };
+				else if (overlayKey && sameToken(given, overlayKey)) {
+					const reason = !isLocal(req) ? "lan" : !match.route.overlay ? "level" : undefined;
+					if (reason) {
+						deny(reason, route);
+						send(res, forbidden(reason));
+						return;
+					}
+					// Reads like a paired page (no device behind it).
+					caller = { kind: "mobile" };
+				}
 				else {
 					deny("unauthorized", route);
 					send(res, { status: 401, json: { error: "unauthorized" } });
@@ -324,7 +341,7 @@ export function createHandler(
 				params: match.params,
 				query: url.searchParams,
 				body,
-				lang: langOf(req, url.searchParams),
+				lang: langOf(url.searchParams),
 				req,
 				res,
 				caller,

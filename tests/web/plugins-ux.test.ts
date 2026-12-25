@@ -64,8 +64,8 @@ describe("activation panel: « what it will be able to do »", () => {
 	});
 
 	test("views and page are listed when given", () => {
-		const kinds = canDo(manifest, { "read.status": true }, "read", { views: { read: true, create: true, edit: false }, page: true, pageLan: true }).map((l: { kind: string }) => l.kind);
-		expect(kinds).toEqual(["see", "noAction", "views", "page"]);
+		const kinds = canDo(manifest, { "read.status": true }, "read", { views: { read: true, create: true, edit: false }, page: true, pageLan: true, overlay: true }).map((l: { kind: string }) => l.kind);
+		expect(kinds).toEqual(["see", "noAction", "views", "page", "overlay"]);
 	});
 
 	test("a plugin without fine rights: the level says it", () => {

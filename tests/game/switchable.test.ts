@@ -19,10 +19,10 @@ describe("SwitchableGame", () => {
 		const a = fakeGame();
 		const g = new SwitchableGame(a);
 		await g.listActions(100);
-		await g.trigger("x", 100);
+		await g.trigger("x", 100, 1500);
 		g.openStream(() => {}, () => {});
 		expect(a.listActions).toHaveBeenCalledWith(100);
-		expect(a.trigger).toHaveBeenCalledWith("x", 100);
+		expect(a.trigger).toHaveBeenCalledWith("x", 100, 1500);
 		expect(a.openStream).toHaveBeenCalledTimes(1);
 	});
 

@@ -1,0 +1,205 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* « Ships » page (ships.html): every hologram of the app. Colours and dialogs come from style.css. */
+.ships main {
+	display: block;
+}
+.ships-bar {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 20px;
+	padding: 10px 0;
+	background: var(--bg);
+}
+.ships-more {
+	position: static;
+	padding-top: 0;
+}
+.ships-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.ships-group > span,
+.ship-speed {
+	color: var(--muted);
+	font-size: 13px;
+}
+.ships input[type="search"],
+.ships .holo-btn {
+	padding: 7px 12px;
+	border: 1px solid var(--raised-line);
+	border-radius: 8px;
+	background: var(--raised);
+	color: var(--text);
+	font: inherit;
+}
+.ships .holo-btn {
+	cursor: pointer;
+}
+.ships .holo-btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+.ships .holo-btn[aria-pressed="true"] {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+.ships :focus-visible {
+	outline: 2px solid var(--link);
+	outline-offset: 2px;
+}
+.ships-maker h2 {
+	margin: 18px 0 8px;
+}
+.ships-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	gap: 10px;
+}
+.ship-card {
+	min-width: 0;
+	padding: 8px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--panel);
+	color: var(--text);
+	font: inherit;
+	font-size: 13px;
+	cursor: pointer;
+}
+.ship-card:hover {
+	border-color: var(--accent);
+}
+.ship-card canvas {
+	display: block;
+	width: 100%;
+	aspect-ratio: 1;
+	margin-bottom: 4px;
+}
+.ship-card small {
+	margin-left: 5px;
+	color: var(--muted);
+}
+#ship-same {
+	margin: 0 0 8px;
+	text-align: center;
+}
+.ships-notes {
+	max-width: 80ch;
+	margin: 28px 0 12px;
+	color: var(--muted);
+	font-size: 13px;
+}
+/* The name and the cross stay in sight while the window scrolls. */
+.ship-head {
+	position: sticky;
+	top: -16px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: -16px 0 10px;
+	padding: 12px 0 8px;
+	background: var(--panel);
+}
+.ship-head h2 {
+	flex: 1;
+	margin: 0;
+	padding-left: 44px;
+	text-align: center;
+}
+.ships #ship-close {
+	min-width: 44px;
+	min-height: 44px;
+}
+/* Previous and next ship: on each side of the picture. */
+#ship-stage {
+	position: relative;
+}
+.ships #ship-prev,
+.ships #ship-next {
+	position: absolute;
+	top: 50%;
+	z-index: 1;
+	min-width: 44px;
+	min-height: 44px;
+	transform: translateY(-50%);
+}
+#ship-prev {
+	left: 0;
+}
+#ship-next {
+	right: 0;
+}
+.ships dialog.holo-view {
+	width: min(1280px, calc(100vw - 16px));
+	max-height: calc(100dvh - 16px);
+}
+.ship-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 330px;
+	align-items: center;
+	gap: 16px;
+}
+.ship-panel {
+	display: grid;
+	gap: 14px;
+}
+.ship-panel .ships-group > span {
+	flex-basis: 100%;
+}
+.ship-speed {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.ship-speed input {
+	flex: 1;
+	min-width: 0;
+	accent-color: var(--link);
+}
+.ship-speed output {
+	min-width: 5ch;
+	color: var(--text);
+	text-align: right;
+}
+.ships .holo-large {
+	width: min(100% - 100px, 100dvh - 150px);
+	margin: 0 auto;
+}
+@media (max-width: 860px) {
+	.ship-body {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+	}
+	.ships .holo-large {
+		width: min(100%, 50dvh);
+	}
+	/* No room beside the shields: in the corners under them. */
+	.ships #ship-prev,
+	.ships #ship-next {
+		top: auto;
+		bottom: 8px;
+		transform: none;
+	}
+	/* The ship stays in sight while its buttons scroll under it. */
+	#ship-stage {
+		position: sticky;
+		top: 48px;
+		z-index: 1;
+		background: var(--panel);
+	}
+}
+@media (max-width: 700px) {
+	.ships-bar {
+		position: static;
+	}
+	.ships-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

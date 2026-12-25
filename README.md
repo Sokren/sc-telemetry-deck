@@ -17,12 +17,14 @@
 > ⚠️ Unofficial community project, not affiliated with Cloud Imperium Games or Elgato. CIG documents the game's telemetry API since December 18, 2026, without any guarantee that it stays the same: it can change with any patch. Problems or ideas: [Issues](../../issues).
 >
 > This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners. Official website: [robertsspaceindustries.com](https://robertsspaceindustries.com).
+>
+> Some ships of the hologram are drawn by eye with the help of CIG's official Fankit. This site is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.. Star Citizen®, Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.
 
 ## Contents
 
 - [Demo](#-demo)
+- [What's new in 0.5.6](#whats-new-in-056)
 - [What's new in 0.5.5](#whats-new-in-055)
-- [What's new in 0.5.4](#whats-new-in-054)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Plugins](#plugins)
@@ -31,9 +33,13 @@
 - [Web app](#web-app)
   - [Tabs](#tabs)
   - [Views](#views)
+  - [Overlays](#overlays)
   - [Options](#options)
   - [Game on another PC](#game-on-another-pc)
   - [Game schema](#game-schema)
+  - [5.0 data](#50-data)
+  - [Debug tab](#debug-tab)
+  - [Logs](#logs)
 - [Tablet and phone](#tablet-and-phone)
 - [Connect other tools](#connect-other-tools)
   - [Public API](#public-api)
@@ -52,18 +58,32 @@
 
 ▶️ [Watch on YouTube](https://youtu.be/m7dSLhBj_5g)
 
+Shorts:
+
+- [What's new in 0.5.6](https://youtube.com/shorts/qpHkDwWMgmc) (30 seconds)
+- [Overlays: install and usage](https://youtube.com/shorts/JdnSEFixclM) (42 seconds)
+
+## What's new in 0.5.6
+
+- **Overlays over the game**: show the cards of the app, your views or a plugin over Star Citizen, on a see-through background. **Home** places them, **Insert** hides them. Each one can be left out of OBS. This needs an optional program: see [Overlays](#overlays).
+- **Tabs and views your way**: change the app's own tabs, copy them into a view, pick your colors, and go back to the original when you like. See [Views](#views).
+- **Ship tab redrawn** in the style of Character and Quick Commands, with every ship function as a key.
+- **Xeneon Edge – pilot view redrawn**: a large Ship · Flight screen on the left, the same sizes in every look and more modern bars. A view already made keeps its items: make a new one to get them.
+- **Charged pings**: three buttons in Quick Commands, with the time you choose (⚙ Options › Ship).
+- **Ships with 1 or 2 shields**: they now always show four sides. An option shows them as the game sends them.
+- **Coupling, G-Safe, speed limiter, proximity**: their tiles show the right state, and their buttons work again. ESP and Stability are display only, because the game ignores their commands.
+- **External access under watch**: after 5 refused calls within 10 minutes, the app pauses the access and tells you. In the logs, identical calls take a single line, and those that need your attention are highlighted.
+- **Lowered gauges**: when the game lowers the max of a gauge, for example health after a serious injury, the part out of reach is hatched red.
+- **API in English**: the texts of the app's API are in English by default, with the game's own words (COUPLED, DEPLOYED…). Add `?lang=fr` for French. The app stays in the language you chose.
+- **Hologram**: nine ships redrawn look more like the real ones, and a page shows every ship in 3D, without the game (**☰** › **Docs**, at the top of the app).
+- **What's new in the app**: it shows the first time you start a new version, and you can read it again in ⚙ Options › Help › What's new.
+- The app always opens on the **Character** tab.
+
 ## What's new in 0.5.5
 
-- **Hologram of your ship**: the ship you fly shows in 3D in the middle of the shields, with its flame, landing gear, wings and hull state; a tap opens it in large. The ships are drawn by hand, from pictures of the ships: there may be mistakes. **⚙ Options › Display** brings the app icon back.
+- **Hologram of your ship**: the ship you fly shows in 3D in the middle of the shields, with its flame, landing gear, wings and hull state; a tap opens it in large. The ships are drawn by hand, from pictures of the ships: there may be mistakes. **⚙ Options › Ship** brings the app icon back.
 - **Character status**: a badge in the Character tab says where your character is (on foot, pilot, gunner, EVA, downed…), with a warning next to it when the air is not breathable.
 - **Plugin settings**: one tab holds the pages only used to set a plugin up. A plugin tab no longer stays on "This content is blocked" after the app restarts.
-
-## What's new in 0.5.4
-
-- **Full screen on one tab**: a second full screen button shows the open tab only, without the header and the tabs. **Exit** (or Esc) leaves it.
-- **Recoverable health**: when an injury lowers the health max, the health dial in the Character tab shows that max ("MAX 95 %"), what you can still recover and what is blocked.
-- **Pulse and temperature**: in the Character tab, the pulse sweeps like a medical monitor and turns orange then red when it races; the body temperature takes a colour when it is too low or too high.
-- **Shields**: an icon replaces the word "Down": a red crossed-out shield when they are down, a grey shield when they are switched off (NAV mode or generators off).
 
 The details of these versions and all the earlier ones are in the [changelog](CHANGELOG.md).
 
@@ -150,7 +170,7 @@ Official references from CIG:
 
 #### Linux (Wine / LUG)
 
-Thanks to [u173487](https://github.com/u173487) for the first Linux steps ([issue #1](../../issues/1)). The game options or the `user.cfg` lines above should be enough, since the file is in the game folder, inside the Wine prefix. A community member tested it on Linux and it worked for them. The Stream Deck plugin is Windows only. On Linux, use the web app: run `sc-telemetry-web.exe` with Wine, in the same prefix.
+Thanks to [u173487](https://github.com/u173487) for the first Linux steps ([issue #1](../../issues/1)). The game options or the `user.cfg` lines above should be enough, since the file is in the game folder, inside the Wine prefix. A community member tested it on Linux and it worked for them. The Stream Deck plugin is Windows only. On Linux, use the web app: run `sc-telemetry-web-<version>.exe` with Wine, in the same prefix.
 
 ### 2. Download the web app
 
@@ -158,16 +178,17 @@ Get the files from the latest [release](../../releases/latest):
 
 | File | For whom | Installation |
 |---|---|---|
-| `sc-telemetry-web.exe` | Browser, tablet, phone, other tools | One file, nothing to install: double-click it and the page opens. The first time, Windows SmartScreen can warn you (unsigned file): **More info > Run anyway**. |
-| `sc-telemetry-web-<version>-portable.zip` | PCs where **Smart App Control** blocks the exe (a "potentially dangerous app" window with only **OK**) | Right-click the zip > **Properties** > tick **Unblock**, then **Extract all** and double-click `SC Telemetry Web.cmd`. Same app, started with the official signed `node.exe`. Details in the zip's `README.txt`. |
+| `sc-telemetry-web-<version>.exe` | Browser, tablet, phone, other tools | One file, nothing to install: double-click it and the page opens. The first time, Windows SmartScreen can warn you (unsigned file): **More info > Run anyway**. |
+| `sc-telemetry-web-<version>-portable.zip` | PCs where **Smart App Control** blocks the exe (a "potentially dangerous app" window with only **OK**) | Right-click the zip > **Properties** > tick **Unblock**, then **Extract all** and double-click `SC Telemetry Web.cmd`. Same app, started with the official signed `node.exe`, with the [overlay](#overlays) program. Smart App Control may block this program, which is not signed: the rest still works. Details in the zip's `README.txt`. |
 | `sc-telemetry-voiceattack-<version>.zip` | You use VoiceAttack 2 | See [VoiceAttack](#voiceattack). |
+| `sc-telemetry-overlay-<version>.zip` | You use the exe and want cards of the app over the game | Optional, already in the portable version. See [Overlays](#overlays). |
 
 **You have a Stream Deck?** Use [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), CIG's official plugin, from the [Elgato Marketplace](https://marketplace.elgato.com/). The SC Telemetry Deck Stream Deck plugin is no longer attached to the releases; its last version, [0.5.0](../../releases/tag/v0.5.0), keeps working with the web app.
 
 To check a downloaded file, compare its SHA-256 fingerprint with the one in the release notes or in the attached `SHA256SUMS.txt` file:
 
 ```powershell
-Get-FileHash .\sc-telemetry-web.exe -Algorithm SHA256
+Get-FileHash .\sc-telemetry-web-*.exe -Algorithm SHA256
 ```
 
 If the two fingerprints differ, do not run the file and download it again from the release page.
@@ -234,33 +255,30 @@ These tools come from the author of SC Telemetry Deck. They work **with the web 
 
 ## Web app
 
-A small local app serves the page to your browser. Run `sc-telemetry-web.exe`: the page `http://127.0.0.1:8743/` opens with your access token.
+A small local app serves the page to your browser. Run `sc-telemetry-web-<version>.exe`: the page `http://127.0.0.1:8743/` opens with your access token.
 
 ### Tabs
 
 - **Character**: name, role or ship, place and status badge (on foot, pilot, gunner, EVA, downed…), vitals (health, pulse, body temperature, oxygen, food, water), environment (breathable air, outside temperature, pressure, gravity, radiation, intoxication), tracked mission, an **Actions** row (star map, mobiGlas, flashlight, helmet, visor, inventory, SOS in Morse) and the **Emotes** menu with its 34 emotes. The star next to an emote pins it in **Favorite emotes** (12 at most, kept on this device).
-- **Quick Commands**: Stream Deck-like keys for piloting (gear, lights, VTOL, decoupled, G-safe, night vision, speed limiter, stability), navigation (ATC, docking, ping, quantum), personal actions, power (flight ready, power cut held 1.5 s, shields, weapons) and your favorite emotes.
+- **Quick Commands**: Stream Deck-like keys for piloting (gear, lights, VTOL, decoupled, G-safe, night vision, speed limiter, and stability as display only), navigation (ATC, docking, ping, three charged pings with a time you set, quantum), personal actions, power (flight ready, power cut held 1.5 s, shields, weapons) and your favorite emotes.
 - **RPG sheet**: identity, balance, place, jurisdiction, armistice zone, CrimeStat, effects, tracked mission, resources and physiology.
-- **Ship**: a one-line character summary, the **My ship** card (model, manufacturer, flying or landed, mode, boost), the **Navigation** card, a large **✈ Flight ready** button, the instruments (with the shield ring, one arc per face, and the hologram of the ship in the middle), the warning lights and the 25 functions, clickable except cruise.
-- **🧭 Instrument panel**: a ready-made view for a tablet next to the keyboard. The warning lights come first, then the Ship section (hologram in the shield ring, speed, radar altitude, notched gauges for hull, hydrogen, quantum fuel and boost, NAV switch), **Navigation** (system, what you are near, the place, jurisdiction, armistice zone, then the quantum drive and an **Open the star map** button: the API cannot choose a destination), the function tiles, the **Commands** card (ATC, flight ready, eject by holding…), the character, the tracked mission and the performance. It cannot be edited and does not count in your 10 views.
+- **Ship**: a character summary at the top (health, oxygen, food, water, and a warning when the air cannot be breathed), then the shields and the compass around the hologram of the ship, dials for the hull, boost, hydrogen and quantum fuel, the warning lights, flight, weapons and quantum jump values, and keys grouped by use: **Controls** (with **Flight ready**), **Flight aids**, and **Power, weapons and navigation**. All 25 ship functions are there, clickable except cruise, ESP and stability (display only). Cutting the power and ejecting need a 1.5 s hold.
+- **🧭 Instrument panel**: a ready-made view for a tablet next to the keyboard. The warning lights come first, then the Ship section (hologram in the shield ring, speed, radar altitude, notched gauges for hull, hydrogen, quantum fuel and boost, NAV switch), **Navigation** (system, what you are near, the place, jurisdiction, armistice zone, then the quantum drive and an **Open the star map** button: the API cannot choose a destination), the function tiles, the **Commands** card (ATC, flight ready, eject by holding…), the character, the tracked mission and the performance. It does not count in your 10 views.
 - **Your views**: see [Views](#views).
 - **Plugin tabs**: a plugin can show its page in its own tab. The pages only used to set a plugin up share the **Plugin settings** tab. See [Install and manage plugins](#install-and-manage-plugins).
 - **🐞 Debug**: off by default, see [Debug tab](#debug-tab).
 
-A click on a card's title folds it or opens it again. The button on the right of the tabs does it for every card: **Open all** or **Fold all**. Two buttons at the top show the page in full screen: the whole app, or the open tab only (they are hidden when the browser does not allow it, for example on iPhone).
+A click on a card's title folds it or opens it again. The button on the right of the tabs does it for every card: **Open all** or **Fold all**. The button beside the padlock shows the open tab only, in full screen; **☰** › **Full screen: everything** shows the whole app (both are hidden when the browser does not allow it, for example on iPhone).
 
 ### Views
 
 A view is your own layout of items. You can have 10, for example one per screen (PC, tablet, phone).
 
-- **Create**: **＋ New view**, blank or from a template:
-  - *Quick commands*: common commands, drawn like Stream Deck keys;
-  - *RPG sheet*: character, balance, resource bars, effects and current quest;
-  - *Instrument panel*: an editable copy of the tab of the same name;
-  - *Xeneon Edge – pilot*: a cockpit for a wide 2560×720 touch screen;
-  - *Mining*: laser type, consumables, module, scan and jettison of volatile cargo, for a mining ship.
-- **Edit**: open the padlock, then add items with the **Add** menu (vitals, instruments, warning lights, ship functions, actions, emotes, Morse) and move them by drag and drop, with the mouse or a finger. Arrange them in named sections: full width, half or third, tall or not. Close the padlock to use the view.
-- **Customize**: pick the view's **look** (*Standard*, *Ship HUD*, *Cockpit*, *Instrument panel*, *RPG sheet*). The **⚙** button of an item changes its display name and its style: card, ring, arc, bar, segments, large number, line, heading tape, switch, Stream Deck key… Shields have their own **ring** and **segments** styles (one arc per face, the recharge animates), and each face can be its own item. Sensitive actions can require a **slide** or a **1.5 s hold**. An item's width goes from 1 to 16 slots (**−** / **+** buttons).
+- **Create**: **＋ New view**. For each of the app's tabs (*Character*, *Quick Commands*, *RPG sheet*, *Ship*, *Instrument panel*), take a full **copy** or an **empty** view with the same look. Or start from a blank view, or from *Xeneon Edge – pilot*, a cockpit for a wide 2560×720 touch screen: it fills the screen without scrolling, best with the **Full screen: this tab only** button. A copy has “(copy)” in its name; rename it when you like.
+- **Edit**: open the padlock, then add items with the **Add** menu (vitals, instruments, warning lights, ship functions, actions, emotes, Morse) and move them by drag and drop, with the mouse or a finger. Arrange them in named sections: full width, two thirds, half or third, tall or not. Close the padlock to use the view.
+- **Change one of the app's tabs**: open the padlock on *Character*, *Quick Commands*, *RPG sheet*, *Ship* or *Instrument panel*. Every item can be moved, renamed, resized, recolored or removed, health and oxygen included. An orange dot marks a tab you changed. **↺ Reset** brings the original back, and **⧉ Duplicate** copies the tab into a new view. A changed tab does not count towards the 10 views. The overlays of a tab follow your changes.
+- **Customize**: pick the view's **look** (*Standard*, *Ship HUD*, *Cockpit*, *Instrument panel*, *Character HUD*). The **⚙** button of an item changes its display name and its style: card, ring, arc, bar, segments, large number, line, heading tape or arc, switch, Stream Deck key, and the drawings of the *Character* and *Quick Commands* tabs (dial, notched bar, pulse trace, HUD key…). Shields have their own **ring** and **segments** styles (one arc per face, the recharge animates), and each face can be its own item. Sensitive actions can require a **slide** or a **1.5 s hold**. An item's width goes from 1 to 16 slots (**−** / **+** buttons).
+- **Colors**: **🎨 Colors** sets a ready-made palette for the view, or your own accent, background, card and text colors. **🎨** on a section and **⚙** on an item change their color only. The green, orange and red alert colors stay the same.
 - **Morse** (a role-play macro, see **Morse Code** in [Stream Deck plugin](#stream-deck-plugin)): an item sends a saved message (text, flashlight or lights, speed, repeats, set with ✏️), or a message typed on the spot.
 - **📡 Ghost signal** (⚙ Options › System › Advanced, this device): the **📡 Ghost** tab of the **Add** menu puts any game field in an item, read as is. The game gives no name or unit: you choose them, and a text or gauge display. The new fields of the last [schema scan](#game-schema) come first. A raw item has a dashed border and a "raw" tag.
 - **Share**: **⇪ Export** and **📥 Import** one view or all your views, as a `.json` file or as an `SCTD1:…` code to copy and paste (Discord, Reddit…). The import preview lists the items your version cannot read; imported views are added to yours. Views ready to import are in [`docs/vues/`](docs/vues/).
@@ -268,17 +286,53 @@ A view is your own layout of items. You can have 10, for example one per screen 
 
 Views are saved in `view.json`, next to `settings.json`, and survive an app restart. A link ending in `?view=<id>` opens a view directly.
 
+### Overlays
+
+Show parts of the app over the game, on a see-through background: a card of the Character, RPG sheet, Ship or Instrument panel tab, a [view](#views) you made, one section of it, or a [plugin](#install-and-manage-plugins) that offers one.
+
+▶️ [Watch the Short: install and usage](https://youtube.com/shorts/JdnSEFixclM) (42 seconds)
+
+1. With the portable version, the overlay program is already there: skip this step. With the exe, download `sc-telemetry-overlay-<version>.zip` from the [release](../../releases/latest) and extract its `overlay` folder next to the app.
+1. In the game, open **Options › Graphics** and set **Window Mode** to **Borderless Window**. A game in full screen hides the overlays.
+1. Open **⚙ Options › Connections › 🪟 Choose the overlays** and turn on what you want to see. The choices are sorted by tab, and each overlay follows its tab: same content, look and colors, your own changes included. The overlay program starts by itself. The **📖 Guide** button of this window gives these steps too.
+1. **Settings**, on each overlay, opens its background, content and OBS. **Content** chooses what it shows: only the health in **Vital signs**, for example.
+1. Drag each overlay where you want it, change its size, then press **OK**. A side closes or opens the empty room, and the text keeps its size. A corner makes everything bigger or smaller. The button next to **OK** opens and closes the options of the overlay: original size (**↺**), background (**◐**), OBS, and **✕** to stop showing it.
+
+| Shortcut | Effect |
+|---|---|
+| Home | Place the overlays (the game lets go of the mouse meanwhile), or finish placing |
+| Insert | Hide or show all the overlays |
+
+The overlay program looks at the state of these keys only (Home, Insert, and Shift, Ctrl and Alt, which must be up), so that they also work while the game holds the mouse. If the game runs as administrator, Windows may block them.
+
+> [!WARNING]
+> **Buttons cannot be clicked in an overlay.** In the game, the mouse goes through it. Buttons show their state (lights on, gear down…), but to press them, use the app in a browser, on a tablet or on a phone.
+
+Overlays appear as soon as the game sends data, from its main menu on, with dashes until your character is in the world. Once there, a card about a ship, a jump or a mission shows only when there is one.
+
+The overlay program only shows pages of the app and of the plugins you accepted, in its own windows. It does not touch the game: no change to its files, no memory reading. It stops when you close the app.
+
+**Visible in OBS**, in the **Settings** of each overlay, chooses who sees it (also the **OBS** button while placing):
+
+- **On**: OBS shows it with a **Display Capture**, like Discord and Windows screenshots. **Game Capture** only films the game, so it never shows overlays.
+- **Off**: it stays on your screen only (Windows 10 version 2004 or later).
+
+**OBS links**: **OBS link**, in the same **Settings**, copies the address of an overlay. Paste it in a **Browser** source, with the width given when you hover the button. This works without the overlay program, and for an overlay hidden from captures. The link only works on this PC and only reads the game state. Do not show it on stream. OBS can keep about five of these links live at the same time: to show more cards, put them in one view and use its link.
+
 ### Options
 
-**⚙ Options** has five tabs:
+**⚙ Options** has six tabs:
 
-- **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Cyan (HUD), Light (day)) and accent color, language, number format (`1 234,5` or `1,234.5`), character summary at the top of the Ship tab, position of the heading and the warning lights on the Instrument panel, hologram or app icon in the middle of the shields, foldable cards, red outline in a dangerous state, automatic view.
+- **Display** (this device): color theme (Default, Green cockpit, Amber, Night blue, Cyan (HUD), Light (day)) and accent color, language, number format (`1 234,5` or `1,234.5`), automatic view, foldable cards.
+- **Ship** (this device): four sides for ships with 1 or 2 shields, hologram or app icon in the middle of the shields, position of the heading on the Instrument panel and Ship tabs, position of the warning lights on the Instrument panel, character summary at the top of the Ship tab, red outline in a dangerous state, charge time of the pings in seconds.
 - **Game**: the game passphrase (PC only), the [game address](#game-on-another-pc) (PC only) and the [game schema](#game-schema) (scan on the PC only, read-only elsewhere). A red **!** on **⚙ Options** and on this tab means the game refuses the passphrase.
-- **Connections**: Tablet / phone, External access and Plugins (PC only).
+- **Connections**: Tablet / phone, External access, Plugins and [Overlays](#overlays) (PC only).
 - **System**: updates, Logs (PC only), Advanced (Debug mode and 📡 Ghost signal, this device).
-- **Help**: getting started, About, API.
+- **Help**: getting started, What's new, About. The What's new window also opens by itself on the PC, the first time you start a new version.
 
-Options opens on the last tab used, or on **Game** when the game refuses the passphrase.
+**Find an option…**, at the top of the window, searches every tab: type “shield” or “ping”, for example. Options opens on the last tab used, or on **Game** when the game refuses the passphrase.
+
+**☰**, next to **⚙ Options**, holds the full screen of the whole app, **Docs** (every ship in 3D, the API pages and the guides) and the app's version. In the top bar, 🧩 counts the plugins running and 🔑 the new calls of external access: their text shows when something needs your attention. On a phone, they are in **☰** as long as all is well.
 
 **Updates**: the app checks GitHub at startup, then every day, for a newer main version (pre-releases ignored). It sends no data and downloads nothing: a **⬆ x.y.z available** badge leads to the version's page. You can turn the check off.
 
@@ -310,7 +364,7 @@ The new fields then show in the Debug tab and in [📡 Ghost signal](#views) ite
 The app shows this data when the game sends it. It came with build 13273298 and is checked in game again since build 5.0.205.26720.
 
 - Top bar: **game state** (main menu, loading, in game, menu open).
-- Ship tab: **Navigation** card (where you are, then quantum travel: destination, time left, distance, charge, calibration). Seated in a ship, the game sends only the system; on foot, it also sends the planet or station and the place.
+- Ship tab: **Place**, and a **Navigation** card for quantum travel (state, destination, distance, time left, calibration). Seated in a ship, the game sends only the system; on foot, it also sends the planet or station and the place.
 - Character tab: player name, place, armistice zone (on foot) and **tracked mission**.
 - RPG sheet: jurisdiction, armistice zone and **CrimeStat**.
 - View items only: the **mode** (flight, combat, mining, salvage…).
@@ -390,13 +444,16 @@ The first time, Windows can ask you to allow the app in the firewall: tick **Pri
 
 The web app exposes a documented REST API for stream overlays, bots, dashboards or home automation.
 
-- Open the Swagger UI at `http://127.0.0.1:8743/api/docs` to read the OpenAPI contract (version **1.24.0**) and try each request. The contract is also at `/api/v1/openapi.json`.
+- Open the Swagger UI at `http://127.0.0.1:8743/api/docs` to read the OpenAPI contract (version **1.25.0**) and try each request. The contract is also at `/api/v1/openapi.json`.
 - Read the character, the ship instruments, the warning lights and the ship functions.
 - Trigger actions, press ship functions and manage views.
 - Get real-time updates with Server-Sent Events (SSE) on `/api/v1/events`.
+- The texts are in English. Add `?lang=fr` to a request for French.
 - Each request needs a token (`Authorization: Bearer …`). The app's admin token, saved in `%APPDATA%\SC Telemetry Deck\settings.json`, only works on the PC.
 
 Every endpoint, with examples: [web app API reference](docs/api/web-app-api.md).
+
+To find a value of CIG's API in ours: [our API next to CIG's API](docs/api/api-comparison.md), also in **☰** › **Docs** in the app.
 
 <p align="center"><img src="docs/images/api-swagger.png" width="800" alt="Swagger UI of the web app API"></p>
 
@@ -415,7 +472,8 @@ Every endpoint, with examples: [web app API reference](docs/api/web-app-api.md).
 - The **Mining** right (modules, laser type) is part of the Pilot level.
 - Choose whether the token also works from the local network.
 - The token is shown once. Afterwards, you can **renew** it (the old one stops working at once), **stop** it for 15 min, 1 h or until resumed, or **revoke** it.
-- A **live log** shows its latest calls; each dangerous action is marked "sensitive action".
+- A **live log** shows its latest calls, identical ones on one line. Those that need your attention are highlighted, with the reason; each dangerous action is marked "sensitive action".
+- After **5 refused calls** within 10 minutes, the app **pauses** the access and tells you at the top of the page. Check its rights, then click **Resume**.
 - A tool learns its own rights with `GET /api/v1/access/me`.
 
 ### VoiceAttack
@@ -455,6 +513,12 @@ Installation and commands: [VoiceAttack guide](examples/voiceattack/README.md).
 
 A plugin can have its own web page on this PC and show it in an app **tab**, if you tick *Show its page in the app*. A page only used to set the plugin up goes in the shared **Plugin settings** tab. With *Also on tablets and phones*, the app relays its page to the connected devices; the plugin itself stays closed to the network.
 
+**A plugin's overlay**
+
+A plugin that draws a see-through page appears in **⚙ Options › Connections › 🪟 Choose the overlays**, **Plugins** tab, if you tick *Offer its overlay* when you turn it on, and while it runs. You place it, hide it and leave it out of captures like the other [overlays](#overlays).
+
+The plugin draws what it wants in this overlay, and can play sounds in it. In the game, this page gets neither your clicks nor your keyboard. The overlay program refuses it the microphone, the camera, downloads and the Internet: it only reads the plugin's address on this PC. **Insert** hides it at once.
+
 **Query a plugin**
 
 Another tool (VoiceAttack, a bot, another plugin) can call the commands a plugin opens to others, from the PC only, if you ticked "Query <name>" for its token. Without the box, the tool gets the same answer as for a plugin that does not exist.
@@ -485,13 +549,14 @@ Replace `<PASSPHRASE>` with the one copied from the game options. `Bearer` takes
 
 ## Known limitations
 
+- **Overlays**: Windows only, with the game in **Borderless Window**, and their buttons cannot be clicked.
 - **Game version**: actions (emotes, ship commands, Morse) need **5.0**. With an older version, only display works: keys show ⚠ and the web page shows a banner.
 - **Passphrase**: since build 5.0.205.26720, the API needs the game passphrase. Builds 5.0.202.35026 to 5.0.205.24958 did not open the local API.
 - The **Stream Deck plugin** is Windows only. The web app also runs on Linux with Wine: see [Linux (Wine / LUG)](#linux-wine--lug).
 - The **flashlight** state is not exposed: only the `toggle_flashlight` action exists.
 - Death and respawn events are irregular: the app also relies on health.
 - A frame can contain only some sections, and zero values (`0`, `false`) are not sent (proto3).
-- Some game actions are **dangerous** (`v_self_destruct`, `v_eject`, `v_power_set_off`, unlocking doors…) and the game runs them without confirmation. On the PC, the web app sends them on one press, except eject, jettison of volatile cargo and the power cut of the Quick Commands tab (1.5 s hold). From a tablet or a phone, the app asks for a confirmation by default. The scripts in `tools/` do not filter them.
+- Some game actions are **dangerous** (`v_self_destruct`, `v_eject`, `v_power_set_off`, unlocking doors…) and the game runs them without confirmation. On the PC, the web app sends them on one press, except eject, jettison of volatile cargo and the power cut of the Quick Commands and Ship tabs (1.5 s hold). From a tablet or a phone, the app asks for a confirmation by default. The scripts in `tools/` do not filter them.
 
 ## Development
 
@@ -506,9 +571,10 @@ npx streamdeck link com.sokren.sc-telemetry.sdPlugin   # once, then restart the 
 npm run watch            # rebuilds and restarts the plugin on every change
 npm run build:web
 npm run start:web        # opens the page (add -- --no-open to not open it)
-npm run build:exe        # makes dist\sc-telemetry-web.exe (one file, Node SEA)
+npm run build:exe        # makes dist\sc-telemetry-web-<version>.exe (one file, Node SEA)
 npm run build:portable   # makes dist\sc-telemetry-web-<version>-portable.zip
 npm run build:voiceattack  # makes dist\sc-telemetry-voiceattack-<version>.zip (.NET 8 SDK)
+npm run build:overlay    # makes dist\sc-telemetry-overlay-<version>.zip (downloads Electron and Koffi)
 ```
 
 ### Publish a release
@@ -516,9 +582,9 @@ npm run build:voiceattack  # makes dist\sc-telemetry-voiceattack-<version>.zip (
 1. Update `VERSION` in `src/web/server-core.ts`.
 1. Update `schema/actions.json` for the current game version, in a separate commit that names that version.
 1. Read the README files again in full, in English and French, and compare them with the code and the changelog.
-1. Write the notes in `docs/releases/vX.Y.Z.md`, in English then French, separated by a `---` line.
+1. Write the notes in `docs/releases/vX.Y.Z.md`, in English then French, separated by a `---` line. The app shows them in its What's new window: once the changelog has its date, run `npm run news:build`.
 1. Run the tests and builds above, then `npm run license:check`.
-1. Copy the exe, the portable zip, the VoiceAttack zip and `dist-web/THIRD_PARTY_NOTICES.txt` into `dist/release`.
+1. Copy the exe, the portable zip, the VoiceAttack zip, the overlay zip and `dist-web/THIRD_PARTY_NOTICES.txt` into `dist/release`.
 1. Write the SHA-256 fingerprints of these files into `dist/release/SHA256SUMS.txt` and into the notes.
 1. Create the tag and the release:
 
@@ -558,6 +624,6 @@ The **examples** ([`examples/`](examples/): example plugin, VoiceAttack plugin) 
 
 **Forks, in short**: a file taken from this project keeps its license header (MPL 2.0 §3.4); the new files you write are yours, under the license you choose. The licenses of the third-party software shipped in the plugin, the web app and the exe are in `THIRD_PARTY_NOTICES.txt`, next to them.
 
-**Logo and icons**: © Sokren, all rights reserved. They are covered neither by the MPL-2.0 nor by the examples' MIT License: you cannot reuse them, including in a fork (use your own icon). This covers `favicon.svg`, `logo.svg` and `apple-touch-icon.png` of the web app (`src/web/static/`) and the plugin icons in `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Drawn by [Eman Graphic](https://www.fiverr.com/eman_graphic).
+**Logo and icons**: © Sokren, all rights reserved. They are covered neither by the MPL-2.0 nor by the examples' MIT License: you cannot reuse them, including in a fork (use your own icon). This covers `favicon.svg`, `logo.svg` and `apple-touch-icon.png` of the web app (`src/web/static/`) and the plugin icons in `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Only the logo is drawn by [Eman Graphic](https://www.fiverr.com/eman_graphic).
 
 Third party: the web app's QR codes are made with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT License). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.

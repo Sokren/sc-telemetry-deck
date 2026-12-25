@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* Character, Quick Commands and RPG sheet tabs, Emotes menu (static/deck.js). Fonts Space Grotesk, Barlow Condensed and
    DM Mono (SIL OFL 1.1), Lucide icons (ISC): see THIRD_PARTY_NOTICES.txt. Colours come from the app's theme. */
-:root {
+:root,
+.view-theme {
   --deck-accent: var(--accent);
 }
 /* Polices locales */
@@ -35,11 +36,11 @@
 
 
 /* Cadre, palette et navigation */
-#sctd-deck .cursor-interaction {
+:is(#sctd-deck, .dt-look) .cursor-interaction {
   cursor: pointer;
 }
 
-#sctd-deck svg.lucide {
+:is(#sctd-deck, .dt-look) svg.lucide {
   display: block;
   width: var(--icon-size);
   height: var(--icon-size);
@@ -48,11 +49,11 @@
   stroke-width: 1.6;
 }
 
-#sctd-deck .dt-face {
+:is(#sctd-deck, .dt-look) .dt-face {
   display: block;
 }
 
-#sctd-deck {
+:is(#sctd-deck, .dt-look) {
   /* Colours of the app's theme (style.css), chosen accent included. */
   --void: var(--bg);
   --base: var(--card);
@@ -78,11 +79,6 @@
   --f: DTText,Arial,sans-serif;
   --m: DTCode,Consolas,monospace;
   --b: DTHead,'Arial Narrow',Arial,sans-serif;
-  container-type: inline-size;
-  isolation: isolate;
-  width: 100%;
-  margin: 0 auto;
-  background: var(--void);
   color: var(--ink);
   font: 400 14px/1.35 var(--f);
   font-variant-numeric: tabular-nums;
@@ -90,15 +86,23 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-#sctd-deck * {
+#sctd-deck {
+  container-type: inline-size;
+  isolation: isolate;
+  width: 100%;
+  margin: 0 auto;
+  background: var(--void);
+}
+
+:is(#sctd-deck, .dt-look) * {
   box-sizing: border-box;
 }
 
-#sctd-deck [hidden] {
+:is(#sctd-deck, .dt-look) [hidden] {
   display: none!important;
 }
 
-#sctd-deck button {
+:is(#sctd-deck, .dt-look) button {
   font: inherit;
   letter-spacing: inherit;
   text-align: inherit;
@@ -118,39 +122,39 @@
   transition: background-color .15s,color .15s,border-color .15s;
 }
 
-#sctd-deck button:disabled {
+:is(#sctd-deck, .dt-look) button:disabled {
   cursor: default;
 }
 
-#sctd-deck :is(button,summary):focus-visible {
+:is(#sctd-deck, .dt-look) :is(button,summary):focus-visible {
   outline: 2px solid var(--cool);
   outline-offset: -3px;
 }
 
-#sctd-deck :is(b,strong) {
+:is(#sctd-deck, .dt-look) :is(b,strong) {
   font-weight: 700;
 }
 
-#sctd-deck .dt-top,
-#sctd-deck .dt-brand,
-#sctd-deck .dt-mode,
-#sctd-deck .dt-signal,
-#sctd-deck nav,
-#sctd-deck .dt-bottom,
-#sctd-deck .dt-scenes,
-#sctd-deck .dt-caption,
-#sctd-deck .dt-line,
-#sctd-deck .dt-id,
-#sctd-deck .dt-context,
-#sctd-deck .dt-inline,
-#sctd-deck .dt-where,
-#sctd-deck .dt-values,
-#sctd-deck .dt-note {
+:is(#sctd-deck, .dt-look) .dt-top,
+:is(#sctd-deck, .dt-look) .dt-brand,
+:is(#sctd-deck, .dt-look) .dt-mode,
+:is(#sctd-deck, .dt-look) .dt-signal,
+:is(#sctd-deck, .dt-look) nav,
+:is(#sctd-deck, .dt-look) .dt-bottom,
+:is(#sctd-deck, .dt-look) .dt-scenes,
+:is(#sctd-deck, .dt-look) .dt-caption,
+:is(#sctd-deck, .dt-look) .dt-line,
+:is(#sctd-deck, .dt-look) .dt-id,
+:is(#sctd-deck, .dt-look) .dt-context,
+:is(#sctd-deck, .dt-look) .dt-inline,
+:is(#sctd-deck, .dt-look) .dt-where,
+:is(#sctd-deck, .dt-look) .dt-values,
+:is(#sctd-deck, .dt-look) .dt-note {
   display: flex;
   align-items: center;
 }
 
-#sctd-deck .dt-top {
+:is(#sctd-deck, .dt-look) .dt-top {
   padding: 0 var(--pad);
   background: var(--hd);
   box-shadow: 0 1px var(--edge);
@@ -159,7 +163,7 @@
   border-radius: 12px 12px 0 0;
 }
 
-#sctd-deck .dt-brand {
+:is(#sctd-deck, .dt-look) .dt-brand {
   font: 700 19px/1 var(--b);
   text-transform: uppercase;
   letter-spacing: .8px;
@@ -169,15 +173,15 @@
   --icon-size: 27px;
 }
 
-#sctd-deck .dt-brand b {
+:is(#sctd-deck, .dt-look) .dt-brand b {
   color: var(--ink);
 }
 
-#sctd-deck nav {
+:is(#sctd-deck, .dt-look) nav {
   align-self: stretch;
 }
 
-#sctd-deck nav button {
+:is(#sctd-deck, .dt-look) nav button {
   position: relative;
   min-height: 60px;
   font: 700 14px/1.2 var(--f);
@@ -186,12 +190,12 @@
   white-space: nowrap;
 }
 
-#sctd-deck nav button[aria-pressed=true] {
+:is(#sctd-deck, .dt-look) nav button[aria-pressed=true] {
   color: var(--cool);
   background: color-mix(in srgb,var(--cool) 7%,transparent);
 }
 
-#sctd-deck nav button[aria-pressed=true]:after {
+:is(#sctd-deck, .dt-look) nav button[aria-pressed=true]:after {
   content: "";
   position: absolute;
   inset: auto 0 0;
@@ -200,12 +204,12 @@
   clip-path: polygon(0 0,100% 0,calc(100% - 3px) 100%,3px 100%);
 }
 
-#sctd-deck .dt-mode {
+:is(#sctd-deck, .dt-look) .dt-mode {
   gap: 11px;
   color: var(--sub);
 }
 
-#sctd-deck .dt-signal {
+:is(#sctd-deck, .dt-look) .dt-signal {
   gap: 6px;
   --icon-size: 16px;
   text-transform: uppercase;
@@ -213,53 +217,53 @@
   letter-spacing: 1px;
 }
 
-#sctd-deck .dt-light {
+:is(#sctd-deck, .dt-look) .dt-light {
   width: 44px;
   height: 44px;
   margin-right: -10px;
   border-radius: 6px;
 }
 
-#sctd-deck .dt-light .lucide-moon {
+:is(#sctd-deck, .dt-look) .dt-light .lucide-moon {
   display: block;
 }
 
-#sctd-deck .dt-light .lucide-sun {
+:is(#sctd-deck, .dt-look) .dt-light .lucide-sun {
   display: none;
 }
 
-#sctd-deck[data-appearance=dark] .dt-light .lucide-moon {
+:is(#sctd-deck, .dt-look)[data-appearance=dark] .dt-light .lucide-moon {
   display: none;
 }
 
-#sctd-deck[data-appearance=dark] .dt-light .lucide-sun {
+:is(#sctd-deck, .dt-look)[data-appearance=dark] .dt-light .lucide-sun {
   display: block;
 }
 
 
 /* Identité et contexte */
-#sctd-deck .dt-stage {
+:is(#sctd-deck, .dt-look) .dt-stage {
   padding: 0 var(--pad) var(--pad);
 }
 
-#sctd-deck .dt-context {
+:is(#sctd-deck, .dt-look) .dt-context {
   gap: 16px;
   justify-content: space-between;
   min-height: 73px;
   padding: 12px 2px;
 }
 
-#sctd-deck .dt-id {
+:is(#sctd-deck, .dt-look) .dt-id {
   gap: 12px;
 }
 
-#sctd-deck .dt-name {
+:is(#sctd-deck, .dt-look) .dt-name {
   font: 700 26px/1.1 var(--b);
   text-transform: uppercase;
   letter-spacing: 1px;
 }
 
-#sctd-deck .dt-id .dt-call {
+:is(#sctd-deck, .dt-look) .dt-id .dt-call {
   color: var(--sub);
   font: 400 13px/1.25 var(--f);
   border-left: 1px solid var(--edge);
@@ -267,7 +271,7 @@
   max-width: 22em;
 }
 
-#sctd-deck .dt-where {
+:is(#sctd-deck, .dt-look) .dt-where {
   gap: 7px;
   --icon-size: 16px;
   color: var(--sub);
@@ -275,12 +279,12 @@
   line-height: 1.2;
 }
 
-#sctd-deck .dt-inline {
+:is(#sctd-deck, .dt-look) .dt-inline {
   gap: 7px;
   --icon-size: 16px;
 }
 
-#sctd-deck .dt-state {
+:is(#sctd-deck, .dt-look) .dt-state {
   font: 400 12px/1.25 var(--m);
   letter-spacing: .5px;
   text-transform: uppercase;
@@ -291,39 +295,39 @@
   color: var(--ok);
 }
 
-#sctd-deck .dt-alert {
+:is(#sctd-deck, .dt-look) .dt-alert {
   color: var(--red);
   background: var(--badbg);
 }
 
-#sctd-deck .dt-notice {
+:is(#sctd-deck, .dt-look) .dt-notice {
   color: var(--warn);
   background: var(--warmbg);
 }
 
-#sctd-deck .dt-code {
+:is(#sctd-deck, .dt-look) .dt-code {
   font-family: var(--m);
   font-variant-numeric: tabular-nums;
 }
 
-#sctd-deck .dt-neutral {
+:is(#sctd-deck, .dt-look) .dt-neutral {
   color: var(--sub);
   background: var(--rail);
 }
 
-#sctd-deck .dt-center section,
-#sctd-deck .dt-grid,
-#sctd-deck .dt-stack {
+:is(#sctd-deck, .dt-look) .dt-center section,
+:is(#sctd-deck, .dt-look) .dt-grid,
+:is(#sctd-deck, .dt-look) .dt-stack {
   display: grid;
   gap: var(--g);
   min-width: 0;
 }
 
-#sctd-deck .dt-grid {
+:is(#sctd-deck, .dt-look) .dt-grid {
   grid-template-columns: minmax(0,1.64fr) minmax(0,1fr);
 }
 
-#sctd-deck .dt-box {
+:is(#sctd-deck, .dt-look) .dt-box {
   background: var(--base);
   position: relative;
   min-width: 0;
@@ -331,7 +335,7 @@
   clip-path: polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,0 100%);
 }
 
-#sctd-deck .dt-box:before {
+:is(#sctd-deck, .dt-look) .dt-box:before {
   content: "";
   position: absolute;
   width: 25px;
@@ -340,7 +344,7 @@
   inset: 0 auto auto 0;
 }
 
-#sctd-deck .dt-caption {
+:is(#sctd-deck, .dt-look) .dt-caption {
   color: var(--accent);
   --icon-size: 18px;
   gap: 9px;
@@ -351,7 +355,7 @@
   margin: 0 0 12px;
 }
 
-#sctd-deck .dt-caption:after {
+:is(#sctd-deck, .dt-look) .dt-caption:after {
   content: "";
   height: 1px;
   flex: 1;
@@ -360,7 +364,7 @@
   margin-left: 4px;
 }
 
-#sctd-deck .dt-caption .dt-dash {
+:is(#sctd-deck, .dt-look) .dt-caption .dt-dash {
   order: 2;
   display: flex;
   gap: 3px;
@@ -368,8 +372,8 @@
   color: var(--edge);
 }
 
-#sctd-deck .dt-dash:before,
-#sctd-deck .dt-dash:after {
+:is(#sctd-deck, .dt-look) .dt-dash:before,
+:is(#sctd-deck, .dt-look) .dt-dash:after {
   content: "";
   width: 3px;
   height: 9px;
@@ -378,17 +382,17 @@
 
 
 /* Signes vitaux et environnement */
-#sctd-deck .dt-bio {
+:is(#sctd-deck, .dt-look) .dt-bio {
   color: var(--ink);
   display: flex;
   flex-direction: column;
 }
 
-#sctd-deck .dt-bio .dt-caption {
+:is(#sctd-deck, .dt-look) .dt-bio .dt-caption {
   margin-bottom: 4px;
 }
 
-#sctd-deck .dt-instruments {
+:is(#sctd-deck, .dt-look) .dt-instruments {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(120px,.8fr) minmax(0,1fr);
   align-items: center;
@@ -396,7 +400,7 @@
   flex: 1;
 }
 
-#sctd-deck .dt-dial {
+:is(#sctd-deck, .dt-look) .dt-dial {
   position: relative;
   aspect-ratio: 1.12;
   width: 100%;
@@ -408,7 +412,7 @@
   justify-content: center;
 }
 
-#sctd-deck .dt-dial .dt-face {
+:is(#sctd-deck, .dt-look) .dt-dial .dt-face {
   position: absolute;
   width: 100%;
   height: 100%;
@@ -416,7 +420,7 @@
   overflow: visible;
 }
 
-#sctd-deck .dt-dialtext {
+:is(#sctd-deck, .dt-look) .dt-dialtext {
   position: absolute;
   inset: 22% 0 0;
   height: 78%;
@@ -427,14 +431,14 @@
   gap: 1px;
 }
 
-#sctd-deck .dt-dialtext .dt-glyph {
+:is(#sctd-deck, .dt-look) .dt-dialtext .dt-glyph {
   display: flex;
   color: var(--tint);
   --icon-size: clamp(18px,14cqw,28px);
   margin-bottom: 3px;
 }
 
-#sctd-deck .dt-num {
+:is(#sctd-deck, .dt-look) .dt-num {
   font: 700 clamp(29px,25cqw,52px)/1 var(--b);
   white-space: nowrap;
   display: flex;
@@ -442,17 +446,17 @@
   color: var(--ink);
 }
 
-#sctd-deck .dt-num .dt-frac {
+:is(#sctd-deck, .dt-look) .dt-num .dt-frac {
   font-size: .68em;
 }
 
-#sctd-deck .dt-num .dt-pct {
+:is(#sctd-deck, .dt-look) .dt-num .dt-pct {
   font-size: .51em;
   color: var(--tint);
   margin-left: .15em;
 }
 
-#sctd-deck .dt-diallabel {
+:is(#sctd-deck, .dt-look) .dt-diallabel {
   font: 400 clamp(11px,7.1cqw,13px)/1.1 var(--m);
   color: var(--tint);
   text-transform: uppercase;
@@ -461,7 +465,7 @@
 }
 
 /* Health max lowered by an injury: under the label, in the colour of the mark on the dial. */
-#sctd-deck .dt-dialcap {
+:is(#sctd-deck, .dt-look) .dt-dialcap {
   font: 400 clamp(10px,6.2cqw,12px)/1 var(--m);
   color: var(--warn);
   text-transform: uppercase;
@@ -469,7 +473,7 @@
   margin-top: 5px;
 }
 
-#sctd-deck .dt-vitals {
+:is(#sctd-deck, .dt-look) .dt-vitals {
   display: grid;
   align-content: center;
   gap: 12px;
@@ -478,14 +482,14 @@
 }
 
 /* Pulse and body: a thin frame each, the same whatever the value, with the accent line of the boxes. */
-#sctd-deck .dt-vital {
+:is(#sctd-deck, .dt-look) .dt-vital {
   position: relative;
   border: 1px solid var(--raised-line);
   padding: 12px 8px 8px;
   min-width: 0;
 }
 
-#sctd-deck .dt-vital:before {
+:is(#sctd-deck, .dt-look) .dt-vital:before {
   content: "";
   position: absolute;
   top: -1px;
@@ -496,68 +500,68 @@
 }
 
 /* Colour by level: the number, the icon and the trace; white number while normal. */
-#sctd-deck .dt-pulse .dt-ecg,
-#sctd-deck .dt-pulse>span .lucide {
+:is(#sctd-deck, .dt-look) .dt-pulse .dt-ecg,
+:is(#sctd-deck, .dt-look) .dt-pulse>span .lucide {
   color: var(--ok);
 }
 
-#sctd-deck .dt-lvl-warn {
+:is(#sctd-deck, .dt-look) .dt-lvl-warn {
   --lvl: var(--warn);
 }
 
-#sctd-deck .dt-lvl-bad {
+:is(#sctd-deck, .dt-look) .dt-lvl-bad {
   --lvl: var(--bad);
 }
 
-#sctd-deck :is(.dt-lvl-warn,.dt-lvl-bad) .dt-ecg,
-#sctd-deck :is(.dt-lvl-warn,.dt-lvl-bad)>span .lucide,
-#sctd-deck :is(.dt-lvl-warn,.dt-lvl-bad)>div>b {
+:is(#sctd-deck, .dt-look) :is(.dt-lvl-warn,.dt-lvl-bad) .dt-ecg,
+:is(#sctd-deck, .dt-look) :is(.dt-lvl-warn,.dt-lvl-bad)>span .lucide,
+:is(#sctd-deck, .dt-look) :is(.dt-lvl-warn,.dt-lvl-bad)>div>b {
   color: var(--lvl);
 }
 
-#sctd-deck .dt-pulse:not([data-bpm]) .dt-ecg {
+:is(#sctd-deck, .dt-look) .dt-pulse:not([data-bpm]) .dt-ecg {
   visibility: hidden;
 }
 
-#sctd-deck .dt-ecg {
+:is(#sctd-deck, .dt-look) .dt-ecg {
   display: block;
   width: 100%;
   height: 44px;
   margin-top: 6px;
 }
 
-#sctd-deck .dt-t-hypo {
+:is(#sctd-deck, .dt-look) .dt-t-hypo {
   --tz: #5b8cff;
 }
 
-#sctd-deck .dt-t-cold {
+:is(#sctd-deck, .dt-look) .dt-t-cold {
   --tz: #7fd4ff;
 }
 
-#sctd-deck .dt-t-fever {
+:is(#sctd-deck, .dt-look) .dt-t-fever {
   --tz: var(--warn);
 }
 
-#sctd-deck .dt-t-hyper {
+:is(#sctd-deck, .dt-look) .dt-t-hyper {
   --tz: var(--bad);
 }
 
-#sctd-deck .dt-temp>span .lucide {
+:is(#sctd-deck, .dt-look) .dt-temp>span .lucide {
   color: var(--tz, var(--ok));
 }
 
-#sctd-deck .dt-temp>div>b {
+:is(#sctd-deck, .dt-look) .dt-temp>div>b {
   color: var(--tz, inherit);
 }
 
 /* 32 to 42 °C: below 35, 35, normal from 36, fever from 38, from 39.5. */
-#sctd-deck .dt-tscale {
+:is(#sctd-deck, .dt-look) .dt-tscale {
   position: relative;
   height: 5px;
   margin: 9px 6px 2px;
 }
 
-#sctd-deck .dt-tscale:before {
+:is(#sctd-deck, .dt-look) .dt-tscale:before {
   content: "";
   position: absolute;
   inset: 0;
@@ -565,7 +569,7 @@
   background: linear-gradient(90deg,#5b8cff 0 30%,#7fd4ff 30% 40%,var(--ok) 40% 60%,var(--warn) 60% 75%,var(--bad) 75%);
 }
 
-#sctd-deck .dt-tmark {
+:is(#sctd-deck, .dt-look) .dt-tmark {
   position: absolute;
   top: -4px;
   width: 3px;
@@ -575,7 +579,7 @@
   box-shadow: 0 0 0 1px var(--void);
 }
 
-#sctd-deck .dt-vital>span {
+:is(#sctd-deck, .dt-look) .dt-vital>span {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -585,97 +589,107 @@
   --icon-size: 15px;
 }
 
-#sctd-deck .dt-vital>div {
+:is(#sctd-deck, .dt-look) .dt-vital>div {
   font: 700 29px/1.1 var(--b);
   margin-top: 5px;
   white-space: nowrap;
 }
 
-#sctd-deck .dt-unit {
+:is(#sctd-deck, .dt-look) .dt-unit {
   font: 400 13px/1.1 var(--m);
   color: var(--sub);
   margin-left: 5px;
   white-space: nowrap;
 }
 
-#sctd-deck .dt-resources {
+:is(#sctd-deck, .dt-look) .dt-resources {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 26px;
   margin-top: 11px;
 }
 
-#sctd-deck .dt-resource {
+:is(#sctd-deck, .dt-look) .dt-resource {
   display: grid;
   gap: 8px;
 }
 
-#sctd-deck .dt-values {
+:is(#sctd-deck, .dt-look) .dt-values {
   justify-content: space-between;
   font: 400 14px/1.25 var(--f);
   gap: 4px;
 }
 
-#sctd-deck .dt-values .lucide {
+:is(#sctd-deck, .dt-look) .dt-values .lucide {
   color: var(--tint);
   --icon-size: 17px;
 }
 
-#sctd-deck .dt-values .dt-code {
+:is(#sctd-deck, .dt-look) .dt-values .dt-code {
   font-size: 14px;
   color: var(--tint);
   white-space: nowrap;
 }
 
-#sctd-deck .dt-meter {
+:is(#sctd-deck, .dt-look) .dt-meter {
+  position: relative;
   height: 8px;
   display: block;
   background: var(--rail);
   mask-image: repeating-linear-gradient(90deg,black 0 calc(5% - 2px),transparent calc(5% - 2px) 5%);
 }
 
-#sctd-deck .dt-meter>span {
+:is(#sctd-deck, .dt-look) .dt-meter>span {
   display: block;
   height: 100%;
   background: var(--tint);
 }
 
-#sctd-deck .dt-env {
+/* Above the game's lowered max: out of reach. */
+:is(#sctd-deck, .dt-look) .dt-meter>b {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  background: repeating-linear-gradient(45deg,var(--red) 0 2px,transparent 2px 5px);
+}
+
+:is(#sctd-deck, .dt-look) .dt-env {
   display: flex;
   flex-direction: column;
 }
 
-#sctd-deck .dt-rows {
+:is(#sctd-deck, .dt-look) .dt-rows {
   display: grid;
   grid-auto-rows: 1fr;
   flex: 1;
 }
 
-#sctd-deck .dt-line {
+:is(#sctd-deck, .dt-look) .dt-line {
   gap: 12px;
   min-height: 35px;
   justify-content: space-between;
   line-height: 1.2;
 }
 
-#sctd-deck .dt-line+.dt-line {
+:is(#sctd-deck, .dt-look) .dt-line+.dt-line {
   border-top: 1px solid var(--rail);
 }
 
-#sctd-deck .dt-line .dt-inline {
+:is(#sctd-deck, .dt-look) .dt-line .dt-inline {
   gap: 10px;
   color: var(--sub);
 }
 
-#sctd-deck .dt-line .dt-code {
+:is(#sctd-deck, .dt-look) .dt-line .dt-code {
   white-space: nowrap;
 }
 
-#sctd-deck .dt-env .dt-caption {
+:is(#sctd-deck, .dt-look) .dt-env .dt-caption {
   margin-bottom: 9px;
 }
 
-#sctd-deck .dt-air {
+:is(#sctd-deck, .dt-look) .dt-air {
   padding: 11px 12px;
   margin: 3px 0 6px;
   gap: 10px;
@@ -688,7 +702,7 @@
 
 
 /* Mission et actions du personnage */
-#sctd-deck .dt-contract {
+:is(#sctd-deck, .dt-look) .dt-contract {
   display: flex;
   align-items: center;
   gap: 17px;
@@ -696,14 +710,14 @@
   padding-bottom: 13px;
 }
 
-#sctd-deck .dt-objective {
+:is(#sctd-deck, .dt-look) .dt-objective {
   display: grid;
   gap: 3px;
   flex: 1;
   min-width: 0;
 }
 
-#sctd-deck .dt-mission-mark {
+:is(#sctd-deck, .dt-look) .dt-mission-mark {
   width: 39px;
   height: 39px;
   display: grid;
@@ -715,54 +729,54 @@
   clip-path: polygon(0 0,78% 0,100% 22%,100% 100%,22% 100%,0 78%);
 }
 
-#sctd-deck .dt-micro {
+:is(#sctd-deck, .dt-look) .dt-micro {
   font: 400 11px/1.35 var(--m);
   letter-spacing: 1.1px;
   text-transform: uppercase;
   color: var(--sub);
 }
 
-#sctd-deck .dt-objective b {
+:is(#sctd-deck, .dt-look) .dt-objective b {
   font: 700 16px/1.3 var(--f);
 }
 
-#sctd-deck .dt-steps {
+:is(#sctd-deck, .dt-look) .dt-steps {
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
-#sctd-deck .dt-stepbar {
+:is(#sctd-deck, .dt-look) .dt-stepbar {
   display: flex;
   gap: 4px;
   width: 78px;
 }
 
-#sctd-deck .dt-stepbar span {
+:is(#sctd-deck, .dt-look) .dt-stepbar span {
   height: 6px;
   flex: 1;
   background: var(--rail);
 }
 
-#sctd-deck .dt-stepbar .done {
+:is(#sctd-deck, .dt-look) .dt-stepbar .done {
   background: var(--cool);
 }
 
-#sctd-deck .dt-time {
+:is(#sctd-deck, .dt-look) .dt-time {
   padding: 5px 0 5px 18px;
   border-left: 1px solid var(--edge);
   color: var(--warn);
   --icon-size: 17px;
 }
 
-#sctd-deck .dt-actions {
+:is(#sctd-deck, .dt-look) .dt-actions {
   display: grid;
   grid-template-columns: repeat(6,minmax(0,1fr));
   gap: 9px;
 }
 
-#sctd-deck .dt-action,
-#sctd-deck .dt-more {
+:is(#sctd-deck, .dt-look) .dt-action,
+:is(#sctd-deck, .dt-look) .dt-more {
   background: var(--key);
   border: 1px solid var(--edge);
   border-radius: 4px;
@@ -775,19 +789,19 @@
   padding: 8px;
 }
 
-#sctd-deck .dt-action .lucide,
-#sctd-deck .dt-more .lucide {
+:is(#sctd-deck, .dt-look) .dt-action .lucide,
+:is(#sctd-deck, .dt-look) .dt-more .lucide {
   color: var(--cool);
   --icon-size: 20px;
 }
 
-#sctd-deck .dt-actions .dt-more {
+:is(#sctd-deck, .dt-look) .dt-actions .dt-more {
   background: var(--soft);
   color: var(--cool);
   border-color: color-mix(in srgb,var(--cool) 55%,var(--edge));
 }
 
-#sctd-deck .dt-count {
+:is(#sctd-deck, .dt-look) .dt-count {
   font: 400 12px/1.1 var(--m);
   letter-spacing: 0;
   padding: 3px 6px;
@@ -796,7 +810,7 @@
   border-radius: 3px;
 }
 
-#sctd-deck .dt-actlabel {
+:is(#sctd-deck, .dt-look) .dt-actlabel {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -804,18 +818,18 @@
   flex-wrap: wrap;
 }
 
-#sctd-deck .dt-hlabel {
+:is(#sctd-deck, .dt-look) .dt-hlabel {
   display: grid;
   gap: 3px;
   text-align: left;
 }
 
-#sctd-deck .dt-helmet-state {
+:is(#sctd-deck, .dt-look) .dt-helmet-state {
   font: 400 12px/1.15 var(--m);
   color: var(--sub);
 }
 
-#sctd-deck .dt-toggle {
+:is(#sctd-deck, .dt-look) .dt-toggle {
   display: inline-flex;
   align-items: center;
   position: relative;
@@ -826,7 +840,7 @@
   flex: none;
 }
 
-#sctd-deck .dt-toggle:before {
+:is(#sctd-deck, .dt-look) .dt-toggle:before {
   content: "";
   width: 10px;
   height: 10px;
@@ -836,26 +850,26 @@
   background: var(--ink);
 }
 
-#sctd-deck .dt-helmet[aria-pressed=true] .dt-toggle {
+:is(#sctd-deck, .dt-look) .dt-helmet[aria-pressed=true] .dt-toggle {
   background: var(--ok);
 }
 
-#sctd-deck .dt-helmet[aria-pressed=true] .dt-toggle:before {
+:is(#sctd-deck, .dt-look) .dt-helmet[aria-pressed=true] .dt-toggle:before {
   left: 16px;
   background: var(--base);
 }
 
-#sctd-deck .dt-helmet[aria-pressed=true] .dt-helmet-state {
+:is(#sctd-deck, .dt-look) .dt-helmet[aria-pressed=true] .dt-helmet-state {
   color: var(--ok);
 }
 
-#sctd-deck .dt-helmet:disabled .dt-toggle {
+:is(#sctd-deck, .dt-look) .dt-helmet:disabled .dt-toggle {
   display: none;
 }
 
 
 /* Confirmation du retrait du casque */
-#sctd-deck .dt-guard {
+:is(#sctd-deck, .dt-look) .dt-guard {
   padding: 10px 12px;
   display: flex;
   align-items: center;
@@ -866,7 +880,7 @@
   flex-wrap: wrap;
 }
 
-#sctd-deck .dt-guard .dt-inline {
+:is(#sctd-deck, .dt-look) .dt-guard .dt-inline {
   flex: auto;
   gap: 10px;
   --icon-size: 21px;
@@ -874,8 +888,8 @@
   font-weight: 700;
 }
 
-#sctd-deck .dt-guard button,
-#sctd-deck .dt-back {
+:is(#sctd-deck, .dt-look) .dt-guard button,
+:is(#sctd-deck, .dt-look) .dt-back {
   min-height: 44px;
   min-width: 76px;
   padding: 8px 13px;
@@ -887,14 +901,14 @@
   color: var(--ink);
 }
 
-#sctd-deck .dt-guard [data-choice=remove] {
+:is(#sctd-deck, .dt-look) .dt-guard [data-choice=remove] {
   color: var(--red);
   border-color: var(--red);
 }
 
 
 /* Menu des émotes */
-#sctd-deck .dt-emtbar {
+:is(#sctd-deck, .dt-look) .dt-emtbar {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -902,18 +916,18 @@
   padding: 10px 0;
 }
 
-#sctd-deck .dt-emtbar .dt-name {
+:is(#sctd-deck, .dt-look) .dt-emtbar .dt-name {
   font-size: 24px;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-#sctd-deck .dt-emtbar .dt-count {
+:is(#sctd-deck, .dt-look) .dt-emtbar .dt-count {
   font-size: 14px;
 }
 
-#sctd-deck .dt-emtstatus {
+:is(#sctd-deck, .dt-look) .dt-emtstatus {
   margin-left: auto;
   font: 400 13px/1.35 var(--m);
   display: flex;
@@ -923,42 +937,42 @@
   color: var(--sub);
 }
 
-#sctd-deck .dt-emtstatus[data-status=ok] {
+:is(#sctd-deck, .dt-look) .dt-emtstatus[data-status=ok] {
   color: var(--ok);
 }
 
-#sctd-deck .dt-emtstatus[data-status=warn] {
+:is(#sctd-deck, .dt-look) .dt-emtstatus[data-status=warn] {
   color: var(--warn);
 }
 
-#sctd-deck .dt-emotegrid {
+:is(#sctd-deck, .dt-look) .dt-emotegrid {
   display: grid;
   gap: var(--g);
   grid-template-columns: repeat(4,minmax(0,1fr));
   align-items: start;
 }
 
-#sctd-deck .dt-emotegroup {
+:is(#sctd-deck, .dt-look) .dt-emotegroup {
   padding: 15px 12px 12px;
 }
 
-#sctd-deck .dt-emotegroup .dt-caption {
+:is(#sctd-deck, .dt-look) .dt-emotegroup .dt-caption {
   font-size: 15px;
   letter-spacing: 1px;
   gap: 7px;
   margin-bottom: 12px;
 }
 
-#sctd-deck .dt-emotegroup .dt-dash {
+:is(#sctd-deck, .dt-look) .dt-emotegroup .dt-dash {
   display: none;
 }
 
-#sctd-deck .dt-elist {
+:is(#sctd-deck, .dt-look) .dt-elist {
   display: grid;
   gap: 6px;
 }
 
-#sctd-deck .dt-emotekey {
+:is(#sctd-deck, .dt-look) .dt-emotekey {
   background: var(--key);
   border: 1px solid var(--rail);
   border-radius: 4px;
@@ -972,45 +986,45 @@
   --icon-size: 21px;
 }
 
-#sctd-deck .dt-emotekey .lucide {
+:is(#sctd-deck, .dt-look) .dt-emotekey .lucide {
   color: var(--cool);
 }
 
-#sctd-deck .dt-emotekey:disabled {
+:is(#sctd-deck, .dt-look) .dt-emotekey:disabled {
   background: var(--base);
   color: var(--sub);
   border-style: dashed;
 }
 
-#sctd-deck .dt-emotekey:disabled .lucide {
+:is(#sctd-deck, .dt-look) .dt-emotekey:disabled .lucide {
   color: var(--sub);
 }
 
-#sctd-deck .dt-emotekey .dt-checked {
+:is(#sctd-deck, .dt-look) .dt-emotekey .dt-checked {
   display: none;
   margin-left: auto;
   --icon-size: 16px;
 }
 
-#sctd-deck .dt-emotekey.dt-accepted .dt-checked {
+:is(#sctd-deck, .dt-look) .dt-emotekey.dt-accepted .dt-checked {
   display: flex;
 }
 
-#sctd-deck .dt-emotekey.dt-accepted .lucide {
+:is(#sctd-deck, .dt-look) .dt-emotekey.dt-accepted .lucide {
   color: var(--ok);
 }
 
-#sctd-deck .dt-emotebottom {
+:is(#sctd-deck, .dt-look) .dt-emotebottom {
   display: none;
 }
 
-#sctd-deck .dt-back .lucide {
+:is(#sctd-deck, .dt-look) .dt-back .lucide {
   color: var(--cool);
 }
 
 
 /* Choix de la simulation */
-#sctd-deck .dt-bottom {
+:is(#sctd-deck, .dt-look) .dt-bottom {
   border-top: 1px solid var(--edge);
   gap: 16px;
   background: var(--hd);
@@ -1019,12 +1033,12 @@
   justify-content: space-between;
 }
 
-#sctd-deck .dt-scenes {
+:is(#sctd-deck, .dt-look) .dt-scenes {
   flex-wrap: wrap;
   gap: 5px;
 }
 
-#sctd-deck .dt-scenes button {
+:is(#sctd-deck, .dt-look) .dt-scenes button {
   font: 700 13px/1.1 var(--f);
   min-height: 40px;
   padding: 5px 13px;
@@ -1036,25 +1050,25 @@
   text-align: center;
 }
 
-#sctd-deck .dt-scenes button[aria-pressed=true] {
+:is(#sctd-deck, .dt-look) .dt-scenes button[aria-pressed=true] {
   background: var(--soft);
   color: var(--cool);
   border-color: color-mix(in srgb,var(--cool) 50%,transparent);
 }
 
-#sctd-deck .dt-sim-label {
+:is(#sctd-deck, .dt-look) .dt-sim-label {
   font: 400 12px/1.2 var(--m);
   color: var(--sub);
   letter-spacing: 1.1px;
   text-transform: uppercase;
 }
 
-#sctd-deck .dt-feedback {
+:is(#sctd-deck, .dt-look) .dt-feedback {
   font: 400 13px/1.4 var(--m);
   color: var(--sub);
 }
 
-#sctd-deck .dt-feedback:not(:empty) {
+:is(#sctd-deck, .dt-look) .dt-feedback:not(:empty) {
   display: flex;
   gap: 7px;
   align-items: center;
@@ -1062,31 +1076,31 @@
   --icon-size: 16px;
 }
 
-#sctd-deck .dt-feedback[data-status=ok] {
+:is(#sctd-deck, .dt-look) .dt-feedback[data-status=ok] {
   color: var(--ok);
 }
 
-#sctd-deck .dt-feedback[data-status=warn] {
+:is(#sctd-deck, .dt-look) .dt-feedback[data-status=warn] {
   color: var(--warn);
 }
 
 
 /* Commandes rapides */
-#sctd-deck .dt-command {
+:is(#sctd-deck, .dt-look) .dt-command {
   display: grid;
   grid-template-columns: repeat(4,minmax(0,1fr));
   gap: 9px;
 }
 
-#sctd-deck .dt-command.half {
+:is(#sctd-deck, .dt-look) .dt-command.half {
   grid-template-columns: repeat(2,minmax(0,1fr));
 }
 
-#sctd-deck .dt-console {
+:is(#sctd-deck, .dt-look) .dt-console {
   grid-template-columns: minmax(0,2fr) minmax(0,1fr);
 }
 
-#sctd-deck .dt-key {
+:is(#sctd-deck, .dt-look) .dt-key {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1103,7 +1117,7 @@
   --icon-size: 22px;
 }
 
-#sctd-deck .dt-key-line {
+:is(#sctd-deck, .dt-look) .dt-key-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1111,7 +1125,7 @@
   color: var(--sub);
 }
 
-#sctd-deck .dt-led {
+:is(#sctd-deck, .dt-look) .dt-led {
   display: block;
   width: 17px;
   height: 4px;
@@ -1119,61 +1133,159 @@
   border-radius: 1px;
 }
 
-#sctd-deck .dt-key[aria-pressed=true] {
+:is(#sctd-deck, .dt-look) .dt-key[aria-pressed=true] {
   background: var(--soft);
   border-color: color-mix(in srgb,var(--cool) 62%,var(--soft));
 }
 
-#sctd-deck .dt-key[aria-pressed=true] .dt-led {
+:is(#sctd-deck, .dt-look) .dt-key[aria-pressed=true] .dt-led {
   background: var(--cool);
   box-shadow: 0 0 8px color-mix(in srgb,var(--cool) 38%,transparent);
 }
 
-#sctd-deck .dt-key[aria-pressed=true] :is(.dt-key-line,.dt-kstate) {
+:is(#sctd-deck, .dt-look) .dt-key[aria-pressed=true] :is(.dt-key-line,.dt-kstate) {
   color: var(--cool);
 }
 
-#sctd-deck .dt-key .lucide-arrow-up-right {
+:is(#sctd-deck, .dt-look) .dt-key .lucide-arrow-up-right,
+:is(#sctd-deck, .dt-look) .dt-key[data-charge] .lucide-timer {
   --icon-size: 16px;
   color: var(--sub);
 }
 
-#sctd-deck .dt-key-text {
+:is(#sctd-deck, .dt-look) .dt-key-text {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-#sctd-deck .dt-klabel {
+:is(#sctd-deck, .dt-look) .dt-klabel {
   font: 700 clamp(13px,1.58cqw,16px)/1.15 var(--f);
   overflow-wrap: anywhere;
 }
 
-#sctd-deck .dt-kstate {
+:is(#sctd-deck, .dt-look) .dt-kstate {
   font: 400 12px/1.1 var(--m);
   color: var(--sub);
 }
 
-#sctd-deck .dt-key[data-cmd] .dt-key-line {
+:is(#sctd-deck, .dt-look) .dt-key:is([data-cmd],[data-charge]) .dt-key-line {
   color: var(--cool);
 }
 
-#sctd-deck .dt-key[data-hold] {
-  touch-action: none;
-  -webkit-touch-callout: none;
+/* Display only: the state, no key to press. */
+:is(#sctd-deck, .dt-look) .dt-key[aria-disabled=true] {
+  box-shadow: none;
+  border-style: dashed;
+  cursor: default;
 }
 
-#sctd-deck .dt-key[data-hold]:not(:disabled) {
+/* Charged ping: keys that fill up while the game charges; a single key has a button for the duration in its corner. */
+:is(#sctd-deck, .dt-look) .dt-charges {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 9px;
+}
+
+:is(#sctd-deck, .dt-look) .dt-charges > .dt-key {
+  min-height: 80px;
+  padding: 10px;
+}
+
+:is(#sctd-deck, .dt-look) .dt-chargebox {
+  position: relative;
+  display: grid;
+}
+
+:is(#sctd-deck, .dt-look) .dt-chargebox.dt-wide {
+  grid-column: 1/-1;
+}
+
+:is(#sctd-deck, .dt-look) .dt-chargetime {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 58px;
+  min-height: 34px;
+  padding: 0 9px;
+  background: var(--soft);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  color: var(--cool);
+  font-size: 13px;
+  white-space: nowrap;
+  --icon-size: 15px;
+}
+
+:is(#sctd-deck, .dt-look) .dt-wide > .dt-chargetime {
+  bottom: 7px;
+  min-width: 78px;
+}
+
+:is(#sctd-deck, .dt-look) .dt-wide > .dt-key:not(:only-child) {
+  padding-right: 94px;
+}
+
+:is(#sctd-deck, .dt-look) .dt-key.dt-wide {
+  grid-column: 1/-1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 58px;
+}
+
+:is(#sctd-deck, .dt-look) .dt-key.dt-wide .dt-key-text {
+  flex: 1;
+  text-align: left;
+}
+
+:is(#sctd-deck, .dt-look) .dt-key:is(.dt-filling,.dt-charging):before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: var(--cool);
+  transform-origin: left;
+  animation: dt-fill var(--charge) linear both;
+}
+
+:is(#sctd-deck, .dt-look) .dt-key.dt-charging:before {
+  animation-name: dt-empty;
+}
+
+@keyframes dt-fill {
+  from { transform: scaleX(0); }
+}
+
+@keyframes dt-empty {
+  from { transform: scaleX(var(--level)); }
+  to { transform: scaleX(0); }
+}
+
+:is(#sctd-deck, .dt-look) .dt-key:is([data-hold], [data-charge=press]) {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:is(#sctd-deck, .dt-look) .dt-key[data-hold]:not(:disabled) {
   background: var(--badbg);
   border-color: color-mix(in srgb,var(--red) 40%,var(--badbg));
   color: var(--red);
 }
 
-#sctd-deck .dt-key[data-hold] :is(.dt-key-line,.dt-kstate) {
+:is(#sctd-deck, .dt-look) .dt-key[data-hold] :is(.dt-key-line,.dt-kstate) {
   color: inherit;
 }
 
-#sctd-deck .dt-key[data-hold]:before {
+:is(#sctd-deck, .dt-look) .dt-key[data-hold]:before {
   content: "";
   position: absolute;
   inset: auto 0 0;
@@ -1183,61 +1295,61 @@
   transform: scaleX(0);
 }
 
-#sctd-deck .dt-key[data-hold].dt-holding:before {
+:is(#sctd-deck, .dt-look) .dt-key[data-hold].dt-holding:before {
   transition: transform 1.5s linear;
   transform: scaleX(1);
 }
 
-#sctd-deck .dt-key:disabled,
-#sctd-deck .dt-action:disabled,
-#sctd-deck .dt-more:disabled {
+:is(#sctd-deck, .dt-look) .dt-key:disabled,
+:is(#sctd-deck, .dt-look) .dt-action:disabled,
+:is(#sctd-deck, .dt-look) .dt-more:disabled {
   background: var(--base);
   box-shadow: none;
   border: 1px dashed var(--edge);
   color: var(--sub);
 }
 
-#sctd-deck .dt-key:disabled .dt-key-line,
-#sctd-deck .dt-action:disabled .lucide {
+:is(#sctd-deck, .dt-look) .dt-key:disabled .dt-key-line,
+:is(#sctd-deck, .dt-look) .dt-action:disabled .lucide {
   color: var(--sub);
 }
 
-#sctd-deck .dt-key:disabled .lucide-lock-keyhole {
+:is(#sctd-deck, .dt-look) .dt-key:disabled .lucide-lock-keyhole {
   --icon-size: 15px;
 }
 
-#sctd-deck .dt-key[data-known]:disabled .dt-kstate {
+:is(#sctd-deck, .dt-look) .dt-key[data-known]:disabled .dt-kstate {
   color: var(--ink);
 }
 
-#sctd-deck .dt-key[data-known=on]:disabled .dt-kstate {
+:is(#sctd-deck, .dt-look) .dt-key[data-known=on]:disabled .dt-kstate {
   color: var(--cool);
 }
 
-#sctd-deck .dt-key.dt-accepted:not(:disabled) .dt-kstate {
+:is(#sctd-deck, .dt-look) .dt-key.dt-accepted:not(:disabled) .dt-kstate {
   color: var(--ok);
 }
 
-#sctd-deck button.dt-accepted:not(:disabled) {
+:is(#sctd-deck, .dt-look) button.dt-accepted:not(:disabled) {
   border-color: var(--ok);
   background: var(--goodbg);
 }
 
-#sctd-deck .dt-busy:not(:disabled) {
+:is(#sctd-deck, .dt-look) .dt-busy:not(:disabled) {
   border-color: var(--warn);
 }
 
-#sctd-deck .dt-keybox {
+:is(#sctd-deck, .dt-look) .dt-keybox {
   padding: 15px 15px 18px;
   display: grid;
   grid-template-rows: auto 1fr;
 }
 
-#sctd-deck .dt-keybox .dt-caption {
+:is(#sctd-deck, .dt-look) .dt-keybox .dt-caption {
   margin-bottom: 13px;
 }
 
-#sctd-deck .dt-log {
+:is(#sctd-deck, .dt-look) .dt-log {
   min-height: 44px;
   background: var(--base);
   padding: 10px 15px;
@@ -1248,33 +1360,33 @@
   --icon-size: 16px;
 }
 
-#sctd-deck .dt-log .dt-inline {
+:is(#sctd-deck, .dt-look) .dt-log .dt-inline {
   gap: 7px;
 }
 
-#sctd-deck .dt-log .dt-inline:first-child {
+:is(#sctd-deck, .dt-look) .dt-log .dt-inline:first-child {
   color: var(--sub);
 }
 
 
 /* Fiche RPG */
-#sctd-deck .dt-sheet-grid {
+:is(#sctd-deck, .dt-look) .dt-sheet-grid {
   grid-template-columns: minmax(0,1fr) minmax(0,1.23fr);
 }
 
-#sctd-deck .dt-sheet-grid .dt-stack {
+:is(#sctd-deck, .dt-look) .dt-sheet-grid .dt-stack {
   display: flex;
   flex-direction: column;
 }
 
-#sctd-deck .dt-profile {
+:is(#sctd-deck, .dt-look) .dt-profile {
   display: flex;
   align-items: center;
   gap: 18px;
   padding: 4px 0 16px;
 }
 
-#sctd-deck .dt-badge {
+:is(#sctd-deck, .dt-look) .dt-badge {
   display: grid;
   place-items: center;
   position: relative;
@@ -1287,7 +1399,7 @@
   --icon-size: 35px;
 }
 
-#sctd-deck .dt-badge:before {
+:is(#sctd-deck, .dt-look) .dt-badge:before {
   content: "";
   position: absolute;
   inset: 2px;
@@ -1295,22 +1407,22 @@
   background: var(--soft);
 }
 
-#sctd-deck .dt-badge .lucide {
+:is(#sctd-deck, .dt-look) .dt-badge .lucide {
   position: relative;
 }
 
-#sctd-deck .dt-identity {
+:is(#sctd-deck, .dt-look) .dt-identity {
   display: grid;
   gap: 5px;
 }
 
-#sctd-deck .dt-identity strong {
+:is(#sctd-deck, .dt-look) .dt-identity strong {
   font: 700 33px/1.05 var(--b);
   text-transform: uppercase;
   letter-spacing: 1.6px;
 }
 
-#sctd-deck .dt-wallet {
+:is(#sctd-deck, .dt-look) .dt-wallet {
   background: var(--soft);
   color: var(--cool);
   display: flex;
@@ -1322,14 +1434,14 @@
   margin-bottom: 8px;
 }
 
-#sctd-deck .dt-wallet b {
+:is(#sctd-deck, .dt-look) .dt-wallet b {
   font: 700 24px/1 var(--b);
   white-space: nowrap;
   color: var(--ink);
   letter-spacing: .7px;
 }
 
-#sctd-deck .dt-stars {
+:is(#sctd-deck, .dt-look) .dt-stars {
   display: flex;
   gap: 3px;
   align-items: center;
@@ -1337,28 +1449,28 @@
   color: var(--sub);
 }
 
-#sctd-deck .dt-stars .dt-code {
+:is(#sctd-deck, .dt-look) .dt-stars .dt-code {
   margin-left: 5px;
   color: var(--ink);
 }
 
-#sctd-deck .dt-stack .dt-box:last-child {
+:is(#sctd-deck, .dt-look) .dt-stack .dt-box:last-child {
   flex: 1;
 }
 
-#sctd-deck .dt-quest {
+:is(#sctd-deck, .dt-look) .dt-quest {
   --accent: var(--warn);
   display: flex;
   flex-direction: column;
 }
 
-#sctd-deck .dt-quest>strong {
+:is(#sctd-deck, .dt-look) .dt-quest>strong {
   font: 700 clamp(23px,3cqw,29px)/1.12 var(--b);
   text-transform: uppercase;
   letter-spacing: .6px;
 }
 
-#sctd-deck .dt-quest .dt-goal {
+:is(#sctd-deck, .dt-look) .dt-quest .dt-goal {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1368,11 +1480,11 @@
   margin: 12px 0 18px;
 }
 
-#sctd-deck .dt-goal .lucide {
+:is(#sctd-deck, .dt-look) .dt-goal .lucide {
   color: var(--warn);
 }
 
-#sctd-deck .dt-quest .dt-progressrow {
+:is(#sctd-deck, .dt-look) .dt-quest .dt-progressrow {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1381,34 +1493,34 @@
   margin-top: auto;
 }
 
-#sctd-deck .dt-quest .dt-stepbar {
+:is(#sctd-deck, .dt-look) .dt-quest .dt-stepbar {
   width: 100%;
   margin: 12px 0 16px;
   gap: 6px;
 }
 
-#sctd-deck .dt-quest .dt-stepbar .done {
+:is(#sctd-deck, .dt-look) .dt-quest .dt-stepbar .done {
   background: var(--warn);
 }
 
-#sctd-deck .dt-quest .dt-action {
+:is(#sctd-deck, .dt-look) .dt-quest .dt-action {
   min-height: 44px;
   align-self: stretch;
 }
 
-#sctd-deck .dt-quest .dt-time {
+:is(#sctd-deck, .dt-look) .dt-quest .dt-time {
   border: 0;
   padding: 0;
 }
 
-#sctd-deck .dt-effects {
+:is(#sctd-deck, .dt-look) .dt-effects {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-content: flex-start;
 }
 
-#sctd-deck .dt-effect {
+:is(#sctd-deck, .dt-look) .dt-effect {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -1418,32 +1530,32 @@
   --icon-size: 16px;
 }
 
-#sctd-deck .dt-good {
+:is(#sctd-deck, .dt-look) .dt-good {
   color: var(--ok);
   background: var(--goodbg);
 }
 
-#sctd-deck .dt-passive {
+:is(#sctd-deck, .dt-look) .dt-passive {
   color: var(--cool);
   background: var(--soft);
 }
 
-#sctd-deck .dt-gaugelist {
+:is(#sctd-deck, .dt-look) .dt-gaugelist {
   display: grid;
   gap: 14px;
 }
 
-#sctd-deck .dt-gaugelist .dt-meter {
+:is(#sctd-deck, .dt-look) .dt-gaugelist .dt-meter {
   height: 9px;
   mask-image: repeating-linear-gradient(90deg,black 0 calc(2.5% - 1.5px),transparent calc(2.5% - 1.5px) 2.5%);
 }
 
-#sctd-deck details {
+:is(#sctd-deck, .dt-look) details {
   background: var(--base);
   padding: 0 18px;
 }
 
-#sctd-deck summary {
+:is(#sctd-deck, .dt-look) summary {
   list-style: none;
   display: flex;
   align-items: center;
@@ -1454,377 +1566,377 @@
   gap: 6px;
 }
 
-#sctd-deck summary::-webkit-details-marker {
+:is(#sctd-deck, .dt-look) summary::-webkit-details-marker {
   display: none;
 }
 
-#sctd-deck details[open] summary>.lucide {
+:is(#sctd-deck, .dt-look) details[open] summary>.lucide {
   transform: rotate(180deg);
 }
 
-#sctd-deck .dt-subdetails {
+:is(#sctd-deck, .dt-look) .dt-subdetails {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 25px;
   padding-bottom: 10px;
 }
 
-#sctd-deck .dt-subdetails .dt-line {
+:is(#sctd-deck, .dt-look) .dt-subdetails .dt-line {
   border-top: 1px solid var(--rail);
 }
 
 
 /* Interactions et adaptation à la largeur du conteneur */
 @media(hover:hover) {
-  #sctd-deck button:not(:disabled):hover {
+  :is(#sctd-deck, .dt-look) button:not(:disabled):hover {
     background-color: color-mix(in srgb,var(--cool) 12%,var(--key));
     color: var(--ink);
     border-color: var(--cool);
   }
 
-  #sctd-deck button[data-hold]:not(:disabled):hover {
+  :is(#sctd-deck, .dt-look) button[data-hold]:not(:disabled):hover {
     background: var(--badbg);
     border-color: var(--red);
   }
 
-  #sctd-deck summary:hover {
+  :is(#sctd-deck, .dt-look) summary:hover {
     color: var(--cool);
   }
 
 }
 
-#sctd-deck .dt-key:not(:disabled):active,
-#sctd-deck .dt-action:not(:disabled):active {
+:is(#sctd-deck, .dt-look) .dt-key:not(:disabled):active,
+:is(#sctd-deck, .dt-look) .dt-action:not(:disabled):active {
   transform: translateY(2px);
   box-shadow: none;
 }
 
 @media(pointer:coarse) {
-  #sctd-deck .dt-scenes button {
+  :is(#sctd-deck, .dt-look) .dt-scenes button {
     min-height: 44px;
   }
 
 }
 
 @container (max-width:895px) {
-  #sctd-deck .dt-stage,
-  #sctd-deck .dt-top,
-  #sctd-deck .dt-bottom {
+  :is(#sctd-deck, .dt-look) .dt-stage,
+  :is(#sctd-deck, .dt-look) .dt-top,
+  :is(#sctd-deck, .dt-look) .dt-bottom {
     --pad: 12px;
     --g: 10px;
   }
 
-  #sctd-deck .dt-top {
+  :is(#sctd-deck, .dt-look) .dt-top {
     gap: 6px;
   }
 
-  #sctd-deck .dt-brand {
+  :is(#sctd-deck, .dt-look) .dt-brand {
     font-size: 17px;
     gap: 6px;
     --icon-size: 23px;
   }
 
-  #sctd-deck nav button {
+  :is(#sctd-deck, .dt-look) nav button {
     gap: 6px;
     padding: 0 12px;
     font-size: 13px;
     min-height: 53px;
   }
 
-  #sctd-deck .dt-mode {
+  :is(#sctd-deck, .dt-look) .dt-mode {
     gap: 3px;
   }
 
-  #sctd-deck .dt-scenes button {
+  :is(#sctd-deck, .dt-look) .dt-scenes button {
     padding: 5px 9px;
   }
 
-  #sctd-deck .dt-box {
+  :is(#sctd-deck, .dt-look) .dt-box {
     padding: 13px;
   }
 
-  #sctd-deck .dt-context {
+  :is(#sctd-deck, .dt-look) .dt-context {
     gap: 12px;
     min-height: 64px;
   }
 
-  #sctd-deck .dt-id {
+  :is(#sctd-deck, .dt-look) .dt-id {
     gap: 8px;
   }
 
-  #sctd-deck .dt-name {
+  :is(#sctd-deck, .dt-look) .dt-name {
     font-size: 23px;
   }
 
-  #sctd-deck .dt-id .dt-call {
+  :is(#sctd-deck, .dt-look) .dt-id .dt-call {
     padding-left: 8px;
   }
 
-  #sctd-deck .dt-resources {
+  :is(#sctd-deck, .dt-look) .dt-resources {
     gap: 16px;
   }
 
-  #sctd-deck .dt-values,
-  #sctd-deck .dt-values .dt-code,
-  #sctd-deck .dt-line {
+  :is(#sctd-deck, .dt-look) .dt-values,
+  :is(#sctd-deck, .dt-look) .dt-values .dt-code,
+  :is(#sctd-deck, .dt-look) .dt-line {
     font-size: 13px;
   }
 
-  #sctd-deck .dt-actions {
+  :is(#sctd-deck, .dt-look) .dt-actions {
     gap: 7px;
   }
 
-  #sctd-deck .dt-action,
-  #sctd-deck .dt-more {
+  :is(#sctd-deck, .dt-look) .dt-action,
+  :is(#sctd-deck, .dt-look) .dt-more {
     font-size: 13px;
     gap: 6px;
   }
 
-  #sctd-deck .dt-key {
+  :is(#sctd-deck, .dt-look) .dt-key {
     padding: 10px 8px;
     min-height: 92px;
   }
 
-  #sctd-deck .dt-command {
+  :is(#sctd-deck, .dt-look) .dt-command {
     gap: 7px;
   }
 
-  #sctd-deck .dt-keybox {
+  :is(#sctd-deck, .dt-look) .dt-keybox {
     padding: 11px 10px 14px;
   }
 
-  #sctd-deck .dt-kstate {
+  :is(#sctd-deck, .dt-look) .dt-kstate {
     font-size: 11px;
   }
 
 }
 
 @container (max-width:765px) {
-  #sctd-deck .dt-brand {
+  :is(#sctd-deck, .dt-look) .dt-brand {
     font-size: 16px;
   }
 
-  #sctd-deck .dt-sim-label {
+  :is(#sctd-deck, .dt-look) .dt-sim-label {
     display: none;
   }
 
-  #sctd-deck .dt-scenes {
+  :is(#sctd-deck, .dt-look) .dt-scenes {
     width: 100%;
     justify-content: space-between;
     gap: 3px;
   }
 
-  #sctd-deck .dt-scenes button {
+  :is(#sctd-deck, .dt-look) .dt-scenes button {
     padding: 6px 8px;
     font-size: 12px;
   }
 
-  #sctd-deck .dt-signal .lucide {
+  :is(#sctd-deck, .dt-look) .dt-signal .lucide {
     display: none;
   }
 
-  #sctd-deck .dt-top nav button {
+  :is(#sctd-deck, .dt-look) .dt-top nav button {
     padding: 0 9px;
   }
 
-  #sctd-deck .dt-instruments {
+  :is(#sctd-deck, .dt-look) .dt-instruments {
     grid-template-columns: 1fr 84px 1fr;
     gap: 2px;
   }
 
-  #sctd-deck .dt-resources {
+  :is(#sctd-deck, .dt-look) .dt-resources {
     gap: 12px;
   }
 
-  #sctd-deck .dt-vital>div {
+  :is(#sctd-deck, .dt-look) .dt-vital>div {
     font-size: 25px;
   }
 
-  #sctd-deck .dt-vital>span {
+  :is(#sctd-deck, .dt-look) .dt-vital>span {
     display: flex;
     flex-direction: column;
   }
 
-  #sctd-deck .dt-action,
-  #sctd-deck .dt-more {
+  :is(#sctd-deck, .dt-look) .dt-action,
+  :is(#sctd-deck, .dt-look) .dt-more {
     flex-direction: column;
     min-height: 68px;
     padding: 8px 4px;
   }
 
-  #sctd-deck .dt-quest button.dt-action {
+  :is(#sctd-deck, .dt-look) .dt-quest button.dt-action {
     flex-direction: row;
     min-height: 45px;
   }
 
-  #sctd-deck .dt-command:not(.half) {
+  :is(#sctd-deck, .dt-look) .dt-command:not(.half) {
     grid-template-columns: repeat(4,minmax(0,1fr));
   }
 
-  #sctd-deck .dt-line .dt-inline,
-  #sctd-deck .dt-values .dt-inline {
+  :is(#sctd-deck, .dt-look) .dt-line .dt-inline,
+  :is(#sctd-deck, .dt-look) .dt-values .dt-inline {
     gap: 6px;
   }
 
-  #sctd-deck .dt-contract {
+  :is(#sctd-deck, .dt-look) .dt-contract {
     gap: 12px;
   }
 
-  #sctd-deck .dt-context {
+  :is(#sctd-deck, .dt-look) .dt-context {
     gap: 8px;
   }
 
-  #sctd-deck .dt-state:not(.dt-air) {
+  :is(#sctd-deck, .dt-look) .dt-state:not(.dt-air) {
     font-size: 11px;
   }
 
 }
 
 @container (max-width:700px) {
-  #sctd-deck .dt-top {
+  :is(#sctd-deck, .dt-look) .dt-top {
     flex-wrap: wrap;
     gap: 0;
   }
 
-  #sctd-deck .dt-brand {
+  :is(#sctd-deck, .dt-look) .dt-brand {
     font-size: 17px;
   }
 
-  #sctd-deck .dt-signal .lucide {
+  :is(#sctd-deck, .dt-look) .dt-signal .lucide {
     display: block;
   }
 
-  #sctd-deck .dt-top nav {
+  :is(#sctd-deck, .dt-look) .dt-top nav {
     order: 3;
     display: grid;
     grid-template-columns: 1fr 1.32fr 1fr;
     width: 100%;
   }
 
-  #sctd-deck .dt-top nav button {
+  :is(#sctd-deck, .dt-look) .dt-top nav button {
     min-height: 46px;
     padding: 7px 3px;
   }
 
-  #sctd-deck .dt-context {
+  :is(#sctd-deck, .dt-look) .dt-context {
     display: grid;
     grid-template-columns: minmax(0,1fr) auto;
     gap: 6px 9px;
     padding: 13px 0;
   }
 
-  #sctd-deck .dt-where {
+  :is(#sctd-deck, .dt-look) .dt-where {
     grid-area: 2/1/3/3;
     font-size: 13px;
   }
 
-  #sctd-deck .dt-id .dt-call {
+  :is(#sctd-deck, .dt-look) .dt-id .dt-call {
     font-size: 12px;
   }
 
-  #sctd-deck .dt-grid {
+  :is(#sctd-deck, .dt-look) .dt-grid {
     grid-template-columns: minmax(0,1fr);
   }
 
-  #sctd-deck #dt-actor>.dt-grid {
+  :is(#sctd-deck, .dt-look) #dt-actor>.dt-grid {
     display: contents;
   }
 
-  #sctd-deck #dt-actor .dt-bio {
+  :is(#sctd-deck, .dt-look) #dt-actor .dt-bio {
     order: 1;
   }
 
-  #sctd-deck #dt-actor>.dt-actbox,
-  #sctd-deck #dt-actor>.dt-favbox {
+  :is(#sctd-deck, .dt-look) #dt-actor>.dt-actbox,
+  :is(#sctd-deck, .dt-look) #dt-actor>.dt-favbox {
     order: 2;
   }
 
-  #sctd-deck #dt-actor .dt-contract {
+  :is(#sctd-deck, .dt-look) #dt-actor .dt-contract {
     order: 3;
   }
 
-  #sctd-deck #dt-actor .dt-env {
+  :is(#sctd-deck, .dt-look) #dt-actor .dt-env {
     order: 4;
   }
 
-  #sctd-deck .dt-instruments {
+  :is(#sctd-deck, .dt-look) .dt-instruments {
     grid-template-columns: 1fr minmax(84px,.65fr) 1fr;
   }
 
-  #sctd-deck .dt-vital>span {
+  :is(#sctd-deck, .dt-look) .dt-vital>span {
     flex-direction: row;
   }
 
-  #sctd-deck .dt-env .dt-rows {
+  :is(#sctd-deck, .dt-look) .dt-env .dt-rows {
     grid-template-columns: 1fr 1fr;
     grid-auto-rows: auto;
     column-gap: 23px;
   }
 
-  #sctd-deck .dt-env .dt-rows .dt-line {
+  :is(#sctd-deck, .dt-look) .dt-env .dt-rows .dt-line {
     border-top: 1px solid var(--rail);
     min-height: 37px;
   }
 
-  #sctd-deck .dt-env .dt-air {
+  :is(#sctd-deck, .dt-look) .dt-env .dt-air {
     grid-column: 1/-1;
     margin: 0 0 10px;
     min-height: 42px;
   }
 
-  #sctd-deck .dt-command.half {
+  :is(#sctd-deck, .dt-look) .dt-command.half {
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
 
-  #sctd-deck .dt-console .dt-keybox:nth-child(2) .dt-command {
+  :is(#sctd-deck, .dt-look) .dt-console .dt-keybox:nth-child(2) .dt-command {
     grid-template-columns: repeat(4,minmax(0,1fr));
   }
 
-  #sctd-deck .dt-steps .dt-stepbar {
+  :is(#sctd-deck, .dt-look) .dt-steps .dt-stepbar {
     display: none;
   }
 
-  #sctd-deck .dt-stepbar {
+  :is(#sctd-deck, .dt-look) .dt-stepbar {
     width: 48px;
   }
 
-  #sctd-deck .dt-scenes button {
+  :is(#sctd-deck, .dt-look) .dt-scenes button {
     flex-direction: column;
     gap: 5px;
     flex: 1;
     min-height: 54px;
   }
 
-  #sctd-deck .dt-scenes button .lucide {
+  :is(#sctd-deck, .dt-look) .dt-scenes button .lucide {
     --icon-size: 18px;
   }
 
-  #sctd-deck .dt-bottom {
+  :is(#sctd-deck, .dt-look) .dt-bottom {
     padding: 8px;
   }
 
-  #sctd-deck .dt-where:empty {
+  :is(#sctd-deck, .dt-look) .dt-where:empty {
     display: none;
   }
 
-  #sctd-deck .dt-gaugelist {
+  :is(#sctd-deck, .dt-look) .dt-gaugelist {
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
 
-  #sctd-deck .dt-gaugelist .dt-meter {
+  :is(#sctd-deck, .dt-look) .dt-gaugelist .dt-meter {
     mask-image: repeating-linear-gradient(90deg,black 0 calc(5% - 1.5px),transparent calc(5% - 1.5px) 5%);
   }
 
 }
 
 @container (max-width:515px) {
-  #sctd-deck .dt-stage,
-  #sctd-deck .dt-top {
+  :is(#sctd-deck, .dt-look) .dt-stage,
+  :is(#sctd-deck, .dt-look) .dt-top {
     --pad: 9px;
     --g: 9px;
   }
 
-  #sctd-deck .dt-top nav button {
+  :is(#sctd-deck, .dt-look) .dt-top nav button {
     font-size: 12px;
     gap: 5px;
     min-height: 52px;
@@ -1832,11 +1944,11 @@
     --icon-size: 17px;
   }
 
-  #sctd-deck .dt-context {
+  :is(#sctd-deck, .dt-look) .dt-context {
     gap: 4px 6px;
   }
 
-  #sctd-deck .dt-state:not(.dt-air) {
+  :is(#sctd-deck, .dt-look) .dt-state:not(.dt-air) {
     padding: 6px;
     gap: 4px;
     letter-spacing: 0;
@@ -1846,202 +1958,202 @@
     --icon-size: 14px;
   }
 
-  #sctd-deck .dt-id {
+  :is(#sctd-deck, .dt-look) .dt-id {
     gap: 7px;
   }
 
-  #sctd-deck .dt-name {
+  :is(#sctd-deck, .dt-look) .dt-name {
     font-size: 21px;
   }
 
-  #sctd-deck .dt-id .dt-call {
+  :is(#sctd-deck, .dt-look) .dt-id .dt-call {
     padding-left: 7px;
   }
 
-  #sctd-deck .dt-box {
+  :is(#sctd-deck, .dt-look) .dt-box {
     padding: 12px;
   }
 
-  #sctd-deck .dt-caption {
+  :is(#sctd-deck, .dt-look) .dt-caption {
     font-size: 15px;
     letter-spacing: 1px;
     margin-bottom: 8px;
   }
 
-  #sctd-deck .dt-instruments {
+  :is(#sctd-deck, .dt-look) .dt-instruments {
     grid-template-columns: 1fr 1fr;
     gap: 5px 12px;
   }
 
-  #sctd-deck .dt-vitals {
+  :is(#sctd-deck, .dt-look) .dt-vitals {
     grid-area: 2/1/3/3;
     grid-template-columns: 1.25fr 1fr;
     align-items: stretch;
     padding: 9px 0 0;
   }
 
-  #sctd-deck .dt-ecg {
+  :is(#sctd-deck, .dt-look) .dt-ecg {
     height: 36px;
   }
 
-  #sctd-deck .dt-vital>div {
+  :is(#sctd-deck, .dt-look) .dt-vital>div {
     font-size: 23px;
   }
 
-  #sctd-deck .dt-unit {
+  :is(#sctd-deck, .dt-look) .dt-unit {
     font-size: 12px;
     margin-left: 4px;
   }
 
-  #sctd-deck .dt-values,
-  #sctd-deck .dt-values .dt-code {
+  :is(#sctd-deck, .dt-look) .dt-values,
+  :is(#sctd-deck, .dt-look) .dt-values .dt-code {
     font-size: 12px;
   }
 
-  #sctd-deck .dt-values .dt-inline .lucide {
+  :is(#sctd-deck, .dt-look) .dt-values .dt-inline .lucide {
     display: none;
   }
 
-  #sctd-deck .dt-resources {
+  :is(#sctd-deck, .dt-look) .dt-resources {
     margin: 12px 0 2px;
   }
 
-  #sctd-deck .dt-env .dt-rows,
-  #sctd-deck .dt-subdetails {
+  :is(#sctd-deck, .dt-look) .dt-env .dt-rows,
+  :is(#sctd-deck, .dt-look) .dt-subdetails {
     grid-template-columns: 1fr;
   }
 
-  #sctd-deck .dt-env .dt-air {
+  :is(#sctd-deck, .dt-look) .dt-env .dt-air {
     padding: 8px 10px;
     margin-bottom: 7px;
     font-size: 14px;
   }
 
-  #sctd-deck .dt-env .dt-rows .dt-line {
+  :is(#sctd-deck, .dt-look) .dt-env .dt-rows .dt-line {
     min-height: 33px;
   }
 
-  #sctd-deck .dt-contract {
+  :is(#sctd-deck, .dt-look) .dt-contract {
     display: grid;
     grid-template-columns: auto 1fr auto;
     gap: 10px 12px;
   }
 
-  #sctd-deck .dt-objective {
+  :is(#sctd-deck, .dt-look) .dt-objective {
     grid-column: 2/4;
   }
 
-  #sctd-deck .dt-objective b {
+  :is(#sctd-deck, .dt-look) .dt-objective b {
     font-size: 14px;
   }
 
-  #sctd-deck .dt-time {
+  :is(#sctd-deck, .dt-look) .dt-time {
     padding: 0 0 0 12px;
     font-size: 13px;
   }
 
-  #sctd-deck .dt-steps {
+  :is(#sctd-deck, .dt-look) .dt-steps {
     grid-column: 2;
     gap: 10px;
     font-size: 13px;
   }
 
-  #sctd-deck .dt-steps .dt-stepbar {
+  :is(#sctd-deck, .dt-look) .dt-steps .dt-stepbar {
     display: flex;
   }
 
-  #sctd-deck .dt-actions {
+  :is(#sctd-deck, .dt-look) .dt-actions {
     grid-template-columns: repeat(3,minmax(0,1fr));
   }
 
-  #sctd-deck .dt-scenes button {
+  :is(#sctd-deck, .dt-look) .dt-scenes button {
     padding: 5px 2px;
     font-size: 11px;
     gap: 4px;
   }
 
-  #sctd-deck .dt-scenes {
+  :is(#sctd-deck, .dt-look) .dt-scenes {
     gap: 2px;
   }
 
-  #sctd-deck .dt-bottom {
+  :is(#sctd-deck, .dt-look) .dt-bottom {
     padding: 6px 4px;
   }
 
-  #sctd-deck .dt-gaugelist {
+  :is(#sctd-deck, .dt-look) .dt-gaugelist {
     grid-template-columns: 1fr;
   }
 
-  #sctd-deck .dt-gaugelist .dt-values,
-  #sctd-deck .dt-gaugelist .dt-code {
+  :is(#sctd-deck, .dt-look) .dt-gaugelist .dt-values,
+  :is(#sctd-deck, .dt-look) .dt-gaugelist .dt-code {
     font-size: 14px;
   }
 
-  #sctd-deck .dt-gaugelist .dt-values .dt-inline .lucide {
+  :is(#sctd-deck, .dt-look) .dt-gaugelist .dt-values .dt-inline .lucide {
     display: block;
   }
 
-  #sctd-deck .dt-console .dt-keybox .dt-command,
-  #sctd-deck .dt-console .dt-keybox:nth-child(2) .dt-command {
+  :is(#sctd-deck, .dt-look) .dt-console .dt-keybox .dt-command,
+  :is(#sctd-deck, .dt-look) .dt-console .dt-keybox:nth-child(2) .dt-command {
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
 
-  #sctd-deck .dt-key {
+  :is(#sctd-deck, .dt-look) .dt-key {
     padding: 9px 11px;
     min-height: 82px;
   }
 
-  #sctd-deck .dt-klabel {
+  :is(#sctd-deck, .dt-look) .dt-klabel {
     font-size: 14px;
   }
 
-  #sctd-deck .dt-kstate {
+  :is(#sctd-deck, .dt-look) .dt-kstate {
     font-size: 12px;
   }
 
-  #sctd-deck .dt-keybox {
+  :is(#sctd-deck, .dt-look) .dt-keybox {
     padding: 11px 10px 14px;
   }
 
-  #sctd-deck .dt-log {
+  :is(#sctd-deck, .dt-look) .dt-log {
     gap: 7px;
   }
 
-  #sctd-deck .dt-progressrow {
+  :is(#sctd-deck, .dt-look) .dt-progressrow {
     font-size: 12px;
   }
 
 }
 
 @container(max-width:365px) {
-  #sctd-deck .dt-top nav button {
+  :is(#sctd-deck, .dt-look) .dt-top nav button {
     font-size: 11px;
     white-space: normal;
     text-align: center;
   }
 
-  #sctd-deck .dt-id .dt-call {
+  :is(#sctd-deck, .dt-look) .dt-id .dt-call {
     font-size: 11px;
   }
 
-  #sctd-deck .dt-resources {
+  :is(#sctd-deck, .dt-look) .dt-resources {
     gap: 14px;
   }
 
-  #sctd-deck .dt-resources .dt-values {
+  :is(#sctd-deck, .dt-look) .dt-resources .dt-values {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  #sctd-deck .dt-steps .dt-stepbar {
+  :is(#sctd-deck, .dt-look) .dt-steps .dt-stepbar {
     width: 40px;
   }
 
-  #sctd-deck .dt-steps {
+  :is(#sctd-deck, .dt-look) .dt-steps {
     gap: 6px;
   }
 
-  #sctd-deck .dt-key {
+  :is(#sctd-deck, .dt-look) .dt-key {
     padding: 9px 8px;
   }
 
@@ -2049,80 +2161,80 @@
 
 
 /* Commandes personnelles et panneau des émotes */
-#sctd-deck .dt-tools {
+:is(#sctd-deck, .dt-look) .dt-tools {
   grid-template-columns: minmax(0,3fr) minmax(0,1fr);
 }
 
-#sctd-deck .dt-tools .dt-personal .dt-command {
+:is(#sctd-deck, .dt-look) .dt-tools .dt-personal .dt-command {
   grid-template-columns: repeat(6,minmax(0,1fr));
 }
 
-#sctd-deck .dt-tools .dt-klabel {
+:is(#sctd-deck, .dt-look) .dt-tools .dt-klabel {
   font-size: 14px;
   line-height: 1.15;
   overflow-wrap: normal;
 }
 
-#sctd-deck .dt-tools .dt-key {
+:is(#sctd-deck, .dt-look) .dt-tools .dt-key {
   padding: 10px 8px;
   min-height: 103px;
 }
 
-#sctd-deck .dt-tools .dt-keybox {
+:is(#sctd-deck, .dt-look) .dt-tools .dt-keybox {
   padding-left: 12px;
   padding-right: 12px;
 }
 
-#sctd-deck .dt-tools .dt-keybox .dt-caption {
+:is(#sctd-deck, .dt-look) .dt-tools .dt-keybox .dt-caption {
   letter-spacing: 1px;
 }
 
-#sctd-deck .dt-tools .dt-keybox .dt-dash {
+:is(#sctd-deck, .dt-look) .dt-tools .dt-keybox .dt-dash {
   display: none;
 }
 
-#sctd-deck .dt-tools .dt-key.dt-more {
+:is(#sctd-deck, .dt-look) .dt-tools .dt-key.dt-more {
   flex-direction: column;
   text-align: left;
   align-items: stretch;
 }
 
-#sctd-deck .dt-tools .dt-key.dt-more .dt-key-line,
-#sctd-deck .dt-tools .dt-key.dt-more .dt-kstate {
+:is(#sctd-deck, .dt-look) .dt-tools .dt-key.dt-more .dt-key-line,
+:is(#sctd-deck, .dt-look) .dt-tools .dt-key.dt-more .dt-kstate {
   color: var(--cool);
 }
 
-#sctd-deck .dt-key.dt-helmet[aria-pressed=true] {
+:is(#sctd-deck, .dt-look) .dt-key.dt-helmet[aria-pressed=true] {
   background: var(--key);
   border-color: var(--edge);
 }
 
-#sctd-deck .dt-key.dt-helmet[aria-pressed=true] .dt-kstate {
+:is(#sctd-deck, .dt-look) .dt-key.dt-helmet[aria-pressed=true] .dt-kstate {
   color: var(--ok);
 }
 
-#sctd-deck .dt-key.dt-helmet:not(:disabled) .dt-key-line {
+:is(#sctd-deck, .dt-look) .dt-key.dt-helmet:not(:disabled) .dt-key-line {
   color: var(--cool);
 }
 
 @container (max-width:920px) {
-  #sctd-deck .dt-actions>button {
+  :is(#sctd-deck, .dt-look) .dt-actions>button {
     flex-direction: column;
     min-height: 74px;
     padding: 7px 4px;
     line-height: 1.18;
   }
 
-  #sctd-deck .dt-actions button.dt-helmet {
+  :is(#sctd-deck, .dt-look) .dt-actions button.dt-helmet {
     position: relative;
     gap: 4px;
   }
 
-  #sctd-deck .dt-actions .dt-hlabel {
+  :is(#sctd-deck, .dt-look) .dt-actions .dt-hlabel {
     text-align: center;
   }
 
-  #sctd-deck .dt-actions .dt-helmet .dt-toggle {
+  :is(#sctd-deck, .dt-look) .dt-actions .dt-helmet .dt-toggle {
     position: absolute;
     right: 6px;
     top: 7px;
@@ -2130,254 +2242,254 @@
     height: 13px;
   }
 
-  #sctd-deck .dt-actions .dt-helmet .dt-toggle:before {
+  :is(#sctd-deck, .dt-look) .dt-actions .dt-helmet .dt-toggle:before {
     width: 7px;
     height: 7px;
   }
 
-  #sctd-deck .dt-actions .dt-helmet[aria-pressed=true] .dt-toggle:before {
+  :is(#sctd-deck, .dt-look) .dt-actions .dt-helmet[aria-pressed=true] .dt-toggle:before {
     left: 12px;
   }
 
-  #sctd-deck .dt-helmet-state {
+  :is(#sctd-deck, .dt-look) .dt-helmet-state {
     font-size: 11px;
   }
 
-  #sctd-deck .dt-emotegrid {
+  :is(#sctd-deck, .dt-look) .dt-emotegrid {
     gap: 8px;
   }
 
-  #sctd-deck .dt-emotegroup {
+  :is(#sctd-deck, .dt-look) .dt-emotegroup {
     padding: 12px 8px 8px;
   }
 
-  #sctd-deck .dt-emotegroup .dt-caption {
+  :is(#sctd-deck, .dt-look) .dt-emotegroup .dt-caption {
     font-size: 14px;
     letter-spacing: .5px;
     gap: 6px;
     --icon-size: 16px;
   }
 
-  #sctd-deck .dt-emotekey {
+  :is(#sctd-deck, .dt-look) .dt-emotekey {
     font-size: 13px;
     gap: 7px;
     padding: 7px;
     --icon-size: 18px;
   }
 
-  #sctd-deck .dt-emotekey.dt-accepted .dt-checked {
+  :is(#sctd-deck, .dt-look) .dt-emotekey.dt-accepted .dt-checked {
     display: none;
   }
 
-  #sctd-deck .dt-tools {
+  :is(#sctd-deck, .dt-look) .dt-tools {
     grid-template-columns: minmax(0,3fr) minmax(158px,1fr);
   }
 
-  #sctd-deck .dt-tools .dt-personal .dt-command {
+  :is(#sctd-deck, .dt-look) .dt-tools .dt-personal .dt-command {
     grid-template-columns: repeat(3,minmax(0,1fr));
   }
 
-  #sctd-deck .dt-tools .dt-keybox .dt-command.half {
+  :is(#sctd-deck, .dt-look) .dt-tools .dt-keybox .dt-command.half {
     grid-template-columns: 1fr;
   }
 
-  #sctd-deck .dt-tools .dt-key {
+  :is(#sctd-deck, .dt-look) .dt-tools .dt-key {
     min-height: 87px;
   }
 
 }
 
 @container (max-width:715px) {
-  #sctd-deck .dt-emotegrid {
+  :is(#sctd-deck, .dt-look) .dt-emotegrid {
     grid-template-columns: 1fr 1fr;
   }
 
-  #sctd-deck .dt-emotebottom {
+  :is(#sctd-deck, .dt-look) .dt-emotebottom {
     display: flex;
     justify-content: center;
   }
 
-  #sctd-deck .dt-emotegroup {
+  :is(#sctd-deck, .dt-look) .dt-emotegroup {
     padding: 14px 12px;
   }
 
-  #sctd-deck .dt-emotekey {
+  :is(#sctd-deck, .dt-look) .dt-emotekey {
     font-size: 14px;
     gap: 9px;
     padding: 8px 10px;
     --icon-size: 20px;
   }
 
-  #sctd-deck .dt-emotekey.dt-accepted .dt-checked {
+  :is(#sctd-deck, .dt-look) .dt-emotekey.dt-accepted .dt-checked {
     display: flex;
   }
 
 }
 
 @container (max-width:620px) {
-  #sctd-deck .dt-actions {
+  :is(#sctd-deck, .dt-look) .dt-actions {
     grid-template-columns: repeat(3,minmax(0,1fr));
   }
 
-  #sctd-deck .dt-tools {
+  :is(#sctd-deck, .dt-look) .dt-tools {
     grid-template-columns: minmax(0,1fr);
   }
 
-  #sctd-deck .dt-tools .dt-keybox .dt-command.half {
+  :is(#sctd-deck, .dt-look) .dt-tools .dt-keybox .dt-command.half {
     grid-template-columns: 1fr 1fr;
   }
 
-  #sctd-deck .dt-guard .dt-inline {
+  :is(#sctd-deck, .dt-look) .dt-guard .dt-inline {
     width: 100%;
   }
 
-  #sctd-deck .dt-guard button {
+  :is(#sctd-deck, .dt-look) .dt-guard button {
     flex: 1;
   }
 
-  #sctd-deck .dt-emtbar {
+  :is(#sctd-deck, .dt-look) .dt-emtbar {
     gap: 7px 12px;
     flex-wrap: wrap;
     justify-content: space-between;
   }
 
-  #sctd-deck .dt-emtbar .dt-name {
+  :is(#sctd-deck, .dt-look) .dt-emtbar .dt-name {
     font-size: 21px;
   }
 
-  #sctd-deck .dt-emtstatus {
+  :is(#sctd-deck, .dt-look) .dt-emtstatus {
     margin: 0;
     width: 100%;
     font-size: 12px;
     min-height: 19px;
   }
 
-  #sctd-deck .dt-emotegroup {
+  :is(#sctd-deck, .dt-look) .dt-emotegroup {
     padding: 12px 8px 8px;
   }
 
-  #sctd-deck .dt-emotekey {
+  :is(#sctd-deck, .dt-look) .dt-emotekey {
     font-size: 13px;
     gap: 6px;
     padding: 6px;
     --icon-size: 18px;
   }
 
-  #sctd-deck .dt-emotekey.dt-accepted .dt-checked {
+  :is(#sctd-deck, .dt-look) .dt-emotekey.dt-accepted .dt-checked {
     display: none;
   }
 
 }
 
 @container (max-width:435px) {
-  #sctd-deck .dt-emotegroup {
+  :is(#sctd-deck, .dt-look) .dt-emotegroup {
     padding: 11px 6px 6px;
   }
 
-  #sctd-deck .dt-emotegroup .dt-caption {
+  :is(#sctd-deck, .dt-look) .dt-emotegroup .dt-caption {
     gap: 4px;
     font-size: 13px;
     --icon-size: 15px;
     letter-spacing: .3px;
   }
 
-  #sctd-deck .dt-emotegroup .dt-caption:after {
+  :is(#sctd-deck, .dt-look) .dt-emotegroup .dt-caption:after {
     display: none;
   }
 
-  #sctd-deck .dt-emotekey {
+  :is(#sctd-deck, .dt-look) .dt-emotekey {
     gap: 5px;
     font-size: 12px;
     padding: 6px 4px;
     --icon-size: 17px;
   }
 
-  #sctd-deck .dt-actions button.dt-helmet .lucide {
+  :is(#sctd-deck, .dt-look) .dt-actions button.dt-helmet .lucide {
     margin-right: 15px!important;
   }
 
-  #sctd-deck .dt-tools .dt-personal .dt-command {
+  :is(#sctd-deck, .dt-look) .dt-tools .dt-personal .dt-command {
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
 
-  #sctd-deck .dt-actions .dt-actlabel {
+  :is(#sctd-deck, .dt-look) .dt-actions .dt-actlabel {
     gap: 3px;
   }
 
-  #sctd-deck .dt-actions .dt-count {
+  :is(#sctd-deck, .dt-look) .dt-actions .dt-count {
     padding: 3px 4px;
     font-size: 11px;
   }
 
-  #sctd-deck .dt-actions>button {
+  :is(#sctd-deck, .dt-look) .dt-actions>button {
     font-size: 12px;
   }
 
 }
 
 @media(prefers-reduced-motion:reduce) {
-  #sctd-deck button {
+  :is(#sctd-deck, .dt-look) button {
     transition: none;
   }
 
 }
 
 /* Émotes favorites */
-#sctd-deck .dt-favbox { margin-top: var(--g); }
-#sctd-deck .dt-favbox .dt-action .lucide { --icon-size: 20px; }
-#sctd-deck .dt-favedit { order: 1; flex: none; width: 30px; height: 26px; margin: 0 2px 0 6px; display: grid; place-items: center; background: transparent; border: 1px solid var(--rail); border-radius: 4px; color: var(--sub); cursor: pointer; --icon-size: 16px; }
-#sctd-deck .dt-favedit:hover:not(:disabled), #sctd-deck .dt-favedit:focus-visible { color: var(--cool); border-color: color-mix(in srgb,var(--cool) 55%,var(--edge)); }
-#sctd-deck .dt-favedit:disabled { opacity: .4; cursor: default; }
-#sctd-deck .dt-favempty { display: flex; align-items: center; gap: 14px; color: var(--sub); }
-#sctd-deck .dt-favkeys { margin-top: var(--g); }
-#sctd-deck .dt-favkeys .dt-command { grid-template-columns: repeat(6,minmax(0,1fr)); }
-#sctd-deck .dt-erow { display: flex; gap: 6px; }
-#sctd-deck .dt-erow .dt-emotekey { flex: 1; min-width: 0; }
-#sctd-deck .dt-fav { flex: none; width: 44px; background: var(--key); border: 1px solid var(--rail); border-radius: 4px; color: var(--sub); display: grid; place-items: center; --icon-size: 18px; }
-#sctd-deck .dt-fav:hover { color: var(--cool); }
-#sctd-deck .dt-fav[aria-pressed=true] { color: var(--warn); background: var(--warmbg); border-color: color-mix(in srgb,var(--warn) 45%,var(--rail)); }
-#sctd-deck .dt-fav[aria-pressed=true] svg { fill: currentColor; }
-#sctd-deck .dt-favcount { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/1 var(--m); color: var(--sub); --icon-size: 14px; }
-#sctd-deck .dt-favcount .lucide { color: var(--warn); fill: currentColor; }
-@container (max-width: 700px) { #sctd-deck .dt-favkeys .dt-command { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+:is(#sctd-deck, .dt-look) .dt-favbox { margin-top: var(--g); }
+:is(#sctd-deck, .dt-look) .dt-favbox .dt-action .lucide { --icon-size: 20px; }
+:is(#sctd-deck, .dt-look) .dt-favedit { order: 1; flex: none; width: 30px; height: 26px; margin: 0 2px 0 6px; display: grid; place-items: center; background: transparent; border: 1px solid var(--rail); border-radius: 4px; color: var(--sub); cursor: pointer; --icon-size: 16px; }
+:is(#sctd-deck, .dt-look) .dt-favedit:hover:not(:disabled), :is(#sctd-deck, .dt-look) .dt-favedit:focus-visible { color: var(--cool); border-color: color-mix(in srgb,var(--cool) 55%,var(--edge)); }
+:is(#sctd-deck, .dt-look) .dt-favedit:disabled { opacity: .4; cursor: default; }
+:is(#sctd-deck, .dt-look) .dt-favempty { display: flex; align-items: center; gap: 14px; color: var(--sub); }
+:is(#sctd-deck, .dt-look) .dt-favkeys { margin-top: var(--g); }
+:is(#sctd-deck, .dt-look) .dt-favkeys .dt-command { grid-template-columns: repeat(6,minmax(0,1fr)); }
+:is(#sctd-deck, .dt-look) .dt-erow { display: flex; gap: 6px; }
+:is(#sctd-deck, .dt-look) .dt-erow .dt-emotekey { flex: 1; min-width: 0; }
+:is(#sctd-deck, .dt-look) .dt-fav { flex: none; width: 44px; background: var(--key); border: 1px solid var(--rail); border-radius: 4px; color: var(--sub); display: grid; place-items: center; --icon-size: 18px; }
+:is(#sctd-deck, .dt-look) .dt-fav:hover { color: var(--cool); }
+:is(#sctd-deck, .dt-look) .dt-fav[aria-pressed=true] { color: var(--warn); background: var(--warmbg); border-color: color-mix(in srgb,var(--warn) 45%,var(--rail)); }
+:is(#sctd-deck, .dt-look) .dt-fav[aria-pressed=true] svg { fill: currentColor; }
+:is(#sctd-deck, .dt-look) .dt-favcount { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/1 var(--m); color: var(--sub); --icon-size: 14px; }
+:is(#sctd-deck, .dt-look) .dt-favcount .lucide { color: var(--warn); fill: currentColor; }
+@container (max-width: 700px) { :is(#sctd-deck, .dt-look) .dt-favkeys .dt-command { grid-template-columns: repeat(3,minmax(0,1fr)); } }
 
 /* Command feedback and app-only parts */
-#sctd-deck button.dt-failed:not(:disabled) {
+:is(#sctd-deck, .dt-look) button.dt-failed:not(:disabled) {
   border-color: color-mix(in srgb, var(--red) 60%, var(--edge));
   color: var(--red);
 }
-#sctd-deck button.dt-asking:not(:disabled) {
+:is(#sctd-deck, .dt-look) button.dt-asking:not(:disabled) {
   border-color: var(--warn);
   background: var(--warmbg);
   color: var(--warn);
 }
-#sctd-deck .dt-helmet .dt-helmet-state {
+:is(#sctd-deck, .dt-look) .dt-helmet .dt-helmet-state {
   display: block;
   font: 400 11px/1.2 var(--m);
   color: var(--warn);
 }
-#sctd-deck .dt-stars .on {
+:is(#sctd-deck, .dt-look) .dt-stars .on {
   color: var(--red);
 }
-#sctd-deck .dt-stars .on svg {
+:is(#sctd-deck, .dt-look) .dt-stars .on svg {
   fill: currentColor;
 }
 
 /* Morse SOS key: lit while the message is sent */
-#sctd-deck .dt-sos-on { border-color: color-mix(in srgb,var(--warn) 60%,var(--rail)); background: var(--warmbg); }
-#sctd-deck .dt-sos-on .dt-key-line .lucide:first-child { color: var(--warn); animation: dt-sos-blink 1s steps(2,start) infinite; }
+:is(#sctd-deck, .dt-look) .dt-sos-on { border-color: color-mix(in srgb,var(--warn) 60%,var(--rail)); background: var(--warmbg); }
+:is(#sctd-deck, .dt-look) .dt-sos-on .dt-key-line .lucide:first-child { color: var(--warn); animation: dt-sos-blink 1s steps(2,start) infinite; }
 @keyframes dt-sos-blink { to { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { #sctd-deck .dt-sos-on .dt-key-line .lucide:first-child { animation: none; } }
-#sctd-deck .dt-morse { display: flex; align-items: baseline; gap: 4px; flex-wrap: nowrap; white-space: nowrap; margin: 2px 0; font: 400 12px/1 var(--m); color: var(--sub); }
-#sctd-deck .dt-morse b { font: 700 14px/1 var(--b); color: var(--ink); }
-#sctd-deck .dt-morse-code { display: inline-flex; letter-spacing: 0; margin-right: 4px; }
-#sctd-deck .dt-morse-code .lit { color: var(--warn); text-shadow: 0 0 6px var(--warn); }
-#sctd-deck .dt-action .dt-morse { display: inline-flex; margin: 0 0 0 8px; }
+@media (prefers-reduced-motion: reduce) { :is(#sctd-deck, .dt-look) .dt-sos-on .dt-key-line .lucide:first-child { animation: none; } }
+:is(#sctd-deck, .dt-look) .dt-morse { display: flex; align-items: baseline; gap: 4px; flex-wrap: nowrap; white-space: nowrap; margin: 2px 0; font: 400 12px/1 var(--m); color: var(--sub); }
+:is(#sctd-deck, .dt-look) .dt-morse b { font: 700 14px/1 var(--b); color: var(--ink); }
+:is(#sctd-deck, .dt-look) .dt-morse-code { display: inline-flex; letter-spacing: 0; margin-right: 4px; }
+:is(#sctd-deck, .dt-look) .dt-morse-code .lit { color: var(--warn); text-shadow: 0 0 6px var(--warn); }
+:is(#sctd-deck, .dt-look) .dt-action .dt-morse { display: inline-flex; margin: 0 0 0 8px; }
 
 /* Boxes that fold (deck.js, app.js puts `can-fold` on the page): a tap or a click on the title folds the box; folded,
    only the title stays, with a short summary and a chevron that shows which way. */
-#sctd-deck .dt-sum,
-#sctd-deck .dt-chev { display: none; }
+:is(#sctd-deck, .dt-look) .dt-sum,
+:is(#sctd-deck, .dt-look) .dt-chev { display: none; }
 .can-fold #sctd-deck .dt-foldhead { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
 .can-fold #sctd-deck .dt-chev { display: block; order: 4; flex: none; width: 9px; height: 9px; margin-left: 10px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-3px); transition: transform .15s; }
 .can-fold #sctd-deck .dt-box.folded .dt-chev { transform: rotate(-45deg); }
@@ -2390,35 +2502,123 @@
 .can-fold #sctd-deck .dt-box.folded .dt-sum b { font-weight: 700; color: var(--ink); }
 /* Character tab: the mission strip folds too; open, the whole strip is its title, with the chevron on the right. */
 /* Character tab mission strip: its title shows only when boxes can fold, in the colour of the other titles. */
-#sctd-deck .dt-contract > .dt-caption { display: none; }
+:is(#sctd-deck, .dt-look) .dt-contract > .dt-caption { display: none; }
 .can-fold #sctd-deck .dt-contract { flex-wrap: wrap; }
 .can-fold #sctd-deck .dt-contract > .dt-caption { display: flex; flex: 0 0 100%; grid-column: 1 / -1; margin-bottom: 0; }
 .can-fold #sctd-deck .dt-contract.folded { display: block; }
 /* The title already says « Mission suivie ». */
 .can-fold #sctd-deck .dt-contract .dt-mlabel { display: none; }
 /* Fiche RPG « Physiologie et environnement »: a <details> that looks like the other boxes, closed by default. */
-#sctd-deck details.dt-physio { padding: 16px 18px; }
-#sctd-deck details.dt-physio > summary { min-height: 21px; justify-content: flex-start; color: var(--accent); gap: 9px; margin: 0; }
-#sctd-deck details.dt-physio[open] > summary { margin-bottom: 12px; }
-#sctd-deck details.dt-physio .dt-chev { display: block; order: 4; flex: none; width: 9px; height: 9px; margin-left: 10px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-3px); transition: transform .15s; }
-#sctd-deck details.dt-physio:not([open]) .dt-chev { transform: rotate(-45deg); }
-#sctd-deck details.dt-physio:not([open]) .dt-dash { display: none; }
-#sctd-deck details.dt-physio:not([open]) .dt-sum { display: block; order: 3; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.2 var(--m); letter-spacing: .02em; color: var(--sub); }
-#sctd-deck details.dt-physio .dt-sum b { font-weight: 700; color: var(--ink); }
+:is(#sctd-deck, .dt-look) details.dt-physio { padding: 16px 18px; }
+:is(#sctd-deck, .dt-look) details.dt-physio > summary { min-height: 21px; justify-content: flex-start; color: var(--accent); gap: 9px; margin: 0; }
+:is(#sctd-deck, .dt-look) details.dt-physio[open] > summary { margin-bottom: 12px; }
+:is(#sctd-deck, .dt-look) details.dt-physio .dt-chev { display: block; order: 4; flex: none; width: 9px; height: 9px; margin-left: 10px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-3px); transition: transform .15s; }
+:is(#sctd-deck, .dt-look) details.dt-physio:not([open]) .dt-chev { transform: rotate(-45deg); }
+:is(#sctd-deck, .dt-look) details.dt-physio:not([open]) .dt-dash { display: none; }
+:is(#sctd-deck, .dt-look) details.dt-physio:not([open]) .dt-sum { display: block; order: 3; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.2 var(--m); letter-spacing: .02em; color: var(--sub); }
+:is(#sctd-deck, .dt-look) details.dt-physio .dt-sum b { font-weight: 700; color: var(--ink); }
 
 /* Player status on the top line (playerstatus.js): the icon's colour, on a faint tint of it. */
-#sctd-deck .dt-status {
+:is(#sctd-deck, .dt-look) .dt-status {
 	color: var(--st);
 	background: color-mix(in srgb, var(--st) 14%, transparent);
 }
 
-#sctd-deck .dt-status .st-icon {
+:is(#sctd-deck, .dt-look) .dt-status .st-icon {
 	width: 18px;
 	height: 18px;
 	flex: none;
 }
 
 /* Unbreathable air, next to the status: a small mark in EVA (normal there), icon and words elsewhere (icon only on a phone). */
-#sctd-deck .dt-states { display: flex; align-items: stretch; gap: 6px; }
-#sctd-deck .dt-mark .dt-airword { display: none; }
-@container (max-width:515px) { #sctd-deck .dt-airwarn .dt-airword { display: none; } }
+:is(#sctd-deck, .dt-look) .dt-states { display: flex; align-items: stretch; gap: 6px; }
+:is(#sctd-deck, .dt-look) .dt-mark .dt-airword { display: none; }
+@container (max-width:515px) { :is(#sctd-deck, .dt-look) .dt-airwarn .dt-airword { display: none; } }
+
+/* Parts of the tabs in a player's view: one item each (`.dt-look`, view.js), in any look. */
+.vcontent.dt-look { display: grid; align-items: center; min-width: 0; }
+.dt-look > .dt-item { min-width: 0; height: 100%; display: grid; align-items: center; }
+.dt-look > .dt-item > * { min-width: 0; }
+.dt-look > .dt-item > :is(.dt-key, .dt-action, .dt-more) { width: 100%; height: 100%; }
+.dt-look > .dt-item > .dt-dial { margin: 0 auto; }
+.dt-look :is(.dt-context, .dt-contract, .dt-profile) { min-height: 0; padding-top: 0; padding-bottom: 0; }
+.dt-look.dt-s-icon_line .dt-line .dt-code { white-space: normal; text-align: right; overflow-wrap: anywhere; }
+.dt-look .dt-air { margin: 0; }
+.dt-look .dt-wallet { margin: 0; }
+.dt-look .dt-actions { flex: 1; min-width: 0; }
+.dt-look .dt-favline { display: flex; align-items: center; gap: 9px; }
+.dt-look .dt-favline .dt-favempty { flex: 1; }
+.dt-look:is(.dt-s-context, .dt-s-mission, .dt-s-favorites, .dt-s-quest, .dt-s-effects) > .dt-item { container-type: inline-size; }
+@container (max-width: 700px) { .dt-look .dt-favline .dt-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* A section or an item with a colour of its own: the gauges take it, the alert colours stay. */
+.tinted .dt-look { --ok: var(--cool); }
+.tinted .dt-look .dt-state { --ok: var(--ok-text); }
+
+/* « Character HUD » look: the sections are the boxes of the tabs. */
+#myview.deck { font: 400 14px/1.35 DTText, Arial, sans-serif; }
+#myview.deck .vsections { gap: 12px; align-items: stretch; max-width: none; }
+#myview.deck .vsec {
+  position: relative;
+  background: var(--card);
+  border-radius: 0;
+  padding: 15px 17px;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+#myview.deck .vsec::before { content: ""; position: absolute; inset: -1px auto auto -1px; width: 25px; height: 3px; background: var(--deck-accent); }
+#myview.deck .vsec.bare { background: none; clip-path: none; padding: 4px 2px; }
+#myview.deck .vsec.bare::before,
+#myview.deck .vsec.bare > .vhead { display: none; }
+#myview.deck:not(.editing) .vhead { min-height: 21px; margin-bottom: 12px; }
+#myview.deck .vtitle { display: flex; flex: 1; align-items: center; gap: 12px; color: var(--deck-accent); font: 700 16px/1.2 DTHead, "Arial Narrow", Arial, sans-serif; letter-spacing: 1.45px; }
+#myview.deck .vtitle::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+#myview.deck .vtitle svg { width: 18px; height: 18px; flex: none; }
+body:not(.can-fold) #myview.deck .vsec.untitled > .vhead { display: none; }
+#myview.deck .vgrid { column-gap: 9px; row-gap: 9px; }
+#myview.deck .vgrid:has(.dt-line, .dt-resource) { column-gap: 22px; }
+.dt-look .dt-vital { text-align: center; }
+/* Shields 2× wide: the ring of the Instrument panel (heading around it, name under it) instead of the list of faces. */
+#myview.deck .gs2:is(.g-shield_ring, .g-shield_segments) { flex-direction: column; gap: 6px; padding: 0; background: none; border: 0; }
+#myview.deck .gs2 .sv-draw { width: 100%; max-width: 230px; }
+#myview.deck :is(.gs1, .gs2) .sv-draw.hd-with-compass { display: flex; flex-direction: column; align-items: center; max-width: 360px; }
+#myview.deck .gs2 .sv-faces { display: none; }
+#myview.deck .gs2 .sv-cap { display: block; font: 600 14px var(--ins-mono, ui-monospace, monospace); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+:is(#sctd-deck, .dt-look) .dt-more.dt-key { text-align: left; }
+#myview.deck .vcontent > .card { background: var(--raised); border-radius: 4px; }
+#myview.deck .g-bar.level-ok { --gc: var(--deck-accent); }
+/* The dials take two rows: what is beside them stands one above the other. */
+#myview.deck .vitem:has(.dt-dial) { grid-row: span 2; }
+#myview.deck .vitem:has(.dt-pulse, .dt-temp) { align-self: center; }
+#myview.deck.editing .vitem .dt-look { outline: 1px dashed var(--line-strong); }
+.editing .vitem .dt-look { pointer-events: none; }
+@media (max-width: 599px) {
+  #myview.deck .vsec { padding: 13px 12px; }
+  /* As on the tab: two dials side by side, then what stood beside them. */
+  #myview.deck:not(.editing) .vitem.w6:has(.dt-dial) { grid-column: auto / span 4; grid-row: auto; order: -1; }
+  /* Room for the words of the small buttons. */
+  #myview:not(.editing) .vitem:is(.w1, .w2):has(.dt-action, .dt-key, .dt-more) { grid-column: auto / span 4; }
+}
+
+/* Wide and short screen (Xeneon Edge, 2560 × 720): the keys lie flat (the rest is in style.css, for every look). */
+@media (min-width: 1800px) and (max-height: 820px), (min-width: 1400px) and (max-height: 820px) and (min-aspect-ratio: 3) {
+  #myview.deck:not(.editing) .vsec { padding: 9px 15px 11px; }
+  #myview.deck:not(.editing) .vhead { min-height: 21px; margin-bottom: 6px; }
+  #myview.deck .dt-look .dt-key { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; min-height: 46px; padding: 5px 12px; }
+  #myview.deck .dt-look .dt-key-line { display: contents; }
+  #myview.deck .dt-look .dt-key-line > :first-child { flex: none; }
+  #myview.deck .dt-look .dt-key-line > :last-child { flex: none; order: 2; }
+  #myview.deck .dt-look .dt-key-text { flex: 1; min-width: 0; order: 1; text-align: left; }
+}
+
+/* Emotes menu opened from a view. */
+dialog.dt-menu { width: min(1180px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 8px 18px 18px; border: 1px solid var(--edge); background: var(--void); overflow: auto; }
+dialog.dt-menu::backdrop { background: rgb(0 0 0 / 0.6); }
+.dt-menu > .dt-menupage { container-type: inline-size; }
+
+/* Small drawing of a style in the ⚙ menu. */
+.vsprev.dt-look { display: grid; align-items: center; overflow: hidden; }
+.vsprev.dt-look > .dt-item { height: auto; }
+.vsprev .dt-dial { max-width: 88px; }
+/* The name is already at the top of the menu: the room goes to the drawing. */
+.vsprev > .gauge:not(.g-line) .glabel { display: none; }
+.dt-look .dt-prevbtn { display: flex; align-items: center; justify-content: center; gap: 8px; text-align: left; }
+.dt-look .dt-key.dt-prevbtn { align-items: stretch; justify-content: space-between; min-height: 84px; padding: 8px; }

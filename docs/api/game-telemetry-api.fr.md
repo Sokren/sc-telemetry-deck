@@ -3,9 +3,9 @@
 🇫🇷 Français · **EN** [English](game-telemetry-api.md) · API de l'appli web : [web-app-api.fr.md](web-app-api.fr.md)
 
 Cette page décrit l'API de télémétrie locale du client Star Citizen, telle que SC Telemetry Deck l'a observée.
-Cloud Imperium Games (CIG) ne la documente pas.
-Tout vient du schéma embarqué dans `StarCitizen.exe`, du journal du jeu et de tests en jeu.
-Chaque patch peut la changer.
+Cloud Imperium Games (CIG) la documente depuis le 18 décembre 2026, sur le [site RSI Developers](https://developers.robertsspaceindustries.com/) : c'est lui la référence.
+Cette page ajoute ce que nous avons vu dans le schéma embarqué dans `StarCitizen.exe`, dans le journal du jeu et dans des tests en jeu.
+Chaque patch peut changer l'API.
 
 ## État selon la version du jeu
 
@@ -25,7 +25,10 @@ Rien n'écoute sur `127.0.0.1:2942`.
 ## Activer l'API
 
 L'API est coupée par défaut.
-Ajoute ces lignes dans `user.cfg`, dans le dossier du canal du jeu, par exemple `StarCitizen\PTU\user.cfg` :
+Dans le jeu, ouvre **Options › Comms, FOIP, VR & Head Tracking**, mets **Game Telemetry** sur **Yes**, et active **Game Telemetry Actions** pour déclencher des actions.
+Copie la **Game Telemetry Passphrase** : chaque appel doit l'envoyer.
+
+Tu peux aussi passer par un fichier. Ajoute ces lignes dans `user.cfg`, dans le dossier du canal du jeu, par exemple `StarCitizen\PTU\user.cfg` :
 
 ```ini
 server.game.telemetry.enabled=1
@@ -47,23 +50,24 @@ Vérifie `Game.log` après le lancement :
 - La ligne `Register Service` indique que le serveur tourne. Elle manque sur les builds 13273298 et 13284307.
 - La ligne `Initializing Game Telemetry` apparaît quand ton personnage est apparu. Le flux n'envoie des données qu'après elle.
 
-Autres réglages présents dans l'exécutable depuis le build 13273298 (non testés) :
+Autres réglages. CIG documente les trois premiers ; les autres ont été trouvés dans l'exécutable (non testés) :
 
-| Réglage | Rôle probable |
+| Réglage | Rôle |
 |---|---|
-| `server.game.telemetry.trigger.debounce.ms` | Délai minimal entre deux actions |
-| `server.game.telemetry.stream.interval.ms` | Délai entre deux trames du flux |
-| `server.game.telemetry.generate.without.clients` | Produire les trames sans client connecté |
-| `server.game.telemetry.test.data` | Envoyer des données de test |
+| `server.game.telemetry.passphrase` | La passphrase, 128 caractères ASCII imprimables au plus. Vide : le jeu en crée une |
+| `server.game.telemetry.stream.interval.ms` | Délai entre deux trames du flux (50 par défaut) |
 | `server.game.telemetry.debug.displayinfo` | Remplir les champs de performances `game.debug` |
+| `server.game.telemetry.trigger.debounce.ms` | Sans doute le délai minimal entre deux actions |
+| `server.game.telemetry.generate.without.clients` | Sans doute produire les trames sans client connecté |
+| `server.game.telemetry.test.data` | Sans doute envoyer des données de test |
 
 ## Connexion
 
 | Propriété | Valeur |
 |---|---|
-| Adresse | `127.0.0.1:2942` (ce PC seulement) |
+| Adresse | `127.0.0.1:2942` (ce PC seulement, par défaut) |
 | Protocole | gRPC sur HTTP/2, **en clair** (sans TLS) |
-| Authentification | Aucune |
+| Authentification | Passphrase, dans la métadonnée gRPC `authorization: Bearer <passphrase>` (`Bearer` respecte la casse). Vue depuis le build 13461600 |
 | Réflexion gRPC | **Non prise en charge** : il faut le schéma (`.proto` ou `.desc`) |
 | Package | `sc.game.telemetry.v1` |
 | Service | `GameTelemetryService` |
@@ -72,23 +76,31 @@ Le schéma est dans ce dépôt : [`schema/sc_extrait.desc`](../../schema/sc_ext
 Voir [schema/README.fr.md](../../schema/README.fr.md) pour l'extraire de nouveau après un patch.
 L'appli web peut aussi le lire dans le jeu installé : **⚙ Options › Jeu › Scanner le jeu…**.
 
+Erreurs de la passphrase :
+
+| Code gRPC | Cause |
+|---|---|
+| `UNAUTHENTICATED` | Passphrase absente ou fausse. Les flux ouverts se ferment aussi avec ce code quand le joueur crée une nouvelle passphrase |
+| `RESOURCE_EXHAUSTED` | Rafale de mauvaises passphrases : tous les appels échouent pendant 1 seconde au plus, même avec la bonne |
+| `UNAVAILABLE` | Le jeu n'a pas encore de passphrase, ou ne tourne pas |
+
 ## Appels (RPC)
 
 | RPC | Requête | Réponse | Rôle |
 |---|---|---|---|
-| `TelemetryStream` | `TelemetryStreamRequest {}` | flux de `TelemetryStreamResponse` | État du jeu, environ 17 trames par seconde |
+| `TelemetryStream` | `TelemetryStreamRequest {}` | flux de `TelemetryStreamResponse` | État du jeu, 20 trames par seconde par défaut |
 | `ListTriggerableActions` | `ListTriggerableActionsRequest {}` | `ListTriggerableActionsResponse { actions[] }` | Actions acceptées par `TriggerGameAction` |
 | `TriggerGameAction` | `TriggerGameActionRequest { action_name, hold_ms? }` | `TriggerGameActionResponse { status, message }` | Déclenche une action, comme un appui sur sa touche |
 
 ### Essayer avec grpcurl
 
 [grpcurl](https://github.com/fullstorydev/grpcurl) a besoin du fichier de schéma, car le serveur n'a pas de réflexion.
-Lance ces commandes depuis la racine du dépôt, ton personnage apparu.
+Lance ces commandes depuis la racine du dépôt, ton personnage apparu. Remplace `<PASSPHRASE>` par celle affichée dans les options du jeu.
 
 Lister les actions :
 
 ```bash
-grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/ListTriggerableActions
+grpcurl -plaintext -H "authorization: Bearer <PASSPHRASE>" -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/ListTriggerableActions
 ```
 
 Résultat (premières entrées) :
@@ -112,13 +124,13 @@ Résultat (premières entrées) :
 Allumer les phares du vaisseau :
 
 ```bash
-grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{\"action_name\": \"v_lights_on\"}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/TriggerGameAction
+grpcurl -plaintext -H "authorization: Bearer <PASSPHRASE>" -protoset schema/sc_extrait.desc -d "{\"action_name\": \"v_lights_on\"}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/TriggerGameAction
 ```
 
 Lire le flux (Ctrl+C pour arrêter) :
 
 ```bash
-grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/TelemetryStream
+grpcurl -plaintext -H "authorization: Bearer <PASSPHRASE>" -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.game.telemetry.v1.GameTelemetryService/TelemetryStream
 ```
 
 ### Codes de réponse des actions
@@ -130,7 +142,7 @@ grpcurl -plaintext -protoset schema/sc_extrait.desc -d "{}" 127.0.0.1:2942 sc.ga
 | `TRIGGER_GAME_ACTION_STATUS_OK` | Le jeu a accepté l'action |
 | `TRIGGER_GAME_ACTION_STATUS_UNKNOWN_ACTION` | Aucune action de ce nom |
 | `TRIGGER_GAME_ACTION_STATUS_MAP_INACTIVE` | L'action existe, mais pas dans le contexte actuel (par exemple une action vaisseau à pied) |
-| `TRIGGER_GAME_ACTION_STATUS_RATE_LIMITED` | Trop d'actions en peu de temps |
+| `TRIGGER_GAME_ACTION_STATUS_RATE_LIMITED` | Même action renvoyée trop tôt, ou appui maintenu de cette action encore en cours |
 | `TRIGGER_GAME_ACTION_STATUS_FAILED` | Le jeu a refusé l'action. Les 9 actions portes, verrous et sas le renvoient en 5.0 PTU |
 | `TRIGGER_GAME_ACTION_STATUS_HOLD_NOT_ALLOWED` | `hold_ms` envoyé pour une action qui n'est pas `holdable` |
 | `TRIGGER_GAME_ACTION_STATUS_FILTERED` | Non permise dans la situation actuelle |
@@ -266,6 +278,7 @@ Lis toujours la liste depuis le jeu : un patch peut ajouter ou retirer des acti
 | `spaceship_weapons` | 21 | `v_weapon_gimbals_state_toggle`, `v_weapon_pip_set_lead` |
 
 - Actions `holdable` (elles acceptent `hold_ms`) : `foip_viewownplayer`, `v_ifcs_speed_limiter_down`, `v_ifcs_speed_limiter_up`, `v_invoke_ping`, `v_scanning_trigger_scan`.
+- `hold_ms` garde l'action appuyée ce nombre de millisecondes, 10 000 au plus. Le jeu abandonne l'appui si l'action devient indisponible, par exemple quand tu quittes le siège.
 - Préfère les actions `*_on` / `*_off` aux bascules quand le flux donne l'état. Une bascule envoyée sur un état mal lu inverse le résultat.
 - Certaines actions ont des effets graves : `v_self_destruct`, `v_eject`, `v_emergency_exit`, `v_power_set_off`, `v_power_toggle`, `v_open_all_doors`, `v_toggle_all_doors`, `v_unlock_all_doors`, `v_unlock_all_ports`.
 
@@ -276,8 +289,8 @@ Lis toujours la liste depuis le jeu : un patch peut ajouter ou retirer des acti
 - **Valeurs par défaut proto3** : `0`, `false` et `""` ne sont pas envoyés. Exemple : `lights_enabled` est envoyé à `true` quand les phares sont allumés, et absent quand ils sont éteints.
 - **Champs optional** : seuls les champs marqués `optional` (`gear`, `vtol`, `doors`, `flight`, `power`…) distinguent « absent » de « valeur par défaut ». Un `gear` absent veut dire que le vaisseau n'a pas de train.
 - **Altitude** : `altitude` vaut `3.4e38` (FLT_MAX) au sol ou loin d'une surface.
-- **Événements** : seuls `ACTOR_ENTER_SEAT` et `ACTOR_LEAVE_SEAT` sont arrivés pendant les tests, et pas à chaque fois. Aucun événement de mort ou de réapparition n'est arrivé. Détecte la mort avec `actor.vitals.health` (0, puis 100 % à la réapparition).
-- **À terre** : non détectable.
+- **Événements** : seuls `ACTOR_ENTER_SEAT` et `ACTOR_LEAVE_SEAT` sont arrivés pendant les tests, et pas à chaque fois. CIG documente aussi l'apparition, la mise à terre, la mort et la réapparition : nous ne les avons pas encore vus arriver.
+- **À terre** : l'événement `ACTOR_DOWNED`, quand il arrive. Sinon, `actor.vitals.health` à 0 veut dire à terre ; elle reste à 0 jusqu'à la réapparition, donc la santé seule ne distingue pas « à terre » de « mort ».
 - **Portes** : `vehicle.state.doors` n'a jamais été envoyé (Titan, Corsair), et les actions portes renvoient `FAILED`. Les touches du jeu marchent toujours.
 - **Boucliers** : `faces` contient 1 (bulle), 2 (avant / arrière) ou 4 valeurs, dans l'ordre avant, arrière, gauche, droite (commentaire du proto du SDK de CIG). Chacune est un ratio du maximum avec tous les générateurs allumés. Une face que le vaisseau n'a pas est absente, pas à 0. Le jeu ne dit pas si les boucliers se rechargent.
 - **Minage** : l'API ne dit rien de la roche, de la tête laser, de ses modules ni du gadget, ni du mode du laser (fracture ou extraction). Seulement le mode du siège (`actor.state.operator_mode`, `ACTOR_OPERATOR_MODE_MINING`) et les actions `spaceship_mining`.

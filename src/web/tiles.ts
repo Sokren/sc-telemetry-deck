@@ -8,7 +8,7 @@ import { normalizeText, progressLines } from "../morse/encode.js";
 import { isDangerState, SHIP_FUNCTION_IDS, type ShipFunctionId } from "../ship/functions.js";
 import type { ShipMode } from "../ship/press.js";
 import { renderShipKey, toShipView, type ShipStyle } from "../ship/render.js";
-import { readShipState } from "../ship/state.js";
+import { shipViewOf } from "./routes/ship.js";
 import type { TelemetryHub } from "../telemetry/hub.js";
 import type { MorseControl } from "./morse-control.js";
 import { renderLabelTile } from "./tile-render.js";
@@ -64,10 +64,10 @@ export function renderTile(tile: Tile, ctx: TileContext): string {
 		case "ship-toggle": {
 			const id = shipId(tile.settings.function);
 			const style = STYLES.includes(tile.settings.style as ShipStyle) ? (tile.settings.style as ShipStyle) : "text";
-			const state = readShipState(id, ctx.hub.section("vehicle"), ctx.hub.section("actor"), ctx.hub.section("weapons"));
+			const { state, view } = shipViewOf(id, ctx.hub, ctx.lang);
 			const danger = tile.settings.dangerAlert !== false && isDangerState(id, state);
 			const mode = modeOf(tile.settings.mode);
-			return renderShipKey(toShipView(id, state, ctx.lang), style, danger, mode === "toggle" ? undefined : mode);
+			return renderShipKey(view, style, danger, mode === "toggle" ? undefined : mode);
 		}
 		case "actor-display": {
 			const id = isDisplayValueId(tile.settings.value) ? tile.settings.value : "oxygen";

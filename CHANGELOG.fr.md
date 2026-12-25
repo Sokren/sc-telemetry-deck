@@ -9,7 +9,69 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 > **Bêta** — l'API de télémétrie du jeu est récente ; CIG la documente depuis le 18 décembre 2026, mais elle peut changer à chaque patch.
 > Star Citizen 5.0 (LIVE) : affichage + actions.
 
-## [Non publié]
+## [0.5.6] — 2026-12-26
+
+### Ajouté
+- **Nouveautés dans l'appli** : au premier démarrage d'une nouvelle version, une fenêtre montre sur le PC ce qui a changé, y compris dans les versions que tu as sautées. Elle se relit dans ⚙ Options > Aide > Nouveautés, avec les versions précédentes.
+- Option **Vaisseaux à 1 ou 2 boucliers** (⚙ Options > Vaisseau) : affiche toujours les boucliers avec 4 côtés (par défaut), ou comme le jeu les envoie. Un bouclier unique fait baisser les 4 côtés ensemble ; avec deux, le haut montre l’avant, le bas l’arrière, et les côtés la moyenne des deux.
+- **L'apparence des onglets de l'appli dans tes vues** : **＋ Nouvelle vue** propose, pour Personnage, Quick Commands, Fiche RPG, Vaisseau et Instrument de bord, une copie complète ou une vue vide avec la même apparence. Le bouton ⚙ d'une case propose les dessins de ces onglets, avec un aperçu : cadran, barre à crans, tracé du pouls, réglette de température, ligne avec icône, touche HUD et bouton HUD.
+- **Modifier les onglets de l'appli** : le cadenas les ouvre aussi. Chaque élément se déplace, se renomme, change de taille ou de couleur, ou se retire. **↺ Réinitialiser** remet l'onglet d'origine, **⧉ Dupliquer** copie un onglet ou une vue dans une nouvelle vue, et un point orange marque un onglet modifié.
+- **Couleurs d'une vue** : une palette toute faite ou tes couleurs d'accent, de fond, de cartes et de texte, pour toute la vue, une section ou une seule case. Les couleurs d'alerte ne changent pas.
+- Vues : sections de deux tiers de largeur, menu des émotes et émotes favorites en cases, et lumière du morse qui suit la situation du perso.
+- Contrat d'API **1.25.0** : `colors`, `color`, habillage `deck`, largeur `two_thirds`, nouveaux types et styles de cases dans les vues ; `tabs` dans `GET /api/v1/views` ; `PUT` et `DELETE /api/v1/views/tabs/{tab}`.
+- **Overlays par-dessus le jeu** (⚙ Options > Connexions > Choisir les overlays) : affiche une carte d'un onglet, une de tes vues ou une de ses sections, sur un fond transparent. Les choix sont rangés par onglet. Un overlay reprend le contenu, l'habillage et les couleurs de son onglet, tes modifications de l'onglet comprises. Chaque overlay a sa place, sa taille, son fond et son contenu (seulement la santé dans Signes vitaux, par exemple). Home les place, Inser les cache. Pendant le placement, tire un bord pour resserrer les espaces vides ou un coin pour tout agrandir, et un bouton sur chaque overlay ouvre ses options (taille d'origine, fond, OBS). Il faut un petit programme, déjà dans la version portable et facultatif pour l'exe (`sc-telemetry-overlay-<version>.zip`), et le jeu en Borderless Window. La souris traverse les overlays : leurs boutons montrent leur état, mais on ne peut pas cliquer dessus.
+- **Guide des overlays dans l'appli** : le bouton 📖 Guide de la fenêtre « Choisir les overlays » explique pas à pas comment installer le programme d'overlay et s'en servir, avec un lien vers une courte vidéo.
+- **Overlays visibles ou non dans OBS** : chaque overlay peut être retiré des captures d'écran (OBS, Discord, captures Windows), pour que toi seul le voies.
+- **Liens OBS** : chaque overlay a une adresse à coller dans une source Navigateur d'OBS, sans le programme d'overlay. Elle ne marche que sur ce PC et ne permet que de lire.
+- Plugins : un plugin peut proposer sa propre page d'overlay (`"overlay"` dans `plugin.json`), listée avec les autres si tu l'acceptes en activant le plugin. Cette page n'a accès ni au clavier, ni au micro, ni à la caméra, ni à Internet. Contrat d'API **1.25.0** : `/api/v1/overlays`.
+- Accès externes : après **5 appels refusés en 10 minutes**, l'appli met l'accès **en pause** et coupe ses connexions. La barre du haut et la fenêtre Accès externes le signalent. Vérifie ses droits, puis clique sur **Reprendre**. Les plugins ne sont pas concernés.
+- Contrat de l'API **1.25.0** : `stopped.reason` vaut `refused` quand l'appli a mis le jeton en pause.
+- Contrat d’API **1.25.0** : `health`, `oxygen`, `hunger`, `thirst` et `body_temperature` portent `current` et `max` tels que le jeu les envoie, et `cap` (le max baissé, en pourcentage) existe aussi pour l’oxygène, la faim et la soif.
+- Appli web : une jauge dont le jeu baisse le max, par exemple la santé à 80 % au plus après une blessure grave, le montre partout : la partie hors d’atteinte est hachurée en rouge et le nom indique « max 80 % ». Avant, seul le cadran Santé de l’onglet Personnage le faisait. Pas dessiné sur l’apparence « touche » d’une vue.
+- API : **`hold_ms`** sur `POST /api/v1/actions/{name}/trigger` garde l’action appuyée, 10 secondes au plus, pour les actions que le jeu marque `holdable` (par exemple un ping chargé).
+- Appli web : une **page Docs** (☰ > Docs, en haut de l'appli) : les vaisseaux en 3D, l'API et les guides au même endroit. Le lien **API** quitte ⚙ Options > Aide.
+- Appli web : une **page avec tous les vaisseaux de l'hologramme** (☰ > Docs) : tourne et zoome chacun en 3D, et essaie son train, son VTOL, ses ailes, sa porte, ses moteurs (vitesse, boost, quantique), ses boucliers et l’état de sa coque, sans le jeu. Les couleurs de l’appli s’essaient aussi sur la page, et un bouton masque les variantes au dessin identique. La liste et les noms sont vérifiés pour Star Citizen 5.0, et les vaisseaux encore en projet sont marqués « concept ».
+- Quick Commands : trois boutons de **ping chargé**. Un appui lance la charge tout de suite, et le jeu envoie le ping à la fin. La durée de chaque bouton se règle en secondes dans ⚙ Options > Vaisseau, 10 au plus (limite du jeu). Une option les remplace par un seul bouton à maintenir : la charge dure alors le temps de ton appui, mais le jeu ne la commence que quand tu relâches.
+- **Comparaison avec l'API de CIG** (☰ > Docs) : chaque donnée de l'API du jeu et son nom dans l'API de l'appli, avec un menu et une recherche, sans le jeu. Aussi dans [`docs/api/`](docs/api/api-comparison.fr.md).
+
+### Modifié
+- **Barre du haut allégée** : elle garde l'état du jeu, le cadenas, le plein écran de l'onglet et **⚙ Options**. Le plein écran de toute l'appli, Docs et la version sont dans le nouveau menu **☰**. Les plugins et les accès externes sont une icône avec un chiffre, et montrent leur texte quand quelque chose demande ton attention. Sur téléphone, la barre tient sur une ligne au lieu de trois.
+- **À propos** remis à jour : l'adresse du jeu peut être réglée, ce que l'appli lit sur Internet, les crédits du logo et la licence.
+- **⚙ Options réorganisées** : un champ **Chercher une option…** cherche dans tous les onglets, même sans accents. Un nouvel onglet **Vaisseau** réunit les boucliers, le cap, les voyants, les alertes et le ping chargé, qui étaient au milieu d'**Affichage**. Chaque réglage a sa carte, avec un petit dessin pour les choix de boucliers, de cap et de voyants. La fenêtre garde la même taille d'un onglet à l'autre, et le téléphone affiche le nom de tous les onglets.
+- **Onglet Vaisseau refait** dans le style de Personnage et Quick Commands : boucliers avec la boussole, cadrans, voyants, valeurs de vol, d'armement et de saut quantique, et toutes les fonctions du vaisseau en touches, rangées par usage. Il gagne les touches ATC, appontage, ping radar, moteur quantique, zone de fret et éjection. Le résumé du perso, en haut, reprend les barres de la Fiche RPG.
+- Vues : barres plus modernes dans **tous les habillages**, fines, avec un dégradé, une pointe lumineuse et des repères à chaque quart. Chaque ressource a sa couleur (boucliers, coque, hydrogène, quantum, boost…) ; l'orange et le rouge restent réservés aux niveaux bas, et une couleur que tu as choisie est gardée. Sur un grand écran, les touches sont centrées et s'allument quand la fonction est active.
+- **Modèle Xeneon Edge – pilote** : il garde son habillage Cockpit et remplit l'écran 2560×720 sans défiler, avec ou sans le plein écran de l'onglet. Les voyants et les noms ne sont plus coupés, et **＋ Nouvelle vue** le montre en image. À gauche, un **grand écran Vaisseau · Vol** prend toute la hauteur : les boucliers autour de l'hologramme du vaisseau, les mesures de vol à côté et les commandes de vol dessous. Le cap et les voyants sont en haut à droite. Une vue déjà créée garde ses cases : crée-en une nouvelle depuis le modèle pour les avoir.
+- Habillage **Cockpit** : les voyants sont sur deux rangées, et leurs noms ne sont plus coupés. Dans une case étroite, ils prennent plus de rangées.
+- Vue **Xeneon Edge – pilote** : tous les habillages reprennent les **dimensions du Cockpit**. Changer d'habillage change le dessin et les couleurs, pas la place ni la taille des cases. C'est vrai aussi dans une fenêtre plus petite, dès 1000 pixels de large : les noms restent à côté des barres et les textes s'adaptent à la largeur.
+- Écran large et bas (Xeneon Edge) : une vue remplit la hauteur dans **tous les habillages**, avec des jauges sur une ligne, des noms plus grands et les voyants sur deux rangées. Elle garde ses proportions avec la mise à l'échelle de Windows (125 ou 150 %) ou dans une fenêtre de navigateur, l'en-tête s'amincit, et le plein écran de l'onglet agrandit les textes.
+- Tu peux **supprimer toutes tes vues**, la dernière comprise. L'API ne répond plus `409 last_view`.
+- La **règle de cap** d'une vue a un repère tous les 30°, comme la boussole, et la valeur au centre ne cache plus les repères. Elle prend la couleur du thème, de la vue ou de la case, comme la boussole. Nouveau style **Arc de cap** : l'arc de l'Instrument de bord, dans une case de n'importe quelle vue, aplati dans une case large et basse.
+- La touche d'une fonction que le vaisseau n'a pas indique « Indisponible », et non plus « Hors vaisseau ».
+- Vues : une copie porte « (copie) » dans son nom, et le nom d'une vue peut avoir 32 caractères au lieu de 24.
+- L'appli s'ouvre toujours sur l'onglet **Personnage**. Recharger la page garde l'onglet en cours, et un lien `?view=<id>` ouvre toujours sa vue.
+- Journaux des accès externes et des plugins : les **appels identiques tiennent sur une seule ligne**, avec leur nombre (« × 42 ») et l'heure du dernier. L'heure du premier s'affiche au survol. Un outil qui réessaie en boucle ne remplit plus le journal.
+- Dans ces journaux, les appels qui demandent ton attention sont **surlignés**, avec la raison en clair : rouge pour un refus ou une erreur, orange pour un plugin injoignable (404). Ce dernier compte aussi dans les alertes ⚠.
+- API : les textes sont en **anglais** par défaut, comme l’API du jeu. La langue du navigateur (`Accept-Language`) n’est plus lue : ajoute `?lang=fr` pour le français. L’appli web reste dans la langue que tu as choisie.
+- Appli web : la case Couplage est **allumée en COUPLÉ** et éteinte en DÉCOUPLÉ (c'était l'inverse).
+- API et appli web : les mots d’état sont **ceux du jeu** : COUPLED / DECOUPLED (COUPLÉ / DÉCOUPLÉ en français), LOCKED / UNLOCKED pour les cardans (BLOQUÉ / DÉBLOQUÉ en français), DEPLOYED / RETRACTED pour le train, le VTOL et la transformation, CLOSED / OPENED pour les portes, LOCKED / UNLOCKED pour leurs verrous (BLOQUÉ / DÉBLOQUÉ en français), ON / OFF quand le jeu dit seulement oui ou non. `state` ne change pas.
+- **ESP** et **Stabilité** : affichage seul. Le jeu répond OK à leurs commandes sans rien changer, donc l'appli ne les envoie plus. Change-les en jeu : la case suit. Les profils VoiceAttack n'ont plus l'ordre « ESP ».
+- Appli web, hologramme : neuf vaisseaux redessinés pour mieux ressembler aux vrais (Defender, Khartu-al, Hornet Mk I, Constellation, P-52 Merlin et P-72 Archimedes, Blade, Mustang, Sabre, MPUV), toujours à la main, en s’appuyant sur le Fankit officiel de CIG. Sa mention est dans la fenêtre À propos et le README. Posé, le Defender recule et incline ses deux bras.
+- **Schéma du jeu** à jour : 5.0.205.33738 LIVE (build 13468618), affiché dans ⚙ Options > Jeu. Son contenu est identique au précédent.
+- **Plugins** : la page d'un plugin tout juste activé s'affiche d'elle-même quand tu ouvres son onglet. Avant, il fallait appuyer sur « Recharger l'appli ».
+- Le fichier de l'appli web porte la version dans son nom : `sc-telemetry-web-<version>.exe`, comme les zips. Les raccourcis vers l'ancien fichier sont à refaire.
+
+### Retiré
+- **Nouvelle vue** : les modèles *Touches Stream Deck*, *Fiche RPG (ancienne)* et *Minage*, et l'habillage *Fiche RPG (ancienne)*. Les vues déjà créées avec eux ne changent pas.
+
+### Corrigé
+- Mode découplé : la fonction indique DÉCOUPLÉ, et non plus « — », et son bouton remet le couplage.
+- Le bouton Couplage agit de nouveau : le jeu accepte les commandes « découpler » et « coupler » sans rien faire, l'appli envoie donc sa bascule.
+- Réglages de vol coupés (G-Safe, limiteur de vitesse…) : la fonction indique OFF, et non plus « — », et son bouton envoie de nouveau la commande.
+- Assistance de proximité : la fonction indique ON dès que le réglage est activé, même loin de tout obstacle. Avant, elle restait sur OFF et son bouton semblait sans effet. De même pour G-Safe et l'ESP quand le jeu les met en attente.
+- Sur un vaisseau sans réservoir quantique, le carburant quantique affiche « — », et non plus 0 % en rouge.
+- En mode furtif, la fonction NAV / SCM indique FURTIF, et non plus « — ». Un appui passe en NAV.
+- Plugins avec Node 25 ou plus récent : un avertissement de Node ne compte plus comme deux erreurs à chaque démarrage. Les erreurs du plugin, elles, s'affichent toujours.
+- Doc de l’API : l’API du jeu est documentée par CIG, demande une passphrase et envoie 20 trames par seconde ; 25 fonctions vaisseau, `game` dans l’événement `state`.
 
 ## [0.5.5] — 2026-12-22
 
@@ -417,6 +479,7 @@ Première version.
 ### Problèmes connus
 - En 5.0 PTU, le jeu accepte l'action `mobiglas` mais n'ouvre pas le mobiGlas.
 
+[0.5.6]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.6
 [0.5.5]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.5
 [0.5.4]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.4
 [0.5.3]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.3

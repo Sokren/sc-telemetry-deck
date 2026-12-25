@@ -4,12 +4,13 @@ import type { Lang } from "../../catalog/labels.js";
 import type { GameApi } from "../../game/types.js";
 import { isDangerState, isReadOnly, SHIP_FUNCTION_IDS, shipFunction, type ShipFunctionId } from "../../ship/functions.js";
 import { decidePress, type ShipMode } from "../../ship/press.js";
-import { shipFunctionName, toShipView } from "../../ship/render.js";
-import { readShipState, type ShipState } from "../../ship/state.js";
+import { shipFunctionName, toShipView, type ShipView } from "../../ship/render.js";
+import { isStealthMode, readShipState, type ShipState } from "../../ship/state.js";
 import type { TelemetryHub } from "../../telemetry/hub.js";
 import type { Route } from "../http.js";
 import { actionRights, confirmRequired, isCategoryRight, needsConfirm, type TriggerCheck } from "../rights.js";
 import type { ActionSource } from "../../catalog/source.js";
+import { MASTER_MODE_LABELS } from "../panels.js";
 import { TRIGGER_TIMEOUT_MS } from "./actions.js";
 
 /** `readOnly` (seulement s'il est vrai) : aucune commande du jeu, l'état se lit mais un appui ne fait rien. */
@@ -29,10 +30,20 @@ export type ShipFunctionState = {
 const isId = (x: string): x is ShipFunctionId => (SHIP_FUNCTION_IDS as readonly string[]).includes(x);
 const MODES: readonly ShipMode[] = ["toggle", "on", "off"];
 
-export function shipStateOf(id: ShipFunctionId, hub: Pick<TelemetryHub, "section">, lang: Lang): ShipFunctionState {
-	const state = readShipState(id, hub.section("vehicle"), hub.section("actor"), hub.section("weapons"));
+/**
+ * State of a function and its words. In stealth mode, `master_nav` is `off` (NAV is off) and says STEALTH instead of
+ * SCM; everything else is `readShipState`.
+ */
+export function shipViewOf(id: ShipFunctionId, hub: Pick<TelemetryHub, "section">, lang: Lang): { state: ShipState; view: ShipView; stealth: boolean } {
+	const stealth = id === "master_nav" && isStealthMode(hub.section("vehicle"), hub.section("actor"));
+	const state = stealth ? "off" : readShipState(id, hub.section("vehicle"), hub.section("actor"), hub.section("weapons"));
 	const view = toShipView(id, state, lang);
-	const words = { on: toShipView(id, "on", lang).word, off: toShipView(id, "off", lang).word };
+	return { state, view: stealth ? { ...view, word: MASTER_MODE_LABELS[lang].stealth.toUpperCase() } : view, stealth };
+}
+
+export function shipStateOf(id: ShipFunctionId, hub: Pick<TelemetryHub, "section">, lang: Lang): ShipFunctionState {
+	const { state, view, stealth } = shipViewOf(id, hub, lang);
+	const words = { on: toShipView(id, "on", lang).word, off: stealth ? view.word : toShipView(id, "off", lang).word };
 	const base = { id, name: shipFunctionName(id, lang), label: view.label, state, word: view.word, words };
 	return {
 		...base,
@@ -73,7 +84,9 @@ export async function pressShipFunction(
 ): Promise<PressOutcome> {
 	const fn = shipFunction(id);
 	const state = readShipState(id, deps.hub.section("vehicle"), deps.hub.section("actor"), deps.hub.section("weapons"));
-	const decision = decidePress(fn, state, mode);
+	// Stealth reads as `unknown` here: « off » still sends SCM, and a toggle goes to NAV instead of cycling blindly.
+	const stealth = id === "master_nav" && isStealthMode(deps.hub.section("vehicle"), deps.hub.section("actor"));
+	const decision = decidePress(fn, state, stealth && mode === "toggle" ? "on" : mode);
 	if (decision.kind === "noop") return { status: 200, json: { decision: "noop" } };
 	if (decision.kind === "refuse") {
 		// La raison de `decidePress` (module partagé) est en français : on expose un code stable et une raison traduite.

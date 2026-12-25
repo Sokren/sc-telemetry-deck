@@ -4,20 +4,24 @@
 // pointer), menu « Ajouter », largeur, taille, renommage. Aucune bibliothèque.
 
 import { tokenRefused } from "./connection-guard.js";
+import { deckStyleOf, morph, sectionIcon } from "./deck.js";
 import { I18N } from "./i18n.js";
 import { renderGauge, stylesFor } from "./gauges.js";
 import { shieldsOff } from "./shieldviz.js";
 import { headingFollower, headingOf, headingPill } from "./headingviz.js";
+import { litState, litWords } from "./instrument-lights.js";
 import { moneyText } from "./numbers.js";
 import { openExport, openImport, openNewView } from "./share.js";
 import { shipCard } from "./shipcard.js";
 import { effectsCard } from "./effects.js";
 import { gameInfoText, missionCard, perfCard, quantumCard, whoCard } from "./situation.js";
+import { applyColors, normalView, setColor } from "./viewcolors.js";
+import { THEMES } from "./themes.js";
 
 const MAX_SECTIONS = 20;
 const MAX_ITEMS = 40;
 const MAX_TITLE = 40;
-const MAX_NAME = 24;
+const MAX_NAME = 32;
 const MAX_VIEWS = 10;
 const SAVE_DELAY = 400;
 const DRAG_THRESHOLD = 6;
@@ -37,16 +41,16 @@ const morseText = (s) =>
 		.replace(/ +/g, " ")
 		.trim();
 /** Types de case qui acceptent un style (comme l'appli). */
-const STYLED_KINDS = ["vital", "instrument", "character_info", "ship_info", "game_info", "ship_function", "action"];
+const STYLED_KINDS = ["vital", "instrument", "character_info", "ship_info", "game_info", "ship_function", "action", "emotes"];
 /** Types de case de valeur (jauges, chiffre, règle). */
 const VALUE_KINDS = ["vital", "instrument", "character_info", "ship_info", "game_info"];
 /** Cases d'information en texte (pas de jauge). */
 const INFO_KINDS = ["character_info", "ship_info", "game_info"];
 /** Encarts (comme l'appli) : sans nom modifiable, jamais plus petits que 1×, 2× à l'ajout. */
-const CARD_KINDS = ["ship_card", "quantum_card", "who_card", "mission_card", "perf_card", "effects_card"];
+const CARD_KINDS = ["ship_card", "quantum_card", "who_card", "mission_card", "perf_card", "effects_card", "emote_favorites"];
 /** Encarts du build 13273298 et leur dessin. */
 const CARDS = { quantum_card: quantumCard, who_card: whoCard, mission_card: missionCard, perf_card: perfCard, effects_card: effectsCard };
-/** Nom libre : `base`, sinon « base 2 », « base 3 »… (coupé pour tenir en 24 caractères). */
+/** Nom libre : `base`, sinon « base 2 », « base 3 »… (coupé pour tenir en 32 caractères). */
 export function uniqueName(base, names) {
 	const taken = new Set(names);
 	if (!taken.has(base)) return base;
@@ -56,13 +60,26 @@ export function uniqueName(base, names) {
 		if (!taken.has(name)) return name;
 	}
 }
+/**
+ * Name of a copy: « Ship (copy) », then « Ship (copy 2) »…; a copy of a copy keeps one mention only.
+ * @param {string} word « copie », « copy »
+ */
+export function copyName(name, word, names) {
+	const taken = new Set(names);
+	const base = [...name.replace(/ \((?:copie|copy)(?: \d+)?\)$/, "")];
+	for (let n = 1; ; n++) {
+		const suffix = ` (${word}${n > 1 ? ` ${n}` : ""})`;
+		const copy = base.slice(0, MAX_NAME - suffix.length).join("").trimEnd() + suffix;
+		if (!taken.has(copy)) return copy;
+	}
+}
 /** Actions toujours en rouge (autodestruction, éjection), quel que soit leur style. */
 const RED_ACTIONS = new Set(["v_self_destruct", "v_eject", "v_jettison_volatile_cargo"]);
 /** Section haute ou non, clés dans l'ordre de l'appli (id, title, width, tall, items) : copies comparables. */
 export function setTall(section, on) {
-	const { id, title, width, items } = section;
+	const { id, title, width, color, items } = section;
 	for (const k of Object.keys(section)) delete section[k];
-	Object.assign(section, { id, title, width, ...(on ? { tall: true } : {}), items });
+	Object.assign(section, { id, title, width, ...(on ? { tall: true } : {}), ...(color ? { color } : {}), items });
 }
 /** Glisser : part de la course à atteindre pour envoyer (relâché avant → rien). */
 export const SLIDE_DONE = 0.98;
@@ -82,11 +99,11 @@ const MIN_SIZE_1 = ["annunciators", ...CARD_KINDS];
 const MAX_LABEL = 24;
 /**
  * Largeur d'une case en emplacements (`size` compté en cases 1× : un emplacement = 0.25). Une section pleine largeur
- * en a 16, une demi-section ou un tiers 8 ; le bouton fait le tour des largeurs possibles dans la section.
+ * ou deux tiers en a 16, une demi-section ou un tiers 8 ; le bouton fait le tour des largeurs possibles dans la section.
  */
 export const sizeSlots = (size) => Math.round(size * 4);
 /** Emplacements d'une ligne : 16 en pleine largeur, 8 en demi ou tiers (le bouton affiche toujours des entiers). */
-export const sectionSlots = (width) => (width === "full" ? 16 : 8);
+export const sectionSlots = (width) => (width === "full" || width === "two_thirds" ? 16 : 8);
 /**
  * Colonne (1 à `slots`) sous l'abscisse `x` d'une grille `{ left, width, gap }` de `slots` colonnes égales.
  * Hors de la grille : première ou dernière colonne.
@@ -106,17 +123,17 @@ export function fitCol(col, span, slots) {
  */
 export function sizeStep(item, section, dir) {
 	// Demi et tiers : 8 emplacements (plus étroits dans un tiers).
-	const all = section.width === "full" ? [0.25, 0.5, 1, 1.5, 2, 3, 4] : [0.25, 0.5, 1, 1.5, 2];
+	const all = sectionSlots(section.width) === 16 ? [0.25, 0.5, 1, 1.5, 2, 3, 4] : [0.25, 0.5, 1, 1.5, 2];
 	const list = MIN_SIZE_1.includes(item.kind) ? all.filter((s) => s >= 1) : all;
 	return dir > 0 ? list.find((s) => s > item.size) : list.findLast((s) => s < item.size);
 }
 const sizeClass = (size) => `w${sizeSlots(size)}`;
 /** Largeurs de section, de la plus étroite à la plus large. */
-const WIDTHS = ["third", "half", "full"];
+const WIDTHS = ["third", "half", "two_thirds", "full"];
 /** Largeur voisine (`dir` = 1 plus large, -1 plus étroite), ou `undefined` à la borne. */
 export const widthStep = (w, dir) => WIDTHS[WIDTHS.indexOf(w) + dir];
 /** Case avec ses clés dans l'ordre enregistré par l'appli (comparaison des copies sans re-rendu inutile). */
-const ordered = ({ id, kind, ref, size, col, settings, label, display, raw }) => ({
+const ordered = ({ id, kind, ref, size, col, settings, label, display, color, raw }) => ({
 	id,
 	kind,
 	...(ref !== undefined ? { ref } : {}),
@@ -125,6 +142,7 @@ const ordered = ({ id, kind, ref, size, col, settings, label, display, raw }) =>
 	...(settings ? { settings } : {}),
 	...(label ? { label } : {}),
 	...(display ? { display: orderedDisplay(display) } : {}),
+	...(color ? { color } : {}),
 	...(raw ? { raw } : {}),
 });
 /** Réglages d'affichage dans l'ordre de l'appli (`style`, `length`), sans clé vide. */
@@ -246,12 +264,18 @@ const button = (cls, text, title) => {
  * @param {() => void} ctx.onMissing la vue affichée n'existe plus (supprimée ailleurs)
  * @param {(item: object) => HTMLElement} ctx.card carte (constante, instrument) commune aux onglets
  * @param {(id: string, el: HTMLElement, mode?: "on" | "off") => void} ctx.pressFunction
- * @param {(name: string, el: HTMLElement) => void} ctx.triggerAction
+ * @param {(name: string, el: HTMLElement, held?: boolean) => void} ctx.triggerAction
  * @param {(body: object, el: HTMLElement) => void} ctx.morse envoie un message morse (ou arrête celui en cours)
  * @param {(text: string) => void} ctx.showMessage
  * @param {() => void} ctx.showRefused the page's token is refused (401, or 403 pc_only): asks to scan the QR code again
  * @param {{ get(k: string): string | null, set(k: string, v: string): void }} ctx.storage
  * @param {(id: string) => void} ctx.openView ouvre l'onglet d'une vue (après un import)
+ * @param {object} [ctx.deck] static/deck.js, which draws the parts of the Character, Quick Commands and RPG sheet tabs
+ * @param {(tab: string) => Promise<object | null>} [ctx.tabView] a default tab written as a view (start of an edit)
+ * @param {() => object | null} [ctx.instrumentView] the Instrument panel tab as a view, once loaded
+ * @param {(tab: string) => object | null} [ctx.tabDrawnAsView] a default tab that is always a view: its original (`null`: another
+ *   tab, or not loaded yet)
+ * @param {(tab: string | null) => void} [ctx.onTabEdit] a default tab is open for editing (`null`: closed unchanged)
  */
 export function createView(ctx) {
 	const { t } = ctx;
@@ -260,6 +284,14 @@ export function createView(ctx) {
 	const fixed = ctx.fixed === true;
 	const root = ctx.root ?? document.getElementById("myview");
 	const lockBtn = fixed ? null : document.getElementById("view-lock");
+	/** Default tab shown (`character`…), or none: the padlock opens it for editing too. */
+	let tab = null;
+	/** Default tabs changed by the player (last list received). */
+	let tabs = [];
+	/** A default tab open for editing with nothing changed yet: never saved, closed with the padlock. */
+	let draft = false;
+	/** « Colours » panel open under the view's name. */
+	let colorsOpen = false;
 	/** Toutes les vues (dernière liste reçue, avec la vue affichée telle qu'éditée ici). */
 	let views = null;
 	let currentId = null;
@@ -314,7 +346,7 @@ export function createView(ctx) {
 			shard: "perfShard",
 		},
 	};
-	const CARD_TITLES = { ship_card: "shipCard", quantum_card: "navTitle", who_card: "whoCard", mission_card: "missionTitle", perf_card: "perfTitle", effects_card: "fxTitle" };
+	const CARD_TITLES = { ship_card: "shipCard", quantum_card: "navTitle", who_card: "whoCard", mission_card: "missionTitle", perf_card: "perfTitle", effects_card: "fxTitle", emote_favorites: "deckFavorites" };
 	function actionLabel(name) {
 		for (const g of actionGroups) for (const a of g.actions) if (a.name === name) return a.label;
 		return name;
@@ -337,9 +369,12 @@ export function createView(ctx) {
 			case "mission_card":
 			case "perf_card":
 			case "effects_card":
+			case "emote_favorites":
 				return t(CARD_TITLES[item.kind]);
+			case "emotes":
+				return t("deckEmotes");
 			case "action":
-				return actionLabel(item.ref);
+				return item.display?.mode === "charged" ? t("deckPingCharged") : actionLabel(item.ref);
 			case "morse":
 				return morseText(item.settings?.text) || t("morseMessage");
 			case "morse_free":
@@ -351,10 +386,12 @@ export function createView(ctx) {
 		}
 	}
 
-	const lightLabel = (light) => (light === "ship_lights" ? t("morseLightShip") : t("morseLightFlashlight"));
+	const lightLabel = (light) => (light === "auto" ? t("morseLightAuto") : light === "ship_lights" ? t("morseLightShip") : t("morseLightFlashlight"));
 	const freeKey = (id) => `sctd-morse-free-${id}`;
+	/** `auto`: the ship lights when seated in a ship, the flashlight otherwise. */
+	const morseLightNow = (s) => (s.light === "auto" ? (state?.shipStatus?.available ? "ship_lights" : "flashlight") : s.light);
 	/** Réglages envoyés à l'appli (sans le texte enregistré). */
-	const morseBody = (s, text) => ({ text, light: s.light, unitMs: s.unitMs, repeat: s.repeat });
+	const morseBody = (s, text) => ({ text, light: morseLightNow(s), unitMs: s.unitMs, repeat: s.repeat });
 
 	/** Lettre en cours d'envoi, son code (signe allumé en surbrillance) et le tour si répété ; caché hors envoi. */
 	const morseNow = () => el("div", "vmorse-now");
@@ -440,11 +477,13 @@ export function createView(ctx) {
 	}
 
 	/**
-	 * Heading drawn with another item on the Instrument panel tab, when the look chosen in ⚙ Options is one of the looks given:
+	 * Heading drawn with another item on the Instrument panel tab or in the Character HUD look, when the look chosen in ⚙ Options is one of the looks given:
 	 * the look, the heading (instrument text) and the letter for west.
 	 */
 	function headingData(...looks) {
-		const look = view?.look === "instrument" ? ctx.headingLook?.() : undefined;
+		// The Xeneon Edge view already has its heading tape: its ring stays as large as in the other looks.
+		const drawn = (view?.look === "deck" && !isXeneon()) || (view?.look === "instrument" && (fixed || view.tab || view.sections.some(isLaid)));
+		const look = drawn ? ctx.headingLook?.() : undefined;
 		if (!looks.includes(look)) return {};
 		const h = state?.shipStatus?.instruments.find((x) => x.id === "heading");
 		return { headingLook: look, heading: h?.text ?? "—", west: t("compassWest") };
@@ -461,7 +500,8 @@ export function createView(ctx) {
 		const text = (found.amount !== undefined && moneyText(found.amount, item.display?.length, ctx.lang())) || found.text;
 		// Shields: the faces too, for the shield styles (ring, notches).
 		const shields = item.kind === "instrument" && item.ref === "shields" ? { shields: state.shipStatus.shields ?? null, shieldsOff: shieldsOff(state.shipStatus, state.ship), downText: t("shieldsDown"), offText: t("shieldsOff"), hologram: ctx.hologram?.(state) ?? null, openHologram: ctx.openHologram, hologramText: t("holoOpen"), ...headingData("compass", "arc") } : {};
-		return { ...found, text, label: item.label ?? found.label, ...shields };
+		const capText = typeof found.cap === "number" ? { capText: fmt("deckCap", `${Math.floor(found.cap)} %`) } : {};
+		return { ...found, text, label: item.label ?? found.label, ...capText, ...shields, ...(item.ref === "heading" ? { west: t("compassWest") } : {}) };
 	}
 
 	/** Case de valeur dans son style (jauge construite une fois puis mise à jour sur place), sinon carte. */
@@ -484,10 +524,10 @@ export function createView(ctx) {
 	function controlPreview(style, item) {
 		const label = shownLabel(item);
 		if (style === "switch") {
-			const f = state?.ship.find((x) => x.id === item.ref);
+			const words = litWords(state?.ship.find((x) => x.id === item.ref));
 			const sw = el("div", "vswitch");
 			sw.dataset.state = "off";
-			sw.append(el("span", "vsw-knob"), el("span", "vsw-off", f?.words.off ?? "OFF"), el("span", "vsw-on", f?.words.on ?? "ON"));
+			sw.append(el("span", "vsw-knob"), el("span", "vsw-off", words?.off ?? "OFF"), el("span", "vsw-on", words?.on ?? "ON"));
 			return sw;
 		}
 		if (style === "slide") {
@@ -515,15 +555,16 @@ export function createView(ctx) {
 		box.append(sw);
 		const update = () => {
 			const f = state?.ship.find((x) => x.id === item.ref);
-			const st = f?.state;
+			const st = litState(f);
+			const words = litWords(f);
 			// Pendant un mouvement (train qui sort…), le curseur va déjà vers l'état visé.
 			const side = st === "on" || st === "moving-on" ? "on" : st === "off" || st === "moving-off" ? "off" : "unknown";
 			sw.dataset.state = side;
 			sw.dataset.readonly = f?.readOnly ? "1" : "";
 			sw.classList.toggle("danger", !!f?.danger);
 			sw.classList.toggle("moving", st === "moving-on" || st === "moving-off");
-			off.textContent = f?.words.off ?? "—";
-			on.textContent = f?.words.on ?? "—";
+			off.textContent = words?.off ?? "—";
+			on.textContent = words?.on ?? "—";
 			label.textContent = item.label ?? f?.label ?? labelOf(item);
 			sw.title = f?.readOnly ? t("readOnlyFunction") : "";
 		};
@@ -688,9 +729,49 @@ export function createView(ctx) {
 		return { box, update };
 	}
 
+	/** What static/deck.js needs to draw an item: the player's own name (or none), the game's, and the value. */
+	const deckData = (item) => ({ ...(VALUE_KINDS.includes(item.kind) ? itemData(item) : { text: "" }), label: item.label, name: labelOf(item) });
+	/** Items drawn by static/deck.js in the view shown: drawn again when a command of theirs changes. */
+	let deckUpdaters = new Set();
+	const deckWake = ctx.deck?.attach(root, {
+		redraw: () => {
+			for (const update of deckUpdaters) update();
+		},
+		warn: ctx.showMessage,
+		morseItem: (id) => view?.sections.flatMap((s) => s.items).find((i) => i.id === id),
+		enabled: () => !unlocked,
+	});
+	/** Part of the Character, Quick Commands or RPG sheet tab, kept in place between updates (pressed key, focus, trace). */
+	function deckContent(item, box, style) {
+		box.classList.add("dt-look", `dt-s-${style}`);
+		box.append(el("div", "dt-item"));
+		const update = () => {
+			const next = el("div", "dt-item");
+			next.innerHTML = ctx.deck.item(item, style, deckData(item));
+			morph(box.firstElementChild, next);
+			if (style === "pulse") deckWake();
+		};
+		deckUpdaters.add(update);
+		return { box, update };
+	}
+
+	/**
+	 * Section of the Instrument panel tab that kept its items, sizes and columns: it gets that tab's own layout
+	 * (`tab-laid` in style.css). Moved or resized, it follows the sizes chosen by the player.
+	 */
+	function isLaid(section) {
+		if (fixed) return true;
+		if (unlocked || view?.look !== "instrument") return false;
+		const shape = (s) => JSON.stringify([s.id, s.items.map((i) => [i.id, i.kind, i.ref, i.size, i.col, i.display?.style])]);
+		const mine = shape(section);
+		return (ctx.instrumentView?.() ?? []).some((v) => v.sections.some((s) => shape(s) === mine));
+	}
+
 	/** Contenu d'une case et sa fonction de mise à jour. */
 	function itemContent(item) {
 		const box = el("div", "vcontent");
+		const deckStyle = ctx.deck ? deckStyleOf(item, view?.look) : null;
+		if (deckStyle) return deckContent(item, box, deckStyle);
 		if (item.display?.style === "key" && KEY_KINDS.includes(item.kind)) return keyContent(item, box);
 		switch (item.kind) {
 			case "raw":
@@ -750,7 +831,7 @@ export function createView(ctx) {
 					b.title = f?.readOnly ? t("readOnlyFunction") : "";
 					b.querySelector(".label").textContent = item.label ?? f?.label ?? labelOf(item);
 					b.querySelector(".value").textContent = f?.word ?? "—";
-					b.dataset.state = f?.state ?? "unknown";
+					b.dataset.state = litState(f);
 				};
 				return { box, update };
 			}
@@ -787,7 +868,7 @@ export function createView(ctx) {
 					b.querySelector(".label").textContent = `📡 ${text || "—"}`;
 					b.querySelector(".value").textContent = lightLabel(s.light);
 					const m = state?.morse;
-					const mine = !!m?.playing && m.text === text && m.light === s.light;
+					const mine = !!m?.playing && m.text === text && (s.light === "auto" || m.light === s.light);
 					b.dataset.state = mine ? "on" : "idle";
 					// Pendant l'envoi, la lettre et son code remplacent le nom de la lumière.
 					showMorseNow(now, mine ? m.progress : null);
@@ -814,7 +895,7 @@ export function createView(ctx) {
 				input.addEventListener("keydown", (e) => e.key === "Enter" && go());
 				const light = button("vmorse-light", "", t("morseLightSwitch"));
 				light.addEventListener("click", () => {
-					item.settings.light = item.settings.light === "ship_lights" ? "flashlight" : "ship_lights";
+					item.settings.light = morseLightNow(item.settings) === "ship_lights" ? "flashlight" : "ship_lights";
 					update();
 					scheduleSave();
 				});
@@ -850,7 +931,7 @@ export function createView(ctx) {
 		text.maxLength = MAX_MORSE_TEXT;
 		text.value = s.text ?? "";
 		const light = el("select");
-		for (const v of ["flashlight", "ship_lights"]) {
+		for (const v of ["auto", "flashlight", "ship_lights"]) {
 			const o = el("option", "", lightLabel(v));
 			o.value = v;
 			o.selected = s.light === v;
@@ -1096,6 +1177,8 @@ export function createView(ctx) {
 		wrap.dataset.id = item.id;
 		// Value shown (vital id…): lets a look color each bar (RPG sheet: health red, oxygen blue…).
 		if (item.ref) wrap.dataset.ref = item.ref;
+		wrap.dataset.kind = item.kind;
+		setColor(wrap, item.color);
 		// Colonne de départ : les emplacements d'avant restent vides (placement libre).
 		const col = fitCol(item.col, sizeSlots(item.size), sectionSlots(section.width));
 		if (col !== undefined) wrap.style.gridColumnStart = String(col);
@@ -1129,11 +1212,15 @@ export function createView(ctx) {
 				ctl.append(edit);
 			}
 			// Saved Morse message: no label (its text is its name), but a style (card or Stream Deck key).
-			if (!NO_LABEL.includes(item.kind) || item.kind === "morse") {
-				const style = button("vstyle", "⚙", t("itemSettings"));
-				style.addEventListener("click", () => (item.kind === "raw" ? editRaw(section, item) : openStyleMenu(item, style)));
-				ctl.append(style);
+			// Cards: only a colour.
+			const style = button("vstyle", "⚙", t("itemSettings"));
+			style.addEventListener("click", () => openStyleMenu(item, style));
+			if (item.kind === "raw") {
+				const edit = button("", "✏️", t("rawTitle"));
+				edit.addEventListener("click", () => editRaw(section, item));
+				ctl.append(edit);
 			}
+			ctl.append(style);
 			ctl.append(size, del);
 			wrap.append(ctl);
 			wrap.addEventListener("pointerdown", (e) => startDrag(e, "item", wrap));
@@ -1191,6 +1278,13 @@ export function createView(ctx) {
 	function renderSection(section) {
 		const sec = el("section", `vsec ${section.width}${section.tall ? " tall" : ""}`);
 		sec.dataset.id = section.id;
+		sec.classList.toggle("tab-laid", isLaid(section));
+		// The name line of the tabs stands on the page, without a box nor a title.
+		const only = !unlocked && view.look === "deck" && section.items.length === 1 ? deckStyleOf(section.items[0], "deck") : null;
+		sec.classList.toggle("bare", only === "context");
+		// The mission strip says what it is: its title shows only when sections can fold.
+		sec.classList.toggle("untitled", only === "mission");
+		setColor(sec, section.color);
 		const head = el("div", "vhead");
 		if (unlocked) {
 			const input = el("input", "vtitle-input");
@@ -1225,6 +1319,20 @@ export function createView(ctx) {
 				setTall(section, !section.tall);
 				changed();
 			});
+			const paint = button(section.color ? "on vpaint" : "vpaint", "🎨", t("colorSection"));
+			paint.addEventListener("click", () => {
+				currentItem = null;
+				menuSection = null;
+				menu.replaceChildren(el("p", "vstitle", t("colorSection")), colorRow(section, (color) => {
+					const { id, title, width, tall, items } = section;
+					for (const k of Object.keys(section)) delete section[k];
+					Object.assign(section, { id, title, width, ...(tall ? { tall } : {}), ...(color ? { color } : {}), items });
+					setColor(sec, color);
+					paint.classList.toggle("on", !!color);
+					scheduleSave();
+				}));
+				showStyleMenu(paint);
+			});
 			const handle = button("vhandle", "⋮⋮", t("moveSection"));
 			handle.addEventListener("pointerdown", (e) => startDrag(e, "section", sec));
 			const del = button("", "✕", t("deleteSection"));
@@ -1233,10 +1341,12 @@ export function createView(ctx) {
 				view.sections = view.sections.filter((s) => s !== section);
 				changed();
 			});
-			ctl.append(width, tall, handle, del);
+			ctl.append(width, tall, paint, handle, del);
 			head.append(ctl);
 		} else {
 			const title = el("h2", "vtitle", section.title);
+			const glyph = view.look === "deck" ? sectionIcon(section.id) : "";
+			if (glyph) title.insertAdjacentHTML("afterbegin", glyph);
 			head.append(title);
 			// Section « ship » (modèles Instrument de bord) : marque et nom du vaisseau à côté du titre.
 			if (section.id === "ship") {
@@ -1280,15 +1390,29 @@ export function createView(ctx) {
 		return el("p", "vplugin", `🧩 ${fmt("viewPluginOwned", name)}`);
 	}
 
+	/** The Xeneon Edge view: its large ship section is a third of the width. */
+	const isXeneon = () => Boolean(view?.sections.some((s) => s.id === "ship" && s.width === "third"));
+
+	/** « Large screen » drawing of a view (style.css): from 1800 px, and as soon as its three columns fit for the Xeneon Edge view. */
+	const largeScreen = matchMedia("(min-width: 1800px), (min-width: 1400px) and (max-height: 820px) and (min-aspect-ratio: 3)");
+	const threeColumns = matchMedia("(min-width: 1000px)");
+	const paintRoomy = () => root.classList.toggle("roomy", largeScreen.matches || (threeColumns.matches && isXeneon()));
+	largeScreen.addEventListener("change", paintRoomy);
+	threeColumns.addEventListener("change", paintRoomy);
+
 	function render() {
 		closeMenu();
 		updaters = new Map();
+		deckUpdaters = new Set();
 		root.classList.toggle("editing", unlocked);
 		// Cockpit : le HUD (cadres, chiffres) plus les boutons centrés et les jauges sur une ligne de la maquette.
 		root.classList.toggle("hud", view?.look === "hud" || view?.look === "cockpit");
 		root.classList.toggle("cockpit", view?.look === "cockpit");
 		root.classList.toggle("instrument", view?.look === "instrument");
 		root.classList.toggle("rpg", view?.look === "rpg");
+		root.classList.toggle("deck", view?.look === "deck");
+		paintRoomy();
+		paintColors();
 		if (!view) return root.replaceChildren(el("p", "hint", t("connecting")));
 		const list = el("div", "vsections");
 		list.append(...view.sections.map(renderSection));
@@ -1308,12 +1432,171 @@ export function createView(ctx) {
 			parts.push(add);
 		}
 		if (!view.sections.length && !unlocked) parts.push(el("p", "hint", t("viewEmpty")));
-		if (!fixed) parts.push(el("p", "hint vhint", unlocked ? t("viewHintEdit") : t("viewHintLocked")));
+		if (!fixed && !(draft && !unlocked)) parts.push(el("p", "hint vhint", !unlocked ? t("viewHintLocked") : view.tab ? `${t("viewHintTab")} ${t("viewHintEdit")}` : t("viewHintEdit")));
 		root.replaceChildren(...parts);
+	}
+
+	/** Colours of the view on its box, and its background on the whole page while it is shown. */
+	function paintColors() {
+		if (fixed) return;
+		applyColors(root, view?.colors);
+		const own = visible && (view?.colors?.theme || view?.colors?.bg);
+		if (own) document.body.style.background = getComputedStyle(root).getPropertyValue("--bg");
+		else document.body.style.removeProperty("background");
+	}
+
+	/** Colour field and « original colour » for a section or an item; `set(color | undefined)` applies and saves it. */
+	function colorRow(target, set, label = t("colorAccent"), start = undefined) {
+		const row = el("div", "vcolor");
+		const input = el("input");
+		input.type = "color";
+		const current = () => target.color ?? start ?? toHex(getComputedStyle(root).getPropertyValue("--accent"));
+		input.value = current();
+		const reset = button("vlook-opt", t("colorOriginal"));
+		reset.disabled = !target.color;
+		input.addEventListener("input", () => {
+			set(input.value);
+			reset.disabled = false;
+		});
+		reset.addEventListener("click", () => {
+			set(undefined);
+			reset.disabled = true;
+			input.value = start ?? toHex(getComputedStyle(root).getPropertyValue("--accent"));
+		});
+		const name = el("label", "vcolor-name");
+		name.append(input, el("span", "", label));
+		row.append(name, reset);
+		return row;
+	}
+	const toHex = (c) => (/^#[0-9a-f]{6}$/i.test(c.trim()) ? c.trim().toLowerCase() : "#e2b84a");
+
+	/** « Colours » panel: a ready-made palette, then the player's own colours over it. */
+	function renderColors() {
+		const box = el("div", "vcolors");
+		const set = (key, value) => {
+			const colors = { ...view.colors };
+			if (value) colors[key] = value;
+			else delete colors[key];
+			if (Object.keys(colors).length) view.colors = colors;
+			else delete view.colors;
+			normalView(view);
+			paintColors();
+			scheduleSave();
+		};
+		const themes = el("div", "vthemes");
+		themes.setAttribute("role", "radiogroup");
+		themes.setAttribute("aria-label", t("colorPalette"));
+		for (const { id, accent } of [{ id: undefined }, ...THEMES]) {
+			const b = button("vtheme", "");
+			if (accent) {
+				const dot = el("i");
+				dot.style.background = accent;
+				b.append(dot);
+			}
+			b.append(el("span", "", t(id ? `theme_${id}` : "colorPage")));
+			b.setAttribute("role", "radio");
+			b.setAttribute("aria-checked", String(view.colors?.theme === id));
+			b.addEventListener("click", () => {
+				set("theme", id);
+				box.replaceWith(renderColors());
+			});
+			themes.append(b);
+		}
+		const own = el("div", "vowncolors");
+		const now = getComputedStyle(root);
+		for (const [key, variable, label] of [
+			["accent", "--accent", "colorAccent"],
+			["bg", "--bg", "colorBg"],
+			["card", "--panel", "colorCard"],
+			["text", "--text", "colorText"],
+		]) {
+			const input = el("input");
+			input.type = "color";
+			input.value = view.colors?.[key] ?? toHex(now.getPropertyValue(variable));
+			input.addEventListener("input", () => {
+				set(key, input.value);
+				all.disabled = false;
+			});
+			const l = el("label", "vcolor-name");
+			l.append(input, el("span", "", t(label)));
+			own.append(l);
+		}
+		const all = button("vlook-opt", t("colorsOriginal"));
+		all.disabled = !view.colors;
+		all.addEventListener("click", () => {
+			delete view.colors;
+			paintColors();
+			scheduleSave();
+			box.replaceWith(renderColors());
+		});
+		own.append(all);
+		box.append(el("span", "vlook-label", t("colorPalette")), themes, el("span", "vlook-label", t("colorOwn")), own, el("p", "hint", t("colorsHint")));
+		return box;
+	}
+
+	/** Copy of the view shown, as a new view of the player. */
+	async function duplicate() {
+		if (views && views.length >= MAX_VIEWS) return ctx.showMessage(t("tooManyViews"));
+		if (saveTimer) save();
+		const { sections, look, colors } = view;
+		const names = (views ?? []).map((v) => v.name);
+		const name = copyName(view.name, t("copyWord"), names);
+		const id = await self.addView({ body: { name, sections, ...(look ? { look } : {}), ...(colors ? { colors } : {}) } });
+		if (id) ctx.openView(id);
+	}
+
+	/** Brings the original default tab back. */
+	async function resetTab() {
+		if (!view?.tab || !confirm(fmt("confirmResetTab", view.name))) return;
+		clearTimeout(saveTimer);
+		saveTimer = undefined;
+		const mine = view.tab;
+		try {
+			// The first change may still be on its way: it would come back after the reset.
+			await saving;
+			const r = await api(`/api/v1/views/tabs/${mine}`, { method: "DELETE" });
+			if (await tokenRefused(r)) return ctx.showRefused();
+			if (r.status !== 204 && r.status !== 404) return ctx.showMessage(t("viewSaveFailed"));
+		} catch {
+			return ctx.showMessage(t("viewSaveFailed"));
+		}
+		tabs = tabs.filter((v) => v.tab !== mine);
+		ctx.onViewsChanged(views ?? [], tabs);
+		if (tab === mine) closeTab();
+	}
+
+	/** Opens the default tab shown for editing: the player's version, or the original as a draft. */
+	async function editTab() {
+		const wanted = tab;
+		const base = await ctx.tabView?.(wanted);
+		if (tab !== wanted || view) return;
+		if (!base) return ctx.showMessage(t("templatesFailed"));
+		view = { id: `tab-${wanted}`, tab: wanted, ...structuredClone(base) };
+		currentId = view.id;
+		draft = true;
+		ctx.onTabEdit(wanted);
+		setUnlocked(true);
+	}
+
+	/** Leaves the edited tab: nothing changed, or back to the original. */
+	function closeTab() {
+		draft = false;
+		view = null;
+		currentId = null;
+		colorsOpen = false;
+		setUnlocked(false);
+		ctx.onTabEdit(null);
 	}
 
 	/** En édition : nom de la vue et suppression. */
 	function renderViewHead() {
+		const box = el("div", "vviewbox");
+		const head = renderHeadRow();
+		box.append(head);
+		if (colorsOpen) box.append(renderColors());
+		return box;
+	}
+	function renderHeadRow() {
 		const head = el("div", "vviewhead");
 		const input = el("input", "vname-input");
 		input.value = view.name;
@@ -1333,7 +1616,23 @@ export function createView(ctx) {
 			publish();
 			scheduleSave();
 		});
-		head.append(input, renderLookPicker());
+		const paint = button("vshare", `🎨 ${t("colors")}`);
+		paint.setAttribute("aria-expanded", String(colorsOpen));
+		paint.addEventListener("click", () => {
+			colorsOpen = !colorsOpen;
+			root.querySelector(".vviewbox").replaceWith(renderViewHead());
+		});
+		const copy = button("vshare", `⧉ ${t("duplicateView")}`);
+		copy.addEventListener("click", duplicate);
+		// A default tab keeps its name and its place in the bar.
+		head.append(view.tab ? el("b", "vtabname", view.name) : input, renderLookPicker(), paint, copy);
+		if (view.tab) {
+			const reset = button("vdelview", `↺ ${t("resetTab")}`);
+			reset.disabled = draft;
+			reset.addEventListener("click", resetTab);
+			head.append(reset);
+			return head;
+		}
 		if (unlocked) {
 			const share = { t, fmt, api, showMessage: ctx.showMessage };
 			const exp = button("vshare", t("exportView"));
@@ -1346,7 +1645,7 @@ export function createView(ctx) {
 			imp.addEventListener("click", () => openImport(share, imported));
 			head.append(exp, imp);
 		}
-		if (views && views.length > 1) {
+		if (views) {
 			const del = button("vdelview", t("deleteView"));
 			del.addEventListener("click", deleteView);
 			head.append(del);
@@ -1365,7 +1664,9 @@ export function createView(ctx) {
 			["hud", "lookHud"],
 			["cockpit", "lookCockpit"],
 			["instrument", "lookInstrument"],
-			["rpg", "lookRpg"],
+			["deck", "lookDeck"],
+			// Former look: only offered on a view that already has it.
+			...(view.look === "rpg" ? [["rpg", "lookRpg"]] : []),
 		]) {
 			const b = button("vlook-opt", t(key));
 			b.setAttribute("role", "radio");
@@ -1374,6 +1675,7 @@ export function createView(ctx) {
 				if ((view.look ?? "standard") === look) return;
 				if (look === "standard") delete view.look;
 				else view.look = look;
+				normalView(view);
 				publish();
 				changed();
 			});
@@ -1384,8 +1686,10 @@ export function createView(ctx) {
 
 	function renderLock() {
 		if (!lockBtn) return;
-		lockBtn.hidden = !visible;
-		lockBtn.textContent = unlocked ? t("viewDone") : t("viewLocked");
+		lockBtn.hidden = !visible && !(tab && ctx.tabView);
+		lockBtn.textContent = unlocked ? t("viewDone") : "🔒";
+		lockBtn.title = unlocked ? "" : t("viewUnlock");
+		lockBtn.setAttribute("aria-label", unlocked ? t("viewDone") : t("viewUnlock"));
 		lockBtn.classList.toggle("open", unlocked);
 	}
 
@@ -1407,6 +1711,10 @@ export function createView(ctx) {
 		if (fixed) return;
 		clearTimeout(saveTimer);
 		saveTimer = setTimeout(save, SAVE_DELAY);
+		if (!draft) return;
+		draft = false;
+		const reset = root.querySelector(".vviewhead .vdelview");
+		if (reset) reset.disabled = false;
 	}
 
 	const api = (path, init = {}) =>
@@ -1416,19 +1724,29 @@ export function createView(ctx) {
 		});
 
 	/** Enregistre la vue affichée (elle seule : les autres vues ne sont pas touchées). */
-	async function save() {
+	let saving = null;
+	function save() {
+		return (saving = sendView());
+	}
+	async function sendView() {
 		if (fixed) return;
 		clearTimeout(saveTimer);
 		saveTimer = undefined;
 		if (!view) return;
 		const id = view.id;
+		const mine = view.tab;
+		const path = mine ? `tabs/${mine}` : encodeURIComponent(id);
 		try {
-			const r = await api(`/api/v1/views/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ name: view.name, sections: view.sections, ...(view.look ? { look: view.look } : {}) }) });
+			const r = await api(`/api/v1/views/${path}`, { method: "PUT", body: JSON.stringify({ name: view.name, sections: view.sections, ...(view.look ? { look: view.look } : {}), ...(view.colors ? { colors: view.colors } : {}) }) });
 			if (await tokenRefused(r)) return ctx.showRefused();
 			if (r.status === 404) return id === currentId && ctx.onMissing();
 			if (!r.ok) return ctx.showMessage(t("viewSaveFailed"));
 			// Version normalisée par l'appli (nom ou titre vide, trop long) : reprise si rien n'a bougé depuis.
 			const saved = await r.json();
+			if (mine) {
+				tabs = [...tabs.filter((v) => v.tab !== mine), saved];
+				ctx.onViewsChanged(views ?? [], tabs);
+			}
 			if (id === currentId && !busy() && JSON.stringify(saved) !== JSON.stringify(view)) {
 				view = saved;
 				publish();
@@ -1442,7 +1760,7 @@ export function createView(ctx) {
 	/** Édition en cours ici : une vue reçue ne doit pas remplacer la vue affichée. */
 	function busy() {
 		// Message morse en cours de frappe : ne pas remplacer la case (texte et focus perdus).
-		const typing = document.activeElement?.matches?.(".vmorse-input") || (unlocked && document.activeElement?.matches?.(".vtitle-input, .vname-input, .vslabel"));
+		const typing = document.activeElement?.matches?.(".vmorse-input") || (unlocked && document.activeElement?.matches?.(".vtitle-input, .vname-input, .vslabel, input[type=color]"));
 		return Boolean(drag || saveTimer || typing);
 	}
 
@@ -1450,7 +1768,7 @@ export function createView(ctx) {
 	function publish() {
 		if (!views) return;
 		views = views.map((v) => (view && v.id === view.id ? view : v));
-		ctx.onViewsChanged(views);
+		ctx.onViewsChanged(views, tabs);
 	}
 
 	async function deleteView() {
@@ -1461,13 +1779,12 @@ export function createView(ctx) {
 		try {
 			const r = await api(`/api/v1/views/${encodeURIComponent(id)}`, { method: "DELETE" });
 			if (await tokenRefused(r)) return ctx.showRefused();
-			if (r.status === 409) return ctx.showMessage(t("lastView"));
 			if (r.status !== 204 && r.status !== 404) return ctx.showMessage(t("viewSaveFailed"));
 		} catch {
 			return ctx.showMessage(t("viewSaveFailed"));
 		}
 		views = views.filter((v) => v.id !== id);
-		ctx.onViewsChanged(views);
+		ctx.onViewsChanged(views, tabs);
 		if (id === currentId) ctx.onMissing();
 	}
 
@@ -1525,7 +1842,11 @@ export function createView(ctx) {
 					.filter((g) => g.category !== EMOTES)
 					.flatMap((g) => g.actions.map((a) => ({ kind: "action", ref: a.name, label: a.label, type: g.label })));
 			case "emotes":
-				return (actionGroups.find((g) => g.category === EMOTES)?.actions ?? []).map((a) => ({ kind: "action", ref: a.name, label: a.label, type: kindText("kindButton") }));
+				return [
+					{ kind: "emotes", label: t("emotesMenu"), type: kindText("kindButton") },
+					{ kind: "emote_favorites", label: t("deckFavorites"), type: kindText("kindCard") },
+					...(actionGroups.find((g) => g.category === EMOTES)?.actions ?? []).map((a) => ({ kind: "action", ref: a.name, label: a.label, type: kindText("kindButton") })),
+				];
 			case "morse":
 				return [
 					{ kind: "morse", label: t("morseMessage"), type: kindText("kindButton") },
@@ -1611,6 +1932,12 @@ export function createView(ctx) {
 		if (anchor) openStyleMenu(item, anchor);
 	}
 
+	/** A drawn button as a plain box: the previews stand inside a button. */
+	function asBox(b) {
+		const box = el("div", `${b.className} dt-prevbtn`);
+		box.append(...b.childNodes);
+		return box;
+	}
 	function openStyleMenu(item, anchor) {
 		menuSection = null;
 		currentItem = item;
@@ -1634,18 +1961,28 @@ export function createView(ctx) {
 			scheduleSave();
 		});
 		name.addEventListener("keydown", (e) => e.key === "Enter" && closeMenu());
+		const paint = colorRow(item, (color) => {
+			if (color) item.color = color;
+			else delete item.color;
+			reorder();
+			const wrap = root.querySelector(`.vitem[data-id="${item.id}"]`);
+			if (wrap) setColor(wrap, color);
+			updaters.get(item.id)?.();
+			scheduleSave();
+		}, t("colorItem"));
 		const nameRow = el("label", "vslabel-row");
 		nameRow.append(el("span", "", t("itemLabel")), name);
 		const morse = item.kind === "morse";
 		if (!STYLED_KINDS.includes(item.kind) && !morse) {
-			menu.replaceChildren(el("p", "vstitle", labelOf(item)), nameRow);
-			return showStyleMenu(anchor, name);
+			const named = !NO_LABEL.includes(item.kind) && item.kind !== "raw";
+			menu.replaceChildren(el("p", "vstitle", item.kind === "raw" ? shownLabel(item) : labelOf(item)), ...(named ? [nameRow] : []), paint);
+			return showStyleMenu(anchor, named ? name : undefined);
 		}
-		const data = morse ? null : itemData(item);
+		const data = VALUE_KINDS.includes(item.kind) ? itemData(item) : null;
 		const info = INFO_KINDS.includes(item.kind);
 		// D'après la constante (liste connue) plutôt que la frame : à pied, les instruments n'ont pas de pourcentage.
-		const isGauge = info || morse ? false : GAUGES.includes(item.ref) || typeof data.percent === "number";
-		const current = item.display?.style ?? "card";
+		const isGauge = info || !data ? false : GAUGES.includes(item.ref) || typeof data.percent === "number";
+		const current = item.display?.style ?? (item.kind === "emotes" ? "hud_key" : "card");
 		const list = el("div", "vslist");
 		list.setAttribute("role", "radiogroup");
 		list.setAttribute("aria-label", t("itemStyle"));
@@ -1654,8 +1991,14 @@ export function createView(ctx) {
 			b.setAttribute("role", "radio");
 			b.setAttribute("aria-checked", String(style === current));
 			const preview = el("div", "vsprev");
-			preview.append(style !== "key" && VALUE_KINDS.includes(item.kind) ? (renderGauge(style, data, 1)?.el ?? ctx.card(data)) : controlPreview(style, item));
-			b.append(preview, el("span", "", t(`style_${style}`)));
+			// Default drawing of the « Character HUD » look, or one of its styles.
+			const drawn = ctx.deck && deckStyleOf({ ...item, display: style === "card" ? undefined : { ...item.display, style } }, view.look);
+			if (drawn) {
+				preview.classList.add("dt-look");
+				preview.innerHTML = `<div class="dt-item">${ctx.deck.item(item, drawn, deckData(item))}</div>`;
+				for (const x of preview.querySelectorAll("button")) x.replaceWith(asBox(x));
+			} else preview.append(style !== "key" && VALUE_KINDS.includes(item.kind) ? (renderGauge(style, data, 1)?.el ?? ctx.card(data)) : controlPreview(style, item));
+			b.append(preview, el("span", "", t(drawn && style === "card" ? "styleDefault" : `style_${style}`)));
 			b.addEventListener("click", () => {
 				const display = orderedDisplay({ ...item.display, style: style === "card" ? undefined : style });
 				if (display) item.display = display;
@@ -1718,8 +2061,11 @@ export function createView(ctx) {
 			parts.push(choiceRow("pressMode", "mode", [[undefined, "pressToggle"], ["on", "pressOn"], ["off", "pressOff"]]));
 			if (item.display?.style === "key") parts.push(choiceRow("keyLook", "keyLook", [[undefined, "keyLookText"], ["led", "keyLookLed"], ["fill", "keyLookFill"]]));
 		}
-		menu.replaceChildren(...parts, el("p", "vstitle", t("itemStyle")), list);
-		showStyleMenu(anchor, list.querySelector('[aria-checked="true"]'));
+		if (item.kind === "action" && item.ref === "v_invoke_ping") parts.push(choiceRow("pressMode", "mode", [[undefined, "pressPing"], ["charged", "pressCharged"]]));
+		// Charged ping: one drawing only.
+		const styles = item.display?.mode === "charged" ? [] : [el("p", "vstitle", t("itemStyle")), list];
+		menu.replaceChildren(...parts, paint, ...styles);
+		showStyleMenu(anchor, menu.querySelector('.vsopt[aria-checked="true"]') ?? undefined);
 	}
 
 	function showStyleMenu(anchor, focus) {
@@ -1752,7 +2098,7 @@ export function createView(ctx) {
 	}
 
 	document.addEventListener("pointerdown", (e) => {
-		if (!menu.hidden && !menu.contains(e.target) && !e.target.closest?.(".vadd, .vstyle")) closeMenu();
+		if (!menu.hidden && !menu.contains(e.target) && !e.target.closest?.(".vadd, .vstyle, .vpaint")) closeMenu();
 	});
 	document.addEventListener("keydown", (e) => e.key === "Escape" && closeMenu());
 
@@ -1805,7 +2151,7 @@ export function createView(ctx) {
 			const target = hit.closest(".vsec");
 			if (target && target !== drag.node && root.contains(target)) {
 				const r = target.getBoundingClientRect();
-				const before = (target.classList.contains("half") || target.classList.contains("third")) && window.innerWidth >= 1000 ? e.clientX < r.left + r.width / 2 : e.clientY < r.top + r.height / 2;
+				const before = !target.classList.contains("full") && window.innerWidth >= 1000 ? e.clientX < r.left + r.width / 2 : e.clientY < r.top + r.height / 2;
 				if (before) target.before(drag.ph);
 				else target.after(drag.ph);
 			}
@@ -1895,7 +2241,9 @@ export function createView(ctx) {
 
 	// ---------- Cadenas ----------
 	lockBtn?.addEventListener("click", () => {
+		if (tab && !view) return editTab();
 		if (unlocked && saveTimer) save();
+		if (draft && unlocked) return closeTab();
 		setUnlocked(!unlocked);
 	});
 
@@ -1912,7 +2260,10 @@ export function createView(ctx) {
 	async function imported(ids) {
 		try {
 			const r = await api("/api/v1/views");
-			if (r.ok) self.setViews((await r.json()).views);
+			if (r.ok) {
+				const list = await r.json();
+				self.setViews(list.views, list.tabs);
+			}
 		} catch {
 			/* l'événement views suivra */
 		}
@@ -1920,32 +2271,68 @@ export function createView(ctx) {
 	}
 
 	// ---------- Entrées depuis app.js ----------
+	/** A default tab as a new view: as the player changed it, or only its look and colours when `blank`. */
+	function tabCopy({ tab: from, view: original, blank }, name) {
+		const { sections, look, colors } = tabs.find((v) => v.tab === from) ?? original;
+		return { name, sections: blank ? [] : sections, ...(look ? { look } : {}), ...(colors ? { colors } : {}) };
+	}
+
 	const self = {
 		/** Vues reçues (connexion, ou création / modification / suppression depuis n'importe quel écran). */
-		setViews(list) {
-			const incoming = list.find((v) => v.id === currentId);
-			// « Supprimer la vue » n'existe que s'il reste plus d'une vue : à redessiner quand ça change ailleurs.
-			const deletable = (views?.length ?? 0) > 1;
+		setViews(list, changedTabs = []) {
+			const shown = currentId;
+			const incoming = [...list, ...changedTabs].find((v) => v.id === shown);
 			// Pendant un glisser, une saisie ou avant notre propre enregistrement, la vue affichée fait foi.
 			const keep = view && incoming && busy();
 			views = keep ? list.map((v) => (v.id === view.id ? view : v)) : list;
-			ctx.onViewsChanged(views);
-			if (currentId === null) return;
-			if (!incoming) return ctx.onMissing();
-			if (unlocked && !keep && view && deletable !== views.length > 1) render();
+			tabs = keep ? changedTabs.map((v) => (v.id === view.id ? view : v)) : changedTabs;
+			ctx.onViewsChanged(views, tabs);
+			// Another view was opened from there.
+			if (currentId === null || currentId !== shown) return;
+			if (!incoming) {
+				if (!view?.tab) return tab ? undefined : ctx.onMissing();
+				// Tab open here but not saved yet, or reset on another screen.
+				if (!draft && !busy() && !unlocked) closeTab();
+				return;
+			}
 			if (keep || (view && JSON.stringify(incoming) === JSON.stringify(view))) return;
 			view = structuredClone(incoming);
+			draft = false;
 			render();
 		},
-		/** Affiche une vue (onglet choisi) ; `null` : aucune. Un enregistrement en attente de la vue précédente part d'abord. */
-		show(id) {
-			if (id === currentId) return;
+		/** The original of a tab always drawn as a view came in, or changed language. */
+		tabOriginalLoaded() {
+			if (!tab || currentId !== `tab-${tab}` || (view && (!draft || unlocked))) return;
+			currentId = null;
+			this.show(`tab-${tab}`, tab);
+		},
+		/**
+		 * Affiche une vue (onglet choisi) ; `null` : aucune. Un enregistrement en attente de la vue précédente part d'abord.
+		 * `defaultTab`: the default tab chosen, shown as the player changed it (`id`) or as it is (`null`).
+		 */
+		show(id, defaultTab = null) {
+			const left = tab !== defaultTab;
+			tab = defaultTab;
+			if (id === currentId && !left) return renderLock();
 			if (saveTimer) save();
 			closeMenu();
+			// A default tab opens and is left locked.
+			if ((left || id === null) && unlocked) {
+				unlocked = false;
+				ctx.storage.set(UNLOCK_KEY, "0");
+			}
+			draft = false;
+			colorsOpen = false;
 			currentId = id;
-			const found = views?.find((v) => v.id === id);
+			const found = [...(views ?? []), ...tabs].find((v) => v.id === id);
 			view = found ? structuredClone(found) : null;
-			if (id !== null && views && !found) return ctx.onMissing();
+			const original = !found && defaultTab && id === `tab-${defaultTab}` ? ctx.tabDrawnAsView?.(defaultTab) : null;
+			if (original) {
+				view = { id, tab: defaultTab, ...structuredClone(original) };
+				draft = true;
+			}
+			renderLock();
+			if (id !== null && views && !view && !defaultTab) return ctx.onMissing();
 			render();
 		},
 		/** « ＋ » : crée une vue vide et renvoie son id (ou `null`), à ouvrir déverrouillée. */
@@ -1959,7 +2346,8 @@ export function createView(ctx) {
 			const fail = (key) => (ctx.showMessage(t(key)), null);
 			if (views && views.length >= MAX_VIEWS) return fail("tooManyViews");
 			const names = (views ?? []).map((v) => v.name);
-			const body = template ? { template: template.id, name: uniqueName(template.name, names) } : { name: newViewName() };
+			// A default tab: copied whole, or only its look and colours on an empty view.
+			const body = template?.body ?? (template?.tab ? tabCopy(template, template.blank ? newViewName() : copyName(template.name, t("copyWord"), names)) : template ? { template: template.id, name: uniqueName(template.name, names) } : { name: newViewName() });
 			try {
 				const r = await api("/api/v1/views", { method: "POST", body: JSON.stringify(body) });
 				if (await tokenRefused(r)) {
@@ -1970,7 +2358,7 @@ export function createView(ctx) {
 				if (!r.ok) return fail("viewSaveFailed");
 				const created = await r.json();
 				if (!views?.some((v) => v.id === created.id)) views = [...(views ?? []), created];
-				ctx.onViewsChanged(views);
+				ctx.onViewsChanged(views, tabs);
 				return created.id;
 			} catch {
 				return fail("viewSaveFailed");
@@ -1984,6 +2372,7 @@ export function createView(ctx) {
 		lock() {
 			if (!unlocked) return;
 			if (saveTimer) save();
+			if (draft) return closeTab();
 			setUnlocked(false);
 		},
 		/** Déverrouille et place le curseur dans le nom (vue tout juste créée). */
@@ -1992,6 +2381,12 @@ export function createView(ctx) {
 			const input = root.querySelector(".vname-input");
 			input?.focus();
 			input?.select();
+		},
+		/** Name of an item as it shows (also for one of another view). */
+		/** `live`: latest state, which holds the names (this view gets none while another tab is shown). */
+		itemLabel: (item, live) => {
+			if (live) state = live;
+			return shownLabel(item);
 		},
 		/** Vue intégrée (mode `fixed`) : affiche cette vue telle quelle. */
 		setFixedView(v) {
@@ -2012,6 +2407,7 @@ export function createView(ctx) {
 		setVisible(v) {
 			visible = v;
 			if (v) pollRaw();
+			paintColors();
 			renderLock();
 			if (!v) closeMenu();
 		},

@@ -27,7 +27,7 @@ export type Level = "ok" | "warn" | "bad" | "none";
 
 export type Reading =
 	| { available: false }
-	/** `cap` (health only): the most health can come back to, in percent, when the game lowers its max (an injury). */
+	/** `cap`: the most the gauge can come back to, in percent, when the game lowers its max (e.g. health after an injury). */
 	| { available: true; kind: "percent"; percent: number; level: Level; cap?: number }
 	| { available: true; kind: "number"; value: number; bar?: number; level: Level }
 	| { available: true; kind: "bool"; value: boolean }
@@ -54,35 +54,35 @@ function bodyLevel(c: number): Level {
 	return "bad";
 }
 
-/**
- * Health is read on a fixed scale of 100: the game lowers `max` along with `current` (an injury caps the health that can
- * come back), so `current / max` would read 100 % while the game shows 95 %.
- */
-const HEALTH_SCALE = 100;
+/** `Gauge{current, max}` as the game sends it; proto3 drops zeros, so a missing field is 0. `undefined` without the gauge. */
+export function rawGauge(id: DisplayValueId, actor: Obj | undefined): { current: number; max: number } | undefined {
+	if (!GAUGE_VALUES.has(id)) return undefined;
+	const g = obj(obj(actor?.vitals)?.[id]);
+	return g ? { current: num(g.current), max: num(g.max) } : undefined;
+}
+const GAUGE_VALUES: ReadonlySet<DisplayValueId> = new Set(["health", "oxygen", "hunger", "thirst", "body_temperature"]);
 
 /**
- * Jauge `Gauge{current, max}` en pourcentage borné ; sous-message absent ou sans `max` → indisponible.
- * `scale` remplace `max` comme référence quand elle est donnée (santé).
+ * Full scale of a gauge. The game lowers `max` along with `current` (an injury caps the health that can come back), so
+ * `current / max` would read 100 % while the game shows 80 %. Health, hunger and thirst go to 100; the game sends
+ * oxygen from 0 to 1.
  */
-function percentOf(gauge: unknown, scale?: number): Reading {
-	const g = obj(gauge);
-	if (!g) return UNAVAILABLE;
-	const max = scale ?? num(g.max);
-	if (max <= 0) return UNAVAILABLE;
-	const percent = clamp((num(g.current) / max) * 100, 0, 100);
-	return { available: true, kind: "percent", percent, level: gaugeLevel(percent) };
+function fullScale(id: "health" | "oxygen" | "hunger" | "thirst", max: number): number {
+	return Math.max(id === "oxygen" && max <= 1 ? 1 : 100, max);
 }
 
 /**
- * Health's `max` from the game, in percent of the fixed scale, when it is below 100 (an injury): health can only come
- * back up to it. No cap when `max` is absent (proto3 drops 0) or at the full scale.
+ * Gauge in percent of its full scale. `max` below the full scale becomes `cap`: the value can only come back up to it.
+ * Without the gauge → unavailable; without a `max`, health is still read (scale of 100), the others are unavailable.
  */
-function withHealthCap(reading: Reading, gauge: unknown): Reading {
-	if (!reading.available || reading.kind !== "percent") return reading;
-	const max = num(obj(gauge)?.max);
-	if (max <= 0) return reading;
-	const cap = clamp((max / HEALTH_SCALE) * 100, 0, 100);
-	return cap < 100 ? { ...reading, cap: Math.max(cap, reading.percent) } : reading;
+function percentOf(id: "health" | "oxygen" | "hunger" | "thirst", actor: Obj): Reading {
+	const g = rawGauge(id, actor);
+	if (!g || (g.max <= 0 && id !== "health")) return UNAVAILABLE;
+	const full = fullScale(id, g.max);
+	const percent = clamp((g.current / full) * 100, 0, 100);
+	const reading: Reading = { available: true, kind: "percent", percent, level: gaugeLevel(percent) };
+	if (g.max > 0 && g.max < full) reading.cap = Math.max((g.max / full) * 100, percent);
+	return reading;
 }
 
 /**
@@ -98,11 +98,10 @@ export function readValue(id: DisplayValueId, actor: Obj | undefined): Reading {
 
 	switch (id) {
 		case "health":
-			return withHealthCap(percentOf(vitals.health, HEALTH_SCALE), vitals.health);
 		case "oxygen":
 		case "hunger":
 		case "thirst":
-			return percentOf(vitals[id]);
+			return percentOf(id, actor);
 		case "body_temperature": {
 			const g = obj(vitals.body_temperature);
 			if (!g) return UNAVAILABLE;

@@ -8,6 +8,8 @@ import type { Route } from "../http.js";
 import { actionRights, confirmRequired, needsConfirm } from "../rights.js";
 
 export const TRIGGER_TIMEOUT_MS = 2000;
+/** Longest hold the game accepts (CIG docs: longer ones are cut to 10 s). */
+export const MAX_HOLD_MS = 10_000;
 /** Ordre des groupes : perso, vaisseau, puis les autres catégories par ordre alphabétique. */
 const KNOWN_ORDER = [...ACTOR_GROUPS, ...SHIP_GROUPS].map((g) => g.category);
 
@@ -47,6 +49,9 @@ export function actionRoutes(deps: { game: Pick<GameApi, "trigger">; source: Pic
 			handle: async ({ params, body, caller, mark }) => {
 				// Comparaison sans casse ni espaces : le jeu pourrait accepter « V_EJECT » ou « v_eject ».
 				const name = params.name.trim().toLowerCase();
+				// Absent or 0: a normal press. Whether the action can be held is the game's call (HOLD_NOT_ALLOWED).
+				const holdMs = (body as { hold_ms?: unknown } | undefined)?.hold_ms ?? 0;
+				if (typeof holdMs !== "number" || !Number.isInteger(holdMs) || holdMs < 0 || holdMs > MAX_HOLD_MS) return { status: 400, json: { error: "invalid_hold_ms" } };
 				// Catégorie de l'action (liste connue du jeu), puis dangereuse / protégée : une seule règle, `can`.
 				await deps.source.getActions();
 				const allowed = actionRights(caller, deps.source.getSnapshot()).check(name);
@@ -55,7 +60,7 @@ export function actionRoutes(deps: { game: Pick<GameApi, "trigger">; source: Pic
 				if (needsConfirm(caller, name) && (body as { confirm?: unknown } | undefined)?.confirm !== true) return confirmRequired(name);
 				// Toute action dangereuse envoyée (protégée ou non) est marquée « sensible » au journal du jeton.
 				if (DANGEROUS_ACTIONS.has(name)) mark("sensitive", name);
-				const result = await deps.game.trigger(params.name, TRIGGER_TIMEOUT_MS);
+				const result = await deps.game.trigger(params.name, TRIGGER_TIMEOUT_MS + holdMs, holdMs || undefined);
 				return result.ok ? { status: 200, json: { ok: true } } : { status: 502, json: result };
 			},
 		},

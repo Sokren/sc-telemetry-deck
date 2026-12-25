@@ -10,15 +10,16 @@ The full contract is the OpenAPI file that the app serves.
 | Property | Value |
 |---|---|
 | Base URL | `http://127.0.0.1:8743` |
-| Contract | OpenAPI 3, version **1.24.0** (0.5.4: 1.23.0; 0.5.2: 1.22.0; 0.5.1: 1.21.0; 0.4.0: 1.17.0) |
+| Contract | OpenAPI 3, version **1.25.0** (0.5.5: 1.24.0; 0.5.4: 1.23.0; 0.5.2: 1.22.0; 0.5.1: 1.21.0; 0.4.0: 1.17.0) |
 | Contract file | `GET /api/v1/openapi.json` (no token needed) |
 | Interactive docs | Swagger UI at `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
+| Language | Texts in English. Add `?lang=fr` for French (since contract 1.25.0, `Accept-Language` is not read) |
 | Real time | Server-Sent Events (SSE) at `/api/v1/events` |
 
 ## Prerequisites
 
-- The web app runs (`sc-telemetry-web.exe`, the portable zip, or `npm run start:web`).
+- The web app runs (`sc-telemetry-web-<version>.exe`, the portable zip, or `npm run start:web`).
 - For game data: Star Citizen runs with the local API turned on, and your character has spawned. See [the game API](game-telemetry-api.md#enable-the-api).
 
 ## Authentication
@@ -31,13 +32,14 @@ Every endpoint except `/api/v1/openapi.json` needs a token.
 | Device token (`sct_dev_…`) | Everywhere: one per paired tablet or phone | The page's rights, without the administration routes |
 | External token (`sct_ext_…`) | This PC, or the network if its option is set | Its level, or rights chosen one by one (see below) |
 | Plugin token (`sct_plg_…`) | This PC only | What the player granted the plugin: a level or rights chosen one by one, plus the allowed views |
+| Overlay key (`sct_ovl_…`) | This PC only | Reading only, on the few routes an overlay page uses. It is in the address of the overlays (`?overlay=<id>&t=<KEY>`) |
 
 - Send the token in a header: `Authorization: Bearer <TOKEN>`.
 - The app stores the admin token in `%APPDATA%\SC Telemetry Deck\settings.json`, and only the hash of each device token.
 - Browsers cannot add headers to `EventSource` or to a page link: pass the admin or device token as `?t=<TOKEN>` instead.
 - External tokens work only in the `Authorization` header, and only on the routes their rights allow. They are created from the PC with `POST /api/v1/access/tokens`.
 - The app gives a plugin token when it starts the plugin, in the `SC_TELEMETRY_TOKEN` environment variable (with `SC_TELEMETRY_URL`, and `SC_TELEMETRY_PAGE_PORT` for a plugin with a page). It is new at each start, kept in memory only, and works like an external token: in the `Authorization` header, on this PC, within its rights (`GET /api/v1/access/me`).
-- Administration routes: `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` and `POST /api/v1/plugins/self/rights-request`, for the plugin's own token, and `GET /api/v1/plugins/calls` and `POST /api/v1/plugins/{id}/call/{command}`, for calling a plugin), `PUT /api/v1/update`, `POST /api/v1/update/check`. Not `POST /api/v1/lan/pair` (no token: the invitation code) nor `PUT /api/v1/lan/devices/self` (the device's own token).
+- Administration routes: `/api/v1/lan*`, `/api/v1/overlays*` (except `GET /api/v1/overlays/page`), `/api/v1/access/*`, `/api/v1/plugins*` (except `GET /api/v1/plugins/pages` and `POST /api/v1/plugins/{id}/page-ticket`, also used by a phone's page, and `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` and `POST /api/v1/plugins/self/rights-request`, for the plugin's own token, and `GET /api/v1/plugins/calls` and `POST /api/v1/plugins/{id}/call/{command}`, for calling a plugin), `PUT /api/v1/update`, `POST /api/v1/update/check`. Not `POST /api/v1/lan/pair` (no token: the invitation code) nor `PUT /api/v1/lan/devices/self` (the device's own token).
 - A device gets its token by pairing: ⚙ Options → Tablet / phone → **Add a device** shows a QR code (one-time link `?pair=<code>`, 2 minutes); the device's page calls `POST /api/v1/lan/pair` with the code and gets its token once. **Remove** (`DELETE /api/v1/lan/devices/{id}`) ends that token at once.
 - Devices join over **HTTPS** by default (since contract 1.18.0), on the same port: TLS 1.3 with a certificate from a local authority made on this PC (1 year, limited to private addresses), or the player's own certificate. Plain HTTP can stay open as well (`"http": true` in `PUT /api/v1/lan`, at least one of the two). The PC itself (`127.0.0.1`) always stays in HTTP. `GET /ca.crt` (no token) downloads the local authority, to install on a device so the browser stops warning.
 - A tool on **another machine** (external token with its network option) uses the same port. In HTTPS, give it the local authority (DER file from `/ca.crt`; convert to PEM if needed with `openssl x509 -inform der -in ca.crt -out ca.pem`): `curl --cacert ca.pem`, `NODE_EXTRA_CA_CERTS=ca.pem` for Node, `verify="ca.pem"` for Python `requests`. In plain HTTP it works only while HTTP is open; otherwise it gets a `308` to `https://`, and its token has already gone in clear. A tool on the PC itself (`127.0.0.1`) stays in HTTP and changes nothing. Updating from 0.4.0 keeps HTTP open when devices are paired or an external token is allowed on the network.
@@ -60,6 +62,8 @@ An action category added by a game patch stays closed for such a token, unless i
 
 `GET /api/v1/access/me` answers every running token, whatever its level.
 A stopped token, or one used off the PC without its `lan` option, is still refused.
+
+After **5 refused calls** (`401`, `403`) within 10 minutes, the app **pauses** the external token: every call gets `403` with the reason `stopped`, until the player resumes it. A tool that gets `level` should therefore stop repeating the call. A plugin's token is never paused.
 
 - Rights are checked on every call: read them at start, and again after a 403.
 - Test the rights in `can`, not the level name. Ignore keys you do not know.
@@ -143,15 +147,17 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/character` | Position, crew role, condition (alive, downed, dead), mode, location, armistice zone, CrimeStat, tracked mission |
-| `GET` | `/api/v1/vitals` | All vitals with text, unit, level (`ok`, `warn`, `bad`) and percent |
+| `GET` | `/api/v1/vitals` | All vitals with text, unit, level (`ok`, `warn`, `bad`) and percent. Gauges (`health`, `oxygen`, `hunger`, `thirst`, `body_temperature`) also carry `current` and `max` as the game sends them (since contract 1.25.0) |
 | `GET` | `/api/v1/vitals/{id}` | One vital (`health`, `oxygen`, `hunger`, `thirst`, `body_temperature`…) |
+
+`percent` is on the full scale. When the game lowers a gauge's `max`, for example health after a serious injury, `cap` says how far it can come back: health at 80 with a max of 80 gives `percent: 80`, `cap: 80`, not 100 %.
 
 ### Ship
 
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/ship/status` | Ship card, instruments, warning lights, quantum travel, shields in detail (`shields`: faces, down, weakest face, recharging, since 1.20.0) |
-| `GET` | `/api/v1/ship/functions` | The 18 ship functions and their state |
+| `GET` | `/api/v1/ship/functions` | The 25 ship functions and their state |
 | `GET` | `/api/v1/ship/functions/{id}` | One function (`gear`, `lights`, `vtol`, `decoupled`, `master_nav`, `power_engines`…) |
 | `POST` | `/api/v1/ship/functions/{id}/press` | Press a function. Body: `{"mode": "toggle" \| "on" \| "off"}` |
 
@@ -159,7 +165,8 @@ These codes are stable: new ones may be added, none is renamed or removed.
 
 - `toggle` sends the command opposite to the state read.
 - `on` and `off` send nothing when the function is already in that state (`decision: "noop"`).
-- `409` when the ship lacks the function (`code: "unavailable"`) or no command fits the state read (`code: "no_command"`: unknown state with no toggle, read-only cruise control).
+- `409` when the ship lacks the function (`code: "unavailable"`) or no command fits the state read (`code: "no_command"`: unknown state with no toggle, read-only cruise control, ESP and stability).
+- In stealth mode, `master_nav` is `off` with the word `STEALTH` (since contract 1.25.0): `toggle` and `on` send NAV, `off` sends SCM.
 - Main power, doors and locks work both ways: turning off, opening and unlocking are sent.
 
 ### Actions
@@ -167,7 +174,9 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/actions` | Actions the game accepts, grouped by category, with labels |
-| `POST` | `/api/v1/actions/{name}/trigger` | Trigger one action by name (`v_lights_on`, `emote_wave`…) |
+| `POST` | `/api/v1/actions/{name}/trigger` | Trigger one action by name (`v_lights_on`, `emote_wave`…). Optional body: `{"hold_ms": 1500}` |
+
+`hold_ms` (since contract 1.25.0) keeps the action pressed, like the game's own field: 0 to 10,000 ms, only for actions listed with `holdable: true`. For example, `v_invoke_ping` held sends a charged ping. A value out of range gives `400 invalid_hold_ms`; the game refuses a hold on another action (`502`, `TRIGGER_GAME_ACTION_STATUS_HOLD_NOT_ALLOWED`).
 
 ### Morse
 
@@ -183,11 +192,26 @@ These codes are stable: new ones may be added, none is renamed or removed.
 | `GET` | `/api/v1/keys/image` | “Stream Deck key” image of a view item (page only) |
 | `GET` | `/api/v1/views` | List the views (10 at most) |
 | `POST` | `/api/v1/views` | Create a view, blank or from a template (`{"template": "instrument_panel", "name": "…"}`) |
-| `GET` | `/api/v1/views/templates` | View templates (`xeneon_pilot`, `instrument_panel`), `?lang=fr` or `en` |
+| `GET` | `/api/v1/views/templates` | View templates (`character_tab`, `quick_tab`, `rpg_tab`, `ship_tab`, `instrument_panel`, `xeneon_pilot`…), `?lang=fr` or `en` |
+| `PUT` | `/api/v1/views/tabs/{tab}` | Replace a default tab (`character`, `quick`, `rpg`, `ship`, `instrument`) with your version of it |
+| `DELETE` | `/api/v1/views/tabs/{tab}` | Bring the original tab back |
 | `PUT` | `/api/v1/views/{id}` | Save a view |
 | `DELETE` | `/api/v1/views/{id}` | Delete a view |
 | `GET` | `/api/v1/views/export` | Export one view (`?id=`) or all, as JSON or as a `SCTD1:` code (`&as=code`) |
 | `POST` | `/api/v1/views/import` | Import views (`?dry_run=1` for a preview) |
+
+### Overlays
+
+Since contract 1.25.0, on the PC only.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/overlays` | What can be shown over the game or in OBS (cards, views and their sections, plugins), with its tab, parts, address, place, width and background |
+| `PUT` | `/api/v1/overlays` | Shared state: `placing`, `hidden`, `look` (display options the overlays follow) |
+| `PUT` | `/api/v1/overlays/{id}` | One overlay: `on`, `x`, `y`, `width` (px), `opacity` (background, 0 to 100), `captured` (shown in screen captures too), `hide` (ids of the `parts` left out) |
+| `GET` | `/api/v1/overlays/page?id=…` | What the page of an overlay needs (overlay key) |
+| `POST` | `/api/v1/overlays/start` | Start the overlay program (`404 not_installed` if its folder is not next to the app) |
+| `POST` | `/api/v1/overlays/program` | Sign of life of the overlay program (`{"running": true}`, every second) |
 
 ### Tablet and phone access
 
@@ -240,7 +264,7 @@ curl -H "Authorization: Bearer <TOKEN>" http://127.0.0.1:8743/api/v1/ship/functi
 ```
 
 ```json
-{"id":"gear","name":"Landing gear","label":"Gear","state":"on","word":"DOWN","words":{"on":"DOWN","off":"UP"}}
+{"id":"gear","name":"Landing gear","label":"Gear","state":"on","word":"DEPLOYED","words":{"on":"DEPLOYED","off":"RETRACTED"}}
 ```
 
 `state` is `on`, `off`, `moving-on`, `moving-off`, `unavailable` (the ship has no such function) or `unknown` (no reliable data).
@@ -297,7 +321,7 @@ data: {"views":[…]}
 | Event | When | Content |
 |---|---|---|
 | `status` | On connection, then when it changes | Same object as `GET /api/v1/status` |
-| `state` | When a value changes, 4 per second at most | `vitals`, `ship`, `character`, `shipStatus`, `morse` |
+| `state` | When a value changes, 4 per second at most | `vitals`, `ship`, `character`, `shipStatus`, `game`, `morse` |
 | `views` | On connection, then when a view is created, saved or deleted | Same object as `GET /api/v1/views` |
 
 The server sends a `: ping` comment every 15 seconds.
@@ -315,6 +339,7 @@ A plugin with its own web page shows it in a 🧩 tab, inside a fully isolated f
 
 - **Its port**: write `"page": {}` in `plugin.json` and the app picks a free port at each launch, given in the `SC_TELEMETRY_PAGE_PORT` environment variable (since contract 1.16.0): two plugins never fight over a port. A fixed port (`"page": { "port": 8811 }`) still works and is given in the same variable; the Plugins window warns when two plugins declare the same one. Bind `127.0.0.1` on that port, then announce it with `POST /api/v1/plugins/self/page` `{"port": <port>}` and the plugin's token.
 - **Its place**: a page only used to set the plugin up writes `"page": { "tab": "settings" }` (since contract 1.24.0). It goes in the shared **Plugin settings** tab, with the others, instead of a tab of its own. The player can choose the other place in the Plugins window. An older app ignores `tab`: do not raise `contract` for it.
+- **Its overlay**: a plugin that draws a see-through page of its own writes `"overlay": { "port": 8815, "path": "/overlay.html", "width": 320, "height": 320 }` (since contract 1.25.0). The app lists it with its overlays if the player accepts it (`overlay` of `POST /api/v1/plugins/{id}/enable`). The plugin serves this page itself on `127.0.0.1`, without a token, so it must hold nothing private. An older app ignores `overlay`.
 
 - Buttons send commands with `POST _sct/cmd` (`{ "command", "args" }`); the app checks them against `commands` in `plugin.json`. Its preflight (`OPTIONS`) is always granted to the frame, so a refusal stays readable: `403 ticket_invalid` (ticket ended, for instance after a restart of the app) or `503 page_unavailable` (plugin stopped, page withdrawn).
 - On `403 ticket_invalid`, the page can ask the app for a new ticket: `window.parent.postMessage({ type: "sct.renew" }, "*")`. The app accepts it only from one of its plugin frames, at most once every 10 seconds per plugin, and reloads the frame with a new ticket, like the ↻ Reload button.

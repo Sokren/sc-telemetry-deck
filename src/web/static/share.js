@@ -306,36 +306,93 @@ export function openImport(ctx, onImported) {
 	area.focus();
 }
 
+/** Pictures of the default tabs (static/tab-<tab>-<lang>.webp), in the order of the bar. */
+const TAB_PICTURES = ["character", "quick", "rpg", "ship", "instrument"];
+
 /**
- * Fenêtre « Nouvelle vue » : Vierge, puis les modèles de l'appli (GET /api/v1/views/templates) avec leur
- * description et la taille d'écran conseillée. `onPick(null)` = vierge, `onPick({ id, name })` = modèle.
+ * « New view » window: the app's tabs with their picture and an empty view as cards, then the other templates
+ * (GET /api/v1/views/templates). One is chosen, the buttons at the bottom create the view. `onPick(null)` = empty view,
+ * `onPick({ tab, name, view, blank? })` = copy of a tab or only its look, `onPick({ id, name })` = template.
  */
 export function openNewView(ctx, onPick) {
 	const { t, fmt, api, lang } = ctx;
 	const dlg = dialog(t("newViewTitle"));
-	const list = el("div", "vnew-list");
-	const choice = (title, text, extra, pick) => {
-		const b = button("vnew-opt");
-		b.append(el("b", "", title), el("span", "", text));
-		if (extra) b.append(el("small", "", extra));
-		b.addEventListener("click", () => {
-			dlg.close();
-			pick();
-		});
-		return b;
-	};
-	list.append(choice(t("templateBlank"), t("templateBlankText"), "", () => onPick(null)));
+	dlg.classList.add("vnew-dlg");
+	const cards = el("div", "vnew-cards");
+	const others = el("div", "vnew-others");
+	others.hidden = true;
 	const note = el("div", "vnew-note", t("templatesLoading"));
-	dlg.append(el("p", "vnew-intro", t("newViewIntro")), list, note);
-	footer(dlg, t);
+	const cancel = button("", t("cancel"));
+	cancel.addEventListener("click", () => dlg.close());
+	const look = button("", t("newTabBlank"));
+	const create = button("primary");
+	create.autofocus = true;
+	const foot = el("div", "vnew-foot");
+	foot.append(cancel, look, create);
+
+	/** Chosen card: its button, the text of the main button, what it creates, and the empty view with its look if any. */
+	let chosen = null;
+	const choose = (choice) => {
+		chosen?.node.setAttribute("aria-pressed", "false");
+		chosen = choice;
+		choice.node.setAttribute("aria-pressed", "true");
+		create.textContent = choice.label;
+		look.hidden = !choice.look;
+	};
+	const finish = (value) => {
+		dlg.close();
+		onPick(value);
+	};
+	create.addEventListener("click", () => chosen && finish(chosen.value));
+	look.addEventListener("click", () => chosen?.look && finish(chosen.look));
+	const selectable = (node, choice) => {
+		node.setAttribute("aria-pressed", "false");
+		const mine = { node, ...choice };
+		node.addEventListener("click", () => choose(mine));
+		return mine;
+	};
+	const card = (title, text, picture, choice) => {
+		const node = button("vnew-card");
+		const pic = el("span", "vnew-pic");
+		if (picture) {
+			const img = el("img");
+			Object.assign(img, { src: picture, alt: "" });
+			pic.append(img);
+		} else {
+			pic.classList.add("vnew-plus");
+			pic.textContent = "+";
+		}
+		node.append(pic, el("b", "", title), el("span", "vnew-text", text));
+		return selectable(node, choice);
+	};
+	const blank = card(t("templateBlank"), t("templateBlankText"), "", { label: t("newCreateBlank"), value: null });
+	cards.append(blank.node);
+	choose(blank);
+
+	dlg.append(el("p", "vnew-intro", t("newViewIntro")), cards, others, note, foot);
 	document.body.append(dlg);
 	dlg.showModal();
 	api(`/api/v1/views/templates?lang=${lang()}`)
 		.then((r) => (r.ok ? r.json() : Promise.reject()))
 		.then(({ templates }) => {
 			note.remove();
-			for (const tp of templates)
-				list.append(choice(tp.name, tp.description, fmt("templateSize", tp.size.width, tp.size.height), () => onPick({ id: tp.id, name: tp.name })));
+			const tabs = TAB_PICTURES.map((tab) => templates.find((tp) => tp.tab === tab)).filter(Boolean);
+			const made = tabs.map((tp) => {
+				const value = { tab: tp.tab, name: tp.name, view: tp.view };
+				return card(tp.name, t(`newTab_${tp.tab}`), `/tab-${tp.tab}-${lang() === "fr" ? "fr" : "en"}.webp`, { label: fmt("newTabCopy", tp.name), value, look: { ...value, blank: true } });
+			});
+			blank.node.before(...made.map((m) => m.node));
+			// Nothing chosen by hand yet: the first tab.
+			if (chosen === blank && made.length) choose(made[0]);
+			for (const tp of templates.filter((x) => !x.tab)) {
+				const text = `${tp.description} ${fmt("templateSize", tp.size.width, tp.size.height)}`;
+				const choice = { label: fmt("newCreate", tp.name), value: { id: tp.id, name: tp.name } };
+				const made = card(tp.name, text, `/template-${tp.id}-${lang() === "fr" ? "fr" : "en"}.webp`, choice);
+				made.node.classList.add("vnew-wide");
+				others.append(made.node);
+			}
+			others.prepend(el("span", "vnew-sub", t("newOthers")));
+			others.hidden = false;
 		})
 		.catch(() => (note.textContent = t("templatesFailed")));
 }

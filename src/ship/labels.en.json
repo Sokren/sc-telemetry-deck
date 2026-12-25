@@ -1,10 +1,10 @@
 {
 	"functions": {
-		"gear": { "name": "Landing gear", "label": "Gear", "on": "DOWN", "off": "UP" },
+		"gear": { "name": "Landing gear", "label": "Gear", "on": "DEPLOYED", "off": "RETRACTED" },
 		"lights": { "name": "Lights", "label": "Lights", "on": "ON", "off": "OFF" },
-		"vtol": { "name": "VTOL", "label": "VTOL", "on": "ON", "off": "OFF" },
-		"transform": { "name": "Transformation", "label": "Transform", "on": "DEPLOYED", "off": "STOWED" },
-		"decoupled": { "name": "Decoupled mode", "label": "Decoupled", "on": "DECOUPLED", "off": "COUPLED" },
+		"vtol": { "name": "VTOL", "label": "VTOL", "on": "DEPLOYED", "off": "RETRACTED" },
+		"transform": { "name": "Transformation", "label": "Transform", "on": "DEPLOYED", "off": "RETRACTED" },
+		"decoupled": { "name": "Coupled / decoupled mode", "label": "Coupling", "on": "DECOUPLED", "off": "COUPLED" },
 		"gsafe": { "name": "G-safe", "label": "G-safe", "on": "ON", "off": "OFF" },
 		"cruise": { "name": "Cruise control (read only)", "label": "Cruise", "on": "ON", "off": "OFF" },
 		"proximity": { "name": "Proximity assist", "label": "Proximity", "on": "ON", "off": "OFF" },
@@ -21,9 +21,9 @@
 		"power_weapons": { "name": "Weapon power", "label": "Weapons", "on": "ON", "off": "OFF" },
 		"power_shields": { "name": "Shield power", "label": "Shields", "on": "ON", "off": "OFF" },
 		"power_main": { "name": "Main power", "label": "Power", "on": "ON", "off": "OFF" },
-		"gimbals": { "name": "Weapon gimbals", "label": "Gimbals", "on": "LOCKED", "off": "FREE" },
+		"gimbals": { "name": "Weapon gimbals", "label": "Gimbals", "on": "LOCKED", "off": "UNLOCKED" },
 		"staggered_fire": { "name": "Staggered fire", "label": "Staggered", "on": "ON", "off": "OFF" },
-		"doors_closed": { "name": "Doors (close / open)", "label": "Doors", "on": "CLOSED", "off": "OPEN" },
+		"doors_closed": { "name": "Doors (close / open)", "label": "Doors", "on": "CLOSED", "off": "OPENED" },
 		"doors_locked": { "name": "Door locks (lock / unlock)", "label": "Locks", "on": "LOCKED", "off": "UNLOCKED" }
 	}
 }

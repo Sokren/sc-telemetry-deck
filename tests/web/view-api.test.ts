@@ -47,7 +47,7 @@ describe("/api/v1/views", () => {
 		const fr = await s.call("GET", "/api/v1/views?lang=fr");
 		expect(fr.status).toBe(200);
 		validateResponse("/api/v1/views", "GET", 200, fr.body);
-		expect(fr.body).toEqual({ views: [{ id: "main", name: "Ma vue", sections: defaultLayout("fr").sections }] });
+		expect(fr.body).toEqual({ views: [{ id: "main", name: "Ma vue", sections: defaultLayout("fr").sections }], tabs: [] });
 		expect((await s.call("GET", "/api/v1/views?lang=en")).body.views[0].name).toBe("My view");
 	});
 
@@ -72,13 +72,14 @@ describe("/api/v1/views", () => {
 		const list = await s.call("GET", "/api/v1/views/templates?lang=en");
 		expect(list.status).toBe(200);
 		validateResponse("/api/v1/views/templates", "GET", 200, list.body);
-		expect(list.body.templates.map((t: any) => t.id)).toEqual(["xeneon_pilot", "instrument_panel", "character_sheet", "quick_commands", "mining"]);
-		expect(list.body.templates[0]).toMatchObject({ id: "xeneon_pilot", name: "Xeneon Edge – pilot", size: { width: 2560, height: 720 } });
+		expect(list.body.templates.map((t: any) => t.id)).toEqual(["character_tab", "quick_tab", "rpg_tab", "ship_tab", "instrument_panel", "xeneon_pilot"]);
+		expect(list.body.templates.map((t: any) => t.tab).filter(Boolean)).toEqual(["character", "quick", "rpg", "ship", "instrument"]);
+		expect(list.body.templates[5]).toMatchObject({ id: "xeneon_pilot", name: "Xeneon Edge – pilot", size: { width: 2560, height: 720 } });
 		const made = await s.call("POST", "/api/v1/views?lang=fr", { body: { template: "xeneon_pilot" } });
 		expect(made.status).toBe(201);
 		validateResponse("/api/v1/views", "POST", 201, made.body);
 		expect(made.body).toMatchObject({ name: "Xeneon Edge – pilote", look: "cockpit" });
-		expect(made.body.sections.map((x: any) => x.width)).toEqual(["full", "third", "third", "third", "third"]);
+		expect(made.body.sections.map((x: any) => x.width)).toEqual(["third", "two_thirds", "third", "third", "third"]);
 		const renamed = await s.call("POST", "/api/v1/views?lang=fr", { body: { template: "xeneon_pilot", name: "Mon Xeneon" } });
 		expect(renamed.body.name).toBe("Mon Xeneon");
 		const nope = await s.call("POST", "/api/v1/views", { body: { template: "nope" } });
@@ -104,6 +105,28 @@ describe("/api/v1/views", () => {
 		expect(made.body).toMatchObject({ name: "Instrument de bord", look: "instrument" });
 		const views = await s.call("GET", "/api/v1/views");
 		expect(views.body.views.some((v: any) => v.id === made.body.id)).toBe(true);
+	});
+
+	test("default tabs: changed in place, then reset; same checks as a view", async () => {
+		const s = await start();
+		const copy = (await s.call("GET", "/api/v1/views/templates?lang=en")).body.templates.find((t: any) => t.tab === "character").view;
+		const body = { ...copy, colors: { theme: "blue", accent: "#ff4fd8" } };
+		body.sections[0].items[0].color = "#00ff88";
+		const saved = await s.call("PUT", "/api/v1/views/tabs/character?lang=en", { body });
+		expect(saved.status).toBe(200);
+		validateResponse("/api/v1/views/tabs/{tab}", "PUT", 200, saved.body);
+		expect(saved.body).toMatchObject({ id: "tab-character", tab: "character", colors: { theme: "blue", accent: "#ff4fd8" } });
+		const list = await s.call("GET", "/api/v1/views?lang=en");
+		validateResponse("/api/v1/views", "GET", 200, list.body);
+		expect(list.body.views).toHaveLength(1);
+		expect(list.body.tabs).toEqual([saved.body]);
+		expect((await s.call("PUT", "/api/v1/views/tabs/character", { body: { name: 3 } })).body).toEqual({ error: "invalid_view" });
+		expect((await s.call("PUT", "/api/v1/views/tabs/nope", { body })).status).toBe(404);
+		expect((await s.call("DELETE", "/api/v1/views/tabs/character")).status).toBe(204);
+		const again = await s.call("DELETE", "/api/v1/views/tabs/character");
+		expect(again.status).toBe(404);
+		validateResponse("/api/v1/views/tabs/{tab}", "DELETE", 404, again.body);
+		expect((await s.call("GET", "/api/v1/views")).body.tabs).toEqual([]);
 	});
 
 	test("PUT : deux écrans modifient deux vues différentes, rien n'est perdu ; fichier écrit", async () => {
@@ -154,18 +177,18 @@ describe("/api/v1/views", () => {
 		expect(unknown.body).toEqual({ error: "unknown_view" });
 	});
 
-	test("DELETE : supprime, refuse la dernière vue et une vue inconnue", async () => {
+	test("DELETE : supprime, la dernière aussi, et refuse une vue inconnue", async () => {
 		const s = await start();
-		const last = await s.call("DELETE", "/api/v1/views/main");
-		expect(last.status).toBe(409);
-		validateResponse("/api/v1/views/{id}", "DELETE", 409, last.body);
-		expect(last.body).toEqual({ error: "last_view" });
 		const b = (await s.call("POST", "/api/v1/views", { body: { name: "B" } })).body;
 		expect((await s.call("DELETE", "/api/v1/views/main")).status).toBe(204);
 		expect((await s.call("GET", "/api/v1/views")).body.views.map((v: any) => v.id)).toEqual([b.id]);
 		const unknown = await s.call("DELETE", "/api/v1/views/main");
 		expect(unknown.status).toBe(404);
 		validateResponse("/api/v1/views/{id}", "DELETE", 404, unknown.body);
+		expect((await s.call("DELETE", `/api/v1/views/${b.id}`)).status).toBe(204);
+		const none = await s.call("GET", "/api/v1/views");
+		validateResponse("/api/v1/views", "GET", 200, none.body);
+		expect(none.body.views).toEqual([]);
 	});
 
 	test("flux SSE : vues envoyées à la connexion, puis après chaque changement", async () => {

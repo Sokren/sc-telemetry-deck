@@ -55,10 +55,10 @@ export class ActionLog {
 
 	/** Client du jeu qui journalise chaque action envoyée ; `position()` : position du perso au moment de l'envoi. */
 	wrap<G extends Pick<GameApi, "trigger">>(game: G, position: () => { locomotion: string; crewRole: string }): G {
-		const trigger = async (name: string, timeoutMs: number): Promise<TriggerResult> => {
+		const trigger = async (name: string, timeoutMs: number, holdMs?: number): Promise<TriggerResult> => {
 			const start = this.#now();
 			const where = position();
-			const result = await game.trigger(name, timeoutMs);
+			const result = await game.trigger(name, timeoutMs, holdMs);
 			const entry: ActionLogEntry = {
 				at: start,
 				action: name,

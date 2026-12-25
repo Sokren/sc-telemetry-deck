@@ -70,7 +70,7 @@ describe("état sur la frame réelle du Titan", () => {
 		["lights", "off"],
 		["decoupled", "off"],
 		["gsafe", "on"],
-		["proximity", "off"],
+		["proximity", "on"],
 		["esp", "on"],
 		["night_vision", "off"],
 		["master_nav", "off"],
@@ -121,15 +121,27 @@ describe("déploiement", () => {
 });
 
 describe("réglages de vol (Availability)", () => {
-	test("{} ou enabled faux → indisponible ; enabled sans active → off", () => {
-		expect(read("gsafe", withState((s) => (flight(s).settings.ifcs_g_safe = {})))).toBe("unavailable");
-		expect(read("gsafe", withState((s) => (flight(s).settings.ifcs_g_safe = { enabled: true })))).toBe("off");
+	test("emptied by the game → off ; enabled without active → on, waiting ; absent → unavailable", () => {
+		// Seen in game (2026-12-24): a setting the player turns off becomes `{}`.
+		expect(read("gsafe", withState((s) => (flight(s).settings.ifcs_g_safe = {})))).toBe("off");
+		expect(read("gsafe", withState((s) => (flight(s).settings = { ifcs_g_safe: {}, ifcs_core: {} })))).toBe("unavailable");
+		expect(read("gsafe", withState((s) => (flight(s).settings.ifcs_g_safe = { enabled: true })))).toBe("on");
+		// The core is the exception: enabled without active is a core that is offline.
+		expect(read("ifcs_core", withState((s) => (flight(s).settings.ifcs_core = { enabled: true })))).toBe("off");
 		expect(read("gsafe", withState((s) => delete flight(s).settings.ifcs_g_safe))).toBe("unavailable");
 	});
 
 	test("découplage = inverse de couplé", () => {
 		expect(read("decoupled", withState((s) => (flight(s).settings.ifcs_coupled = { enabled: true })))).toBe("on");
-		expect(read("decoupled", withState((s) => (flight(s).settings.ifcs_coupled = {})))).toBe("unavailable");
+		// Seen in game (2026-12-24): `{}` once decoupled.
+		expect(read("decoupled", withState((s) => (flight(s).settings.ifcs_coupled = {})))).toBe("on");
+		expect(read("decoupled", withState((s) => delete flight(s).settings.ifcs_coupled))).toBe("on");
+	});
+
+	test("no flight setting can be toggled → no decoupling either", () => {
+		expect(read("decoupled", withState((s) => (flight(s).settings = {})))).toBe("unavailable");
+		expect(read("decoupled", withState((s) => (flight(s).settings = { ifcs_coupled: {}, ifcs_core: {}, course_prediction: true })))).toBe("unavailable");
+		expect(read("decoupled", withState((s) => delete s.flight))).toBe("unavailable");
 	});
 
 	test("phares et vision nocturne allumés", () => {
@@ -156,7 +168,7 @@ describe("croisière (lecture seule, vérifiée en jeu le 22/11/2026)", () => {
 	});
 	test("aucune commande du jeu : lecture seule", () => {
 		expect(isReadOnly(SHIP_FUNCTIONS.find((f) => f.id === "cruise")!)).toBe(true);
-		expect(SHIP_FUNCTIONS.filter(isReadOnly).map((f) => f.id)).toEqual(["cruise"]);
+		expect(SHIP_FUNCTIONS.filter(isReadOnly).map((f) => f.id)).toEqual(["cruise", "esp", "stability"]); // the last two: commands the game ignores
 	});
 });
 
@@ -202,10 +214,10 @@ describe("nouvelles fonctions IFCS (PTU 5.0.205.26720, 18/12/2026)", () => {
 	const ids = ["speed_limiter", "gravity_comp", "stability", "wind_comp", "ifcs_core"] as const;
 	const fields = ["ifcs_speed_limiter", "ifcs_gravity_compensation", "ifcs_stability", "ifcs_wind_compensation", "ifcs_core"];
 
-	test("Availability : actif → on, activé seul → off, absent → indisponible", () => {
+	test("Availability : actif → on, activé seul → on (off pour IFCS principal), absent → indisponible", () => {
 		ids.forEach((id, i) => {
 			expect(read(id, withState((s) => (flight(s).settings[fields[i]] = { enabled: true, active: true })))).toBe("on");
-			expect(read(id, withState((s) => (flight(s).settings[fields[i]] = { enabled: true })))).toBe("off");
+			expect(read(id, withState((s) => (flight(s).settings[fields[i]] = { enabled: true })))).toBe(id === "ifcs_core" ? "off" : "on");
 			expect(read(id, withState((s) => delete flight(s).settings[fields[i]]))).toBe("unavailable");
 		});
 	});

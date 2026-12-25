@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<!-- Made by scripts/api-comparison.mjs from docs/api/api-comparison.md: do not edit. -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Our API next to CIG's API</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="api-comparison.css" />
+</head>
+<body>
+<header><button id="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button><a href="#home">SC Telemetry Deck</a><button id="find" type="button"><span>Search</span><kbd>Ctrl K</kbd></button></header>
+<div class="wrap"><nav id="side" aria-label="Pages"><p class="tools"><a href="docs.html">← Docs</a><a id="lang" href="api-comparison.fr.html" lang="fr">Français</a></p>
+<h2>Start</h2><ul><li><a href="#home">Overview</a></li><li><a href="#example">The same moment on both sides</a></li><li><a href="#rules">What always changes</a></li></ul>
+<h2>Data</h2><ul><li><a href="#character">Character</a><ul><li><a href="#character-vitals">Vitals</a></li><li><a href="#character-situation">Situation</a></li><li><a href="#character-mission">Tracked mission</a></li></ul></li><li><a href="#ship">Ship</a><ul><li><a href="#ship-identity">Identity and general state</a></li><li><a href="#ship-instruments">Instruments</a></li><li><a href="#ship-shields">Shields</a></li><li><a href="#ship-quantum">Quantum travel</a></li><li><a href="#ship-lights">Warning lights</a></li></ul></li><li><a href="#functions">Ship functions</a></li><li><a href="#weapons">Weapons</a></li><li><a href="#game">Game and performance</a></li><li><a href="#events">Events</a></li><li><a href="#rest">The rest of the frame</a></li></ul>
+<h2>Actions</h2><ul><li><a href="#actions">Actions</a><ul><li><a href="#actions-refusals">Refusal statuses</a></li><li><a href="#actions-ignored">Commands the game ignores</a></li></ul></li><li><a href="#action-list">The 191 actions</a></li></ul>
+<h2>Our side</h2><ul><li><a href="#added">What we add</a></li><li><a href="#new">New in contract 1.25.0</a><ul><li><a href="#new-answers">What changes in the answers</a></li><li><a href="#new-routes">New routes and new fields</a></li></ul></li><li><a href="#sources">Sources</a></li></ul></nav><main>
+<article data-p="home"><div class="doc"><p class="crumb">Start</p><h1 id="home">Our API next to CIG's API</h1>
+<p class="lead">Find each value of CIG's Telemetry API in ours, and the other way round. The menu follows the order of CIG's frame. To go fast, search for a CIG name or ours.</p>
+<div class="flow" role="img" aria-label="The game sends its frame to the app, which serves it to screens and plugins"><div class="n"><b>Star Citizen</b><span>The game</span></div><div class="w cig"><b>CIG's API</b><span>gRPC, port 2942</span></div><div class="n"><b>SC Telemetry Deck</b><span>Reads, translates, formats</span></div><div class="w us"><b>Our API</b><span>HTTP and JSON, port 8743</span></div><div class="n"><b>Screens and plugins</b><span>PC, phone, tablet</span></div></div>
+<div class="cover"><p><strong>128</strong> CIG values out of 179 have a field ready to display on our side</p><div class="bar"><i style="width:71.5%"></i></div><p><strong>51</strong> can only be read raw, under their CIG name</p></div>
+<h2 id="home-brief">The two APIs in short</h2>
+<div class="scroll"><table class="stack"><thead><tr><th class=""></th><th class="cig">CIG's API</th><th class="us">SC Telemetry Deck's API</th></tr></thead><tbody>
+<tr id="r1"><td class="">Role</td><td class="cig">The game sends its raw state</td><td class="us">The app reads CIG's API and serves it ready to display</td></tr>
+<tr id="r2"><td class="">Version compared</td><td class="cig">SDK 5.0, package <code>sc.<wbr>game.<wbr>telemetry.<wbr>v1</code></td><td class="us">Contract 1.25.0, the one of app 0.5.6</td></tr>
+<tr id="r3"><td class="">Address</td><td class="cig"><code>127.<wbr>0.<wbr>0.<wbr>1:2942</code></td><td class="us"><code>http://<wbr>127.<wbr>0.<wbr>0.<wbr>1:8743</code></td></tr>
+<tr id="r4"><td class="">Protocol</td><td class="cig">gRPC, binary, <code>.<wbr>proto</code> files needed</td><td class="us">HTTP and JSON, OpenAPI contract</td></tr>
+<tr id="r5"><td class="">Access key</td><td class="cig">The game's passphrase, <code>authorization: Bearer …</code></td><td class="us">A token of the app, <code>Authorization: Bearer …</code>, with rights for each token</td></tr>
+<tr id="r6"><td class="">Real time</td><td class="cig"><code>TelemetryStream</code>, 20 frames per second</td><td class="us"><code>GET /<wbr>api/<wbr>v1/<wbr>events</code>, at most 4 messages per second, only when a value changes</td></tr>
+<tr id="r7"><td class="">Single read</td><td class="cig">None, you have to open the stream</td><td class="us">One route per subject (<code>/<wbr>character</code>, <code>/<wbr>ship/<wbr>status</code>, <code>/<wbr>game</code>…)</td></tr>
+<tr id="r8"><td class="">Actions</td><td class="cig"><code>ListTriggerableActions</code>, <code>TriggerGameAction</code></td><td class="us"><code>GET /<wbr>api/<wbr>v1/<wbr>actions</code>, <code>POST /<wbr>api/<wbr>v1/<wbr>actions/{name}/<wbr>trigger</code></td></tr>
+<tr id="r9"><td class="">Language</td><td class="cig">Names in the language of the game</td><td class="us">Texts in English, French with <code>?lang=fr</code></td></tr>
+</tbody></table></div>
+<h2 id="home-bridge">The most direct bridge</h2>
+<p>The most direct bridge is our raw route, which takes CIG's paths without translating them:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>curl -H &quot;Authorization: Bearer &lt;TOKEN&gt;&quot; &quot;http://127.0.0.1:8743/api/v1/raw?path=vehicle.state.name&amp;path=vehicle.state.flight.instruments.speed&quot;</code></pre></div>
+<p><code>&lt;TOKEN&gt;</code> is your token of the app. For a whole section, lists included, use <code>GET /<wbr>api/<wbr>v1/<wbr>telemetry/{section}</code>, for example <code>/<wbr>api/<wbr>v1/<wbr>telemetry/<wbr>weapons</code>.</p>
+<nav class="pn" aria-label="Nearby pages"><i></i><a class="nx" href="#example"><span>Next</span>The same moment on both sides</a></nav></div><aside><p>On this page</p><a href="#home">Our API next to CIG's API</a><a href="#home-brief">The two APIs in short</a><a href="#home-bridge">The most direct bridge</a></aside></article>
+<article data-p="example" hidden><div class="doc"><p class="crumb">Start</p><h1 id="example">The same moment on both sides</h1>
+<p>A landed Prospector, pilot seated: on the left what the game sent, on the right what our code makes of it. The frame is a real capture from November 21, 2026 (5.0 PTU).</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="">Value</th><th class="cig">CIG sends</th><th class="us">We return</th></tr></thead><tbody>
+<tr id="r10"><td class="">Model</td><td class="cig"><code>class_<wbr>name: &quot;MISC_<wbr>Prospector&quot;</code></td><td class="us"><code>name: &quot;Prospector&quot;</code>, <code>model.<wbr>manufacturerShort: &quot;MISC&quot;</code></td></tr>
+<tr id="r11"><td class="">Landing gear</td><td class="cig"><code>gear: VEHICLE_<wbr>COMPONENT_<wbr>DEPLOYMENT_<wbr>STATE_<wbr>DEPLOYED</code></td><td class="us"><code>gear</code> : <code>state: &quot;on&quot;</code>, <code>word: &quot;DEPLOYED&quot;</code></td></tr>
+<tr id="r12"><td class="">Lights</td><td class="cig">nothing (off)</td><td class="us"><code>lights</code> : <code>state: &quot;off&quot;</code>, <code>word: &quot;OFF&quot;</code></td></tr>
+<tr id="r13"><td class="">Coupling</td><td class="cig"><code>ifcs_<wbr>coupled: {enabled: true, active: true}</code></td><td class="us"><code>decoupled</code> : <code>state: &quot;off&quot;</code>, <code>word: &quot;COUPLED&quot;</code></td></tr>
+<tr id="r14"><td class="">Engines</td><td class="cig">nothing (<code>engines</code> is false)</td><td class="us"><code>power_<wbr>engines</code> : <code>state: &quot;off&quot;</code></td></tr>
+<tr id="r15"><td class="">Shields</td><td class="cig"><code>level: 1</code>, <code>faces: [1]</code></td><td class="us"><code>percent: 100</code>, <code>faces: [{id: &quot;front&quot;, percent: 100}]</code></td></tr>
+<tr id="r16"><td class="">Shield warning light</td><td class="cig"><code>shld: ANNUNCIATOR_<wbr>STATE_<wbr>MINOR_<wbr>ON</code></td><td class="us"><code>shld</code> : <code>state: &quot;minor&quot;</code>, <code>flashing: false</code></td></tr>
+<tr id="r17"><td class="">Radar altitude</td><td class="cig"><code>radar_<wbr>altitude: 4.<wbr>433704</code></td><td class="us"><code>text: &quot;4&quot;</code>, <code>unit: &quot;m&quot;</code></td></tr>
+<tr id="r18"><td class="">Master mode</td><td class="cig"><code>mode: VEHICLE_<wbr>MASTER_<wbr>MODE_<wbr>SCM</code></td><td class="us"><code>masterMode: &quot;scm&quot;</code></td></tr>
+<tr id="r19"><td class="">Decoys</td><td class="cig"><code>type: COUNTERMEASURE_<wbr>TYPE_<wbr>DECOY, amount: 48</code></td><td class="us"><code>decoys</code> : <code>text: &quot;48&quot;</code>, <code>percent: 100</code></td></tr>
+<tr id="r20"><td class="">Thirst</td><td class="cig"><code>thirst: {current: 39.<wbr>57986, max: 100}</code></td><td class="us"><code>thirst</code> : <code>text: &quot;39&quot;</code>, <code>current: 39.<wbr>58</code>, <code>max: 100</code>, <code>percent: 39.<wbr>6</code>, <code>level: &quot;warn&quot;</code></td></tr>
+<tr id="r21"><td class="">Heart rate</td><td class="cig"><code>heart_<wbr>rate: 60.<wbr>800385</code></td><td class="us"><code>heart_<wbr>rate</code> : <code>text: &quot;61&quot;</code>, <code>unit: &quot;bpm&quot;</code></td></tr>
+<tr id="r22"><td class="">Breathable air</td><td class="cig"><code>breathable_<wbr>atmosphere: true</code></td><td class="us"><code>breathable</code> : <code>value: true</code>, <code>text: &quot;Yes&quot;</code></td></tr>
+</tbody></table></div>
+<nav class="pn" aria-label="Nearby pages"><a href="#home"><span>Previous</span>Overview</a><a class="nx" href="#rules"><span>Next</span>What always changes</a></nav></div></article>
+<article data-p="rules" hidden><div class="doc"><p class="crumb">Start</p><h1 id="rules">What always changes</h1>
+<p>These rules apply to all the tables that follow.</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="">Subject</th><th class="cig">CIG</th><th class="us">Ours</th></tr></thead><tbody>
+<tr id="r23"><td class="">Names</td><td class="cig"><code>snake_<wbr>case</code> : <code>crime_<wbr>stat</code></td><td class="us"><code>camelCase</code> for fields: <code>crimeStat</code>; <code>snake_<wbr>case</code> for identifiers: <code>heart_<wbr>rate</code></td></tr>
+<tr id="r24"><td class="">Proportions</td><td class="cig">From 0 to 1</td><td class="us">From 0 to 100 (<code>percent</code>)</td></tr>
+<tr id="r25"><td class="">Gauges</td><td class="cig"><code>current</code> and <code>max</code></td><td class="us">The same <code>current</code> and <code>max</code>, plus <code>percent</code> on the full scale. If the game lowers <code>max</code>, <code>cap</code> gives that ceiling as a percentage</td></tr>
+<tr id="r26"><td class="">Yes or no</td><td class="cig"><code>true</code>, <code>false</code></td><td class="us"><code>state: &quot;on&quot;</code> or <code>&quot;off&quot;</code>, word <code>ON</code> or <code>OFF</code></td></tr>
+<tr id="r27"><td class="">Flight setting turned off</td><td class="cig">An empty object: <code>ifcs_<wbr>g_<wbr>safe: {}</code></td><td class="us"><code>state: &quot;off&quot;</code>, word <code>OFF</code></td></tr>
+<tr id="r28"><td class="">Named state</td><td class="cig"><code>ifcs_<wbr>coupled</code>, <code>gimbals_<wbr>locked</code>, <code>DEPLOYED</code>…</td><td class="us">The same word in <code>word</code>: <code>COUPLED</code>, <code>LOCKED</code>, <code>DEPLOYED</code>…</td></tr>
+<tr id="r29"><td class="">Enumerations</td><td class="cig"><code>ACTOR_<wbr>LOCOMOTION_<wbr>STATE_<wbr>SEATED</code></td><td class="us"><code>seated</code>, plus a label: <code>Seated</code></td></tr>
+<tr id="r30"><td class="">Numbers without a gauge (speed, heading, heart rate…)</td><td class="cig">Exact number</td><td class="us">Rounded text (<code>text</code>) and unit; the exact number is in <code>/<wbr>api/<wbr>v1/<wbr>raw</code></td></tr>
+<tr id="r31"><td class="">Value that is 0, <code>false</code> or empty</td><td class="cig">Not sent (rule of Protocol Buffers)</td><td class="us">Always present</td></tr>
+<tr id="r32"><td class="">Missing value</td><td class="cig">Section or <code>optional</code> field absent</td><td class="us"><code>available: false</code>, <code>null</code> or <code>text: &quot;—&quot;</code></td></tr>
+<tr id="r33"><td class="">Silent section</td><td class="cig">Nothing comes</td><td class="us">Cleared after 3 seconds</td></tr>
+<tr id="r34"><td class="">Not seated in a ship</td><td class="cig">No <code>vehicle</code> section</td><td class="us"><code>ship/<wbr>status</code> answers <code>available: false</code>, each function <code>unknown</code></td></tr>
+<tr id="r35"><td class="">Warning colour</td><td class="cig">None</td><td class="us"><code>level</code>: <code>ok</code>, <code>warn</code>, <code>bad</code> or <code>none</code></td></tr>
+</tbody></table></div>
+<p>In the tables, <strong>raw</strong> means: no formatted field on our side, read it through <code>/<wbr>api/<wbr>v1/<wbr>raw</code> or <code>/<wbr>api/<wbr>v1/<wbr>telemetry/{section}</code>.</p>
+<nav class="pn" aria-label="Nearby pages"><a href="#example"><span>Previous</span>The same moment on both sides</a><a class="nx" href="#character"><span>Next</span>Character</a></nav></div></article>
+<article data-p="character" hidden><div class="doc"><p class="crumb">Data</p><h1 id="character">Character</h1><p class="path">In CIG's API: <code>actor</code></p>
+<p>Our side: <code>GET /<wbr>api/<wbr>v1/<wbr>character</code> for the whole character, <code>GET /<wbr>api/<wbr>v1/<wbr>vitals</code> and <code>GET /<wbr>api/<wbr>v1/<wbr>vitals/{id}</code> for the vitals alone.</p>
+<h2 id="character-vitals">Vitals</h2><p class="path">In CIG's API: <code>actor.<wbr>vitals</code> <code>actor.<wbr>environment</code></p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field</th><th class="">Type and unit</th><th class="us">Our vital</th><th class="">Good to know</th></tr></thead><tbody>
+<tr id="r36"><td class="cig"><code>vitals.<wbr>health</code></td><td class="">Gauge</td><td class="us"><code>health</code></td><td class="">Serious injury, <code>current: 80</code> and <code>max: 80</code>: we say <code>percent: 80</code>, <code>cap: 80</code>, not 100%</td></tr>
+<tr id="r37"><td class="cig"><code>vitals.<wbr>oxygen</code></td><td class="">Gauge, from 0 to 1</td><td class="us"><code>oxygen</code></td><td class=""><code>percent</code> from 0 to 100, <code>cap</code> if the max drops</td></tr>
+<tr id="r38"><td class="cig"><code>vitals.<wbr>hunger</code></td><td class="">Gauge</td><td class="us"><code>hunger</code></td><td class=""><code>percent</code>, <code>cap</code> if the max drops. Goes down with time</td></tr>
+<tr id="r39"><td class="cig"><code>vitals.<wbr>thirst</code></td><td class="">Gauge</td><td class="us"><code>thirst</code></td><td class=""><code>percent</code>, <code>cap</code> if the max drops. Goes down with time</td></tr>
+<tr id="r40"><td class="cig"><code>vitals.<wbr>body_<wbr>temperature</code></td><td class="">Gauge, °C</td><td class="us"><code>body_<wbr>temperature</code></td><td class=""><code>current</code> and <code>max</code> kept as they are</td></tr>
+<tr id="r41"><td class="cig"><code>vitals.<wbr>heart_<wbr>rate</code></td><td class="">float, beats per minute</td><td class="us"><code>heart_<wbr>rate</code></td><td class="">Rounded text, <code>bpm</code></td></tr>
+<tr id="r42"><td class="cig"><code>vitals.<wbr>gravity</code></td><td class="">float, G</td><td class="us"><code>gravity</code></td><td class="">2 decimals</td></tr>
+<tr id="r43"><td class="cig"><code>vitals.<wbr>pressure</code></td><td class="">float, atmospheres</td><td class="us"><code>pressure</code></td><td class="">2 decimals, no unit</td></tr>
+<tr id="r44"><td class="cig"><code>vitals.<wbr>intoxication_<wbr>level</code></td><td class="">int32, from 0 to 3</td><td class="us"><code>intoxication</code></td><td class=""><code>step</code> keeps the number; <code>text</code> says Sober, Mild, Intoxicated or Overdose</td></tr>
+<tr id="r45"><td class="cig"><code>environment.<wbr>external_<wbr>temperature</code></td><td class="">float, °C</td><td class="us"><code>external_<wbr>temperature</code></td><td class="">Rounded text</td></tr>
+<tr id="r46"><td class="cig"><code>environment.<wbr>ambient_<wbr>radiation_<wbr>rate</code></td><td class="">float</td><td class="us"><code>radiation</code></td><td class="">Same value, another name</td></tr>
+<tr id="r47"><td class="cig"><code>environment.<wbr>breathable_<wbr>atmosphere</code></td><td class="">bool</td><td class="us"><code>breathable</code></td><td class=""><code>value</code> keeps the boolean</td></tr>
+<tr id="r48"><td class="cig"><code>state.<wbr>uec_<wbr>balance</code></td><td class="">int64, aUEC</td><td class="us"><code>balance</code></td><td class="">Stored with the vitals; <code>amount</code> is the exact amount, <code>text</code> is shortened (12.3k)</td></tr>
+</tbody></table></div>
+<h2 id="character-situation">Situation</h2><p class="path">In CIG's API: <code>actor.<wbr>state</code></p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field</th><th class="">Type</th><th class="us">Field of <code>/<wbr>character</code></th><th class="">Good to know</th></tr></thead><tbody>
+<tr id="r49"><td class="cig"><code>locomotion</code></td><td class="">enum</td><td class="us"><code>locomotion</code></td><td class=""><code>on_<wbr>foot</code>, <code>eva</code>, <code>seated</code> or <code>unknown</code></td></tr>
+<tr id="r50"><td class="cig"><code>crew_<wbr>role</code></td><td class="">enum</td><td class="us"><code>crewRole</code></td><td class=""><code>pilot</code>, <code>gunner</code>, <code>crew</code> or <code>none</code></td></tr>
+<tr id="r51"><td class="cig"><code>seat_<wbr>name</code></td><td class="">string</td><td class="us"><code>seat</code></td><td class="">Technical name; <code>seatLabel</code> makes a readable word from it</td></tr>
+<tr id="r52"><td class="cig"><code>operator_<wbr>mode</code></td><td class="">enum, optional</td><td class="us"><code>mode</code></td><td class="">Same modes, in lower case: <code>flight</code>, <code>mining</code>, <code>salvage</code>…</td></tr>
+<tr id="r53"><td class="cig"><code>player_<wbr>name</code></td><td class="">string</td><td class="us"><code>playerName</code></td><td class=""><code>null</code> if empty</td></tr>
+<tr id="r54"><td class="cig"><code>crime_<wbr>stat</code></td><td class="">uint32</td><td class="us"><code>crimeStat</code></td><td class=""></td></tr>
+<tr id="r55"><td class="cig"><code>location.<wbr>hierarchy[]</code></td><td class="">list of <code>{id, display_<wbr>name}</code></td><td class="us"><code>location[]</code>, <code>place</code></td><td class="">Names only; <code>place</code> is the most precise one; <code>id</code> is used if the name is missing</td></tr>
+<tr id="r56"><td class="cig"><code>location.<wbr>jurisdiction</code></td><td class=""><code>{id, display_<wbr>name}</code>, optional</td><td class="us"><code>jurisdiction</code></td><td class="">The name only</td></tr>
+<tr id="r57"><td class="cig"><code>location.<wbr>armistice_<wbr>zone</code></td><td class="">bool</td><td class="us"><code>armistice</code></td><td class=""><code>null</code> when the location is not sent</td></tr>
+</tbody></table></div>
+<h2 id="character-mission">Tracked mission</h2><p class="path">In CIG's API: <code>actor.<wbr>state.<wbr>tracked_<wbr>contract</code></p>
+<p>CIG sends <code>details</code> only once per <code>revision</code>. Our app keeps the last one received, so <code>mission</code> stays filled.</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field</th><th class="">Type</th><th class="us">Field of <code>/<wbr>character</code></th></tr></thead><tbody>
+<tr id="r58"><td class="cig"><code>revision</code></td><td class="">uint32</td><td class="us"><span class="raw">raw</span>, used inside the app</td></tr>
+<tr id="r59"><td class="cig"><code>details.<wbr>contract_<wbr>id</code></td><td class="">string</td><td class="us"><span class="raw">raw</span></td></tr>
+<tr id="r60"><td class="cig"><code>details.<wbr>title</code></td><td class="">string</td><td class="us"><code>mission.<wbr>title</code></td></tr>
+<tr id="r61"><td class="cig"><code>details.<wbr>giver_<wbr>name</code></td><td class="">string</td><td class="us"><code>mission.<wbr>giver</code></td></tr>
+<tr id="r62"><td class="cig"><code>details.<wbr>current_<wbr>objective.<wbr>text</code></td><td class="">string</td><td class="us"><code>mission.<wbr>objective</code></td></tr>
+<tr id="r63"><td class="cig"><code>details.<wbr>objectives_<wbr>completed</code></td><td class="">uint32</td><td class="us"><code>mission.<wbr>done</code></td></tr>
+<tr id="r64"><td class="cig"><code>details.<wbr>objectives_<wbr>total</code></td><td class="">uint32</td><td class="us"><code>mission.<wbr>total</code></td></tr>
+<tr id="r65"><td class="cig"><code>details.<wbr>ends_<wbr>at_<wbr>unix_<wbr>ms</code></td><td class="">int64, optional</td><td class="us"><code>mission.<wbr>endsAt</code></td></tr>
+</tbody></table></div>
+<nav class="pn" aria-label="Nearby pages"><a href="#rules"><span>Previous</span>What always changes</a><a class="nx" href="#ship"><span>Next</span>Ship</a></nav></div><aside><p>On this page</p><a href="#character">Character</a><a href="#character-vitals">Vitals</a><a href="#character-situation">Situation</a><a href="#character-mission">Tracked mission</a></aside></article>
+<article data-p="ship" hidden><div class="doc"><p class="crumb">Data</p><h1 id="ship">Ship</h1><p class="path">In CIG's API: <code>vehicle.<wbr>state</code></p>
+<p>Our side: <code>GET /<wbr>api/<wbr>v1/<wbr>ship/<wbr>status</code>. The instruments are a list (<code>instruments[]</code>), each with <code>id</code>, <code>label</code>, <code>text</code>, <code>unit</code>, <code>level</code> and sometimes <code>percent</code>.</p>
+<h2 id="ship-identity">Identity and general state</h2>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field</th><th class="">Type</th><th class="us">Our side</th><th class="">Good to know</th></tr></thead><tbody>
+<tr id="r66"><td class="cig"><code>name</code></td><td class="">string</td><td class="us"><span class="raw">raw</span></td><td class="">Name shown by the game; our <code>name</code> comes from <code>class_<wbr>name</code></td></tr>
+<tr id="r67"><td class="cig"><code>class_<wbr>name</code></td><td class="">string</td><td class="us"><code>name</code>, <code>model.<wbr>code</code>, <code>model.<wbr>manufacturer</code>, <code>model.<wbr>name</code></td><td class=""><code>ANVL_<wbr>Arrow</code> gives “Anvil Aerospace” and “Arrow”</td></tr>
+<tr id="r68"><td class="cig"><code>manufacturer</code></td><td class="">string</td><td class="us"><span class="raw">raw</span></td><td class="">Our maker comes from a list of codes built into the app</td></tr>
+<tr id="r69"><td class="cig"><code>type</code></td><td class="">enum</td><td class="us"><code>model.<wbr>type</code></td><td class=""><code>spaceship</code>, <code>ground</code>, <code>gravlev</code>, <code>boat</code></td></tr>
+<tr id="r70"><td class="cig"><code>health</code></td><td class="">float from 0 to 1, optional</td><td class="us">instrument <code>hull</code></td><td class="">For CIG: state of all the components, Maelstrom damage included. We call it “Hull”</td></tr>
+<tr id="r71"><td class="cig"><code>master_<wbr>mode.<wbr>mode</code></td><td class="">enum</td><td class="us"><code>masterMode</code>, function <code>master_<wbr>nav</code></td><td class=""><code>nav</code>, <code>scm</code>, <code>stealth</code></td></tr>
+<tr id="r72"><td class="cig"><code>master_<wbr>mode.<wbr>spooled</code></td><td class="">bool</td><td class="us"><span class="raw">raw</span></td><td class="">False while the mode is changing</td></tr>
+<tr id="r73"><td class="cig"><code>flight.<wbr>state.<wbr>is_<wbr>landed</code></td><td class="">bool</td><td class="us"><code>landed</code></td><td class=""></td></tr>
+</tbody></table></div>
+<h2 id="ship-instruments">Instruments</h2><p class="path">In CIG's API: <code>flight.<wbr>instruments</code></p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field</th><th class="">Type and unit</th><th class="us">Our instrument</th><th class="">Good to know</th></tr></thead><tbody>
+<tr id="r74"><td class="cig"><code>speed</code></td><td class="">float, m/s</td><td class="us"><code>speed</code></td><td class=""></td></tr>
+<tr id="r75"><td class="cig"><code>vertical_<wbr>speed_<wbr>indicator</code></td><td class="">float, m/s</td><td class="us"><code>vertical_<wbr>speed</code></td><td class="">Sign shown: <code>+11</code>, <code>−16</code></td></tr>
+<tr id="r76"><td class="cig"><code>radar_<wbr>altitude</code></td><td class="">float, m</td><td class="us"><code>radar_<wbr>altitude</code></td><td class="">Above the ground; <code>—</code> when it does not apply</td></tr>
+<tr id="r77"><td class="cig"><code>altitude</code></td><td class="">float, m, optional</td><td class="us"><span class="raw">raw</span></td><td class="">Above sea level</td></tr>
+<tr id="r78"><td class="cig"><code>heading</code></td><td class="">float, degrees</td><td class="us"><code>heading</code></td><td class=""></td></tr>
+<tr id="r79"><td class="cig"><code>hydrogen_<wbr>fuel</code></td><td class="">float from 0 to 1</td><td class="us"><code>hydrogen</code></td><td class="">An empty tank and a missing value both give <code>—</code></td></tr>
+<tr id="r80"><td class="cig"><code>quantum_<wbr>fuel</code></td><td class="">float from 0 to 1, optional</td><td class="us"><code>quantum</code></td><td class=""><code>—</code> if the ship has no quantum tank. This is the fuel; the travel is in <code>quantum</code>, at the root of the answer</td></tr>
+<tr id="r81"><td class="cig"><code>g_<wbr>meter.<wbr>current</code></td><td class="">float, G</td><td class="us"><code>g_<wbr>force</code></td><td class=""></td></tr>
+<tr id="r82"><td class="cig"><code>g_<wbr>meter.<wbr>max</code></td><td class="">float, G</td><td class="us"><span class="raw">raw</span></td><td class="">Highest G taken, reset by <code>v_<wbr>ifcs_<wbr>reset_<wbr>gmeter_<wbr>max</code></td></tr>
+<tr id="r83"><td class="cig"><code>atmospheric_<wbr>density</code></td><td class="">float, kg/m³</td><td class="us"><span class="raw">raw</span></td><td class=""></td></tr>
+<tr id="r84"><td class="cig"><code>boost.<wbr>reserves</code></td><td class="">float from 0 to 1</td><td class="us"><code>boost</code></td><td class=""></td></tr>
+<tr id="r85"><td class="cig"><code>boost.<wbr>critical</code></td><td class="">bool</td><td class="us"><code>level: &quot;bad&quot;</code> of <code>boost</code></td><td class=""></td></tr>
+<tr id="r86"><td class="cig"><code>boost.<wbr>engaged</code></td><td class="">bool</td><td class="us"><code>boostEngaged</code></td><td class=""></td></tr>
+<tr id="r87"><td class="cig"><code>boost.<wbr>output</code></td><td class="">float from 0 to 1</td><td class="us"><span class="raw">raw</span></td><td class="">Thrust in progress</td></tr>
+</tbody></table></div>
+<h2 id="ship-shields">Shields</h2><p class="path">In CIG's API: <code>shields</code></p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field</th><th class="">Type</th><th class="us">Our side</th><th class="">Good to know</th></tr></thead><tbody>
+<tr id="r88"><td class="cig"><code>level</code></td><td class="">float from 0 to 1</td><td class="us"><code>shields.<wbr>percent</code>, instrument <code>shields</code></td><td class=""></td></tr>
+<tr id="r89"><td class="cig"><code>faces[0]</code></td><td class="">float from 0 to 1</td><td class="us"><code>shield_<wbr>front</code>, <code>shields.<wbr>faces[]</code></td><td class="">With a single face (bubble), it is still called <code>front</code></td></tr>
+<tr id="r90"><td class="cig"><code>faces[1]</code></td><td class="">float from 0 to 1</td><td class="us"><code>shield_<wbr>back</code></td><td class=""></td></tr>
+<tr id="r91"><td class="cig"><code>faces[2]</code></td><td class="">float from 0 to 1</td><td class="us"><code>shield_<wbr>left</code></td><td class=""></td></tr>
+<tr id="r92"><td class="cig"><code>faces[3]</code></td><td class="">float from 0 to 1</td><td class="us"><code>shield_<wbr>right</code></td><td class=""></td></tr>
+</tbody></table></div>
+<h2 id="ship-quantum">Quantum travel</h2><p class="path">In CIG's API: <code>quantum_<wbr>travel</code></p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field</th><th class="">Type and unit</th><th class="us">Our side</th><th class="">Good to know</th></tr></thead><tbody>
+<tr id="r93"><td class="cig"><code>state</code></td><td class="">enum</td><td class="us"><code>quantum.<wbr>state</code></td><td class=""><code>off</code>, <code>idle</code>, <code>aligning</code>, <code>traveling</code>, <code>cooldown</code></td></tr>
+<tr id="r94"><td class="cig"><code>spool_<wbr>ratio</code></td><td class="">float from 0 to 1</td><td class="us"><code>quantum.<wbr>spool</code></td><td class="">From 0 to 100</td></tr>
+<tr id="r95"><td class="cig"><code>calibration_<wbr>ratio</code></td><td class="">float from 0 to 1</td><td class="us"><code>quantum.<wbr>calibration</code></td><td class="">From 0 to 100</td></tr>
+<tr id="r96"><td class="cig"><code>destination</code></td><td class=""><code>{id, display_<wbr>name}</code>, optional</td><td class="us"><code>quantum.<wbr>destination</code></td><td class="">The name only</td></tr>
+<tr id="r97"><td class="cig"><code>eta_<wbr>seconds</code></td><td class="">float, s, optional</td><td class="us"><code>quantum.<wbr>etaSeconds</code>, <code>etaText</code></td><td class=""></td></tr>
+<tr id="r98"><td class="cig"><code>remaining_<wbr>distance_<wbr>m</code></td><td class="">double, m, optional</td><td class="us"><code>quantum.<wbr>distanceM</code>, <code>distanceText</code></td><td class=""></td></tr>
+</tbody></table></div>
+<h2 id="ship-lights">Warning lights</h2><p class="path">In CIG's API: <code>annunciators</code></p>
+<p>The 10 identifiers are the same on both sides: <code>pwr</code>, <code>wpn</code>, <code>thr</code>, <code>shld</code>, <code>cool</code>, <code>qdrv</code>, <code>radr</code>, <code>prox</code>, <code>hit</code>, <code>misl</code>. Only the state changes form:</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG state (<code>ANNUNCIATOR_<wbr>STATE_…</code>)</th><th class="us"><code>state</code></th><th class="us"><code>flashing</code></th></tr></thead><tbody>
+<tr id="r99"><td class="cig"><code>NOMINAL</code></td><td class="us"><code>nominal</code></td><td class="us"><code>false</code></td></tr>
+<tr id="r100"><td class="cig"><code>OFF</code></td><td class="us"><code>off</code></td><td class="us"><code>false</code></td></tr>
+<tr id="r101"><td class="cig"><code>MINOR_<wbr>FLASHING</code></td><td class="us"><code>minor</code></td><td class="us"><code>true</code></td></tr>
+<tr id="r102"><td class="cig"><code>MINOR_<wbr>ON</code></td><td class="us"><code>minor</code></td><td class="us"><code>false</code></td></tr>
+<tr id="r103"><td class="cig"><code>MAJOR_<wbr>FLASHING</code></td><td class="us"><code>major</code></td><td class="us"><code>true</code></td></tr>
+<tr id="r104"><td class="cig"><code>MAJOR_<wbr>ON</code></td><td class="us"><code>major</code></td><td class="us"><code>false</code></td></tr>
+</tbody></table></div>
+<nav class="pn" aria-label="Nearby pages"><a href="#character"><span>Previous</span>Character</a><a class="nx" href="#functions"><span>Next</span>Ship functions</a></nav></div><aside><p>On this page</p><a href="#ship">Ship</a><a href="#ship-identity">Identity and general state</a><a href="#ship-instruments">Instruments</a><a href="#ship-shields">Shields</a><a href="#ship-quantum">Quantum travel</a><a href="#ship-lights">Warning lights</a></aside></article>
+<article data-p="functions" hidden><div class="doc"><p class="crumb">Data</p><h1 id="functions">Ship functions</h1><p class="path">In CIG's API: <code>vehicle.<wbr>state</code></p>
+<p>CIG gives the state on one side and the actions on the other. We join them in 25 functions: <code>GET /<wbr>api/<wbr>v1/<wbr>ship/<wbr>functions/{id}</code> reads the state, <code>POST /<wbr>api/<wbr>v1/<wbr>ship/<wbr>functions/{id}/<wbr>press</code> acts.</p>
+<p>CIG's flight settings have two booleans, <code>enabled</code> and <code>active</code>. Here is how we read them, from tests in game on December 24, 2026:</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG sends</th><th class="us">Our <code>state</code></th><th class="">Meaning</th></tr></thead><tbody>
+<tr id="r105"><td class="cig"><code>{enabled: true, active: true}</code></td><td class="us"><code>on</code></td><td class="">The setting is on and acts</td></tr>
+<tr id="r106"><td class="cig"><code>{enabled: true}</code></td><td class="us"><code>on</code></td><td class="">The setting is on but has nothing to do right now: proximity assist far from any obstacle, for example</td></tr>
+<tr id="r107"><td class="cig"><code>{}</code> (empty)</td><td class="us"><code>off</code></td><td class="">The player turned the setting off</td></tr>
+<tr id="r108"><td class="cig">Field absent, or all settings empty</td><td class="us"><code>unavailable</code></td><td class="">The ship does not have it</td></tr>
+</tbody></table></div>
+<p>Three functions have their own rule. <code>decoupled</code> is <code>off</code> when <code>ifcs_<wbr>coupled</code> is active, otherwise <code>on</code>. <code>ifcs_<wbr>core</code> follows <code>active</code> only. <code>cruise</code> is <code>off</code> when nothing comes.</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field (under <code>vehicle.<wbr>state</code>)</th><th class="us">Our function</th><th class="cig">CIG actions: on, off, toggle</th></tr></thead><tbody>
+<tr id="r109"><td class="cig"><code>flight.<wbr>state.<wbr>gear</code></td><td class="us"><code>gear</code></td><td class="cig"><code>v_<wbr>deploy_<wbr>landing_<wbr>system</code>, <code>v_<wbr>retract_<wbr>landing_<wbr>system</code>, <code>v_<wbr>toggle_<wbr>landing_<wbr>system</code></td></tr>
+<tr id="r110"><td class="cig"><code>flight.<wbr>state.<wbr>vtol</code></td><td class="us"><code>vtol</code></td><td class="cig"><code>v_<wbr>vtol_<wbr>on</code>, <code>v_<wbr>vtol_<wbr>off</code>, <code>v_<wbr>vtol_<wbr>toggle</code></td></tr>
+<tr id="r111"><td class="cig"><code>flight.<wbr>state.<wbr>transformation</code></td><td class="us"><code>transform</code></td><td class="cig"><code>v_<wbr>transform_<wbr>deploy</code>, <code>v_<wbr>transform_<wbr>retract</code>, <code>v_<wbr>transform_<wbr>cycle</code></td></tr>
+<tr id="r112"><td class="cig"><code>lights_<wbr>enabled</code></td><td class="us"><code>lights</code></td><td class="cig"><code>v_<wbr>lights_<wbr>on</code>, <code>v_<wbr>lights_<wbr>off</code>, <code>v_<wbr>lights</code></td></tr>
+<tr id="r113"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>coupled</code></td><td class="us"><code>decoupled</code> (<strong>reversed</strong>)</td><td class="cig"><code>v_<wbr>ifcs_<wbr>vector_<wbr>decoupling_<wbr>toggle</code>; the game ignores <code>_<wbr>on</code> and <code>_<wbr>off</code></td></tr>
+<tr id="r114"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>g_<wbr>safe</code></td><td class="us"><code>gsafe</code></td><td class="cig"><code>v_<wbr>ifcs_<wbr>gsafe_<wbr>on</code>, <code>v_<wbr>ifcs_<wbr>gsafe_<wbr>off</code>, <code>v_<wbr>ifcs_<wbr>toggle_<wbr>gforce_<wbr>safety</code></td></tr>
+<tr id="r115"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>cruise_<wbr>mode</code></td><td class="us"><code>cruise</code></td><td class="cig">None, read only</td></tr>
+<tr id="r116"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>proximity_<wbr>assist</code></td><td class="us"><code>proximity</code></td><td class="cig"><code>v_<wbr>ifcs_<wbr>proximity_<wbr>assist_<wbr>on</code>, <code>_<wbr>off</code>, <code>_<wbr>toggle</code></td></tr>
+<tr id="r117"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>esp</code></td><td class="us"><code>esp</code></td><td class="cig">Read only on our side: the game ignores <code>v_<wbr>ifcs_<wbr>toggle_<wbr>esp</code></td></tr>
+<tr id="r118"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>speed_<wbr>limiter</code></td><td class="us"><code>speed_<wbr>limiter</code></td><td class="cig"><code>v_<wbr>ifcs_<wbr>speed_<wbr>limiter_<wbr>on</code>, <code>_<wbr>off</code>, <code>_<wbr>toggle</code></td></tr>
+<tr id="r119"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>gravity_<wbr>compensation</code></td><td class="us"><code>gravity_<wbr>comp</code></td><td class="cig"><code>v_<wbr>ifcs_<wbr>gravity_<wbr>compensation_<wbr>on</code>, <code>_<wbr>off</code>, <code>_<wbr>toggle</code></td></tr>
+<tr id="r120"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>stability</code></td><td class="us"><code>stability</code></td><td class="cig">Read only on our side: the game ignores <code>v_<wbr>ifcs_<wbr>stability_<wbr>on</code>, <code>_<wbr>off</code> and <code>_<wbr>toggle</code></td></tr>
+<tr id="r121"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>wind_<wbr>compensation</code></td><td class="us"><code>wind_<wbr>comp</code></td><td class="cig"><code>v_<wbr>ifcs_<wbr>wind_<wbr>compensation_<wbr>on</code>, <code>_<wbr>off</code>, <code>_<wbr>toggle</code></td></tr>
+<tr id="r122"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>core</code></td><td class="us"><code>ifcs_<wbr>core</code></td><td class="cig"><code>v_<wbr>ifcs_<wbr>core_<wbr>on</code>, <code>_<wbr>off</code>, <code>_<wbr>toggle</code></td></tr>
+<tr id="r123"><td class="cig"><code>flight.<wbr>settings.<wbr>advanced_<wbr>hud_<wbr>enabled_<wbr>scm</code>, <code>advanced_<wbr>hud_<wbr>enabled_<wbr>nav</code></td><td class="us"><code>advanced_<wbr>hud</code>, for the current mode</td><td class="cig"><code>v_<wbr>flight_<wbr>advanced_<wbr>hud_<wbr>on</code>, <code>_<wbr>off</code>, <code>_<wbr>toggle</code></td></tr>
+<tr id="r124"><td class="cig"><code>flight.<wbr>settings.<wbr>flight_<wbr>light_<wbr>amplification</code></td><td class="us"><code>night_<wbr>vision</code></td><td class="cig"><code>v_<wbr>light_<wbr>amplification_<wbr>on</code>, <code>_<wbr>off</code>, <code>_<wbr>toggle</code></td></tr>
+<tr id="r125"><td class="cig"><code>master_<wbr>mode.<wbr>mode</code></td><td class="us"><code>master_<wbr>nav</code> (<code>on</code> = NAV, <code>off</code> = SCM or stealth, read it in <code>word</code>)</td><td class="cig"><code>v_<wbr>master_<wbr>mode_<wbr>set_<wbr>nav</code>, <code>v_<wbr>master_<wbr>mode_<wbr>set_<wbr>scm</code>, <code>v_<wbr>master_<wbr>mode_<wbr>cycle</code></td></tr>
+<tr id="r126"><td class="cig"><code>power.<wbr>powerplants</code></td><td class="us"><code>power_<wbr>main</code></td><td class="cig"><code>v_<wbr>power_<wbr>set_<wbr>on</code>, <code>v_<wbr>power_<wbr>set_<wbr>off</code>, <code>v_<wbr>power_<wbr>toggle</code></td></tr>
+<tr id="r127"><td class="cig"><code>power.<wbr>engines</code></td><td class="us"><code>power_<wbr>engines</code></td><td class="cig"><code>v_<wbr>power_<wbr>set_<wbr>thrusters_<wbr>on</code>, <code>_<wbr>off</code>, <code>v_<wbr>power_<wbr>toggle_<wbr>thrusters</code></td></tr>
+<tr id="r128"><td class="cig"><code>power.<wbr>weapons</code></td><td class="us"><code>power_<wbr>weapons</code></td><td class="cig"><code>v_<wbr>power_<wbr>set_<wbr>weapons_<wbr>on</code>, <code>_<wbr>off</code>, <code>v_<wbr>power_<wbr>toggle_<wbr>weapons</code></td></tr>
+<tr id="r129"><td class="cig"><code>power.<wbr>shield_<wbr>generators</code></td><td class="us"><code>power_<wbr>shields</code></td><td class="cig"><code>v_<wbr>power_<wbr>set_<wbr>shields_<wbr>on</code>, <code>_<wbr>off</code>, <code>v_<wbr>power_<wbr>toggle_<wbr>shields</code></td></tr>
+<tr id="r130"><td class="cig"><code>doors.<wbr>open_<wbr>state</code></td><td class="us"><code>doors_<wbr>closed</code> (<code>on</code> = closed)</td><td class="cig"><code>v_<wbr>close_<wbr>all_<wbr>doors</code>, <code>v_<wbr>open_<wbr>all_<wbr>doors</code>, <code>v_<wbr>toggle_<wbr>all_<wbr>doors</code></td></tr>
+<tr id="r131"><td class="cig"><code>doors.<wbr>lock_<wbr>state</code></td><td class="us"><code>doors_<wbr>locked</code> (<code>on</code> = locked)</td><td class="cig"><code>v_<wbr>lock_<wbr>all_<wbr>doors</code>, <code>v_<wbr>unlock_<wbr>all_<wbr>doors</code>, <code>v_<wbr>toggle_<wbr>all_<wbr>doorlocks</code></td></tr>
+<tr id="r132"><td class="cig"><code>weapons.<wbr>settings.<wbr>gimbals_<wbr>locked</code></td><td class="us"><code>gimbals</code> (<code>on</code> = locked)</td><td class="cig"><code>v_<wbr>weapon_<wbr>gimbals_<wbr>state_<wbr>set_<wbr>locked</code>, <code>_<wbr>set_<wbr>unlocked</code>, <code>_<wbr>toggle</code></td></tr>
+<tr id="r133"><td class="cig"><code>weapons.<wbr>settings.<wbr>staggered_<wbr>fire</code></td><td class="us"><code>staggered_<wbr>fire</code></td><td class="cig"><code>v_<wbr>weapon_<wbr>staggered_<wbr>fire_<wbr>on</code>, <code>_<wbr>off</code>, <code>_<wbr>toggle</code></td></tr>
+</tbody></table></div>
+<p>A read-only function has <code>readOnly: true</code>. Pressing it answers <code>409</code>, with <code>code: &quot;no_<wbr>command&quot;</code>.</p>
+<p>The landing gear, the VTOL and the transformation go through four states:</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG state (<code>VEHICLE_<wbr>COMPONENT_<wbr>DEPLOYMENT_<wbr>STATE_…</code>)</th><th class="us">Our <code>state</code></th></tr></thead><tbody>
+<tr id="r134"><td class="cig"><code>DEPLOYED</code></td><td class="us"><code>on</code></td></tr>
+<tr id="r135"><td class="cig"><code>RETRACTED</code></td><td class="us"><code>off</code></td></tr>
+<tr id="r136"><td class="cig"><code>DEPLOYING</code></td><td class="us"><code>moving-on</code></td></tr>
+<tr id="r137"><td class="cig"><code>RETRACTING</code></td><td class="us"><code>moving-off</code></td></tr>
+<tr id="r138"><td class="cig">Field absent (the ship has none)</td><td class="us"><code>unavailable</code></td></tr>
+</tbody></table></div>
+<p>These CIG settings and circuits have no function on our side, they are raw:</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field (under <code>vehicle.<wbr>state</code>)</th><th class="">Meaning</th></tr></thead><tbody>
+<tr id="r139"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>proximity_<wbr>assist_<wbr>landing</code></td><td class="">Proximity assist, only with the landing gear out</td></tr>
+<tr id="r140"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>command_<wbr>behaviour</code></td><td class="">The controls hold the attitude</td></tr>
+<tr id="r141"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>spacebreak_<wbr>enables_<wbr>boost</code></td><td class="">The space brake also starts the boost</td></tr>
+<tr id="r142"><td class="cig"><code>flight.<wbr>settings.<wbr>ifcs_<wbr>g_<wbr>safe_<wbr>disabled_<wbr>by_<wbr>boost</code></td><td class="">The boost turns G-Safe off</td></tr>
+<tr id="r143"><td class="cig"><code>flight.<wbr>settings.<wbr>advanced_<wbr>hud_<wbr>labels</code></td><td class="">More labels on the HUD</td></tr>
+<tr id="r144"><td class="cig"><code>flight.<wbr>settings.<wbr>course_<wbr>prediction</code></td><td class="">Predicted course on the HUD (large ships)</td></tr>
+<tr id="r145"><td class="cig"><code>power.<wbr>coolers</code></td><td class="">Coolers</td></tr>
+<tr id="r146"><td class="cig"><code>power.<wbr>life_<wbr>support</code></td><td class="">Life support</td></tr>
+<tr id="r147"><td class="cig"><code>power.<wbr>gravity_<wbr>generators</code></td><td class="">Gravity generators</td></tr>
+<tr id="r148"><td class="cig"><code>power.<wbr>sensors</code></td><td class="">Radar and sensors</td></tr>
+<tr id="r149"><td class="cig"><code>power.<wbr>shield_<wbr>emitters</code></td><td class="">Shield emitters</td></tr>
+</tbody></table></div>
+<nav class="pn" aria-label="Nearby pages"><a href="#ship"><span>Previous</span>Ship</a><a class="nx" href="#weapons"><span>Next</span>Weapons</a></nav></div></article>
+<article data-p="weapons" hidden><div class="doc"><p class="crumb">Data</p><h1 id="weapons">Weapons</h1><p class="path">In CIG's API: <code>weapons</code></p>
+<p>Our side: instruments of <code>GET /<wbr>api/<wbr>v1/<wbr>ship/<wbr>status</code>.</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field</th><th class="">Type</th><th class="us">Our side</th><th class="">Good to know</th></tr></thead><tbody>
+<tr id="r150"><td class="cig"><code>preset_<wbr>index</code></td><td class="">uint32</td><td class="us"><code>weapon_<wbr>group</code></td><td class="">Shown if the group has no name; 0 becomes “All”</td></tr>
+<tr id="r151"><td class="cig"><code>preset_<wbr>name</code></td><td class="">string</td><td class="us"><code>weapon_<wbr>group</code></td><td class=""></td></tr>
+<tr id="r152"><td class="cig"><code>weapons[].<wbr>ready_<wbr>to_<wbr>fire</code></td><td class="">bool</td><td class="us"><code>weapons_<wbr>ready</code></td><td class="">A count: <code>2 / 2</code></td></tr>
+<tr id="r153"><td class="cig"><code>weapons[].<wbr>name</code></td><td class="">string</td><td class="us"><span class="raw">raw</span></td><td class=""></td></tr>
+<tr id="r154"><td class="cig"><code>weapons[].<wbr>is_<wbr>powered</code></td><td class="">bool</td><td class="us"><span class="raw">raw</span></td><td class=""></td></tr>
+<tr id="r155"><td class="cig"><code>weapons[].<wbr>contained_<wbr>in_<wbr>preset</code></td><td class="">bool</td><td class="us"><span class="raw">raw</span></td><td class=""></td></tr>
+<tr id="r156"><td class="cig"><code>countermeasures[]</code> of type <code>DECOY</code></td><td class="">uint32 (<code>amount</code>)</td><td class="us"><code>decoys</code></td><td class="">Decoys; <code>percent</code> compares with the largest stock seen, because CIG does not give the maximum</td></tr>
+<tr id="r157"><td class="cig"><code>countermeasures[]</code> of type <code>NOISE</code></td><td class="">uint32 (<code>amount</code>)</td><td class="us"><code>noise</code></td><td class="">Noise, same rule</td></tr>
+<tr id="r158"><td class="cig"><code>settings.<wbr>gimbals_<wbr>locked</code></td><td class="">bool</td><td class="us">instrument and function <code>gimbals</code></td><td class=""></td></tr>
+<tr id="r159"><td class="cig"><code>settings.<wbr>staggered_<wbr>fire</code></td><td class="">bool</td><td class="us">function <code>staggered_<wbr>fire</code></td><td class=""></td></tr>
+<tr id="r160"><td class="cig"><code>settings.<wbr>fallback_<wbr>convergence_<wbr>distance</code></td><td class="">bool</td><td class="us"><span class="raw">raw</span></td><td class="">Fallback convergence without a target</td></tr>
+<tr id="r161"><td class="cig"><code>settings.<wbr>magnified_<wbr>ui</code></td><td class="">bool</td><td class="us"><span class="raw">raw</span></td><td class="">Larger display</td></tr>
+<tr id="r162"><td class="cig"><code>settings.<wbr>precision_<wbr>lines</code></td><td class="">bool</td><td class="us"><span class="raw">raw</span></td><td class="">Aiming lines</td></tr>
+<tr id="r163"><td class="cig"><code>settings.<wbr>use_<wbr>lag_<wbr>pips</code></td><td class="">bool</td><td class="us"><span class="raw">raw</span></td><td class="">Lag aiming pips</td></tr>
+<tr id="r164"><td class="cig"><code>settings.<wbr>use_<wbr>single_<wbr>pips</code></td><td class="">bool</td><td class="us"><span class="raw">raw</span></td><td class="">A single pip for all the weapons</td></tr>
+<tr id="r165"><td class="cig"><code>settings.<wbr>use_<wbr>fading_<wbr>pips</code></td><td class="">bool</td><td class="us"><span class="raw">raw</span></td><td class="">Pips that fade</td></tr>
+</tbody></table></div>
+<p>The raw fields of <code>weapons[]</code> are read through <code>/<wbr>api/<wbr>v1/<wbr>telemetry/<wbr>weapons</code>: <code>/<wbr>api/<wbr>v1/<wbr>raw</code> does not accept lists.</p>
+<nav class="pn" aria-label="Nearby pages"><a href="#functions"><span>Previous</span>Ship functions</a><a class="nx" href="#game"><span>Next</span>Game and performance</a></nav></div></article>
+<article data-p="game" hidden><div class="doc"><p class="crumb">Data</p><h1 id="game">Game and performance</h1><p class="path">In CIG's API: <code>game</code></p>
+<p>Our side: <code>GET /<wbr>api/<wbr>v1/<wbr>game</code>. CIG fills <code>debug</code> only with the game option <strong>Game Telemetry Debug Info</strong>, once per second. Without it, <code>perf</code> is <code>null</code>.</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field</th><th class="">Type and unit</th><th class="us">Our side</th></tr></thead><tbody>
+<tr id="r166"><td class="cig"><code>state</code></td><td class="">enum</td><td class="us"><code>state</code> : <code>front_<wbr>end</code>, <code>loading</code>, <code>in_<wbr>game</code></td></tr>
+<tr id="r167"><td class="cig"><code>menu_<wbr>open</code></td><td class="">bool</td><td class="us"><code>menuOpen</code></td></tr>
+<tr id="r168"><td class="cig"><code>game_<wbr>mode</code></td><td class="">string</td><td class="us"><code>mode</code></td></tr>
+<tr id="r169"><td class="cig"><code>debug.<wbr>fps</code></td><td class="">float</td><td class="us"><code>perf.<wbr>fps</code></td></tr>
+<tr id="r170"><td class="cig"><code>debug.<wbr>frame_<wbr>time_<wbr>ms</code></td><td class="">float, ms</td><td class="us"><code>perf.<wbr>frameMs</code></td></tr>
+<tr id="r171"><td class="cig"><code>debug.<wbr>main_<wbr>thread_<wbr>ms</code></td><td class="">float, ms</td><td class="us"><code>perf.<wbr>mainMs</code></td></tr>
+<tr id="r172"><td class="cig"><code>debug.<wbr>render_<wbr>thread_<wbr>ms</code></td><td class="">float, ms</td><td class="us"><code>perf.<wbr>renderMs</code></td></tr>
+<tr id="r173"><td class="cig"><code>debug.<wbr>gpu_<wbr>ms</code></td><td class="">float, ms, optional</td><td class="us"><code>perf.<wbr>gpuMs</code></td></tr>
+<tr id="r174"><td class="cig"><code>debug.<wbr>vram.<wbr>used_<wbr>mb</code></td><td class="">uint32, MiB</td><td class="us"><code>perf.<wbr>vramUsedMb</code></td></tr>
+<tr id="r175"><td class="cig"><code>debug.<wbr>vram.<wbr>budget_<wbr>mb</code></td><td class="">uint32, MiB</td><td class="us"><code>perf.<wbr>vramBudgetMb</code></td></tr>
+<tr id="r176"><td class="cig"><code>debug.<wbr>network.<wbr>ping_<wbr>ms</code></td><td class="">float, ms</td><td class="us"><code>perf.<wbr>pingMs</code></td></tr>
+<tr id="r177"><td class="cig"><code>debug.<wbr>network.<wbr>packet_<wbr>loss_<wbr>percent</code></td><td class="">float, %</td><td class="us"><code>perf.<wbr>lossPercent</code></td></tr>
+<tr id="r178"><td class="cig"><code>debug.<wbr>network.<wbr>bits_<wbr>per_<wbr>second_<wbr>in</code></td><td class="">uint32, bit/s</td><td class="us"><code>perf.<wbr>inBps</code></td></tr>
+<tr id="r179"><td class="cig"><code>debug.<wbr>network.<wbr>bits_<wbr>per_<wbr>second_<wbr>out</code></td><td class="">uint32, bit/s</td><td class="us"><code>perf.<wbr>outBps</code></td></tr>
+<tr id="r180"><td class="cig"><code>debug.<wbr>server.<wbr>fps</code></td><td class="">float</td><td class="us"><code>perf.<wbr>serverFps</code></td></tr>
+<tr id="r181"><td class="cig"><code>debug.<wbr>server.<wbr>max_<wbr>frame_<wbr>time_<wbr>ms</code></td><td class="">float, ms</td><td class="us"><code>perf.<wbr>serverMaxMs</code></td></tr>
+<tr id="r182"><td class="cig"><code>debug.<wbr>server.<wbr>min_<wbr>frame_<wbr>time_<wbr>ms</code></td><td class="">float, ms</td><td class="us"><span class="raw">raw</span></td></tr>
+<tr id="r183"><td class="cig"><code>debug.<wbr>server.<wbr>hitch_<wbr>count</code></td><td class="">uint32</td><td class="us"><code>perf.<wbr>hitches</code></td></tr>
+<tr id="r184"><td class="cig"><code>debug.<wbr>shard_<wbr>name</code></td><td class="">string, optional</td><td class="us"><code>perf.<wbr>shard</code> (the identifier if the name is missing)</td></tr>
+<tr id="r185"><td class="cig"><code>debug.<wbr>shard_<wbr>id</code></td><td class="">string, optional</td><td class="us"><code>perf.<wbr>shardId</code>, and <code>channel</code>: <code>live</code>, <code>ptu</code> or <code>other</code></td></tr>
+<tr id="r186"><td class="cig"><code>debug.<wbr>universe_<wbr>time_<wbr>unix_<wbr>ms</code></td><td class="">int64, ms</td><td class="us"><span class="raw">raw</span></td></tr>
+</tbody></table></div>
+<nav class="pn" aria-label="Nearby pages"><a href="#weapons"><span>Previous</span>Weapons</a><a class="nx" href="#events"><span>Next</span>Events</a></nav></div></article>
+<article data-p="events" hidden><div class="doc"><p class="crumb">Data</p><h1 id="events">Events</h1><p class="path">In CIG's API: <code>events</code></p>
+<p>CIG sends one-off events. We turn them into a lasting state, <code>condition</code>, in <code>GET /<wbr>api/<wbr>v1/<wbr>character</code>, with the health as a fallback if an event is missing.</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG event (<code>GAME_<wbr>EVENT_<wbr>TYPE_…</code>)</th><th class="us">Our <code>condition</code></th></tr></thead><tbody>
+<tr id="r187"><td class="cig"><code>ACTOR_<wbr>SPAWN</code>, <code>ACTOR_<wbr>RESPAWN</code></td><td class="us"><code>alive</code></td></tr>
+<tr id="r188"><td class="cig"><code>ACTOR_<wbr>DOWNED</code></td><td class="us"><code>downed</code></td></tr>
+<tr id="r189"><td class="cig"><code>ACTOR_<wbr>DEAD</code></td><td class="us"><code>dead</code></td></tr>
+<tr id="r190"><td class="cig"><code>ACTOR_<wbr>ENTER_<wbr>SEAT</code>, <code>ACTOR_<wbr>LEAVE_<wbr>SEAT</code></td><td class="us">Not used; <code>locomotion</code> tells whether you are seated</td></tr>
+</tbody></table></div>
+<nav class="pn" aria-label="Nearby pages"><a href="#game"><span>Previous</span>Game and performance</a><a class="nx" href="#rest"><span>Next</span>The rest of the frame</a></nav></div></article>
+<article data-p="rest" hidden><div class="doc"><p class="crumb">Data</p><h1 id="rest">The rest of the frame</h1><p class="path">In CIG's API: <code>header</code> <code>turret</code> <code>force_<wbr>feedback</code></p>
+<p>These sections have no formatted route on our side.</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG field</th><th class="">Type</th><th class="">Meaning</th><th class="us">Our side</th></tr></thead><tbody>
+<tr id="r191"><td class="cig"><code>header.<wbr>sequence</code></td><td class="">uint64</td><td class="">Frame number; if it stops moving, the stream is frozen</td><td class="us"><span class="raw">raw</span></td></tr>
+<tr id="r192"><td class="cig"><code>header.<wbr>game_<wbr>time_<wbr>unix_<wbr>ms</code></td><td class="">int64, ms</td><td class="">Game time, synchronised with the server</td><td class="us"><span class="raw">raw</span></td></tr>
+<tr id="r193"><td class="cig"><code>turret.<wbr>light_<wbr>amplification</code></td><td class="">bool</td><td class="">Night vision of the turret</td><td class="us"><span class="raw">raw</span></td></tr>
+<tr id="r194"><td class="cig"><code>force_<wbr>feedback.<wbr>angular</code>, <code>linear</code></td><td class=""><code>resistance</code> and <code>damping</code> on x, y and z</td><td class="">Force in the stick</td><td class="us"><span class="raw">raw</span>, not filled by CIG yet</td></tr>
+<tr id="r195"><td class="cig"><code>force_<wbr>feedback.<wbr>gunfire</code></td><td class="">float from 0 to 1</td><td class="">Weapon recoil</td><td class="us"><span class="raw">raw</span>, not filled by CIG yet</td></tr>
+<tr id="r196"><td class="cig"><code>force_<wbr>feedback.<wbr>stick_<wbr>shaker</code></td><td class="">float from 0 to 1</td><td class="">Warning vibration</td><td class="us"><span class="raw">raw</span>, not filled by CIG yet</td></tr>
+</tbody></table></div>
+<nav class="pn" aria-label="Nearby pages"><a href="#events"><span>Previous</span>Events</a><a class="nx" href="#actions"><span>Next</span>Actions</a></nav></div></article>
+<article data-p="actions" hidden><div class="doc"><p class="crumb">Actions</p><h1 id="actions">Actions</h1><p class="path">In CIG's API: <code>TriggerGameAction</code></p>
+<p>The action names are the same on both sides. Only the way to ask for them changes.</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="">Subject</th><th class="cig">CIG</th><th class="us">Ours</th></tr></thead><tbody>
+<tr id="r197"><td class="">List</td><td class="cig"><code>ListTriggerableActions</code> : <code>action_<wbr>name</code>, <code>category</code>, <code>holdable</code></td><td class="us"><code>GET /<wbr>api/<wbr>v1/<wbr>actions</code>: <code>groups[]</code>, with <code>name</code>, <code>label</code> and <code>holdable</code></td></tr>
+<tr id="r198"><td class="">Trigger</td><td class="cig"><code>TriggerGameAction</code> with <code>action_<wbr>name</code></td><td class="us"><code>POST /<wbr>api/<wbr>v1/<wbr>actions/{name}/<wbr>trigger</code></td></tr>
+<tr id="r199"><td class="">Hold a key</td><td class="cig"><code>hold_<wbr>ms</code>, 10 seconds at most</td><td class="us">The same <code>hold_<wbr>ms</code>, in the body of the request: <code>{&quot;hold_<wbr>ms&quot;: 1500}</code>. Outside 0 to 10,000, the answer is <code>400</code>. Example: <code>v_<wbr>invoke_<wbr>ping</code> held sends a charged ping</td></tr>
+<tr id="r200"><td class="">Success</td><td class="cig"><code>TRIGGER_<wbr>GAME_<wbr>ACTION_<wbr>STATUS_<wbr>OK</code></td><td class="us"><code>{&quot;ok&quot;: true}</code></td></tr>
+<tr id="r201"><td class="">Refused by the game</td><td class="cig">A status and <code>message</code></td><td class="us">HTTP code <code>502</code>, with the CIG status copied in <code>reason</code></td></tr>
+<tr id="r202"><td class="">Protection</td><td class="cig">The game option <strong>Game Telemetry Actions</strong></td><td class="us">The same option, plus the rights of the token (<code>403</code>) and a confirmation on phones (<code>428</code>)</td></tr>
+</tbody></table></div>
+<h2 id="actions-refusals">Refusal statuses</h2>
+<p>You find these names in <code>reason</code>, after <code>TRIGGER_<wbr>GAME_<wbr>ACTION_<wbr>STATUS_</code>.</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="">Status</th><th class="">Meaning</th></tr></thead><tbody>
+<tr id="r203"><td class=""><code>UNKNOWN_<wbr>ACTION</code></td><td class="">The action does not exist</td></tr>
+<tr id="r204"><td class=""><code>MAP_<wbr>INACTIVE</code></td><td class="">Not available in your situation, for example a ship action on foot</td></tr>
+<tr id="r205"><td class=""><code>RATE_<wbr>LIMITED</code></td><td class="">Same action sent too fast, or a hold still in progress</td></tr>
+<tr id="r206"><td class=""><code>FAILED</code></td><td class="">The game refused</td></tr>
+<tr id="r207"><td class=""><code>HOLD_<wbr>NOT_<wbr>ALLOWED</code></td><td class=""><code>hold_<wbr>ms</code> sent for an action that cannot be held</td></tr>
+<tr id="r208"><td class=""><code>FILTERED</code></td><td class="">Blocked for now: cutscene, menu, unconscious pilot</td></tr>
+</tbody></table></div>
+<h2 id="actions-ignored">Commands the game ignores</h2>
+<p>The game answers <code>TRIGGER_<wbr>GAME_<wbr>ACTION_<wbr>STATUS_<wbr>OK</code> to these commands, but nothing changes. Tried in game on version 5.0 LIVE, on December 24, 2026.</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="cig">CIG action</th><th class="">What we do</th></tr></thead><tbody>
+<tr id="r209"><td class="cig"><code>v_<wbr>ifcs_<wbr>vector_<wbr>decoupling_<wbr>on</code>, <code>v_<wbr>ifcs_<wbr>vector_<wbr>decoupling_<wbr>off</code></td><td class="">The function <code>decoupled</code> sends <code>v_<wbr>ifcs_<wbr>vector_<wbr>decoupling_<wbr>toggle</code>, which works</td></tr>
+<tr id="r210"><td class="cig"><code>v_<wbr>ifcs_<wbr>toggle_<wbr>esp</code></td><td class="">The function <code>esp</code> is read only: change ESP in the game, the state follows</td></tr>
+<tr id="r211"><td class="cig"><code>v_<wbr>ifcs_<wbr>stability_<wbr>on</code>, <code>v_<wbr>ifcs_<wbr>stability_<wbr>off</code>, <code>v_<wbr>ifcs_<wbr>stability_<wbr>toggle</code></td><td class="">The function <code>stability</code> is read only</td></tr>
+</tbody></table></div>
+<p><code>POST /<wbr>api/<wbr>v1/<wbr>actions/{name}/<wbr>trigger</code> still sends these actions if you ask for them by name.</p>
+<nav class="pn" aria-label="Nearby pages"><a href="#rest"><span>Previous</span>The rest of the frame</a><a class="nx" href="#action-list"><span>Next</span>The 191 actions</a></nav></div><aside><p>On this page</p><a href="#actions">Actions</a><a href="#actions-refusals">Refusal statuses</a><a href="#actions-ignored">Commands the game ignores</a></aside></article>
+<article data-p="action-list" hidden><div class="doc"><p class="crumb">Actions</p><h1 id="action-list">The 191 actions</h1><p class="path">In CIG's API: <code>ListTriggerableActions</code></p>
+<p>List of game version 5.0.205.33738 LIVE, with the name shown in the app. The mark <span class="hold">hold</span> shows the 5 actions that can be held.</p>
+<details class="cat" open><summary><code>lights_controller</code> <span>3</span></summary><ul class="acts">
+<li id="a-v-lights"><code>v_lights</code><span>Lights (toggle)</span></li>
+<li id="a-v-lights-off"><code>v_lights_off</code><span>Lights off</span></li>
+<li id="a-v-lights-on"><code>v_lights_on</code><span>Lights on</span></li>
+</ul></details>
+<details class="cat" open><summary><code>player</code> <span>5</span></summary><ul class="acts">
+<li id="a-mobiglas"><code>mobiglas</code><span>mobiGlas</span></li>
+<li id="a-toggle-flashlight"><code>toggle_flashlight</code><span>Flashlight</span></li>
+<li id="a-v-starmap"><code>v_starmap</code><span>Star map</span></li>
+<li id="a-visor-wipe"><code>visor_wipe</code><span>Wipe visor</span></li>
+<li id="a-toggleequiphelmet"><code>toggleEquipHelmet</code><span>Helmet (equip / remove)</span></li>
+</ul></details>
+<details class="cat" open><summary><code>player_emotes</code> <span>34</span></summary><ul class="acts">
+<li id="a-emote-agree"><code>emote_agree</code><span>Agree</span></li>
+<li id="a-emote-angry"><code>emote_angry</code><span>Angry</span></li>
+<li id="a-emote-atease"><code>emote_atease</code><span>At ease</span></li>
+<li id="a-emote-attention"><code>emote_attention</code><span>Attention</span></li>
+<li id="a-emote-blah"><code>emote_blah</code><span>Blah</span></li>
+<li id="a-emote-bored"><code>emote_bored</code><span>Bored</span></li>
+<li id="a-emote-bow"><code>emote_bow</code><span>Bow</span></li>
+<li id="a-emote-burp"><code>emote_burp</code><span>Burp</span></li>
+<li id="a-emote-cheer"><code>emote_cheer</code><span>Cheer</span></li>
+<li id="a-emote-chicken"><code>emote_chicken</code><span>Chicken</span></li>
+<li id="a-emote-clap"><code>emote_clap</code><span>Clap</span></li>
+<li id="a-emote-come"><code>emote_come</code><span>Come here</span></li>
+<li id="a-emote-cry"><code>emote_cry</code><span>Cry</span></li>
+<li id="a-emote-dance"><code>emote_dance</code><span>Dance</span></li>
+<li id="a-emote-disagree"><code>emote_disagree</code><span>Disagree</span></li>
+<li id="a-emote-failure"><code>emote_failure</code><span>Failure</span></li>
+<li id="a-emote-flex"><code>emote_flex</code><span>Flex</span></li>
+<li id="a-emote-flirt"><code>emote_flirt</code><span>Flirt</span></li>
+<li id="a-emote-gasp"><code>emote_gasp</code><span>Gasp</span></li>
+<li id="a-emote-gloat"><code>emote_gloat</code><span>Gloat</span></li>
+<li id="a-emote-greet"><code>emote_greet</code><span>Greet</span></li>
+<li id="a-emote-laugh"><code>emote_laugh</code><span>Laugh</span></li>
+<li id="a-emote-launch"><code>emote_launch</code><span>Launch</span></li>
+<li id="a-emote-point"><code>emote_point</code><span>Point</span></li>
+<li id="a-emote-rude"><code>emote_rude</code><span>Rude</span></li>
+<li id="a-emote-salute"><code>emote_salute</code><span>Salute</span></li>
+<li id="a-emote-sit"><code>emote_sit</code><span>Sit</span></li>
+<li id="a-emote-sleep"><code>emote_sleep</code><span>Sleep</span></li>
+<li id="a-emote-smell"><code>emote_smell</code><span>Smell</span></li>
+<li id="a-emote-taunt"><code>emote_taunt</code><span>Taunt</span></li>
+<li id="a-emote-threaten"><code>emote_threaten</code><span>Threaten</span></li>
+<li id="a-emote-wait"><code>emote_wait</code><span>Wait</span></li>
+<li id="a-emote-wave"><code>emote_wave</code><span>Wave</span></li>
+<li id="a-emote-whistle"><code>emote_whistle</code><span>Whistle</span></li>
+</ul></details>
+<details class="cat" open><summary><code>seat_general</code> <span>26</span></summary><ul class="acts">
+<li id="a-v-eject"><code>v_eject</code><span>Eject</span></li>
+<li id="a-v-emergency-exit"><code>v_emergency_exit</code><span>Emergency exit</span></li>
+<li id="a-v-enter-remote-turret-1"><code>v_enter_remote_turret_1</code><span>Remote turret 1</span></li>
+<li id="a-v-enter-remote-turret-2"><code>v_enter_remote_turret_2</code><span>Remote turret 2</span></li>
+<li id="a-v-enter-remote-turret-3"><code>v_enter_remote_turret_3</code><span>Remote turret 3</span></li>
+<li id="a-v-light-amplification-off"><code>v_light_amplification_off</code><span>Night vision off</span></li>
+<li id="a-v-light-amplification-on"><code>v_light_amplification_on</code><span>Night vision on</span></li>
+<li id="a-v-light-amplification-toggle"><code>v_light_amplification_toggle</code><span>Night vision (toggle)</span></li>
+<li id="a-v-operator-mode-cycle-back"><code>v_operator_mode_cycle_back</code><span>Previous operator mode</span></li>
+<li id="a-v-operator-mode-cycle-forward"><code>v_operator_mode_cycle_forward</code><span>Next operator mode</span></li>
+<li id="a-v-set-flight-mode"><code>v_set_flight_mode</code><span>Flight mode</span></li>
+<li id="a-v-set-guns-mode"><code>v_set_guns_mode</code><span>Guns mode</span></li>
+<li id="a-v-set-mining-mode"><code>v_set_mining_mode</code><span>Mining mode</span></li>
+<li id="a-v-set-quantum-mode"><code>v_set_quantum_mode</code><span>Quantum mode</span></li>
+<li id="a-v-set-refuel-mode"><code>v_set_refuel_mode</code><span>Refuel mode</span></li>
+<li id="a-v-set-salvage-mode"><code>v_set_salvage_mode</code><span>Salvage mode</span></li>
+<li id="a-v-set-scan-mode"><code>v_set_scan_mode</code><span>Scan mode</span></li>
+<li id="a-v-close-all-doors"><code>v_close_all_doors</code><span>Close all doors</span></li>
+<li id="a-v-lock-all-doors"><code>v_lock_all_doors</code><span>Lock all doors</span></li>
+<li id="a-v-lock-all-ports"><code>v_lock_all_ports</code><span>Lock all ports</span></li>
+<li id="a-v-open-all-doors"><code>v_open_all_doors</code><span>Open all doors</span></li>
+<li id="a-v-toggle-all-doorlocks"><code>v_toggle_all_doorlocks</code><span>Door locks (toggle)</span></li>
+<li id="a-v-toggle-all-doors"><code>v_toggle_all_doors</code><span>Doors (toggle)</span></li>
+<li id="a-v-toggle-all-portlocks"><code>v_toggle_all_portlocks</code><span>Port locks (toggle)</span></li>
+<li id="a-v-unlock-all-doors"><code>v_unlock_all_doors</code><span>Unlock all doors</span></li>
+<li id="a-v-unlock-all-ports"><code>v_unlock_all_ports</code><span>Unlock all ports</span></li>
+</ul></details>
+<details class="cat" open><summary><code>spaceship_docking</code> <span>1</span></summary><ul class="acts">
+<li id="a-v-toggle-docking-request"><code>v_toggle_docking_request</code><span>Docking request</span></li>
+</ul></details>
+<details class="cat" open><summary><code>spaceship_general</code> <span>2</span></summary><ul class="acts">
+<li id="a-v-flightready"><code>v_flightready</code><span>Flight ready</span></li>
+<li id="a-v-self-destruct"><code>v_self_destruct</code><span>Self destruct</span></li>
+</ul></details>
+<details class="cat" open><summary><code>spaceship_movement</code> <span>51</span></summary><ul class="acts">
+<li id="a-v-atc-request"><code>v_atc_request</code><span>ATC request</span></li>
+<li id="a-v-deploy-landing-system"><code>v_deploy_landing_system</code><span>Deploy landing gear</span></li>
+<li id="a-v-flight-advanced-hud-off"><code>v_flight_advanced_hud_off</code><span>Advanced HUD off</span></li>
+<li id="a-v-flight-advanced-hud-on"><code>v_flight_advanced_hud_on</code><span>Advanced HUD on</span></li>
+<li id="a-v-flight-advanced-hud-toggle"><code>v_flight_advanced_hud_toggle</code><span>Advanced HUD (toggle)</span></li>
+<li id="a-v-ifcs-gsafe-off"><code>v_ifcs_gsafe_off</code><span>G-safe off</span></li>
+<li id="a-v-ifcs-gsafe-on"><code>v_ifcs_gsafe_on</code><span>G-safe on</span></li>
+<li id="a-v-ifcs-proximity-assist-off"><code>v_ifcs_proximity_assist_off</code><span>Proximity assist off</span></li>
+<li id="a-v-ifcs-proximity-assist-on"><code>v_ifcs_proximity_assist_on</code><span>Proximity assist on</span></li>
+<li id="a-v-ifcs-proximity-assist-toggle"><code>v_ifcs_proximity_assist_toggle</code><span>Proximity assist (toggle)</span></li>
+<li id="a-v-ifcs-reset-gmeter-max"><code>v_ifcs_reset_gmeter_max</code><span>Reset max G</span></li>
+<li id="a-v-ifcs-toggle-esp"><code>v_ifcs_toggle_esp</code><span>ESP (toggle)</span></li>
+<li id="a-v-ifcs-toggle-gforce-safety"><code>v_ifcs_toggle_gforce_safety</code><span>G-safe (toggle)</span></li>
+<li id="a-v-ifcs-vector-decoupling-off"><code>v_ifcs_vector_decoupling_off</code><span>Decoupled off</span></li>
+<li id="a-v-ifcs-vector-decoupling-on"><code>v_ifcs_vector_decoupling_on</code><span>Decoupled on</span></li>
+<li id="a-v-ifcs-vector-decoupling-toggle"><code>v_ifcs_vector_decoupling_toggle</code><span>Decoupled (toggle)</span></li>
+<li id="a-v-master-mode-cycle"><code>v_master_mode_cycle</code><span>Cycle master mode</span></li>
+<li id="a-v-master-mode-set-nav"><code>v_master_mode_set_nav</code><span>NAV mode</span></li>
+<li id="a-v-master-mode-set-scm"><code>v_master_mode_set_scm</code><span>SCM mode</span></li>
+<li id="a-v-retract-landing-system"><code>v_retract_landing_system</code><span>Retract landing gear</span></li>
+<li id="a-v-toggle-landing-system"><code>v_toggle_landing_system</code><span>Landing gear (toggle)</span></li>
+<li id="a-v-transform-cycle"><code>v_transform_cycle</code><span>Transform (cycle)</span></li>
+<li id="a-v-transform-deploy"><code>v_transform_deploy</code><span>Transform deploy</span></li>
+<li id="a-v-transform-retract"><code>v_transform_retract</code><span>Transform retract</span></li>
+<li id="a-v-vtol-off"><code>v_vtol_off</code><span>VTOL off</span></li>
+<li id="a-v-vtol-on"><code>v_vtol_on</code><span>VTOL on</span></li>
+<li id="a-v-vtol-toggle"><code>v_vtol_toggle</code><span>VTOL (toggle)</span></li>
+<li id="a-v-atc-loading-area-request"><code>v_atc_loading_area_request</code><span>ATC: request loading area</span></li>
+<li id="a-v-ifcs-command-off"><code>v_ifcs_command_off</code><span>Command mode: off</span></li>
+<li id="a-v-ifcs-command-on"><code>v_ifcs_command_on</code><span>Command mode: on</span></li>
+<li id="a-v-ifcs-command-toggle"><code>v_ifcs_command_toggle</code><span>Command mode (toggle)</span></li>
+<li id="a-v-ifcs-core-off"><code>v_ifcs_core_off</code><span>IFCS core: off</span></li>
+<li id="a-v-ifcs-core-on"><code>v_ifcs_core_on</code><span>IFCS core: on</span></li>
+<li id="a-v-ifcs-core-toggle"><code>v_ifcs_core_toggle</code><span>IFCS core (toggle)</span></li>
+<li id="a-v-ifcs-gravity-compensation-off"><code>v_ifcs_gravity_compensation_off</code><span>Gravity compensation: off</span></li>
+<li id="a-v-ifcs-gravity-compensation-on"><code>v_ifcs_gravity_compensation_on</code><span>Gravity compensation: on</span></li>
+<li id="a-v-ifcs-gravity-compensation-toggle"><code>v_ifcs_gravity_compensation_toggle</code><span>Gravity compensation (toggle)</span></li>
+<li id="a-v-ifcs-speed-limiter-down"><code>v_ifcs_speed_limiter_down</code><span>Speed limiter −</span><span class="hold">hold</span></li>
+<li id="a-v-ifcs-speed-limiter-off"><code>v_ifcs_speed_limiter_off</code><span>Speed limiter: off</span></li>
+<li id="a-v-ifcs-speed-limiter-on"><code>v_ifcs_speed_limiter_on</code><span>Speed limiter: on</span></li>
+<li id="a-v-ifcs-speed-limiter-toggle"><code>v_ifcs_speed_limiter_toggle</code><span>Speed limiter (toggle)</span></li>
+<li id="a-v-ifcs-speed-limiter-up"><code>v_ifcs_speed_limiter_up</code><span>Speed limiter +</span><span class="hold">hold</span></li>
+<li id="a-v-ifcs-stability-off"><code>v_ifcs_stability_off</code><span>Stability: off</span></li>
+<li id="a-v-ifcs-stability-on"><code>v_ifcs_stability_on</code><span>Stability: on</span></li>
+<li id="a-v-ifcs-stability-toggle"><code>v_ifcs_stability_toggle</code><span>Stability (toggle)</span></li>
+<li id="a-v-ifcs-throttle-set-normal"><code>v_ifcs_throttle_set_normal</code><span>Throttle: normal mode</span></li>
+<li id="a-v-ifcs-throttle-set-sticky"><code>v_ifcs_throttle_set_sticky</code><span>Throttle: sticky mode</span></li>
+<li id="a-v-ifcs-throttle-swap-mode"><code>v_ifcs_throttle_swap_mode</code><span>Throttle: swap mode</span></li>
+<li id="a-v-ifcs-wind-compensation-off"><code>v_ifcs_wind_compensation_off</code><span>Wind compensation: off</span></li>
+<li id="a-v-ifcs-wind-compensation-on"><code>v_ifcs_wind_compensation_on</code><span>Wind compensation: on</span></li>
+<li id="a-v-ifcs-wind-compensation-toggle"><code>v_ifcs_wind_compensation_toggle</code><span>Wind compensation (toggle)</span></li>
+</ul></details>
+<details class="cat" open><summary><code>spaceship_power</code> <span>12</span></summary><ul class="acts">
+<li id="a-v-power-set-off"><code>v_power_set_off</code><span>Power off</span></li>
+<li id="a-v-power-set-on"><code>v_power_set_on</code><span>Power on</span></li>
+<li id="a-v-power-set-shields-off"><code>v_power_set_shields_off</code><span>Shields off</span></li>
+<li id="a-v-power-set-shields-on"><code>v_power_set_shields_on</code><span>Shields on</span></li>
+<li id="a-v-power-set-thrusters-off"><code>v_power_set_thrusters_off</code><span>Engines off</span></li>
+<li id="a-v-power-set-thrusters-on"><code>v_power_set_thrusters_on</code><span>Engines on</span></li>
+<li id="a-v-power-set-weapons-off"><code>v_power_set_weapons_off</code><span>Weapons off</span></li>
+<li id="a-v-power-set-weapons-on"><code>v_power_set_weapons_on</code><span>Weapons on</span></li>
+<li id="a-v-power-toggle"><code>v_power_toggle</code><span>Power (toggle)</span></li>
+<li id="a-v-power-toggle-shields"><code>v_power_toggle_shields</code><span>Shields (toggle)</span></li>
+<li id="a-v-power-toggle-thrusters"><code>v_power_toggle_thrusters</code><span>Engines (toggle)</span></li>
+<li id="a-v-power-toggle-weapons"><code>v_power_toggle_weapons</code><span>Weapons (toggle)</span></li>
+</ul></details>
+<details class="cat" open><summary><code>spaceship_quantum</code> <span>1</span></summary><ul class="acts">
+<li id="a-v-toggle-qdrive-engagement"><code>v_toggle_qdrive_engagement</code><span>Quantum drive engage</span></li>
+</ul></details>
+<details class="cat" open><summary><code>spaceship_radar</code> <span>1</span></summary><ul class="acts">
+<li id="a-v-invoke-ping"><code>v_invoke_ping</code><span>Radar ping</span><span class="hold">hold</span></li>
+</ul></details>
+<details class="cat" open><summary><code>spaceship_target_hailing</code> <span>1</span></summary><ul class="acts">
+<li id="a-v-target-hail"><code>v_target_hail</code><span>Hail target</span></li>
+</ul></details>
+<details class="cat" open><summary><code>player_choice</code> <span>1</span></summary><ul class="acts">
+<li id="a-pc-pit-inventory"><code>pc_pit_inventory</code><span>Inventory</span></li>
+</ul></details>
+<details class="cat" open><summary><code>player_input_optical_tracking</code> <span>7</span></summary><ul class="acts">
+<li id="a-foip-cyclechannel"><code>foip_cyclechannel</code><span>FOIP: next channel</span></li>
+<li id="a-foip-viewownplayer"><code>foip_viewownplayer</code><span>FOIP: view own camera</span><span class="hold">hold</span></li>
+<li id="a-headtrack-enabled"><code>headtrack_enabled</code><span>Head tracking (toggle)</span></li>
+<li id="a-headtrack-recenter-device"><code>headtrack_recenter_device</code><span>Head tracking: recenter</span></li>
+<li id="a-hmd-recenter"><code>hmd_recenter</code><span>VR headset: recenter</span></li>
+<li id="a-hmd-theater-mode-toggle"><code>hmd_theater_mode_toggle</code><span>VR headset: theater mode (toggle)</span></li>
+<li id="a-hmd-toggle"><code>hmd_toggle</code><span>VR headset (toggle)</span></li>
+</ul></details>
+<details class="cat" open><summary><code>spaceship_mining</code> <span>6</span></summary><ul class="acts">
+<li id="a-v-jettison-volatile-cargo"><code>v_jettison_volatile_cargo</code><span>Jettison volatile cargo</span></li>
+<li id="a-v-mining-use-consumable1"><code>v_mining_use_consumable1</code><span>Consumable 1</span></li>
+<li id="a-v-mining-use-consumable2"><code>v_mining_use_consumable2</code><span>Consumable 2</span></li>
+<li id="a-v-mining-use-consumable3"><code>v_mining_use_consumable3</code><span>Consumable 3</span></li>
+<li id="a-v-mining-use-permanent-modifier"><code>v_mining_use_permanent_modifier</code><span>Permanent module</span></li>
+<li id="a-v-toggle-mining-laser-type"><code>v_toggle_mining_laser_type</code><span>Laser type</span></li>
+</ul></details>
+<details class="cat" open><summary><code>spaceship_salvage</code> <span>16</span></summary><ul class="acts">
+<li id="a-tractor-beam-vehicle-decrease-distance"><code>tractor_beam_vehicle_decrease_distance</code><span>Tractor beam: decrease distance</span></li>
+<li id="a-tractor-beam-vehicle-increase-distance"><code>tractor_beam_vehicle_increase_distance</code><span>Tractor beam: increase distance</span></li>
+<li id="a-v-salvage-cycle-modifiers-focused"><code>v_salvage_cycle_modifiers_focused</code><span>Salvage: cycle modifier (focused head)</span></li>
+<li id="a-v-salvage-cycle-modifiers-left"><code>v_salvage_cycle_modifiers_left</code><span>Salvage: cycle left modifier</span></li>
+<li id="a-v-salvage-cycle-modifiers-right"><code>v_salvage_cycle_modifiers_right</code><span>Salvage: cycle right modifier</span></li>
+<li id="a-v-salvage-cycle-modifiers-structural"><code>v_salvage_cycle_modifiers_structural</code><span>Salvage: cycle structural modifier</span></li>
+<li id="a-v-salvage-decrease-beam-spacing"><code>v_salvage_decrease_beam_spacing</code><span>Salvage: decrease beam spacing</span></li>
+<li id="a-v-salvage-focus-all-heads"><code>v_salvage_focus_all_heads</code><span>Salvage: focus all heads</span></li>
+<li id="a-v-salvage-focus-disintegrate"><code>v_salvage_focus_disintegrate</code><span>Salvage: focus disintegrate</span></li>
+<li id="a-v-salvage-focus-fracture"><code>v_salvage_focus_fracture</code><span>Salvage: focus fracture</span></li>
+<li id="a-v-salvage-focus-left"><code>v_salvage_focus_left</code><span>Salvage: focus left head</span></li>
+<li id="a-v-salvage-focus-right"><code>v_salvage_focus_right</code><span>Salvage: focus right head</span></li>
+<li id="a-v-salvage-increase-beam-spacing"><code>v_salvage_increase_beam_spacing</code><span>Salvage: increase beam spacing</span></li>
+<li id="a-v-salvage-reset-gimbal"><code>v_salvage_reset_gimbal</code><span>Salvage: reset gimbal</span></li>
+<li id="a-v-salvage-toggle-beam-spacing-axis"><code>v_salvage_toggle_beam_spacing_axis</code><span>Salvage: beam spacing axis (toggle)</span></li>
+<li id="a-v-salvage-toggle-gimbal-mode"><code>v_salvage_toggle_gimbal_mode</code><span>Salvage: gimbal mode (toggle)</span></li>
+</ul></details>
+<details class="cat" open><summary><code>spaceship_scanning</code> <span>3</span></summary><ul class="acts">
+<li id="a-v-dec-scan-focus-level"><code>v_dec_scan_focus_level</code><span>Scan: focus −</span></li>
+<li id="a-v-inc-scan-focus-level"><code>v_inc_scan_focus_level</code><span>Scan: focus +</span></li>
+<li id="a-v-scanning-trigger-scan"><code>v_scanning_trigger_scan</code><span>Trigger scan</span><span class="hold">hold</span></li>
+</ul></details>
+<details class="cat" open><summary><code>spaceship_weapons</code> <span>21</span></summary><ul class="acts">
+<li id="a-v-weapon-gimbals-state-set-locked"><code>v_weapon_gimbals_state_set_locked</code><span>Weapon gimbals: lock</span></li>
+<li id="a-v-weapon-gimbals-state-set-unlocked"><code>v_weapon_gimbals_state_set_unlocked</code><span>Weapon gimbals: unlock</span></li>
+<li id="a-v-weapon-gimbals-state-toggle"><code>v_weapon_gimbals_state_toggle</code><span>Weapon gimbals (toggle)</span></li>
+<li id="a-v-weapon-pip-combination-type-set-combined-weapon-group"><code>v_weapon_pip_combination_type_set_combined_weapon_group</code><span>Pips: combined per weapon group</span></li>
+<li id="a-v-weapon-pip-combination-type-set-single"><code>v_weapon_pip_combination_type_set_single</code><span>Pips: single</span></li>
+<li id="a-v-weapon-pip-combination-type-toggle"><code>v_weapon_pip_combination_type_toggle</code><span>Pips: single / combined (toggle)</span></li>
+<li id="a-v-weapon-pip-fade-off"><code>v_weapon_pip_fade_off</code><span>Fading pips: off</span></li>
+<li id="a-v-weapon-pip-fade-on"><code>v_weapon_pip_fade_on</code><span>Fading pips: on</span></li>
+<li id="a-v-weapon-pip-fade-toggle"><code>v_weapon_pip_fade_toggle</code><span>Fading pips (toggle)</span></li>
+<li id="a-v-weapon-pip-prec-line-off"><code>v_weapon_pip_prec_line_off</code><span>Precision line: off</span></li>
+<li id="a-v-weapon-pip-prec-line-on"><code>v_weapon_pip_prec_line_on</code><span>Precision line: on</span></li>
+<li id="a-v-weapon-pip-prec-line-toggle"><code>v_weapon_pip_prec_line_toggle</code><span>Precision line (toggle)</span></li>
+<li id="a-v-weapon-pip-set-lag"><code>v_weapon_pip_set_lag</code><span>Pips: lag</span></li>
+<li id="a-v-weapon-pip-set-lead"><code>v_weapon_pip_set_lead</code><span>Pips: lead</span></li>
+<li id="a-v-weapon-pip-toggle-lead-lag"><code>v_weapon_pip_toggle_lead_lag</code><span>Pips: lead / lag (toggle)</span></li>
+<li id="a-v-weapon-staggered-fire-off"><code>v_weapon_staggered_fire_off</code><span>Staggered fire: off</span></li>
+<li id="a-v-weapon-staggered-fire-on"><code>v_weapon_staggered_fire_on</code><span>Staggered fire: on</span></li>
+<li id="a-v-weapon-staggered-fire-toggle"><code>v_weapon_staggered_fire_toggle</code><span>Staggered fire (toggle)</span></li>
+<li id="a-v-weapon-ui-scale-off"><code>v_weapon_ui_scale_off</code><span>Magnified weapon UI: off</span></li>
+<li id="a-v-weapon-ui-scale-on"><code>v_weapon_ui_scale_on</code><span>Magnified weapon UI: on</span></li>
+<li id="a-v-weapon-ui-scale-toggle"><code>v_weapon_ui_scale_toggle</code><span>Magnified weapon UI (toggle)</span></li>
+</ul></details>
+<nav class="pn" aria-label="Nearby pages"><a href="#actions"><span>Previous</span>Actions</a><a class="nx" href="#added"><span>Next</span>What we add</a></nav></div></article>
+<article data-p="added" hidden><div class="doc"><p class="crumb">Our side</p><h1 id="added">What we add</h1>
+<p>These values and services do not exist in CIG's API. The app computes them or provides them itself.</p>
+<div class="scroll"><table class="stack"><thead><tr><th class="us">Our side</th><th class="">Where</th><th class="">Where it comes from</th></tr></thead><tbody>
+<tr id="r212"><td class="us"><code>condition</code>: alive, downed, dead</td><td class=""><code>/<wbr>character</code></td><td class="">Game events, then health</td></tr>
+<tr id="r213"><td class="us"><code>seatLabel</code>: “Co-pilot”, “Turret”…</td><td class=""><code>/<wbr>character</code></td><td class="">Words recognised in <code>seat_<wbr>name</code></td></tr>
+<tr id="r214"><td class="us"><code>cap</code>: lowered maximum, as a percentage</td><td class=""><code>/<wbr>vitals</code></td><td class=""><code>max</code> of the gauge, compared with the full scale</td></tr>
+<tr id="r215"><td class="us"><code>shields.<wbr>recharging</code>, <code>down</code>, <code>weakest</code></td><td class=""><code>/<wbr>ship/<wbr>status</code></td><td class="">Change of the level and comparison of the faces</td></tr>
+<tr id="r216"><td class="us"><code>percent</code> of decoys and noise</td><td class=""><code>/<wbr>ship/<wbr>status</code></td><td class="">Largest stock seen on this model</td></tr>
+<tr id="r217"><td class="us"><code>channel</code>: LIVE, PTU or other</td><td class=""><code>/<wbr>game</code></td><td class="">Start of <code>shard_<wbr>id</code></td></tr>
+<tr id="r218"><td class="us"><code>level</code>: warning colour</td><td class="">Vitals and instruments</td><td class="">Thresholds of the app</td></tr>
+<tr id="r219"><td class="us">Safe press <code>on</code>, <code>off</code>, <code>toggle</code></td><td class=""><code>/<wbr>ship/<wbr>functions/{id}/<wbr>press</code></td><td class="">Reads the state before acting, sends nothing if it is already done</td></tr>
+<tr id="r220"><td class="us">Morse</td><td class=""><code>/<wbr>morse</code></td><td class="">Flashlight or ship lights</td></tr>
+<tr id="r221"><td class="us">Views</td><td class=""><code>/<wbr>views</code></td><td class="">Screens built in the app</td></tr>
+<tr id="r222"><td class="us">Changed tabs of the app</td><td class=""><code>/<wbr>views/<wbr>tabs/{tab}</code></td><td class="">Your version of a tab: <code>character</code>, <code>quick</code>, <code>rpg</code>, <code>ship</code> or <code>instrument</code></td></tr>
+<tr id="r223"><td class="us">Overlays over the game and in OBS</td><td class=""><code>/<wbr>overlays</code></td><td class="">Cards, views and plugin pages, with their place, width and background</td></tr>
+<tr id="r224"><td class="us">Pause of an external access</td><td class=""><code>/<wbr>access</code></td><td class="">5 refused calls in 10 minutes; <code>stopped.<wbr>reason</code> is <code>refused</code></td></tr>
+<tr id="r225"><td class="us">Tokens, devices, plugins</td><td class=""><code>/<wbr>access</code>, <code>/<wbr>lan</code>, <code>/<wbr>plugins</code></td><td class="">Access management of the app</td></tr>
+</tbody></table></div>
+<p>All these paths start with <code>/<wbr>api/<wbr>v1</code>.</p>
+<nav class="pn" aria-label="Nearby pages"><a href="#action-list"><span>Previous</span>The 191 actions</a><a class="nx" href="#new"><span>Next</span>New in contract 1.25.0</a></nav></div></article>
+<article data-p="new" hidden><div class="doc"><p class="crumb">Our side</p><h1 id="new">New in contract 1.25.0</h1>
+<p>Contract 1.25.0 is the one of app 0.5.6. App 0.5.5 has contract 1.24.0 and does not have these changes.</p>
+<h2 id="new-answers">What changes in the answers</h2>
+<div class="scroll"><table class="stack"><thead><tr><th class="">Subject</th><th class="">Before (0.5.5)</th><th class="">Contract 1.25.0</th></tr></thead><tbody>
+<tr id="r226"><td class="">Language</td><td class="">The browser's</td><td class="">English, French with <code>?lang=fr</code></td></tr>
+<tr id="r227"><td class="">State words</td><td class=""><code>UP</code>, <code>DOWN</code>, <code>FREE</code>…</td><td class="">CIG's own: <code>RETRACTED</code>, <code>DEPLOYED</code>, <code>UNLOCKED</code>…</td></tr>
+<tr id="r228"><td class="">Gauges</td><td class=""><code>percent</code> alone, <code>cap</code> for health</td><td class="">CIG's <code>current</code> and <code>max</code> too, and <code>cap</code> also for oxygen, hunger and thirst</td></tr>
+<tr id="r229"><td class="">Ship without a quantum tank</td><td class=""><code>quantum</code> at <code>0 %</code>, in red</td><td class=""><code>quantum</code> at <code>—</code>, like hydrogen</td></tr>
+<tr id="r230"><td class="">Stealth mode</td><td class=""><code>master_<wbr>nav</code> answers <code>unknown</code></td><td class=""><code>state: &quot;off&quot;</code>, <code>word: &quot;STEALTH&quot;</code>; a press goes to NAV</td></tr>
+<tr id="r231"><td class="">Flight setting turned off</td><td class=""><code>unavailable</code></td><td class=""><code>off</code>, and a press turns it back on</td></tr>
+<tr id="r232"><td class="">Setting on, but waiting</td><td class=""><code>off</code></td><td class=""><code>on</code></td></tr>
+<tr id="r233"><td class="">Coupling</td><td class="">Sends <code>_<wbr>on</code> or <code>_<wbr>off</code>, which the game ignores</td><td class="">Sends the toggle, which works</td></tr>
+<tr id="r234"><td class="">ESP and stability</td><td class="">A press sends an ignored command</td><td class="">Read only: <code>readOnly: true</code></td></tr>
+<tr id="r235"><td class="">Last view</td><td class="">Cannot be deleted (<code>409 last_<wbr>view</code>)</td><td class="">Can be deleted</td></tr>
+</tbody></table></div>
+<h2 id="new-routes">New routes and new fields</h2>
+<div class="scroll"><table class="stack"><thead><tr><th class="">Method</th><th class="">Path</th><th class="">Role</th></tr></thead><tbody>
+<tr id="r236"><td class=""><code>POST</code></td><td class=""><code>/<wbr>api/<wbr>v1/<wbr>actions/{name}/<wbr>trigger</code></td><td class="">New field <code>hold_<wbr>ms</code>, as in CIG's API</td></tr>
+<tr id="r237"><td class=""><code>GET</code></td><td class=""><code>/<wbr>api/<wbr>v1/<wbr>overlays</code></td><td class="">What can be shown over the game or in OBS</td></tr>
+<tr id="r238"><td class=""><code>PUT</code></td><td class=""><code>/<wbr>api/<wbr>v1/<wbr>overlays</code></td><td class="">Place (<code>placing</code>), hide all (<code>hidden</code>), display options (<code>look</code>)</td></tr>
+<tr id="r239"><td class=""><code>PUT</code></td><td class=""><code>/<wbr>api/<wbr>v1/<wbr>overlays/{id}</code></td><td class="">One overlay: <code>on</code>, <code>x</code>, <code>y</code>, <code>width</code>, <code>pageWidth</code>, <code>pageHeight</code>, <code>opacity</code>, <code>captured</code>, <code>hide</code></td></tr>
+<tr id="r240"><td class=""><code>GET</code></td><td class=""><code>/<wbr>api/<wbr>v1/<wbr>overlays/<wbr>page?id=…</code></td><td class="">What the page of an overlay follows</td></tr>
+<tr id="r241"><td class=""><code>POST</code></td><td class=""><code>/<wbr>api/<wbr>v1/<wbr>overlays/<wbr>start</code></td><td class="">Start the overlay program, optional</td></tr>
+<tr id="r242"><td class=""><code>POST</code></td><td class=""><code>/<wbr>api/<wbr>v1/<wbr>overlays/<wbr>program</code></td><td class="">Sign of life of the overlay program</td></tr>
+<tr id="r243"><td class=""><code>PUT</code></td><td class=""><code>/<wbr>api/<wbr>v1/<wbr>views/<wbr>tabs/{tab}</code></td><td class="">Replace a tab of the app with your version</td></tr>
+<tr id="r244"><td class=""><code>DELETE</code></td><td class=""><code>/<wbr>api/<wbr>v1/<wbr>views/<wbr>tabs/{tab}</code></td><td class="">Put the original tab back</td></tr>
+<tr id="r245"><td class=""><code>GET</code></td><td class=""><code>/<wbr>api/<wbr>v1/<wbr>views</code></td><td class="">New field <code>tabs</code>: the changed tabs</td></tr>
+</tbody></table></div>
+<p>The overlay routes need the admin token and only work on the PC. Only <code>/<wbr>api/<wbr>v1/<wbr>overlays/<wbr>page</code> also accepts the read-only key found in the address of an overlay.</p>
+<nav class="pn" aria-label="Nearby pages"><a href="#added"><span>Previous</span>What we add</a><a class="nx" href="#sources"><span>Next</span>Sources</a></nav></div><aside><p>On this page</p><a href="#new">New in contract 1.25.0</a><a href="#new-answers">What changes in the answers</a><a href="#new-routes">New routes and new fields</a></aside></article>
+<article data-p="sources" hidden><div class="doc"><p class="crumb">Our side</p><h1 id="sources">Sources</h1>
+<ul><li>CIG: <a href="https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/" target="_blank" rel="noopener">Telemetry API guide</a> and <a href="https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/api/sc-game-telemetry-v1/" target="_blank" rel="noopener">API reference, SDK 5.0</a>, read on December 22, 2026. CIG says that this API can change from one game version to the next.</li><li>Ours: <a href="https://github.com/Sokren/sc-telemetry-deck" target="_blank" rel="noopener">sc-telemetry-deck repository</a>, contract 1.25.0 of version 0.5.6, files <code>src/<wbr>web/<wbr>openapi.<wbr>json</code> and <code>schema/<wbr>sc_<wbr>extrait.<wbr>proto</code>, read on December 24, 2026. List of actions: game 5.0.205.33738 LIVE (build 13468618).</li><li>Unofficial pages, made by SC Telemetry Deck. Star Citizen and its Telemetry API belong to Cloud Imperium Games (CIG), which has neither reviewed nor approved them.</li><li>Method: our code ran on a test frame in which each CIG field changed in turn. A field is called “raw” when none of our formatted answers moved.</li></ul>
+<nav class="pn" aria-label="Nearby pages"><a href="#new"><span>Previous</span>New in contract 1.25.0</a></nav></div></article>
+</main></div>
+<dialog id="dlg" aria-label="Search"><div class="sb"><input id="q" type="search" autocomplete="off" placeholder="heart_rate, v_eject…" aria-label="Name of a field or an action" /><button id="x" type="button">Close</button></div><div id="res"></div></dialog>
+<script type="module" src="api-comparison.js"></script>
+</body>
+</html>

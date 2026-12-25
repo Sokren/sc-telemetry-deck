@@ -15,13 +15,14 @@ import { SwitchableGame } from "../game/switchable.js";
 import { gameAuthFromSettings } from "./routes/game-auth.js";
 import { TelemetryHub } from "../telemetry/hub.js";
 import { createApp } from "./app.js";
-import { pickSchema, SchemaStore } from "./schema-store.js";
+import { gameVersion, pickSchema, SchemaStore } from "./schema-store.js";
 import { Journal } from "./journal.js";
 import { loadSettings, saveSettings } from "./config.js";
+import { overlayProgram } from "./overlay-program.js";
 import { isLoopback, lanCards, LanManager } from "./lan.js";
 import { staticFiles } from "./static-files.js";
 
-export const VERSION = "0.5.5";
+export const VERSION = "0.5.6";
 
 /**
  * Name shown next to the app's name (page title, top bar, console) when `SCTD_LABEL` is set: tells a test copy of the
@@ -50,6 +51,8 @@ export type ServerOptions = {
 	overrideDesc?: string;
 	/** Dossier des plugins (à côté de l'exe) ; absent → pas de plugins. */
 	pluginsDir?: string;
+	/** Folder of the optional overlay program (next to the exe); absent → none. */
+	overlayDir?: string;
 	/** Lancé depuis l'exe (Node SEA) : `node` des plugins cherché dans le PATH. */
 	isSea?: boolean;
 };
@@ -222,12 +225,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	const game = new SwitchableGame(createGameApi(schemaChoice.path, o.log, gameAddress, gameAuth));
 	const hub = new TelemetryHub(game);
 	const snapshotFile = path.join(o.dataDir, "actions.json");
-	let schemaVersion = "?";
-	try {
-		schemaVersion = String(JSON.parse(fs.readFileSync(snapshotFile, "utf-8")).game_version ?? "?");
-	} catch {
-		/* instantané absent : version inconnue */
-	}
+	const schemaVersion = gameVersion(schemaChoice.builtin);
 	const openapi = JSON.parse(fs.readFileSync(o.openapiFile, "utf-8"));
 	const label = instanceLabel(process.env);
 	// Première ligne, avant tout ce qui peut échouer (port occupé…) : de quoi s'y retrouver dans une capture.
@@ -241,7 +239,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 	// Journaux sur disque, à côté des réglages ; un échec d'écriture est signalé une fois et n'arrête pas l'appli.
 	const journal = new Journal({
 		dir: path.join(o.settingsDir, "logs"),
-		secrets: () => [settings.token, ...gameAuth.secrets()],
+		secrets: () => [settings.token, ...(settings.overlayKey ? [settings.overlayKey] : []), ...gameAuth.secrets()],
 		onFailure: (e) => o.log(`Journaux : écriture impossible / Logs: cannot write (${(e as NodeJS.ErrnoException).code ?? "?"})`),
 	});
 	journal.audit("app_start", "app", {
@@ -269,6 +267,8 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		openapi,
 		swaggerDir: o.swaggerDir,
 		viewFile: path.join(o.settingsDir, "view.json"),
+		overlayFile: path.join(o.settingsDir, "overlays.json"),
+		overlayProgram: overlayProgram(o.overlayDir, (message) => journal.diag("error", "app", "overlay_failed", "The overlay program could not be started", { message })),
 		saveSettings: () => saveSettings(o.settingsDir, settings),
 		...(o.pluginsDir ? { plugins: { dir: o.pluginsDir, finder: defaultFinder(!!o.isSea), apiUrl: () => `http://127.0.0.1:${listener.port}` } } : {}),
 		lanFactory: (s, save) =>
@@ -369,6 +369,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
 		const running = app.plugins.list().filter((p) => p.state === "running").length;
 		o.log(`Plugins : ${running} lancé(s) / started — ${app.plugins.dir}`);
 	}
+	app.startOverlays();
 	return {
 		url,
 		pageUrl,

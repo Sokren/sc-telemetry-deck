@@ -3,27 +3,34 @@ import { describe, expect, test } from "vitest";
 import { gaugeModel, gaugeText, litSegments, STYLES, stylesFor, tapeOffset, unwrapHeading } from "../../src/web/static/gauges.js";
 
 describe("jauges : styles permis", () => {
-	test("9 styles pour une jauge ou une donnée encore inconnue", () => {
+	test("les 9 styles pour une jauge ou une donnée encore inconnue, plus les dessins des onglets", () => {
 		expect(STYLES).toEqual(["card", "ring", "arc", "bar", "vbar", "segments", "vsegments", "number", "line"]);
-		expect(stylesFor("vital", true)).toHaveLength(10);
-		expect(stylesFor("instrument", null)).toHaveLength(9);
+		expect(stylesFor("vital", true)).toEqual([...STYLES, "key", "icon_line"]);
+		expect(stylesFor("vital", true, "health")).toEqual([...STYLES, "key", "dial", "meter", "icon_line"]);
+		expect(stylesFor("vital", true, "heart_rate")).toContain("pulse");
+		expect(stylesFor("vital", true, "body_temperature")).toContain("thermo");
+		expect(stylesFor("vital", true, "oxygen")).not.toContain("pulse");
+		expect(stylesFor("instrument", null)).toEqual([...STYLES, "icon_line"]);
 	});
 	test("valeur sans maximum : carte, chiffre ou ligne ; bouton : carte seulement", () => {
-		expect(stylesFor("vital", false)).toEqual(["card", "number", "line", "key"]);
-		expect(stylesFor("ship_info", false)).toEqual(["card", "number", "line"]);
-		expect(stylesFor("ship_function", true)).toEqual(["card", "switch", "key"]);
+		expect(stylesFor("vital", false)).toEqual(["card", "number", "line", "key", "icon_line"]);
+		expect(stylesFor("ship_info", false)).toEqual(["card", "number", "line", "icon_line"]);
+		expect(stylesFor("ship_function", true)).toEqual(["card", "switch", "key", "hud_key"]);
 		expect(stylesFor("instrument", true)).not.toContain("key");
 	});
 	test("règle seulement sur le cap ; glisser / maintenir sur une action ; rien sur le voyant boost", () => {
 		expect(stylesFor("instrument", true, "heading")).toContain("tape");
+		expect(stylesFor("instrument", false, "heading")).toContain("heading_arc");
 		expect(stylesFor("instrument", true, "speed")).not.toContain("tape");
+		expect(stylesFor("instrument", true, "speed")).not.toContain("heading_arc");
 		expect(stylesFor("instrument", true, "shields")).toEqual(expect.arrayContaining(["shield_ring", "shield_segments"]));
 		expect(stylesFor("instrument", true, "hull")).not.toContain("shield_ring");
-		expect(stylesFor("action", null)).toEqual(["card", "slide", "hold", "key"]);
+		expect(stylesFor("action", null)).toEqual(["card", "slide", "hold", "key", "hud_key", "hud_button"]);
 		expect(stylesFor("ship_info", false, "boost")).toEqual(["card"]);
 	});
 	test("saved Morse message: card or Stream Deck key; free Morse: card only (no fixed text to draw)", () => {
-		expect(stylesFor("morse", null)).toEqual(["card", "key"]);
+		expect(stylesFor("morse", null)).toEqual(["card", "key", "hud_key", "hud_button"]);
+		expect(stylesFor("emotes", null)).toEqual(["hud_key", "hud_button"]);
 		expect(stylesFor("morse_free", null)).toEqual(["card"]);
 	});
 	test("règle de cap sans fin : on passe 359 → 0 par le plus court, sans repartir en arrière", () => {
@@ -54,10 +61,16 @@ describe("jauges : segments allumés", () => {
 
 describe("jauges : modèle", () => {
 	test("pourcentage reçu", () => {
-		expect(gaugeModel({ text: "82", unit: "%", percent: 82, level: "ok" })).toEqual({ pct: 82, text: "82", level: "ok" });
+		expect(gaugeModel({ text: "82", unit: "%", percent: 82, level: "ok" })).toEqual({ pct: 82, cap: null, text: "82", level: "ok" });
 	});
 	test("pas de pourcentage : « — »", () => {
-		expect(gaugeModel({ text: "—", unit: "", level: "none" })).toEqual({ pct: null, text: "—", level: "none" });
+		expect(gaugeModel({ text: "—", unit: "", level: "none" })).toEqual({ pct: null, cap: null, text: "—", level: "none" });
+	});
+	test("lowered max (injury): cap in percent, never under the value, none at a full max", () => {
+		expect(gaugeModel({ text: "60", percent: 60, cap: 80 }).cap).toBe(80);
+		expect(gaugeModel({ text: "90", percent: 90, cap: 80 }).cap).toBe(90);
+		expect(gaugeModel({ text: "60", percent: 60, cap: 100 }).cap).toBeNull();
+		expect(gaugeModel({ text: "—", cap: 80 }).cap).toBeNull();
 	});
 	test("bornes et valeurs invalides", () => {
 		expect(gaugeModel({ text: "0", unit: "%", percent: -5, level: "bad" }).pct).toBe(0);

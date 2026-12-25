@@ -10,15 +10,16 @@ Le contrat complet est le fichier OpenAPI servi par l'appli.
 | Propriété | Valeur |
 |---|---|
 | URL de base | `http://127.0.0.1:8743` |
-| Contrat | OpenAPI 3, version **1.24.0** (0.5.4 : 1.23.0 ; 0.5.2 : 1.22.0 ; 0.5.1 : 1.21.0 ; 0.4.0 : 1.17.0) |
+| Contrat | OpenAPI 3, version **1.25.0** (0.5.5 : 1.24.0 ; 0.5.4 : 1.23.0 ; 0.5.2 : 1.22.0 ; 0.5.1 : 1.21.0 ; 0.4.0 : 1.17.0) |
 | Fichier du contrat | `GET /api/v1/openapi.json` (sans jeton) |
 | Doc interactive | Swagger UI sur `http://127.0.0.1:8743/api/docs` |
 | Format | JSON, UTF-8 |
+| Langue | Textes en anglais. Ajoute `?lang=fr` pour le français (depuis le contrat 1.25.0, `Accept-Language` n’est plus lu) |
 | Temps réel | Server-Sent Events (SSE) sur `/api/v1/events` |
 
 ## Prérequis
 
-- L'appli web tourne (`sc-telemetry-web.exe`, le zip portable ou `npm run start:web`).
+- L'appli web tourne (`sc-telemetry-web-<version>.exe`, le zip portable ou `npm run start:web`).
 - Pour les données du jeu : Star Citizen tourne avec l'API locale activée, et ton personnage est apparu. Voir [l'API du jeu](game-telemetry-api.fr.md#activer-lapi).
 
 ## Authentification
@@ -31,13 +32,14 @@ Tous les points d'accès sauf `/api/v1/openapi.json` demandent un jeton.
 | Jeton d'appareil (`sct_dev_…`) | Partout : un par tablette ou téléphone appairé | Ceux de la page, sans les routes d'administration |
 | Jeton externe (`sct_ext_…`) | Ce PC, ou le réseau si son option est cochée | Son niveau, ou des droits choisis un par un (voir plus bas) |
 | Jeton de plugin (`sct_plg_…`) | Ce PC seulement | Ce que le joueur a accordé au plugin : niveau ou droits choisis un par un, plus les vues permises |
+| Clé d'overlay (`sct_ovl_…`) | Ce PC seulement | Lecture seule, sur les quelques routes qu'utilise la page d'un overlay. Elle est dans l'adresse des overlays (`?overlay=<id>&t=<CLÉ>`) |
 
 - Envoie le jeton dans un en-tête : `Authorization: Bearer <JETON>`.
 - L'appli enregistre le jeton admin dans `%APPDATA%\SC Telemetry Deck\settings.json`, et seulement l'empreinte de chaque jeton d'appareil.
 - Les navigateurs ne peuvent pas ajouter d'en-tête à un `EventSource` ni à un lien : passe alors le jeton admin ou d'appareil en `?t=<JETON>`.
 - Les jetons externes ne marchent que dans l'en-tête `Authorization`, et seulement sur les routes que leurs droits permettent. Ils se créent depuis le PC avec `POST /api/v1/access/tokens`.
 - Un jeton de plugin est donné par l'appli au lancement du plugin, dans la variable d'environnement `SC_TELEMETRY_TOKEN` (avec `SC_TELEMETRY_URL`, et `SC_TELEMETRY_PAGE_PORT` pour un plugin qui a une page). Il est nouveau à chaque lancement, gardé en mémoire seulement, et marche comme un jeton externe : dans l'en-tête `Authorization`, sur ce PC, selon ses droits (`GET /api/v1/access/me`).
-- Routes d'administration : `/api/v1/lan*`, `/api/v1/access/*`, `/api/v1/plugins*` (sauf `GET /api/v1/plugins/pages` et `POST /api/v1/plugins/{id}/page-ticket`, utilisées aussi par la page d'un téléphone, et `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` et `POST /api/v1/plugins/self/rights-request`, réservées au jeton du plugin lui-même, et `GET /api/v1/plugins/calls` et `POST /api/v1/plugins/{id}/call/{command}`, pour interroger un plugin), `PUT /api/v1/update`, `POST /api/v1/update/check`. Pas `POST /api/v1/lan/pair` (sans jeton : le code d'invitation) ni `PUT /api/v1/lan/devices/self` (le jeton propre de l'appareil).
+- Routes d'administration : `/api/v1/lan*`, `/api/v1/overlays*` (sauf `GET /api/v1/overlays/page`), `/api/v1/access/*`, `/api/v1/plugins*` (sauf `GET /api/v1/plugins/pages` et `POST /api/v1/plugins/{id}/page-ticket`, utilisées aussi par la page d'un téléphone, et `POST /api/v1/plugins/self/page`, `POST /api/v1/plugins/self/reply` et `POST /api/v1/plugins/self/rights-request`, réservées au jeton du plugin lui-même, et `GET /api/v1/plugins/calls` et `POST /api/v1/plugins/{id}/call/{command}`, pour interroger un plugin), `PUT /api/v1/update`, `POST /api/v1/update/check`. Pas `POST /api/v1/lan/pair` (sans jeton : le code d'invitation) ni `PUT /api/v1/lan/devices/self` (le jeton propre de l'appareil).
 - Un appareil reçoit son jeton par appairage : ⚙ Options → Tablette / téléphone → **Ajouter un appareil** affiche un QR code (lien à usage unique `?pair=<code>`, 2 minutes) ; la page de l'appareil appelle `POST /api/v1/lan/pair` avec le code et reçoit son jeton, une seule fois. **Retirer** (`DELETE /api/v1/lan/devices/{id}`) arrête ce jeton aussitôt.
 - Les appareils se connectent en **HTTPS** par défaut (depuis le contrat 1.18.0), sur le même port : TLS 1.3 avec un certificat d'une autorité locale créée sur ce PC (1 an, limitée aux adresses privées), ou le propre certificat du joueur. Le HTTP non chiffré peut rester ouvert aussi (`"http": true` dans `PUT /api/v1/lan`, au moins l'un des deux). Le PC lui-même (`127.0.0.1`) reste toujours en HTTP. `GET /ca.crt` (sans jeton) télécharge l'autorité locale, à installer sur un appareil pour que le navigateur n'avertisse plus.
 - Un outil sur **une autre machine** (jeton externe avec son option réseau) passe par le même port. En HTTPS, donne-lui l'autorité locale (fichier DER de `/ca.crt` ; à convertir en PEM au besoin avec `openssl x509 -inform der -in ca.crt -out ca.pem`) : `curl --cacert ca.pem`, `NODE_EXTRA_CA_CERTS=ca.pem` pour Node, `verify="ca.pem"` pour Python `requests`. En HTTP non chiffré, il ne marche que tant que HTTP est ouvert ; sinon il reçoit un `308` vers `https://`, et son jeton est déjà parti en clair. Un outil sur le PC lui-même (`127.0.0.1`) reste en HTTP et rien ne change. La mise à jour depuis la 0.4.0 garde HTTP ouvert s'il y a des appareils appairés ou un jeton externe autorisé sur le réseau.
@@ -60,6 +62,8 @@ Une catégorie d'actions apparue après un patch du jeu reste fermée pour ce je
 
 `GET /api/v1/access/me` répond à tout jeton en marche, quel que soit son niveau.
 Un jeton stoppé, ou utilisé hors du PC sans son option `lan`, reste refusé.
+
+Après **5 appels refusés** (`401`, `403`) en 10 minutes, l'appli met le jeton externe **en pause** : chaque appel reçoit `403` avec la raison `stopped`, jusqu'à ce que le joueur le reprenne. Un outil qui reçoit `level` doit donc cesser de répéter l'appel. Le jeton d'un plugin n'est jamais mis en pause.
 
 - Les droits sont vérifiés à chaque appel : lis-les au démarrage, puis de nouveau après un 403.
 - Teste les droits dans `can`, pas le nom du niveau. Ignore les clés que tu ne connais pas.
@@ -143,15 +147,17 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | Méthode | Chemin | Rôle |
 |---|---|---|
 | `GET` | `/api/v1/character` | Position, rôle d'équipage, état (vivant, à terre, mort), mode, lieu, zone d'armistice, CrimeStat, mission suivie |
-| `GET` | `/api/v1/vitals` | Toutes les constantes avec texte, unité, niveau (`ok`, `warn`, `bad`) et pourcentage |
+| `GET` | `/api/v1/vitals` | Toutes les constantes avec texte, unité, niveau (`ok`, `warn`, `bad`) et pourcentage. Les jauges (`health`, `oxygen`, `hunger`, `thirst`, `body_temperature`) portent aussi `current` et `max` tels que le jeu les envoie (depuis le contrat 1.25.0) |
 | `GET` | `/api/v1/vitals/{id}` | Une constante (`health`, `oxygen`, `hunger`, `thirst`, `body_temperature`…) |
+
+`percent` est sur l’échelle complète. Quand le jeu baisse le `max` d’une jauge, par exemple la santé après une blessure grave, `cap` dit jusqu’où elle peut remonter : une santé à 80 avec un max de 80 donne `percent: 80` et `cap: 80`, pas 100 %.
 
 ### Vaisseau
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
 | `GET` | `/api/v1/ship/status` | Fiche du vaisseau, instruments, voyants, saut quantique, boucliers en détail (`shields` : faces, tombés, face la plus faible, recharge, depuis 1.20.0) |
-| `GET` | `/api/v1/ship/functions` | Les 18 fonctions vaisseau et leur état |
+| `GET` | `/api/v1/ship/functions` | Les 25 fonctions vaisseau et leur état |
 | `GET` | `/api/v1/ship/functions/{id}` | Une fonction (`gear`, `lights`, `vtol`, `decoupled`, `master_nav`, `power_engines`…) |
 | `POST` | `/api/v1/ship/functions/{id}/press` | Appuyer sur une fonction. Corps : `{"mode": "toggle" \| "on" \| "off"}` |
 
@@ -159,7 +165,8 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 
 - `toggle` envoie la commande opposée à l'état lu.
 - `on` et `off` n'envoient rien si la fonction est déjà dans cet état (`decision: "noop"`).
-- `409` si le vaisseau n'a pas la fonction (`code: "unavailable"`) ou si aucune commande ne convient à l'état lu (`code: "no_command"` : état inconnu sans bascule, croisière en lecture seule).
+- `409` si le vaisseau n'a pas la fonction (`code: "unavailable"`) ou si aucune commande ne convient à l'état lu (`code: "no_command"` : état inconnu sans bascule, croisière, ESP et stabilité en lecture seule).
+- En mode furtif, `master_nav` est `off` avec le mot `STEALTH` (`FURTIF` avec `?lang=fr`, depuis le contrat 1.25.0) : `toggle` et `on` envoient NAV, `off` envoie SCM.
 - Puissance générale, portes et verrous marchent dans les deux sens : couper, ouvrir et déverrouiller sont envoyés.
 
 ### Actions
@@ -167,7 +174,9 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | Méthode | Chemin | Rôle |
 |---|---|---|
 | `GET` | `/api/v1/actions` | Actions acceptées par le jeu, groupées par catégorie, avec leurs libellés |
-| `POST` | `/api/v1/actions/{name}/trigger` | Déclencher une action par son nom (`v_lights_on`, `emote_wave`…) |
+| `POST` | `/api/v1/actions/{name}/trigger` | Déclencher une action par son nom (`v_lights_on`, `emote_wave`…). Corps facultatif : `{"hold_ms": 1500}` |
+
+`hold_ms` (depuis le contrat 1.25.0) garde l'action appuyée, comme le champ du jeu : de 0 à 10 000 ms, seulement pour les actions listées avec `holdable: true`. Par exemple, `v_invoke_ping` maintenu envoie un ping chargé. Une valeur hors limites donne `400 invalid_hold_ms` ; le jeu refuse l'appui maintenu sur une autre action (`502`, `TRIGGER_GAME_ACTION_STATUS_HOLD_NOT_ALLOWED`).
 
 ### Morse
 
@@ -183,11 +192,26 @@ Ces codes sont stables : on peut en ajouter, aucun n'est renommé ni retiré.
 | `GET` | `/api/v1/keys/image` | Image « Touche Stream Deck » d’une case de vue (page seulement) |
 | `GET` | `/api/v1/views` | Lister les vues (10 au plus) |
 | `POST` | `/api/v1/views` | Créer une vue, vide ou depuis un modèle (`{"template": "instrument_panel", "name": "…"}`) |
-| `GET` | `/api/v1/views/templates` | Modèles de vues (`xeneon_pilot`, `instrument_panel`), `?lang=fr` ou `en` |
+| `GET` | `/api/v1/views/templates` | Modèles de vues (`character_tab`, `quick_tab`, `rpg_tab`, `ship_tab`, `instrument_panel`, `xeneon_pilot`…), `?lang=fr` ou `en` |
+| `PUT` | `/api/v1/views/tabs/{tab}` | Remplacer un onglet par défaut (`character`, `quick`, `rpg`, `ship`, `instrument`) par ta version |
+| `DELETE` | `/api/v1/views/tabs/{tab}` | Remettre l'onglet d'origine |
 | `PUT` | `/api/v1/views/{id}` | Enregistrer une vue |
 | `DELETE` | `/api/v1/views/{id}` | Supprimer une vue |
 | `GET` | `/api/v1/views/export` | Exporter une vue (`?id=`) ou toutes, en JSON ou en code `SCTD1:` (`&as=code`) |
 | `POST` | `/api/v1/views/import` | Importer des vues (`?dry_run=1` pour l'aperçu) |
+
+### Overlays
+
+Depuis le contrat 1.25.0, sur le PC seulement.
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| `GET` | `/api/v1/overlays` | Ce qui peut s'afficher par-dessus le jeu ou dans OBS (cartes, vues et leurs sections, plugins), avec son onglet, ses éléments, son adresse, sa place, sa largeur et son fond |
+| `PUT` | `/api/v1/overlays` | État partagé : `placing`, `hidden`, `look` (options d'affichage suivies par les overlays) |
+| `PUT` | `/api/v1/overlays/{id}` | Un overlay : `on`, `x`, `y`, `width` (px), `opacity` (fond, de 0 à 100), `captured` (visible aussi dans les captures d'écran), `hide` (identifiants des `parts` à ne pas afficher) |
+| `GET` | `/api/v1/overlays/page?id=…` | Ce qu'il faut à la page d'un overlay (clé d'overlay) |
+| `POST` | `/api/v1/overlays/start` | Lancer le programme d'overlay (`404 not_installed` si son dossier n'est pas à côté de l'appli) |
+| `POST` | `/api/v1/overlays/program` | Signe de vie du programme d'overlay (`{"running": true}`, chaque seconde) |
 
 ### Accès tablette et téléphone
 
@@ -240,7 +264,7 @@ curl -H "Authorization: Bearer <JETON>" http://127.0.0.1:8743/api/v1/ship/functi
 ```
 
 ```json
-{"id":"gear","name":"Landing gear","label":"Gear","state":"on","word":"DOWN","words":{"on":"DOWN","off":"UP"}}
+{"id":"gear","name":"Landing gear","label":"Gear","state":"on","word":"DEPLOYED","words":{"on":"DEPLOYED","off":"RETRACTED"}}
 ```
 
 `state` vaut `on`, `off`, `moving-on`, `moving-off`, `unavailable` (le vaisseau n'a pas la fonction) ou `unknown` (pas de donnée fiable).
@@ -297,7 +321,7 @@ data: {"views":[…]}
 | Événement | Quand | Contenu |
 |---|---|---|
 | `status` | À la connexion, puis à chaque changement | Même objet que `GET /api/v1/status` |
-| `state` | Quand une valeur change, 4 fois par seconde au plus | `vitals`, `ship`, `character`, `shipStatus`, `morse` |
+| `state` | Quand une valeur change, 4 fois par seconde au plus | `vitals`, `ship`, `character`, `shipStatus`, `game`, `morse` |
 | `views` | À la connexion, puis à chaque création, enregistrement ou suppression d'une vue | Même objet que `GET /api/v1/views` |
 
 Le serveur envoie un commentaire `: ping` toutes les 15 secondes.
@@ -315,6 +339,7 @@ Un plugin qui a sa propre page web l'affiche dans un onglet 🧩, dans un cadre 
 
 - **Son port** : écris `"page": {}` dans `plugin.json` et l'appli choisit un port libre à chaque lancement, donné dans la variable d'environnement `SC_TELEMETRY_PAGE_PORT` (depuis le contrat 1.16.0) : deux plugins ne se disputent jamais un port. Un port fixe (`"page": { "port": 8811 }`) marche toujours et est donné dans la même variable ; la fenêtre Plugins prévient quand deux plugins déclarent le même. Ouvre ce port sur `127.0.0.1`, puis annonce-le par `POST /api/v1/plugins/self/page` `{"port": <port>}` avec le jeton du plugin.
 - **Sa place** : une page qui sert seulement à régler le plugin écrit `"page": { "tab": "settings" }` (depuis le contrat 1.24.0). Elle va dans l'onglet commun **Réglages des plugins**, avec les autres, au lieu d'avoir son onglet. Le joueur peut choisir l'autre place dans la fenêtre Plugins. Une appli plus ancienne ignore `tab` : n'augmente pas `contract` pour ça.
+- **Son overlay** : un plugin qui dessine sa propre page transparente écrit `"overlay": { "port": 8815, "path": "/overlay.html", "width": 320, "height": 320 }` (depuis le contrat 1.25.0). L'appli la liste avec ses overlays si le joueur l'accepte (`overlay` de `POST /api/v1/plugins/{id}/enable`). Le plugin sert lui-même cette page sur `127.0.0.1`, sans jeton : elle ne doit donc rien contenir de privé. Une appli plus ancienne ignore `overlay`.
 
 - Les boutons envoient leurs commandes par `POST _sct/cmd` (`{ "command", "args" }`) ; l'appli les vérifie d'après `commands` dans `plugin.json`. Sa vérification préalable (`OPTIONS`) est toujours accordée au cadre : un refus reste donc lisible, `403 ticket_invalid` (billet terminé, par exemple après un redémarrage de l'appli) ou `503 page_unavailable` (plugin arrêté, page retirée).
 - Sur `403 ticket_invalid`, la page peut demander un nouveau billet à l'appli : `window.parent.postMessage({ type: "sct.renew" }, "*")`. L'appli ne l'accepte que d'un de ses cadres de plugin, au plus une fois toutes les 10 secondes par plugin, et recharge le cadre avec un nouveau billet, comme le bouton ↻ Recharger.

@@ -4,7 +4,9 @@
 // Commands go through the app (`send`, `press`): same rules as the rest of the page (rights, confirmation, journal).
 // Every text from the game (player name, places, mission, action labels) is escaped before it goes into the markup.
 import { iconSvg } from "./deck-icons.js";
+import { litState } from "./instrument-lights.js";
 import { airWarning, playerStatus, statusIcon } from "./playerstatus.js";
+import { HOLD_ACTIONS } from "./hold.js";
 import { createEcgMonitor, pulseLevel, readNumber, tempMarker, tempZone } from "./vitalsign.js";
 
 /** Game emotes (`emote_<id>`) in four groups, with their icon; an emote missing here goes to « Others ». */
@@ -44,6 +46,43 @@ const NAV_ACTIONS = [
 	["v_invoke_ping", "radar", "deckPing"],
 	["v_toggle_qdrive_engagement", "orbit", "deckQuantum"],
 ];
+/**
+ * Charged ping. The game takes a duration (`hold_ms`), not a press then a release. So each button has its own duration,
+ * set in the options: a press starts the game's charge at once, and the ping leaves when it ends. By press (an option),
+ * one button is held instead: the time it is held is the duration, and the game's charge starts when the player lets go.
+ */
+const PING = "v_invoke_ping";
+const CHARGED = "ping:charged";
+/** Longest hold the game accepts (MAX_HOLD_MS on the server). */
+export const CHARGE_MAX_MS = 10_000;
+export const CHARGE_MIN_MS = 500;
+/** Shorter than this is a tap: a normal ping. */
+export const CHARGE_TAP_MS = 250;
+/** `hold_ms` to send for a button held `ms`; 0 = a normal press. */
+export const chargeFor = (ms) => (ms < CHARGE_TAP_MS ? 0 : Math.min(CHARGE_MAX_MS, Math.round(ms)));
+export const CHARGE_KEY = "sctd-ping-charge";
+const CHARGE_TIMES = [1000, 3000, 5000];
+/** Duration typed in seconds, in ms, kept within what the game accepts; `fallback` when it is not a number. */
+export function chargeTime(seconds, fallback) {
+	const text = String(seconds).trim().replace(",", ".");
+	const ms = Math.round(Number(text) * 10) * 100;
+	return text === "" || !Number.isFinite(ms) ? fallback : Math.min(CHARGE_MAX_MS, Math.max(CHARGE_MIN_MS, ms));
+}
+/** Choices kept on this device: a duration per button, by press or not, and the button a view's single key stands for. */
+export function readCharge(raw) {
+	let kept = null;
+	try {
+		kept = JSON.parse(raw);
+	} catch {
+		/* not ours: defaults */
+	}
+	const times = Array.isArray(kept?.times) ? kept.times : [];
+	return {
+		times: CHARGE_TIMES.map((ms, i) => (typeof times[i] === "number" ? chargeTime(times[i] / 1000, ms) : ms)),
+		press: kept?.press === true,
+		pick: [0, 1, 2].includes(kept?.pick) ? kept.pick : 1,
+	};
+}
 const READY = "v_flightready";
 /** Ship functions added to the Power group, so it lines up with Navigation (2 × 2). */
 const POWER_FUNCTIONS = [
@@ -54,6 +93,111 @@ const POWER = "power_main";
 /** Morse SOS key (not a game action: it goes through the app's Morse player). */
 const SOS = "morse:sos";
 export const HOLD_MS = 1500;
+/** Keys used by holding them: power cut and charged ping. */
+const HELD_KEYS = '[data-hold], [data-charge="press"]';
+/** Actions that need a ship: greyed out on foot. */
+const SHIP_ACTIONS = new Set([...NAV_ACTIONS.map(([n]) => n), READY, ...HOLD_ACTIONS, "v_self_destruct", "v_atc_loading_area_request"]);
+const ACTION_ICON = new Map([...PLAYER_ACTIONS, ...NAV_ACTIONS, ["v_atc_loading_area_request", "radio-tower"], [READY, "rocket"], ["v_eject", "rocket"], ["v_self_destruct", "triangle-alert"]].map(([n, g]) => [n, g]));
+const ACTION_TEXT = new Map(NAV_ACTIONS.map(([n, , key]) => [n, key]));
+const FUNCTION_ICON = new Map([...PILOT_FUNCTIONS, ...POWER_FUNCTIONS, [POWER, "power"], ["power_engines", "rocket"], ["power_coolers", "wind"], ["master_nav", "compass"], ["esp", "crosshair"], ["proximity", "radar"], ["doors_closed", "dock"], ["doors_locked", "lock-keyhole"], ["transform", "scan"], ["cruise", "navigation"], ["gravity_comp", "weight"], ["wind_comp", "wind"], ["ifcs_core", "joystick"], ["advanced_hud", "rectangle-goggles"], ["gimbals", "unlink"], ["staggered_fire", "audio-lines"]]);
+/** Values drawn in a view: icon and, when it differs from the game's label, the text key of the tabs. */
+const VALUE_PARTS = {
+	health: ["heart-pulse", "deckHealth"],
+	oxygen: ["wind", "deckOxygen"],
+	hunger: ["utensils", "deckFood"],
+	thirst: ["droplet", "deckWater"],
+	heart_rate: ["activity", "deckPulse"],
+	body_temperature: ["thermometer", "deckBody"],
+	external_temperature: ["thermometer", "deckOutside"],
+	pressure: ["gauge", "deckPressure"],
+	gravity: ["weight", "deckGravity"],
+	radiation: ["radiation", "deckRadiation"],
+	intoxication: ["pill", "deckIntoxication"],
+	breathable: ["wind", "deckAirLine"],
+	balance: ["wallet", "deckBalance"],
+	location: ["map-pin", "deckPlace"],
+	jurisdiction: ["gavel", "deckJurisdiction"],
+	armistice: ["shield", "deckArmistice"],
+	crime_stat: ["gavel"],
+	shields: ["shield"],
+	shield_front: ["shield"],
+	shield_back: ["shield"],
+	shield_left: ["shield"],
+	shield_right: ["shield"],
+	hull: ["shield-check"],
+	hydrogen: ["droplet"],
+	quantum: ["orbit"],
+	boost: ["zap"],
+	heading: ["compass"],
+	speed: ["gauge"],
+	mission: ["crosshair"],
+	mission_objective: ["navigation"],
+	mission_progress: ["circle-check"],
+	name: ["plane"],
+	player_name: ["user-round"],
+	role: ["armchair"],
+	seat: ["armchair"],
+	position: ["person-standing"],
+	master_mode: ["compass"],
+	landed: ["plane-landing"],
+	vertical_speed: ["arrow-down-up"],
+	radar_altitude: ["radar"],
+	g_force: ["weight"],
+	weapons_ready: ["swords"],
+	weapon_group: ["crosshair"],
+	gimbals: ["unlink"],
+	decoys: ["sparkles"],
+	noise: ["radio"],
+	qt_state: ["orbit"],
+	qt_distance: ["waypoints"],
+	qt_calibration: ["scan-line"],
+	qt_destination: ["map-pin"],
+	qt_eta: ["timer"],
+};
+/** Icon of a section title in the « Character HUD » look: the sections of the default tabs (src/web/view-templates.ts). */
+const SECTION_ICONS = { vitals: "activity", env: "scan", actions: "zap", favorites: "star", piloting: "joystick", navigation: "compass", personal: "user-round", power: "zap", identity: "fingerprint", mission: "crosshair", effects: "sparkles", resources: "activity", physio: "sliders-horizontal", ship: "plane", state: "gauge", flight: "navigation", weapons: "swords", jump: "orbit", functions: "sliders-horizontal" };
+export const sectionIcon = (id) => (SECTION_ICONS[id] ? iconSvg(SECTION_ICONS[id]) : "");
+/** Item styles drawn here (`ITEM_STYLES` in src/web/view.ts). */
+export const DECK_STYLES = ["dial", "meter", "pulse", "thermo", "icon_line", "hud_key", "hud_button"];
+
+/**
+ * How an item of a view is drawn by this file, or `null` when the view draws it itself: its own style when it is one of
+ * these, otherwise (no style chosen) the drawing of the tabs, in the `deck` look.
+ */
+export function deckStyleOf(item, look) {
+	// Charged ping: held to charge, in every look.
+	if (item.display?.mode === "charged") return "hud_key";
+	const style = item.display?.style;
+	if (DECK_STYLES.includes(style)) return style;
+	if (style) return null;
+	if (item.kind === "emotes") return "hud_key";
+	if (item.kind === "emote_favorites") return "favorites";
+	if (look !== "deck") return null;
+	switch (item.kind) {
+		case "vital":
+			return { health: "dial", oxygen: "dial", hunger: "meter", thirst: "meter", heart_rate: "pulse", body_temperature: "thermo", balance: "wallet", breathable: "air" }[item.ref] ?? "icon_line";
+		case "instrument":
+			return "meter";
+		case "character_info":
+			return item.ref === "crime_stat" ? "stars" : "icon_line";
+		case "ship_info":
+			return item.ref === "boost" ? null : "icon_line";
+		case "game_info":
+			return "icon_line";
+		case "ship_function":
+		case "action":
+		case "morse":
+			return "hud_key";
+		case "who_card":
+			return item.size >= 3 ? "context" : "profile";
+		case "mission_card":
+			return item.size >= 3 ? "mission" : "quest";
+		case "effects_card":
+			return "effects";
+		default:
+			return null;
+	}
+}
 
 export const FAV_KEY = "sctd-emote-favorites";
 export const FAV_MAX = 12;
@@ -119,7 +263,7 @@ export function morph(from, to) {
  * @param {{
  *   t: (key: string) => string,
  *   send: (name: string, el: Element, held?: boolean) => Promise<{ ok: boolean, reason?: string } | null>,
- *   press: (id: string, el: Element, mode?: string) => Promise<{ ok: boolean, reason?: string } | null>,
+ *   press: (id: string, el: Element, mode?: string, held?: boolean) => Promise<{ ok: boolean, reason?: string } | null>,
  *   storage?: { getItem(k: string): string | null, setItem(k: string, v: string): void },
  *   now?: () => number,
  * }} ctx
@@ -144,6 +288,8 @@ export function createDeck(ctx) {
 	const context = root.querySelector(".dt-context");
 	const feedback = root.querySelector(".dt-feedback");
 	const ecg = createEcgMonitor(root);
+	/** Views that show parts of the deck (`attach`), drawn again with it. */
+	const hosts = new Set();
 
 	let view = "actor";
 	let emotesOpen = false;
@@ -164,6 +310,11 @@ export function createDeck(ctx) {
 	let noteTimer;
 	let helmetAsk = 0;
 	let held = null;
+	/** Hold sent with the last charged ping, in ms (0: a tap). */
+	let charge = 0;
+	/** Button that sent it, among the durations. */
+	let chargeButton = null;
+	let chargeOpts = readCharge(safeGet(CHARGE_KEY));
 
 	function safeGet(k) {
 		try {
@@ -172,9 +323,10 @@ export function createDeck(ctx) {
 			return null;
 		}
 	}
-	function saveFavs() {
+	const saveFavs = () => safeSet(FAV_KEY, JSON.stringify(favs));
+	function safeSet(k, value) {
 		try {
-			storage?.setItem(FAV_KEY, JSON.stringify(favs));
+			storage?.setItem(k, value);
 		} catch {
 			/* storage unavailable: kept for this page only */
 		}
@@ -207,7 +359,7 @@ export function createDeck(ctx) {
 		const v = vital(id);
 		return v?.available && typeof v.percent === "number" ? v.percent : null;
 	};
-	/** Health only: the most health can come back to while an injury lowers the game's max (`null` otherwise). */
+	/** The most a gauge can come back to while the game lowers its max, e.g. health after an injury (`null` otherwise). */
 	const cap = (id) => dialCap(pct(id), vital(id)?.cap);
 	const measure = (id) => {
 		const v = vital(id);
@@ -281,10 +433,9 @@ export function createDeck(ctx) {
 			<div class="dt-diallabel">${esc(name)}</div>${limit === null ? "" : `<div class="dt-dialcap">${esc(t("deckCap").replace("{0}", fmtPct(limit)))}</div>`}</div></div>`;
 	}
 	const tint = (v, good) => (v === null ? "sub" : v < 25 ? "red" : v < 50 ? "warn" : good);
-	const bar = (glyph, name, v, good = "cool") =>
-		`<div class="dt-resource" style="--tint:var(--${tint(v, good)})"><div class="dt-values">${inline(glyph, name)}<span class="dt-code">${esc(fmtPct(v))}</span></div><span class="dt-meter" aria-hidden="true"><span style="width:${v ?? 0}%"></span></span></div>`;
-	const vit = (glyph, name, id) => {
-		const v = vital(id);
+	const bar = (glyph, name, v, good = "cool", limit = null) =>
+		`<div class="dt-resource" style="--tint:var(--${tint(v, good)})"><div class="dt-values">${inline(glyph, name)}<span class="dt-code">${esc(fmtPct(v))}${limit === null ? "" : ` · ${esc(t("deckCap").replace("{0}", fmtPct(limit)))}`}</span></div><span class="dt-meter" aria-hidden="true"><span style="width:${v ?? 0}%"></span>${limit === null ? "" : `<b style="width:${100 - limit}%"></b>`}</span></div>`;
+	const vit = (glyph, name, id, v = vital(id)) => {
 		const ok = v?.available && v.text !== "—";
 		const n = ok ? readNumber(v.text) : null;
 		let more = "";
@@ -302,29 +453,29 @@ export function createDeck(ctx) {
 
 	// ---------- Buttons ----------
 	function actionButton(name, glyph, text) {
-		if (name === HELMET) return helmetButton(false);
+		if (name === HELMET) return helmetButton(false, text);
 		const off = !has(name) || !spawned();
 		return `<button type="button" class="cursor-interaction dt-action${markOf(name)}" data-key="${esc(name)}" data-cmd="${esc(name)}"${disabled(off)}>${icon(glyph)}${esc(text ?? label(name))}</button>`;
 	}
-	function helmetButton(quick) {
+	function helmetButton(quick, given) {
 		const off = !has(HELMET) || !spawned();
 		const asking = helmetAsk > now();
-		const text = label(HELMET, t("deckHelmet"));
+		const text = given ?? label(HELMET, t("deckHelmet"));
 		const sub = asking ? t("deckConfirm") : off ? "—" : t("deckAction");
 		const mark = markOf(HELMET) + (asking ? " dt-asking" : "");
 		return quick
 			? `<button type="button" class="cursor-interaction dt-key${mark}" data-key="${HELMET}" data-cmd="${HELMET}"${disabled(off)}><span class="dt-key-line">${icon("hard-hat")}${off ? icon("lock-keyhole") : icon("arrow-up-right")}</span><span class="dt-key-text"><span class="dt-klabel">${esc(text)}</span><span class="dt-kstate">${esc(sub)}</span></span></button>`
 			: `<button type="button" class="cursor-interaction dt-action dt-helmet${mark}" data-key="${HELMET}" data-cmd="${HELMET}"${disabled(off)}>${icon("hard-hat")}<span class="dt-hlabel">${esc(text)}${asking ? `<span class="dt-helmet-state">${esc(sub)}</span>` : ""}</span></button>`;
 	}
-	function picker(quick) {
+	function picker(quick, text = t("deckEmotes")) {
 		const n = emotes.length;
 		return quick
-			? `<button type="button" class="cursor-interaction dt-more dt-key" data-key="pick" data-pick="open" aria-expanded="false"${disabled(!n)}><span class="dt-key-line">${icon("smile")}${icon("chevron-right")}</span><span class="dt-key-text"><span class="dt-klabel">${esc(t("deckEmotes"))}</span><span class="dt-kstate">${esc(t("deckGestures").replace("{0}", n))}</span></span></button>`
-			: `<button type="button" class="cursor-interaction dt-more" data-key="pick" data-pick="open" aria-expanded="false"${disabled(!n)}>${icon("smile")}<span class="dt-actlabel">${esc(t("deckEmotes"))} <span class="dt-count">${n}</span></span></button>`;
+			? `<button type="button" class="cursor-interaction dt-more dt-key" data-key="pick" data-pick="open" aria-expanded="false"${disabled(!n)}><span class="dt-key-line">${icon("smile")}${icon("chevron-right")}</span><span class="dt-key-text"><span class="dt-klabel">${esc(text)}</span><span class="dt-kstate">${esc(t("deckGestures").replace("{0}", n))}</span></span></button>`
+			: `<button type="button" class="cursor-interaction dt-more" data-key="pick" data-pick="open" aria-expanded="false"${disabled(!n)}>${icon("smile")}<span class="dt-actlabel">${esc(text)} <span class="dt-count">${n}</span></span></button>`;
 	}
 	/** Quick Commands key: action (`cmd`), ship function (`fn`) or held key (`hold`). */
-	function key({ key, glyph, name, status, off, lit, kind = "cmd", id, hold = false, lock = false }) {
-		const attr = kind === "fn" ? `data-fn="${esc(id)}" aria-pressed="${lit}"` : hold ? `data-hold="${esc(id)}"` : `data-cmd="${esc(id)}"`;
+	function key({ key, glyph, name, status, off, lit, kind = "cmd", id, hold = false, lock = false, mode, info = "" }) {
+		const attr = kind === "fn" ? `data-fn="${esc(id)}"${mode ? ` data-mode="${mode}"` : ""} aria-pressed="${lit}"${info ? ` aria-disabled="true" title="${esc(info)}"` : ""}` : hold ? `data-hold="${esc(id)}"` : `data-cmd="${esc(id)}"`;
 		const corner = off || lock ? icon("lock-keyhole") : kind === "fn" ? '<span class="dt-led"></span>' : icon(hold ? "timer" : "arrow-up-right");
 		const holding = held?.key === key ? " dt-holding" : "";
 		return `<button type="button" class="cursor-interaction dt-key${markOf(key)}${holding}" data-key="${esc(key)}" ${attr}${disabled(off)}>
@@ -338,9 +489,9 @@ export function createDeck(ctx) {
 	const emoteKey = (name) => actionKey(name, EMOTE_ICON.get(name) ?? "smile", t("deckEmote"));
 
 	// ---------- Top line ----------
-	function drawContext() {
+	function drawContext(inView = false) {
 		const ch = c();
-		const sheet = view === "sheet" && !emotesOpen;
+		const sheet = !inView && view === "sheet" && !emotesOpen;
 		const title = sheet ? t("deckFile") : ch?.playerName || t("deckCharacter");
 		const meta = sheet || !ch?.available ? "" : [ch.crewRoleLabel !== "—" ? ch.crewRoleLabel : ch.locomotionLabel, inShip() ? state.shipStatus.name : null].filter((x) => x && x !== "—").join(" · ");
 		const place = sheet || !ch?.available ? "" : ch.place || ch.location?.at(-1) || "";
@@ -363,10 +514,12 @@ export function createDeck(ctx) {
 		const left = countdown(m.endsAt, now());
 		return [m.total > 0 ? sumPart("", `${m.done}/${m.total}`) : "", left ? sumPart("", left) : ""].filter(Boolean).join(" · ");
 	}
-	function mission(compact) {
+	/** The strip without its box, for a view. */
+	const missionStrip = () => mission(true, true);
+	function mission(compact, bare = false) {
 		const m = c()?.mission;
 		// Character tab: the strip has a title like the other boxes, shown only when boxes can fold (deck.css).
-		const strip = (body) => `<div class="dt-box dt-contract${foldBox("actor-mission")}">${foldCaption("actor-mission", "crosshair", t("deckMission"), questSum())}${body}</div>`;
+		const strip = (body) => bare ? `<div class="dt-contract">${body}</div>` : `<div class="dt-box dt-contract${foldBox("actor-mission")}">${foldCaption("actor-mission", "crosshair", t("deckMission"), questSum())}${body}</div>`;
 		if (!m) {
 			return compact
 				? strip(`<div class="dt-mission-mark">${icon("crosshair")}</div><div class="dt-objective"><span class="dt-micro dt-mlabel">${esc(t("deckMission"))}</span><b>${esc(t("deckNoMission"))}</b></div>`)
@@ -397,16 +550,19 @@ export function createDeck(ctx) {
 		const b = breathable();
 		return b === null ? chip("circle-off", t("deckAirUnknown"), "dt-air dt-neutral") : b ? chip("wind", t("deckAir"), "dt-air") : chip("triangle-alert", t("deckNoAir"), "dt-air dt-alert");
 	}
+	function favoritesBody() {
+		const list = favs.filter((n) => has(n));
+		return list.length
+			? `<div class="dt-actions">${list.map((n) => actionButton(n, EMOTE_ICON.get(n) ?? "smile")).join("")}</div>`
+			: `<div class="dt-favempty"><span>${esc(t("deckFavEmpty"))}</span></div>`;
+	}
 	function favoritesBox() {
 		const list = favs.filter((n) => has(n));
 		const label = list.length ? t("deckFavEdit") : t("deckFavPick");
 		// Small icon button at the end of the caption line, so the favorites keep the whole row.
 		const edit = `<button type="button" class="cursor-interaction dt-favedit" data-key="favedit" data-pick="open" title="${esc(label)}" aria-label="${esc(label)}"${disabled(!emotes.length)}>${icon("sliders-horizontal")}</button>`;
 		const head = foldCaption("favorites", "star", t("deckFavorites")).replace('<span aria-hidden="true" class="dt-chev">', `${edit}<span aria-hidden="true" class="dt-chev">`);
-		const body = list.length
-			? `<div class="dt-actions">${list.map((n) => actionButton(n, EMOTE_ICON.get(n) ?? "smile")).join("")}</div>`
-			: `<div class="dt-favempty"><span>${esc(t("deckFavEmpty"))}</span></div>`;
-		return `<div class="dt-box dt-favbox${foldBox("favorites")}">${head}${body}</div>`;
+		return `<div class="dt-box dt-favbox${foldBox("favorites")}">${head}${favoritesBody()}</div>`;
 	}
 	function actorPage() {
 		const player = PLAYER_ACTIONS.filter(([n]) => has(n));
@@ -414,8 +570,8 @@ export function createDeck(ctx) {
 			<div class="dt-box dt-bio${foldBox("vitals")}">${foldCaption("vitals", "activity", t("deckVitals"), [sumPart(t("deckHealth"), fmtPct(pct("health"))), sumPart(t("deckOxygen"), fmtPct(pct("oxygen")))].join(" · "))}
 				<div class="dt-instruments">${dial(t("deckHealth"), pct("health"), "heart-pulse", "ok", cap("health"))}
 					<div class="dt-vitals">${vit("activity", t("deckPulse"), "heart_rate")}${vit("thermometer", t("deckBody"), "body_temperature")}</div>
-					${dial(t("deckOxygen"), pct("oxygen"), "wind", "cool")}</div>
-				<div class="dt-resources">${bar("utensils", t("deckFood"), pct("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"))}</div>
+					${dial(t("deckOxygen"), pct("oxygen"), "wind", "cool", cap("oxygen"))}</div>
+				<div class="dt-resources">${bar("utensils", t("deckFood"), pct("hunger"), "cool", cap("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"), "cool", cap("thirst"))}</div>
 			</div>
 			<div class="dt-box dt-env${foldBox("env")}">${foldCaption("env", "scan", t("deckEnvironment"), breathable() === null ? "" : sumPart("", t(breathable() ? "deckAir" : "deckNoAir")))}<div class="dt-rows">${airChip()}${environment()}</div></div>
 		</div>
@@ -425,17 +581,17 @@ export function createDeck(ctx) {
 	}
 
 	// ---------- Quick Commands ----------
-	function functionKey([id, glyph]) {
+	function functionKey([id, glyph], name, mode) {
 		const f = fn(id);
 		const off = !f || !inShip() || f.state === "unavailable";
-		const lit = f?.state === "on";
-		return key({ key: `fn:${id}`, glyph, name: f?.label ?? id, status: off ? t("deckNotInShip") : (f.word ?? "—"), off, lit, kind: "fn", id });
+		const lit = litState(f) === "on";
+		return key({ key: `fn:${id}`, glyph, name: name ?? f?.label ?? id, status: !off ? (f.word ?? "—") : t(inShip() ? "deckUnavailable" : "deckNotInShip"), off, lit, kind: "fn", id, mode, info: f?.readOnly ? t("readOnlyFunction") : "" });
 	}
-	function powerKey() {
+	function powerKey(name) {
 		const f = fn(POWER);
 		const off = !f || !inShip() || f.state === "unavailable";
-		if (!off && f.state === "off") return key({ key: "power", glyph: "power", name: t("deckPowerOn"), status: t("deckPowerOff"), off, kind: "fn", id: POWER, lit: false });
-		return key({ key: "power", glyph: "power", name: t("deckPowerCut"), status: off ? t("deckNotInShip") : held?.key === "power" ? t("deckHolding") : t("deckHold"), off, hold: true, id: POWER });
+		if (!off && f.state === "off") return key({ key: "power", glyph: "power", name: name ?? t("deckPowerOn"), status: t("deckPowerOff"), off, kind: "fn", id: POWER, lit: false });
+		return key({ key: "power", glyph: "power", name: name ?? t("deckPowerCut"), status: off ? t("deckNotInShip") : held?.key === "power" ? t("deckHolding") : t("deckHold"), off, hold: true, id: POWER });
 	}
 	/** Letter being sent and its code, the sign being sent lit; nothing between messages. */
 	function morseCode(p) {
@@ -444,19 +600,60 @@ export function createDeck(ctx) {
 		return "";
 	}
 	/** SOS in Morse: ship lights when seated in a ship, flashlight otherwise. Pressing again stops it. */
-	function sosKey(quick = true) {
+	function sosKey(quick = true, view = null) {
 		const m = state?.morse;
-		const playing = !!m?.playing;
+		// A view's own message: lit only while that one plays; its key carries the item, its light may be fixed.
+		const cmd = view ? `morse:${view.id}` : SOS;
+		const name = view ? view.name : t("deckSos");
+		const fixed = view && view.light !== "auto" ? view.light : null;
+		const playing = !!m?.playing && (!view || m.text === view.text);
 		const off = !spawned();
-		const light = inShip() ? t("deckSosShip") : t("deckSosTorch");
-		const status = playing ? t("deckSosPlaying") : off ? t("deckUnavailable") : marks.get(SOS) === "ok" ? t("deckAccepted") : light;
-		const cls = `cursor-interaction ${quick ? "dt-key" : "dt-action"} dt-sos${playing ? " dt-sos-on" : ""}${markOf(SOS)}`;
+		const light = (fixed ? fixed === "ship_lights" : inShip()) ? t("deckSosShip") : t("deckSosTorch");
+		const status = playing ? t("deckSosPlaying") : off ? t("deckUnavailable") : marks.get(cmd) === "ok" ? t("deckAccepted") : light;
+		const cls = `cursor-interaction ${quick ? "dt-key" : "dt-action"} dt-sos${playing ? " dt-sos-on" : ""}${markOf(cmd)}`;
 		const code = morseCode(playing ? m.progress : null);
 		if (!quick)
-			return `<button type="button" class="${cls}" data-key="${SOS}" data-cmd="${SOS}"${disabled(off)}>${icon(playing ? "radio" : "lightbulb")}<span class="dt-hlabel">${esc(t("deckSos"))}${code}</span></button>`;
-		return `<button type="button" class="${cls}" data-key="${SOS}" data-cmd="${SOS}"${disabled(off)}>
+			return `<button type="button" class="${cls}" data-key="${esc(cmd)}" data-cmd="${esc(cmd)}"${disabled(off)}>${icon(playing ? "radio" : "lightbulb")}<span class="dt-hlabel">${esc(name)}${code}</span></button>`;
+		return `<button type="button" class="${cls}" data-key="${esc(cmd)}" data-cmd="${esc(cmd)}"${disabled(off)}>
 			<span class="dt-key-line">${icon(playing ? "radio" : "lightbulb")}${off ? icon("lock-keyhole") : icon("arrow-up-right")}</span>
-			<span class="dt-key-text"><span class="dt-klabel">${esc(t("deckSos"))}</span>${code}<span class="dt-kstate">${esc(status)}</span></span></button>`;
+			<span class="dt-key-text"><span class="dt-klabel">${esc(name)}</span>${code}<span class="dt-kstate">${esc(status)}</span></span></button>`;
+	}
+	const seconds = (ms) => `${(ms / 1000).toLocaleString(t("deckLocale"), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+	const shortTime = (ms) => `${(ms / 1000).toLocaleString(t("deckLocale"), { maximumFractionDigits: 1 })} s`;
+	/** What a charged ping key shows: the bar fills up while the game charges, or by press while held, then empties. */
+	function chargeLook(mine) {
+		const busy = marks.get(CHARGED) === "busy";
+		if (held?.key === CHARGED) return { cls: " dt-filling", vars: ` style="--charge:${CHARGE_MAX_MS}ms"` };
+		if (!busy || !mine || !charge) return { cls: "", vars: "" };
+		return chargeOpts.press ? { cls: " dt-charging", vars: ` style="--charge:${charge}ms;--level:${charge / CHARGE_MAX_MS}"` } : { cls: " dt-filling", vars: ` style="--charge:${charge}ms"` };
+	}
+	/** Under Navigation: a button per duration, or one wide key to hold. */
+	function chargedPings(off, why) {
+		if (chargeOpts.press) return chargedPingKey(off, why);
+		const m = marks.get(CHARGED);
+		return `<div class="dt-charges">${chargeOpts.times
+			.map((ms, i) => {
+				const mine = chargeButton === i;
+				const { cls, vars } = chargeLook(mine);
+				const status = off ? why : mine && m === "busy" ? t("deckChargingShort") : mine && m === "ok" ? t("deckAccepted") : t("deckPingCharge");
+				return `<button type="button" class="cursor-interaction dt-key${mine ? markOf(CHARGED) : ""}${cls}"${vars} data-key="${CHARGED}:${i}" data-charge="${i}"${disabled(off || (m === "busy" && !mine))}>
+			<span class="dt-key-line">${icon("radar")}${icon(off ? "lock-keyhole" : "timer")}</span>
+			<span class="dt-key-text"><span class="dt-klabel">${esc(`Ping ${shortTime(ms)}`)}</span><span class="dt-kstate">${esc(status)}</span></span></button>`;
+			})
+			.join("")}</div>`;
+	}
+	/** One key: held by press, or in a view, with a button that goes through the durations. */
+	function chargedPingKey(off, why, text = t("deckPingCharged"), wide = true) {
+		const m = marks.get(CHARGED);
+		const { press, times, pick } = chargeOpts;
+		const { cls, vars } = chargeLook(true);
+		const status = held?.key === CHARGED ? seconds(heldMs()) : off ? why : m === "busy" && charge ? `${t("deckCharging")} ${seconds(charge)}` : m === "ok" ? t("deckAccepted") : press ? t("deckPingHold").replace("{0}", CHARGE_MAX_MS / 1000) : t("deckPingPress");
+		const time = shortTime(times[pick]);
+		return `<div class="dt-chargebox${wide ? " dt-wide" : ""}"><button type="button" class="cursor-interaction dt-key${wide ? " dt-wide" : ""}${markOf(CHARGED)}${cls}"${vars} data-key="${CHARGED}" data-charge="${press ? "press" : pick}"${disabled(off)}>
+			<span class="dt-key-line">${icon("radar")}</span>
+			<span class="dt-key-text"><span class="dt-klabel">${esc(text)}</span><span class="dt-kstate">${esc(status)}</span></span></button>${
+				press ? "" : `<button type="button" class="cursor-interaction dt-chargetime" data-key="ping:time" data-chargetime title="${esc(t("deckPingTime"))}" aria-label="${esc(`${t("deckPingTime")} ${time}`)}"${disabled(m === "busy")}>${icon("timer")}<span>${esc(time)}</span></button>`
+			}</div>`;
 	}
 	function keyPage() {
 		const ship = inShip();
@@ -468,12 +665,12 @@ export function createDeck(ctx) {
 		const power = !ship ? t("deckNoShip") : powerOn === "off" ? t("deckPowerOff") : powerOn === "on" ? t("deckPowered") : "—";
 		const readyOff = !has(READY) || !ship;
 		return `<div class="dt-grid dt-console">
-			<div class="dt-box dt-keybox${foldBox("piloting")}">${foldCaption("piloting", "joystick", t("deckPiloting"))}<div class="dt-command">${PILOT_FUNCTIONS.map(functionKey).join("")}</div></div>
-			<div class="dt-box dt-keybox${foldBox("navigation")}">${foldCaption("navigation", "compass", t("deckNavigation"))}<div class="dt-command half">${nav.join("")}</div></div>
+			<div class="dt-box dt-keybox${foldBox("piloting")}">${foldCaption("piloting", "joystick", t("deckPiloting"))}<div class="dt-command">${PILOT_FUNCTIONS.map((f) => functionKey(f)).join("")}</div></div>
+			<div class="dt-box dt-keybox${foldBox("navigation")}">${foldCaption("navigation", "compass", t("deckNavigation"))}<div class="dt-command half">${nav.join("")}${chargedPings(navOff(PING), t(ship ? "deckUnavailable" : "deckNotInShip"))}</div></div>
 		</div>
 		<div class="dt-grid dt-tools">
 			<div class="dt-box dt-keybox dt-personal${foldBox("personal")}">${foldCaption("personal", "user-round", t("deckPersonal"))}<div class="dt-command">${personal.join("")}${sosKey()}${picker(true)}</div></div>
-			<div class="dt-box dt-keybox${foldBox("power")}">${foldCaption("power", "zap", t("deckPower"))}<div class="dt-command half">${key({ key: READY, glyph: "rocket", name: label(READY, t("deckReady")), status: marks.get(READY) === "ok" ? t("deckAccepted") : readyOff ? t("deckNotInShip") : t("deckAction"), off: readyOff, id: READY })}${powerKey()}${POWER_FUNCTIONS.map(functionKey).join("")}</div></div>
+			<div class="dt-box dt-keybox${foldBox("power")}">${foldCaption("power", "zap", t("deckPower"))}<div class="dt-command half">${key({ key: READY, glyph: "rocket", name: label(READY, t("deckReady")), status: marks.get(READY) === "ok" ? t("deckAccepted") : readyOff ? t("deckNotInShip") : t("deckAction"), off: readyOff, id: READY })}${powerKey()}${POWER_FUNCTIONS.map((f) => functionKey(f)).join("")}</div></div>
 		</div>
 		${favKeys.length ? `<div class="dt-box dt-keybox dt-favkeys${foldBox("favkeys")}">${foldCaption("favkeys", "star", t("deckFavorites"))}<div class="dt-command">${favKeys.map(emoteKey).join("")}</div></div>` : ""}
 		<div class="dt-inline dt-log">${inline("plane", ship ? (state.shipStatus.name ?? "—") : t("deckNoSeat"))}${inline(powerOn === "off" ? "circle-off" : "circle-check", power)}</div>`;
@@ -503,33 +700,106 @@ export function createDeck(ctx) {
 		if (water !== null && water < 50) list.push(["droplet", t("deckThirsty"), "notice"]);
 		return list.map(([g, text, mood]) => `<span class="dt-effect dt-${mood}">${icon(g)}${esc(text)}</span>`).join("");
 	}
+	const roleLine = () => {
+		const ch = c();
+		return ch?.available ? [ch.crewRoleLabel !== "—" ? ch.crewRoleLabel : ch.locomotionLabel, inShip() ? state.shipStatus.name : null].filter((x) => x && x !== "—").join(" · ") : t("deckNotSpawned");
+	};
+	const profile = () => `<div class="dt-profile"><div class="dt-badge">${icon("scan-face")}</div><div class="dt-identity"><strong>${esc((c()?.available && c().playerName) || "—")}</strong><span>${esc(roleLine())}</span></div></div>`;
+	const wallet = (name, amount) => `<div class="dt-wallet">${inline("wallet", name)}<b>${amount ? `${esc(amount.text)}<span class="dt-unit">${esc(amount.unit)}</span>` : "—"}</b></div>`;
+	const starsLine = (name) => `<div class="dt-line">${inline("gavel", name)}${c()?.available && c().crimeStat !== null ? stars(c().crimeStat) : '<span class="dt-code">—</span>'}</div>`;
 	function sheetPage() {
 		const ch = c();
 		const ok = !!ch?.available;
 		const balance = vital("balance");
 		const where = ok && ch.location?.length ? ch.location.join(" › ") : (ch?.place ?? "—");
 		const armistice = !ok || ch.armistice === null ? "—" : ch.armistice ? t("deckInZone") : t("deckOutZone");
-		const role = ok ? [ch.crewRoleLabel !== "—" ? ch.crewRoleLabel : ch.locomotionLabel, inShip() ? state.shipStatus.name : null].filter((x) => x && x !== "—").join(" · ") : t("deckNotSpawned");
 		return `<div class="dt-grid dt-sheet-grid">
 			<div class="dt-stack">
 				<div class="dt-box${foldBox("identity")}">${foldCaption("identity", "fingerprint", t("deckIdentity"), ok && ch.playerName ? sumPart("", ch.playerName) : "")}
-					<div class="dt-profile"><div class="dt-badge">${icon("scan-face")}</div><div class="dt-identity"><strong>${esc(ok && ch.playerName ? ch.playerName : "—")}</strong><span>${esc(role)}</span></div></div>
-					<div class="dt-wallet">${inline("wallet", t("deckBalance"))}<b>${balance?.available ? `${esc(balance.text)}<span class="dt-unit">${esc(balance.unit)}</span>` : "—"}</b></div>
+					${profile()}
+					${wallet(t("deckBalance"), balance?.available ? balance : null)}
 					${line("map-pin", t("deckPlace"), where)}
 					${ch?.jurisdiction ? line("gavel", t("deckJurisdiction"), ch.jurisdiction) : ""}
 					${line("shield", t("deckArmistice"), armistice)}
-					<div class="dt-line">${inline("gavel", "CrimeStat")}${ok && ch.crimeStat !== null ? stars(ch.crimeStat) : '<span class="dt-code">—</span>'}</div>
+					${starsLine("CrimeStat")}
 				</div>
 				<div class="dt-box${foldBox("effects")}">${foldCaption("effects", "sparkles", t("deckEffects"))}<div class="dt-effects">${effects()}</div></div>
 			</div>
 			<div class="dt-stack">
 				<div class="dt-box dt-quest${foldBox("mission")}">${foldCaption("mission", "crosshair", t("deckMission"), questSum())}${mission(false)}</div>
-				<div class="dt-box${foldBox("resources")}">${foldCaption("resources", "activity", t("deckResources"), sumPart(t("deckHealth"), fmtPct(pct("health"))))}<div class="dt-gaugelist">${bar("heart-pulse", t("deckHealth"), pct("health"), "ok")}${bar("wind", t("deckOxygen"), pct("oxygen"))}${bar("utensils", t("deckFood"), pct("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"))}</div></div>
+				<div class="dt-box${foldBox("resources")}">${foldCaption("resources", "activity", t("deckResources"), sumPart(t("deckHealth"), fmtPct(pct("health"))))}<div class="dt-gaugelist">${bar("heart-pulse", t("deckHealth"), pct("health"), "ok", cap("health"))}${bar("wind", t("deckOxygen"), pct("oxygen"), "cool", cap("oxygen"))}${bar("utensils", t("deckFood"), pct("hunger"), "cool", cap("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"), "cool", cap("thirst"))}</div></div>
 			</div>
 		</div>
 		<details class="dt-box dt-physio"${physioOpen() ? " open" : ""} data-fold-box=""><summary class="cursor-interaction dt-caption" data-fold="deck:sheet-physio" data-fold-open="" title="${esc(t("foldHint"))}">${icon("sliders-horizontal")}${esc(t("deckPhysiology"))}<span aria-hidden="true" class="dt-dash"></span><span class="dt-sum">${sumPart(t("deckAirLine"), breathable() === null ? "—" : breathable() ? t("deckYes") : t("deckNo"))}</span><span aria-hidden="true" class="dt-chev"></span></summary>
 			<div class="dt-subdetails">${line("heart-pulse", t("deckPulse"), measure("heart_rate"))}${line("thermometer", t("deckBodyTemp"), measure("body_temperature"))}${environment()}${line("wind", t("deckAirLine"), breathable() === null ? "—" : breathable() ? t("deckYes") : t("deckNo"))}</div>
 		</details>`;
+	}
+
+	// ---------- Parts of the tabs in a view ----------
+	/**
+	 * Markup of one item of a view in style `style` (`deckStyleOf`). `d`: what the view reads for it (`label` the player's
+	 * own name or none, `name` the game's label, `text`, `unit`, `percent`).
+	 */
+	function itemHtml(item, style, d) {
+		const [glyph = "chevron-right", textKey] = VALUE_PARTS[item.ref] ?? [];
+		const name = d.label ?? (textKey ? t(textKey) : d.name);
+		const good = item.kind === "vital" && item.ref === "health" && !item.color ? "ok" : "cool";
+		const value = typeof d.percent === "number" && d.text !== "—" ? d.percent : null;
+		const words = d.text === "—" || !d.unit ? d.text : `${d.text} ${d.unit}`;
+		switch (style) {
+			case "dial":
+				return dial(name, value, glyph, good, dialCap(value, d.cap));
+			case "meter":
+				// A value without a percentage (speed, heading…) stays a line.
+				return value === null && d.text !== "—" ? line(glyph, name, words) : bar(glyph, name, value, good, dialCap(value, d.cap));
+			case "pulse":
+			case "thermo":
+				return vit(glyph, name, item.ref);
+			case "air":
+				return airChip();
+			case "wallet":
+				return wallet(name, d.text === "—" ? null : d);
+			case "stars":
+				return starsLine(name);
+			case "icon_line":
+				if (item.ref === "breathable") return line(glyph, name, breathable() === null ? "—" : t(breathable() ? "deckYes" : "deckNo"));
+				return line(glyph, name, words);
+			case "context":
+				return `<div class="dt-context">${drawContext(true)}</div>`;
+			case "profile":
+				return profile();
+			case "mission":
+				return missionStrip();
+			case "quest":
+				return `<div class="dt-quest">${mission(false)}</div>`;
+			case "effects":
+				return `<div class="dt-effects">${effects()}</div>`;
+			case "favorites":
+				return `<div class="dt-favline">${favoritesBody()}<button type="button" class="cursor-interaction dt-favedit" data-key="favedit" data-pick="open" title="${esc(t("deckFavEdit"))}" aria-label="${esc(t("deckFavEdit"))}"${disabled(!emotes.length)}>${icon("sliders-horizontal")}</button></div>`;
+			case "hud_button":
+			case "hud_key":
+				return itemButton(item, style === "hud_key", d);
+		}
+		return "";
+	}
+	function itemButton(item, quick, d) {
+		if (item.kind === "emotes") return picker(quick, d.label);
+		if (item.kind === "morse") return sosKey(quick, { id: item.id, name: d.label ?? d.name, text: d.name, light: item.settings.light });
+		const id = item.ref;
+		if (item.kind === "ship_function") {
+			const mode = item.display?.mode;
+			return id === POWER && !mode ? powerKey(d.label) : functionKey([id, FUNCTION_ICON.get(id) ?? "sliders-horizontal"], d.label, mode);
+		}
+		const text = d.label ?? (ACTION_TEXT.has(id) ? t(ACTION_TEXT.get(id)) : label(id));
+		const glyph = ACTION_ICON.get(id) ?? EMOTE_ICON.get(id) ?? "zap";
+		if (id === HELMET) return helmetButton(quick, d.label);
+		const noShip = SHIP_ACTIONS.has(id) && !inShip();
+		const off = !has(id) || !spawned() || noShip;
+		if (id === PING && item.display?.mode === "charged") return chargedPingKey(off, t(noShip ? "deckNotInShip" : "deckUnavailable"), d.label, item.size >= 2);
+		const hold = HOLD_ACTIONS.has(id);
+		if (!quick && !hold) return `<button type="button" class="cursor-interaction dt-action${markOf(id)}" data-key="${esc(id)}" data-cmd="${esc(id)}"${disabled(off)}>${icon(glyph)}${esc(text)}</button>`;
+		const idle = hold ? (held?.key === id ? t("deckHolding") : t("deckHold")) : t(EMOTE_ICON.has(id) ? "deckEmote" : "deckAction");
+		return key({ key: id, glyph, name: text, status: marks.get(id) === "ok" ? t("deckAccepted") : noShip ? t("deckNotInShip") : off ? t("deckUnavailable") : idle, off, id, hold });
 	}
 
 	// ---------- Emotes menu ----------
@@ -560,7 +830,13 @@ export function createDeck(ctx) {
 	// ---------- Drawing ----------
 	const noteHtml = () => `${icon(note.mode === "warn" ? "triangle-alert" : note.mode === "ok" ? "check" : "radio")}${esc(note.text)}`;
 	function draw() {
-		if (!root.isConnected) return;
+		drawTabs();
+		for (const h of hosts) h.redraw();
+		drawMenu();
+	}
+	function drawTabs() {
+		// Nothing to draw while another tab is shown.
+		if (!root.isConnected || root.closest("[hidden]")) return;
 		const page = emotesOpen ? emotePage() : view === "keys" ? keyPage() : view === "sheet" ? sheetPage() : actorPage();
 		const next = document.createElement("div");
 		next.innerHTML = `<section class="dt-page" data-key="${emotesOpen ? "emotes" : view}" id="dt-${emotesOpen ? "emotes" : view}">${page}</section>`;
@@ -586,7 +862,34 @@ export function createDeck(ctx) {
 		ecg.wake();
 	}
 
+	/** Emotes menu opened from a view: over the page, as a view has no room of its own for it. */
+	let menu = null;
+	function drawMenu() {
+		if (!menu) return;
+		const next = document.createElement("div");
+		next.className = "dt-menupage";
+		next.innerHTML = emotePage();
+		morph(menu.firstElementChild, next);
+	}
+	function openMenu() {
+		if (menu) return;
+		menu = document.createElement("dialog");
+		menu.className = "dt-look dt-menu";
+		menu.setAttribute("aria-label", t("deckEmotes"));
+		menu.append(document.createElement("div"));
+		menu.addEventListener("close", () => {
+			menu?.remove();
+			menu = null;
+			note = null;
+		});
+		listen(menu);
+		(document.fullscreenElement ?? document.body).append(menu);
+		drawMenu();
+		menu.showModal();
+	}
+
 	function say(text, mode = "") {
+		if (text && mode === "warn") for (const h of hosts) h.warn?.(text);
 		clearTimeout(noteTimer);
 		note = text ? { text, mode } : null;
 		if (note && mode) noteTimer = setTimeout(() => say(""), 3500);
@@ -602,10 +905,17 @@ export function createDeck(ctx) {
 	}
 
 	// ---------- Commands ----------
-	async function run(k, labelText, doSend) {
+	/** The game may answer before the hold is over: the key stays busy for the whole charge. A refusal shows at once. */
+	async function chargePing(el, ms) {
+		const over = new Promise((done) => setTimeout(done, ms));
+		const r = await ctx.send(PING, el, false, ms);
+		if (r?.ok) await over;
+		return r;
+	}
+	async function run(k, labelText, doSend, sending = t("deckSending")) {
 		if (marks.get(k) === "busy") return;
 		mark(k, "busy");
-		say(`${labelText} · ${t("deckSending")}`);
+		say(`${labelText} · ${sending}`);
 		let r = null;
 		try {
 			r = await doSend();
@@ -624,6 +934,13 @@ export function createDeck(ctx) {
 	}
 	function onCommand(el) {
 		const name = el.dataset.cmd;
+		if (name.startsWith("morse:") && name !== SOS) {
+			const item = [...hosts].map((h) => h.morseItem?.(name.slice(6))).find(Boolean);
+			if (!item) return;
+			const { text, light, unitMs, repeat } = item.settings;
+			const body = { text, light: light === "auto" ? (inShip() ? "ship_lights" : "flashlight") : light, unitMs, repeat };
+			return run(name, el.querySelector(".dt-klabel, .dt-hlabel")?.textContent ?? text, () => ctx.morse(state?.morse?.playing ? null : body, el));
+		}
 		if (name === SOS) {
 			const playing = !!state?.morse?.playing;
 			return run(SOS, t("deckSos"), () => ctx.morse(playing ? null : { text: "SOS", light: inShip() ? "ship_lights" : "flashlight" }, el));
@@ -637,10 +954,11 @@ export function createDeck(ctx) {
 		run(name, label(name), () => ctx.send(name, el));
 	}
 	function onFunction(el) {
+		if (el.getAttribute("aria-disabled") === "true") return say(el.title); // display only
 		const id = el.dataset.fn;
 		const f = fn(id);
-		const mode = id === POWER && f?.state === "off" ? "on" : "toggle";
-		run(id === POWER ? "power" : `fn:${id}`, f?.label ?? id, () => ctx.press(id, el, mode));
+		const mode = el.dataset.mode ?? (id === POWER && f?.state === "off" ? "on" : "toggle");
+		run(id === POWER ? "power" : `fn:${id}`, f?.label ?? id, () => ctx.press(id, el, mode, false));
 	}
 	function onFavorite(el) {
 		const name = el.dataset.fav;
@@ -659,15 +977,59 @@ export function createDeck(ctx) {
 	}
 
 	// Power off: hold 1.5 s (releasing or leaving the button cancels).
+	// Charged ping: releasing sends it, leaving the button cancels.
+	const heldMs = () => Math.min(CHARGE_MAX_MS, performance.now() - held.start);
 	function stopHold(cancelled = true) {
 		if (!held) return;
 		clearTimeout(held.timer);
+		clearInterval(held.tick);
+		const text = t(held.key === CHARGED ? "deckPingCancelled" : "deckHoldCancelled");
 		held = null;
-		if (cancelled) say(t("deckHoldCancelled"), "warn");
+		if (cancelled) say(text, "warn");
 		else draw();
 	}
+	function startCharge(el, token) {
+		if (marks.get(CHARGED) === "busy") return;
+		held = {
+			key: CHARGED,
+			token,
+			el,
+			start: performance.now(),
+			timer: setTimeout(sendCharge, CHARGE_MAX_MS),
+			tick: setInterval(() => {
+				const line = held.el.querySelector(".dt-kstate");
+				if (line) line.textContent = seconds(heldMs());
+			}, 100),
+		};
+		say(t("deckPingRelease"));
+	}
+	function sendCharge() {
+		const { el } = held;
+		const ms = chargeFor(heldMs());
+		stopHold(false);
+		sendPing(el, ms);
+	}
+	function sendPing(el, ms, button = null) {
+		if (marks.get(CHARGED) === "busy") return;
+		charge = ms;
+		chargeButton = button;
+		if (el.disabled) return say(t("deckPingCancelled"), "warn");
+		run(CHARGED, t("deckPingCharged"), () => chargePing(el, charge), charge ? `${t("deckCharging")} ${seconds(charge)}` : undefined);
+	}
+	function setCharge(opts) {
+		chargeOpts = { ...chargeOpts, ...opts };
+		safeSet(CHARGE_KEY, JSON.stringify(chargeOpts));
+		draw();
+	}
+	function onChargeTime() {
+		setCharge({ pick: (chargeOpts.pick + 1) % chargeOpts.times.length });
+		say(`${t("deckPingTime")} · ${shortTime(chargeOpts.times[chargeOpts.pick])}`, "ok");
+	}
+	/** Pointer or key released on the button. */
+	const letGo = () => (held.key === CHARGED ? sendCharge() : stopHold());
 	function startHold(el, token) {
 		if (held || el.disabled) return;
+		if (el.hasAttribute("data-charge")) return startCharge(el, token);
 		held = {
 			key: el.dataset.key,
 			token,
@@ -675,7 +1037,8 @@ export function createDeck(ctx) {
 			timer: setTimeout(() => {
 				const target = held?.el;
 				stopHold(false);
-				if (target) run("power", t("deckPowerCut"), () => ctx.press(POWER, target, "off"));
+				if (target && target.dataset.hold !== POWER) run(target.dataset.key, target.querySelector(".dt-klabel")?.textContent ?? "", () => ctx.send(target.dataset.hold, target, true));
+				else if (target) run("power", t("deckPowerCut"), () => ctx.press(POWER, target, "off", true));
 			}, HOLD_MS),
 		};
 		say(t("deckRelease"));
@@ -691,44 +1054,54 @@ export function createDeck(ctx) {
 		return true;
 	};
 	root.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-fold]") && flipFold(e));
-	root.addEventListener("click", (e) => {
-		if (flipFold(e)) return;
-		const b = e.target.closest("button");
-		if (!b || b.disabled || !root.contains(b)) return;
-		if (b.dataset.pick) return openEmotes(b.dataset.pick === "open");
-		if (b.dataset.fav) return onFavorite(b);
-		if (b.dataset.hold) return; // pointer and keys below
-		if (b.dataset.fn) return onFunction(b);
-		if (b.dataset.cmd) return onCommand(b);
-	});
-	root.addEventListener("pointerdown", (e) => {
-		const b = e.target.closest("[data-hold]");
-		if (!b || e.button !== 0 || b.disabled) return;
-		e.preventDefault();
-		b.setPointerCapture?.(e.pointerId);
-		startHold(b, e.pointerId);
-	});
-	const release = (e) => {
-		if (held && held.token === e.pointerId) stopHold();
-	};
-	root.addEventListener("pointerup", release);
-	root.addEventListener("pointercancel", release);
-	root.addEventListener("pointermove", (e) => {
-		if (!held || held.token !== e.pointerId) return;
-		const r = held.el.getBoundingClientRect();
-		if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) stopHold();
-	});
-	root.addEventListener("keydown", (e) => {
-		const b = e.target.closest?.("[data-hold]");
-		if (b && (e.key === " " || e.key === "Enter")) {
+	/** Commands of the buttons drawn here, in the tabs, a view or the Emotes menu over it (`enabled`: not while editing). */
+	function listen(host, enabled = () => true) {
+		host.addEventListener("click", (e) => {
+			if (!enabled() || (host === root && flipFold(e))) return;
+			const b = e.target.closest("button");
+			if (!b || b.disabled || !host.contains(b)) return;
+			if (b.dataset.pick) {
+				if (host === root) return openEmotes(b.dataset.pick === "open");
+				return b.dataset.pick === "open" ? openMenu() : menu?.close();
+			}
+			if (b.dataset.fav) return onFavorite(b);
+			if (b.hasAttribute("data-chargetime")) return onChargeTime();
+			if (b.dataset.charge) return sendPing(b, chargeOpts.times[b.dataset.charge], Number(b.dataset.charge));
+			if (b.matches(HELD_KEYS)) return; // pointer and keys below
+			if (b.dataset.fn) return onFunction(b);
+			if (b.dataset.cmd) return onCommand(b);
+		});
+		host.addEventListener("pointerdown", (e) => {
+			const b = e.target.closest(HELD_KEYS);
+			if (!b || e.button !== 0 || b.disabled || !enabled()) return;
 			e.preventDefault();
-			if (!e.repeat) startHold(b, "key");
-		}
-		if (e.key === "Escape" && emotesOpen) openEmotes(false);
-	});
-	root.addEventListener("keyup", (e) => {
-		if (held?.token === "key" && (e.key === " " || e.key === "Enter")) stopHold();
-	});
+			b.setPointerCapture?.(e.pointerId);
+			startHold(b, e.pointerId);
+		});
+		host.addEventListener("pointerup", (e) => held && held.token === e.pointerId && letGo());
+		host.addEventListener("pointercancel", (e) => held && held.token === e.pointerId && stopHold());
+		// A long press must not open the browser's menu.
+		host.addEventListener("contextmenu", (e) => enabled() && e.target.closest?.(HELD_KEYS) && e.preventDefault());
+		host.addEventListener("pointermove", (e) => {
+			if (!held || held.token !== e.pointerId) return;
+			const r = held.el.getBoundingClientRect();
+			if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) stopHold();
+		});
+		host.addEventListener("keydown", (e) => {
+			const b = e.target.closest?.(HELD_KEYS);
+			if (b && enabled() && (e.key === " " || e.key === "Enter")) {
+				e.preventDefault();
+				if (!e.repeat) startHold(b, "key");
+			}
+			if (host === root && e.key === "Escape" && emotesOpen) openEmotes(false);
+		});
+		host.addEventListener("keyup", (e) => {
+			if (held?.token === "key" && (e.key === " " || e.key === "Enter")) letGo();
+		});
+	}
+	listen(root);
+	// A key released in another window is never seen.
+	window.addEventListener("blur", () => stopHold());
 	root.addEventListener("toggle", (e) => {
 		if (e.target.tagName !== "DETAILS") return;
 		detailsOpen = e.target.open;
@@ -752,6 +1125,27 @@ export function createDeck(ctx) {
 			state = s;
 			draw();
 		},
+		/** State for the parts shown in a view, which draws them itself (`item`). */
+		feed(s) {
+			state = s;
+			drawMenu();
+		},
+		/** Summary of the character over the Ship tab: the bars of the RPG sheet, and the air when it cannot be breathed. */
+		summary: () =>
+			`${bar("heart-pulse", t("deckHealth"), pct("health"), "ok", cap("health"))}${bar("wind", t("deckOxygen"), pct("oxygen"), "cool", cap("oxygen"))}${bar("utensils", t("deckFood"), pct("hunger"), "cool", cap("hunger"))}${bar("droplet", t("deckWater"), pct("thirst"), "cool", cap("thirst"))}${breathable() === false ? `<span class="dt-inline dt-state dt-airwarn dt-alert">${icon("triangle-alert")}<span class="dt-airword">${esc(t("deckNoAir"))}</span></span>` : ""}`,
+		/** Markup of one item of a view (`deckStyleOf` gives its style). */
+		item: itemHtml,
+		/**
+		 * Makes the parts drawn in `host` work: `redraw` is called when a part changes without a new state (command sent,
+		 * favorite), `warn` with a refusal to show, `morseItem(id)` gives a Morse item, `enabled` is false while editing.
+		 * Returns the function that keeps the pulse traces moving, to call after drawing.
+		 */
+		attach(host, opts) {
+			hosts.add(opts);
+			listen(host, opts.enabled);
+			const monitor = createEcgMonitor(host);
+			return () => monitor.wake();
+		},
 		/** Actions of the game (`GET /api/v1/actions` groups). */
 		setActions(groups) {
 			actions = new Map(groups.flatMap((g) => g.actions.map((a) => [a.name, a.label])));
@@ -760,6 +1154,9 @@ export function createDeck(ctx) {
 		},
 		/** Language changed: texts drawn again. */
 		redraw: draw,
+		/** Charged ping choices (`readCharge`), changed from the options. */
+		charge: () => chargeOpts,
+		setCharge,
 		/** Favorite emotes (tests). */
 		favorites: () => [...favs],
 	};

@@ -7,6 +7,23 @@ import type { ShipState } from "../../src/ship/state.js";
 const gear = shipFunction("gear");
 const send = (action: string) => ({ kind: "send", action });
 
+describe("coupling: the game ignores its on and off commands", () => {
+	const toggle = send("v_ifcs_vector_decoupling_toggle");
+	test.each<[ShipState, ShipMode, object | string]>([
+		["on", "toggle", toggle],
+		["off", "toggle", toggle],
+		["off", "on", toggle],
+		["on", "off", toggle],
+		["on", "on", { kind: "noop" }],
+		["unknown", "toggle", toggle],
+		["unknown", "on", "refuse"],
+	])("state %s, mode %s", (state, mode, expected) => {
+		const d = decidePress(shipFunction("decoupled"), state, mode);
+		if (typeof expected === "string") expect(d.kind).toBe(expected);
+		else expect(d).toEqual(expected);
+	});
+});
+
 describe("train d'atterrissage", () => {
 	test.each<[ShipState, ShipMode, object]>([
 		["on", "toggle", send("v_retract_landing_system")],
@@ -30,20 +47,23 @@ describe("train d'atterrissage", () => {
 	});
 });
 
-describe("ESP (bascule seulement)", () => {
-	const esp = shipFunction("esp");
-	test("état connu différent de la cible → bascule du jeu", () => {
-		expect(decidePress(esp, "on", "toggle")).toEqual(send("v_ifcs_toggle_esp"));
-		expect(decidePress(esp, "off", "on")).toEqual(send("v_ifcs_toggle_esp"));
-		expect(decidePress(esp, "on", "off")).toEqual(send("v_ifcs_toggle_esp"));
+describe("ESP and stability: the game ignores their commands", () => {
+	test("never sent, whatever the state and the mode", () => {
+		for (const id of ["esp", "stability"])
+			for (const state of ["on", "off", "unknown"] as const) for (const mode of ["toggle", "on", "off"] as const) expect(decidePress(shipFunction(id), state, mode).kind).toBe("refuse");
 	});
-	test("déjà dans l'état voulu → rien", () => {
-		expect(decidePress(esp, "on", "on")).toEqual({ kind: "noop" });
+});
+
+describe("toggle only function", () => {
+	const only: ShipFunction = { id: "esp", toggle: "v_ifcs_toggle_esp", onlyOn: false };
+	test("known state: the toggle when it differs from the target, nothing otherwise", () => {
+		expect(decidePress(only, "off", "on")).toEqual(send("v_ifcs_toggle_esp"));
+		expect(decidePress(only, "on", "off")).toEqual(send("v_ifcs_toggle_esp"));
+		expect(decidePress(only, "on", "on")).toEqual({ kind: "noop" });
 	});
-	test("état inconnu : bascule seulement en mode Bascule", () => {
-		expect(decidePress(esp, "unknown", "toggle")).toEqual(send("v_ifcs_toggle_esp"));
-		expect(decidePress(esp, "unknown", "on").kind).toBe("refuse");
-		expect(decidePress(esp, "unknown", "off").kind).toBe("refuse");
+	test("unknown state: only the toggle mode sends", () => {
+		expect(decidePress(only, "unknown", "toggle")).toEqual(send("v_ifcs_toggle_esp"));
+		expect(decidePress(only, "unknown", "on").kind).toBe("refuse");
 	});
 });
 

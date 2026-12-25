@@ -43,7 +43,7 @@ describe("thèmes de la page", () => {
 		const css = fs.readFileSync(new URL("../../src/web/static/style.css", import.meta.url), "utf-8");
 		const boot = fs.readFileSync(new URL("../../src/web/static/theme-boot.js", import.meta.url), "utf-8");
 		for (const { id } of THEMES.filter((t: { id: string }) => t.id !== "current")) {
-			expect(css).toContain(`:root[data-theme="${id}"]`);
+			expect(css).toContain(`:is(:root, .view-theme)[data-theme="${id}"]`);
 			expect(boot).toContain(`"${id}"`);
 		}
 		expect(themeAccent("light")).toBe("#0b6bcb");

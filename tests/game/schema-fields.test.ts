@@ -30,8 +30,27 @@ describe("USED_PATHS", () => {
 	});
 });
 
+// schema-info.json is the only place where the game version is written for the app: the other files must not carry
+// their own copy, and the READMEs, written by hand, must name the same one.
 describe("schema-info.json", () => {
+	const read = (f: string) => fs.readFileSync(f, "utf-8");
+	const info = JSON.parse(read("schema/schema-info.json"));
+
 	it("names the built-in build", () => {
-		expect(JSON.parse(fs.readFileSync("schema/schema-info.json", "utf-8"))).toEqual({ channel: "PTU", changelist: 13273298, version: "5.0.202.35026" });
+		expect(info).toEqual({ channel: expect.stringMatching(/^(LIVE|PTU)$/), changelist: expect.any(Number), version: expect.stringMatching(/^\d+(\.\d+){3}$/) });
+	});
+
+	it.each(["schema/actions.json", "schema/command_names.json"])("%s has no version of its own", (f) => {
+		expect(JSON.parse(read(f))).not.toHaveProperty("game_version");
+	});
+
+	it.each(["schema/README.md", "schema/README.fr.md"])("%s gives the same current version", (f) => {
+		const current = read(f).split("\n").find((l) => /^\*\*(Current version|Version actuelle)/.test(l));
+		expect(current).toContain(`Star Citizen ${info.version} ${info.channel} (build ${info.changelist})**`);
+	});
+
+	it.each(["README.md", "README.fr.md"])("%s gives the same build", (f) => {
+		const line = read(f).split("\n").find((l) => l.startsWith("| `ListTriggerableActions`"));
+		expect(line).toContain(`build ${info.version},`);
 	});
 });

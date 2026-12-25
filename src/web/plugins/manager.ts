@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import type { PluginOverlay } from "../overlays.js";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -33,6 +34,8 @@ export type SavedPlugin = {
 	pageLan?: PageConsent;
 	/** Where the player wants its page, when it differs from what its manifest asks for. */
 	pageTab?: PageTab;
+	/** The player accepted its page over the game. */
+	overlay?: true;
 	/** What its manifest asked for when the player last accepted it: the next version shows what is new. */
 	asked?: AskedRights;
 	/** Rights the player refused « for good » (until its files change): it may not ask for them again. */
@@ -98,6 +101,8 @@ export type PluginInfo = {
 	pageAnnounced?: boolean;
 	/** Other plugins declaring the same fixed page port (only one of them can open it). */
 	pagePortTakenBy?: string[];
+	/** Plugin with an overlay: the player accepted to list it with the overlays. */
+	overlayShown?: boolean;
 	pid?: number;
 	/** Sorties en erreur dans la dernière minute. */
 	crashes?: number;
@@ -178,6 +183,7 @@ export function parseSavedPlugins(raw: unknown): Record<string, SavedPlugin> {
 		// Relay only with the page consent for the same port.
 		const pageLan = consent(p.page) && p.pageLan === p.page ? { pageLan: p.page } : {};
 		const pageTab = consent(p.page) && isPageTab(p.pageTab) ? { pageTab: p.pageTab } : {};
+		const overlay = p.overlay === true ? { overlay: true as const } : {};
 		const askedRaw = obj(p.asked);
 		const rightList = (x: unknown): string[] | undefined => (Array.isArray(x) && x.length <= 100 && x.every((k) => typeof k === "string" && isCustomRight(k)) ? [...new Set(x as string[])] : undefined);
 		const askedRights = rightList(askedRaw?.rights);
@@ -188,7 +194,7 @@ export function parseSavedPlugins(raw: unknown): Record<string, SavedPlugin> {
 		const noAsk = noAskList?.length ? { noAsk: noAskList } : {};
 		const version = typeof p.version === "string" && VERSION.test(p.version) ? { version: p.version } : {};
 		const skipUpdate = typeof p.skipUpdate === "string" && VERSION.test(p.skipUpdate) ? { skipUpdate: p.skipUpdate } : {};
-		out[id] = { enabled: p.enabled, hash: p.hash, grant, ...page, ...pageLan, ...pageTab, ...asked, ...noAsk, ...version, ...skipUpdate };
+		out[id] = { enabled: p.enabled, hash: p.hash, grant, ...page, ...pageLan, ...pageTab, ...overlay, ...asked, ...noAsk, ...version, ...skipUpdate };
 	}
 	return out;
 }
@@ -417,6 +423,7 @@ export class PluginManager {
 			const others = fixed === undefined ? [] : [...this.#entries].filter(([o, x]) => o !== id && x.read.ok && x.read.manifest.page?.port === fixed).map(([o]) => o).sort();
 			if (others.length) info.pagePortTakenBy = others;
 		}
+		if (e.read.manifest.overlay) info.overlayShown = saved?.overlay === true;
 		if (e.proc?.pid) Object.assign(info, { pid: e.proc.pid, startedAt: e.startedAt });
 		const recent = e.crashes.filter((t) => Date.now() - t < CRASH_WINDOW_MS).length;
 		if (recent) info.crashes = recent;
@@ -622,6 +629,13 @@ export class PluginManager {
 			);
 	}
 
+	/** Running plugins with a page made to be shown over the game (`overlay` in their manifest), when the player accepted it. */
+	overlays(): PluginOverlay[] {
+		return [...this.#entries.entries()]
+			.sort(([a], [b]) => a.localeCompare(b))
+			.flatMap(([id, e]) => (e.read.ok && e.read.manifest.overlay && this.#saved(id)?.overlay && this.#state(id, e) === "running" ? [{ id, name: e.read.manifest.name, ...e.read.manifest.overlay }] : []));
+	}
+
 	list(): PluginInfo[] {
 		return [...this.#entries.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([id, e]) => this.#info(id, e));
 	}
@@ -639,7 +653,7 @@ export class PluginManager {
 	 * Le joueur active le plugin après avoir vu ce qu'il demande : `hash` doit être l'empreinte qu'il a vue (sinon le
 	 * plugin a changé entre-temps), les droits jamais au-dessus de ce que le manifeste demande. Lancé aussitôt.
 	 */
-	enable(id: string, input: { hash: unknown; grant: unknown; page?: unknown; pageLan?: unknown; pageTab?: unknown }): PluginInfo | "unknown" | "invalid" | "hash_mismatch" {
+	enable(id: string, input: { hash: unknown; grant: unknown; page?: unknown; pageLan?: unknown; pageTab?: unknown; overlay?: unknown }): PluginInfo | "unknown" | "invalid" | "hash_mismatch" {
 		if (!this.#entries.has(id)) return "unknown";
 		const e = this.#readOne(id);
 		if (!e.read.ok || "error" in e.fp) return "invalid";
@@ -681,6 +695,10 @@ export class PluginManager {
 		if (input.pageTab !== undefined && (!m.page || !isPageTab(input.pageTab))) return "invalid";
 		const wantedTab = input.pageTab ?? this.#saved(id)?.pageTab;
 		const pageTab = page !== undefined && wantedTab !== defaultTab(m) ? wantedTab : undefined;
+		// Over the game: only when the player says so; absent: the previous choice stays.
+		if (input.overlay !== undefined && typeof input.overlay !== "boolean") return "invalid";
+		if (input.overlay === true && !m.overlay) return "invalid";
+		const overlay = m.overlay !== undefined && (input.overlay ?? this.#saved(id)?.overlay) === true;
 		// What it asks for now (the next version shows what is new); « never ask again » lasts until its files change.
 		const askedNow: AskedRights = { access: m.access, rights: [...(m.rights ?? [])], external: Object.keys(externalCommands(m.commands)) };
 		const noAsk = this.#saved(id)?.hash === e.fp.hash ? this.#saved(id)?.noAsk : undefined;
@@ -694,6 +712,7 @@ export class PluginManager {
 				...(page !== undefined ? { page } : {}),
 				...(pageLan !== undefined ? { pageLan } : {}),
 				...(pageTab !== undefined ? { pageTab } : {}),
+				...(overlay ? { overlay } : {}),
 				asked: askedNow,
 				...(noAsk?.length ? { noAsk } : {}),
 				version: m.version,

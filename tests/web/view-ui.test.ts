@@ -1,13 +1,14 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error module JS de la page, sans types
-import { confirmModeFor, keyImagePath, orderedDisplay, rawFieldList, rawGauge, rawKind, rawText, rawViewPaths, widthStep, setTall, SLIDE_DONE, slideProgress, uniqueName, sectionSlots, sizeSlots, slotAt, fitCol, sizeStep } from "../../src/web/static/view.js";
+import { confirmModeFor, copyName, keyImagePath, orderedDisplay, rawFieldList, rawGauge, rawKind, rawText, rawViewPaths, widthStep, setTall, SLIDE_DONE, slideProgress, uniqueName, sectionSlots, sizeSlots, slotAt, fitCol, sizeStep } from "../../src/web/static/view.js";
 import { I18N } from "../../src/web/static/i18n.js";
 
 describe("Ma vue : largeur des sections", () => {
-	test("plus large / plus étroite : tiers ↔ demie ↔ pleine", () => {
+	test("plus large / plus étroite : tiers ↔ demie ↔ deux tiers ↔ pleine", () => {
 		expect(widthStep("third", 1)).toBe("half");
-		expect(widthStep("half", 1)).toBe("full");
-		expect(widthStep("full", -1)).toBe("half");
+		expect(widthStep("half", 1)).toBe("two_thirds");
+		expect(widthStep("two_thirds", 1)).toBe("full");
+		expect(widthStep("full", -1)).toBe("two_thirds");
 		expect(widthStep("half", -1)).toBe("third");
 	});
 	test("rien au-delà des bornes (pas de retour au début)", () => {
@@ -40,8 +41,8 @@ describe("Ma vue : nom d'une vue créée depuis un modèle", () => {
 		expect(uniqueName("Xeneon Edge – pilote", [])).toBe("Xeneon Edge – pilote");
 		expect(uniqueName("Xeneon Edge – pilote", ["Xeneon Edge – pilote"])).toBe("Xeneon Edge – pilote 2");
 		expect(uniqueName("Xeneon Edge – pilote", ["Xeneon Edge – pilote", "Xeneon Edge – pilote 2"])).toBe("Xeneon Edge – pilote 3");
-		const long = "A".repeat(24);
-		expect(uniqueName(long, [long])).toBe(`${"A".repeat(22)} 2`);
+		const long = "A".repeat(32);
+		expect(uniqueName(long, [long])).toBe(`${"A".repeat(30)} 2`);
 	});
 });
 
@@ -187,5 +188,15 @@ describe("Raw field items (advanced)", () => {
 		const view = { sections: [{ items: [it(), { id: "x", kind: "vital", ref: "health" }] }, { items: [it(), { ...it(), id: "r2", ref: "actor.vitals.stamina" }] }] };
 		expect(rawViewPaths(view)).toEqual(["actor.environment.wind", "actor.vitals.stamina"]);
 		expect(rawViewPaths(null)).toEqual([]);
+	});
+});
+
+describe("name of a copy", () => {
+	test("says it is a copy, numbered from the second one, one mention only", () => {
+		expect(copyName("Vaisseau", "copie", [])).toBe("Vaisseau (copie)");
+		expect(copyName("Ship", "copy", ["Ship (copy)"])).toBe("Ship (copy 2)");
+		expect(copyName("Ship (copy)", "copy", ["Ship (copy)"])).toBe("Ship (copy 2)");
+		expect(copyName("Instrument de bord", "copie", ["Instrument de bord (copie)"])).toBe("Instrument de bord (copie 2)");
+		expect(copyName("A".repeat(32), "copy", [])).toBe(`${"A".repeat(25)} (copy)`);
 	});
 });

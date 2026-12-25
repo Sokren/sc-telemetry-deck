@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<!-- SPDX-License-Identifier: MPL-2.0 -->
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="dark" />
+		<title>SC Telemetry Deck</title>
+		<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+		<link rel="stylesheet" href="style.css" />
+		<link rel="stylesheet" href="ships.css" />
+		<script src="theme-boot.js"></script>
+	</head>
+	<body class="ships">
+		<header>
+			<img class="app-logo" src="logo.svg" width="28" height="28" alt="" />
+			<h1 id="ships-title"></h1>
+			<nav><a id="ships-back" href="docs.html"></a></nav>
+		</header>
+		<main>
+			<div class="ships-bar">
+				<input id="ships-search" type="search" />
+				<button id="ships-same" class="holo-btn" type="button"></button>
+				<div id="ships-moves"></div>
+				<div id="ships-views"></div>
+			</div>
+			<div class="ships-bar ships-more">
+				<div id="ships-flames"></div>
+				<div id="ships-shields"></div>
+				<div id="ships-hulls"></div>
+				<div id="ships-colours"></div>
+			</div>
+			<p id="ships-count" class="hint" role="status"></p>
+			<div id="ships-list"></div>
+			<footer class="ships-notes">
+				<p id="ships-drawn"></p>
+				<p id="ships-unofficial"></p>
+				<p id="ships-fankit"></p>
+				<p><span id="ships-licence"></span> <a id="ships-source" href="https://github.com/Sokren/sc-telemetry-deck" target="_blank" rel="noopener"></a></p>
+			</footer>
+		</main>
+		<dialog id="ship" class="holo-view" aria-labelledby="ship-name">
+			<form class="ship-head" method="dialog">
+				<h2 id="ship-name"></h2>
+				<button id="ship-close" class="holo-btn" type="submit">✕</button>
+			</form>
+			<p id="ship-same" class="hint" hidden></p>
+			<div class="ship-body">
+				<div id="ship-stage">
+					<button id="ship-prev" class="holo-btn" type="button">←</button>
+					<button id="ship-next" class="holo-btn" type="button">→</button>
+				</div>
+				<div class="ship-panel">
+					<div id="ship-moves"></div>
+					<div id="ship-views"></div>
+					<div id="ship-flames"></div>
+					<label class="ship-speed"><span id="ship-speed-label"></span><input id="ship-speed" type="range" min="0" max="100" /><output id="ship-speed-value" for="ship-speed"></output></label>
+					<div id="ship-shields"></div>
+					<div id="ship-hulls"></div>
+				</div>
+			</div>
+			<p id="ship-hint" class="hint"></p>
+		</dialog>
+		<script type="module" src="ships.js"></script>
+	</body>
+</html>

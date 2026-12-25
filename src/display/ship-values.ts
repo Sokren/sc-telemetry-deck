@@ -48,7 +48,7 @@ const TABLES = { fr, en } as Record<Lang, Table>;
 
 type Available = Extract<CmReading, { available: true }>;
 
-/** Mots « Fixes / Libres » des cardans, aussi utilisés par l'appli web. */
+/** Words of the gimbals, the game's own (`gimbals_locked`, `…_set_unlocked`); also used by the web app. */
 export const gimbalsWord = (locked: boolean, lang: Lang): string => TABLES[lang].gimbals[locked ? "locked" : "free"];
 
 /** Groupe d'armes : son nom, sinon son numéro tel qu'en jeu (0 = toutes les armes, puis 1, 2…). */

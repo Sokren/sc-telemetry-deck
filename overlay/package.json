@@ -1,0 +1,8 @@
+{
+	"name": "sc-telemetry-overlay",
+	"productName": "SC Telemetry Overlay",
+	"version": "0.0.0",
+	"private": true,
+	"license": "MPL-2.0",
+	"main": "main.js"
+}

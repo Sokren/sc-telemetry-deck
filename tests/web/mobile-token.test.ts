@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { startTestServer, validateResponse, type TestServer } from "./harness.js";
 
@@ -14,7 +15,7 @@ const PC_ONLY = { error: "forbidden", reason: "pc_only" };
 /** Routes d'administration : réseau local, jetons externes (sauf « ce jeton », `/access/me`), plugins, réglage des mises à jour, passphrase et schéma du jeu. */
 // Plugin pages list and page tickets: used by a phone too (« PC only » text, or the relayed page).
 const isAdminRoute = (r: { method: string; path: string }) =>
-	(/^\/api\/v1\/(lan|access|plugins|logs)(\/|$)/.test(r.path) && r.path !== "/api/v1/access/me" && r.path !== "/api/v1/plugins/pages" && r.path !== "/api/v1/plugins/{id}/page-ticket" && r.path !== "/api/v1/plugins/self/page" && r.path !== "/api/v1/plugins/self/reply" && r.path !== "/api/v1/plugins/self/rights-request" && r.path !== "/api/v1/plugins/calls" && r.path !== "/api/v1/plugins/{id}/call/{command}" && r.path !== "/api/v1/lan/pair" && r.path !== "/api/v1/lan/devices/self") || (r.path === "/api/v1/update" && r.method === "PUT") || r.path === "/api/v1/update/check" || r.path === "/api/v1/game/passphrase" || r.path === "/api/v1/game/address" || r.path.startsWith("/api/v1/schema");
+	(/^\/api\/v1\/(lan|access|plugins|logs)(\/|$)/.test(r.path) && r.path !== "/api/v1/access/me" && r.path !== "/api/v1/plugins/pages" && r.path !== "/api/v1/plugins/{id}/page-ticket" && r.path !== "/api/v1/plugins/self/page" && r.path !== "/api/v1/plugins/self/reply" && r.path !== "/api/v1/plugins/self/rights-request" && r.path !== "/api/v1/plugins/calls" && r.path !== "/api/v1/plugins/{id}/call/{command}" && r.path !== "/api/v1/lan/pair" && r.path !== "/api/v1/lan/devices/self") || (r.path === "/api/v1/update" && r.method === "PUT") || r.path === "/api/v1/update/check" || r.path === "/api/v1/game/passphrase" || r.path === "/api/v1/game/address" || r.path.startsWith("/api/v1/schema") || (r.path.startsWith("/api/v1/overlays") && r.path !== "/api/v1/overlays/page");
 const concrete = (p: string) => p.replace(/\{[^}]+\}/g, "x");
 
 describe("jeton admin : PC seulement", () => {
@@ -114,7 +115,7 @@ describe("game schema in use: read-only for a phone", () => {
 		const r = await server.call("GET", "/api/v1/status", { auth: "mobile" });
 		expect(r.status).toBe(200);
 		validateResponse("/api/v1/status", "GET", 200, r.body);
-		expect(r.body.schemaInUse).toEqual({ source: "builtin", builtin: { channel: "PTU", version: "5.0.202.35026", changelist: 13273298 } });
+		expect(r.body.schemaInUse).toEqual({ source: "builtin", builtin: JSON.parse(fs.readFileSync("schema/schema-info.json", "utf-8")) });
 		expect(JSON.stringify(r.body.schemaInUse)).not.toMatch(/[\/]/);
 	});
 });

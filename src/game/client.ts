@@ -39,9 +39,9 @@ export class GameClient implements GameApi {
 		return actions.map((a) => ({ name: a.action_name, category: a.category, holdable: a.holdable }));
 	}
 
-	async trigger(name: string, timeoutMs: number): Promise<TriggerResult> {
+	async trigger(name: string, timeoutMs: number, holdMs?: number): Promise<TriggerResult> {
 		try {
-			const res = await this.#call("TriggerGameAction", { action_name: name }, timeoutMs);
+			const res = await this.#call("TriggerGameAction", { action_name: name, ...(holdMs ? { hold_ms: holdMs } : {}) }, timeoutMs);
 			const status = res.status as string | number;
 			if (status === STATUS_OK) return { ok: true };
 			const reason = typeof status === "number" ? `STATUS_${status}` : status;

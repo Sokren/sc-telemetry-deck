@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { SETTINGS_TAB, barTab, hostMessage, iconHref, iconOk, iconStale, isLocalPage, openTicket, pageContent, pluginTabId, pluginTabs, renewTarget, settingsPages, settingsTarget, ticketNeedsRenewal } from "../../src/web/static/plugin-tabs.js";
+import { RELOAD_MS, autoReload, SETTINGS_TAB, barTab, hostMessage, iconHref, iconOk, iconStale, isLocalPage, openTicket, pageContent, pluginTabId, pluginTabs, renewTarget, settingsPages, settingsTarget, ticketNeedsRenewal } from "../../src/web/static/plugin-tabs.js";
 
 const page = (over: Record<string, unknown> = {}) => ({ id: "board", name: "Board", state: "running", port: 18791, ...over });
 
@@ -64,6 +64,18 @@ describe("plugin tab content", () => {
 	test("first page accepted after the app page loaded (its frame rule had none): reload the app page", () => {
 		expect(pageContent(page(), { local: true, relayAllowed: false })).toEqual({ kind: "reload" });
 		expect(pageContent(page({ relay: true }), { local: false, relayAllowed: false })).toEqual({ kind: "reload" });
+	});
+});
+
+describe("first plugin page accepted: the app page reloads itself", () => {
+	const now = 1_000_000_000;
+	test("its tab open, no window over it, no recent reload: yes", () => {
+		expect(autoReload({ windowOpen: false, last: 0, now })).toBe(true);
+		expect(autoReload({ windowOpen: false, last: now - RELOAD_MS, now })).toBe(true);
+	});
+	test("a window is open, or it was just reloaded: no (the button stays)", () => {
+		expect(autoReload({ windowOpen: true, last: 0, now })).toBe(false);
+		expect(autoReload({ windowOpen: false, last: now - 1000, now })).toBe(false);
 	});
 });
 

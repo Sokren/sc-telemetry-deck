@@ -4,7 +4,7 @@
 import { I18N } from "./i18n.js";
 import { createAutoSwitch, MODES, parseAutoSettings, SITUATIONS, situationOf } from "./autoswitch.js";
 import { statusIcon } from "./playerstatus.js";
-import { perfSection, quantumCard } from "./situation.js";
+import { perfSection } from "./situation.js";
 import { createLan } from "./lan.js";
 import { createAccess } from "./access.js";
 import { createPlugins } from "./plugins.js";
@@ -12,13 +12,14 @@ import { createLogs } from "./logs.js";
 import { createPassphrase } from "./passphrase.js";
 import { createGameAddress } from "./game-address.js";
 import { createSchemaScan } from "./schema-scan.js";
-import { OPT_TABS, OPT_TAB_KEY, needsAttention, startTab, tabOfSection, visibleTabs } from "./options-tabs.js";
+import { optionIcon } from "./options-icons.js";
+import { OPT_TABS, OPT_TAB_KEY, matchesSearch, needsAttention, sectionsOf, startTab, tabOfSection, visibleTabs } from "./options-tabs.js";
 import { holdToPress, HOLD_ACTIONS } from "./hold.js";
 import { createSetup } from "./setup.js";
+import { createNews, NEWS_KEY } from "./news.js";
 import { createDebug, failureText } from "./debug.js";
 import { applyTheme, readTheme, saveTheme, themeAccent, THEMES } from "./themes.js";
-import { shipCard } from "./shipcard.js";
-import { ringHologram, shieldDrawing, shieldIcon, shieldsOff, withHologram } from "./shieldviz.js";
+import { setShieldSides, SHIELD_SIDES } from "./shieldviz.js";
 import { hologramData, SHIP_PICTURES } from "./holo.js";
 import { createHologramView } from "./holo-view.js";
 import { HEADING_LOOKS } from "./headingviz.js";
@@ -27,9 +28,12 @@ import { createView } from "./view.js";
 import { num, setNumberFormat, withVitalDecimals } from "./numbers.js";
 import { pauseWhenHidden, tokenRefused, watchSlowRequests } from "./connection-guard.js";
 import { partsFor } from "./tab-parts.js";
-import { createDeck } from "./deck.js";
-import { quickCommandsFor } from "./grid-migration.js";
-import { SETTINGS_TAB, barTab, hostMessage, iconHref, iconOk, iconStale, isLocalPage, openTicket, pageContent, pluginTabId, pluginTabs, renewTarget, settingsPages, settingsTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
+import { createDeck, morph, CHARGE_MAX_MS, CHARGE_MIN_MS, chargeTime } from "./deck.js";
+import { tabForGrid } from "./grid-migration.js";
+import { createTopMenu } from "./top-menu.js";
+import { emptyReason, overlayCss, overlayFrom, overlayTab, readOverlay, startOverlay } from "./overlay.js";
+import { createOverlays, LOOK_KEYS } from "./overlays.js";
+import { SETTINGS_TAB, autoReload, barTab, hostMessage, iconHref, iconOk, iconStale, isLocalPage, openTicket, pageContent, pluginTabId, pluginTabs, renewTarget, settingsPages, settingsTarget, ticketNeedsRenewal } from "./plugin-tabs.js";
 
 const TOKEN_KEY = "sctd-token";
 const LANG_KEY = "sctd-lang";
@@ -38,8 +42,45 @@ const SETTINGS_KEY = "sctd-plugin-settings";
 /** Format des nombres sur cet appareil : `auto` (selon la langue), `fr` (1 234,5) ou `en` (1,234.5). */
 const NUMBERS_KEY = "sctd-numbers";
 const TAB_KEY = "sctd-tab";
+/** This device already ran the app before this page load (its token alone does not count: a first link brings it). */
+const usedBefore = (() => {
+	try {
+		return Object.keys(localStorage).some((k) => k.startsWith("sctd-") && k !== TOKEN_KEY);
+	} catch {
+		return false;
+	}
+})();
+
+// One card or one view alone, without background (over the game, OBS): display options come from the PC's page, and
+// nothing is read from nor written on this device.
+const overlay = overlayFrom(location.search);
+/** Options of the PC's page (`sctd-…` keys); retried until the app answers (OBS may start first). */
+let overlayLook = {};
+/** Answer the overlay page starts with (`readOverlay`). */
+let overlayStart = null;
+if (overlay) {
+	document.documentElement.classList.add("overlay", "overlay-empty");
+	for (;;) {
+		const page = await readOverlay(overlay);
+		if (page && page !== "gone") {
+			overlayLook = page.look;
+			overlayStart = page;
+			break;
+		}
+		await new Promise((r) => setTimeout(r, 2000));
+	}
+	const style = document.createElement("style");
+	style.textContent = overlayCss(overlay.id, overlayStart.shown);
+	document.head.append(style);
+}
+
+/** Page run as an overlay (static/overlay.js), once connected. */
+let overlayPage = null;
+/** « Overlays » window (static/overlays.js), made with the other windows below. */
+let overlaysPanel = null;
 
 function storageGet(k) {
+	if (overlay) return overlayLook[k] ?? null;
 	try {
 		return localStorage.getItem(k);
 	} catch {
@@ -47,6 +88,8 @@ function storageGet(k) {
 	}
 }
 function storageSet(k, v) {
+	if (overlay) return;
+	if (LOOK_KEYS.includes(k)) queueMicrotask(() => overlaysPanel?.sendLook());
 	try {
 		localStorage.setItem(k, v);
 	} catch {
@@ -60,10 +103,10 @@ function storageSet(k, v) {
 // propre jeton ; le code ne sert plus ensuite.
 const params = new URLSearchParams(location.search);
 let token = params.get("t") || storageGet(TOKEN_KEY);
-if (params.get("t")) storageSet(TOKEN_KEY, params.get("t"));
+if (params.get("t") && !overlay) storageSet(TOKEN_KEY, params.get("t"));
 const viewParam = params.get("view");
 const pairCode = params.get("pair");
-if (params.has("t") || params.has("view") || params.has("pair")) {
+if (!overlay && (params.has("t") || params.has("view") || params.has("pair"))) {
 	params.delete("t");
 	params.delete("view");
 	params.delete("pair");
@@ -121,7 +164,8 @@ const $ = (id) => document.getElementById(id);
  * on the Ship tab and `deck:<box>` on the Character, Quick Commands and RPG sheet tabs. Each title that folds carries
  * its key in `data-fold`, inside the box (`data-fold-box`) that gets the `folded` class.
  */
-let foldedCards = readFolded(storageGet(FOLDED_KEY));
+// In an overlay, all is open (« Physiology » is closed by default: its key means open).
+let foldedCards = overlay ? ["deck:sheet-physio"] : readFolded(storageGet(FOLDED_KEY));
 const foldable = {
 	isFolded: (id) => foldedCards.includes(id),
 	toggle(id) {
@@ -140,18 +184,18 @@ const foldable = {
 const deck = createDeck({
 	t: (key) => t(key),
 	fold: foldable,
-	send: (name, el, held = false) =>
+	send: (name, el, held = false, holdMs = 0) =>
 		deckCommand(
 			(confirmed) =>
 				fetch(`/api/v1/actions/${encodeURIComponent(name)}/trigger`, {
 					method: "POST",
-					headers: { authorization: `Bearer ${token}`, "x-sctd-origin": "character", ...(confirmed ? { "content-type": "application/json" } : {}) },
-					...(confirmed ? { body: JSON.stringify({ confirm: true }) } : {}),
+					headers: { authorization: `Bearer ${token}`, "x-sctd-origin": "character", ...(confirmed || holdMs ? { "content-type": "application/json" } : {}) },
+					...(confirmed || holdMs ? { body: JSON.stringify({ ...(confirmed ? { confirm: true } : {}), ...(holdMs ? { hold_ms: holdMs } : {}) }) } : {}),
 				}),
 			el,
 			held,
 		),
-	press: (id, el, mode = "toggle") =>
+	press: (id, el, mode = "toggle", held = false) =>
 		deckCommand(
 			(confirmed) =>
 				fetch(`/api/v1/ship/functions/${id}/press?lang=${lang}`, {
@@ -160,7 +204,7 @@ const deck = createDeck({
 					body: JSON.stringify({ mode, ...(confirmed ? { confirm: true } : {}) }),
 				}),
 			el,
-			mode === "off",
+			held,
 		),
 	// Morse: a body starts a message, null stops the one playing (nothing to stop is not a failure).
 	morse: async (body, el) => {
@@ -248,7 +292,9 @@ function applyTexts() {
 	document.documentElement.lang = lang;
 	$("title").textContent = t("title");
 	renderLangOption();
-	$("api").textContent = t("api");
+	$("docs-open").querySelector("span").textContent = t("docsMenu");
+	$("menu-open").title = t("topMenu");
+	$("menu-open").setAttribute("aria-label", t("topMenu"));
 	$("tab-character").textContent = t("tabCharacter");
 	$("tab-quick").textContent = t("tabQuick");
 	$("tab-rpg").textContent = t("tabRpg");
@@ -259,15 +305,10 @@ function applyTexts() {
 	$("view-add").setAttribute("aria-label", t("addView"));
 	$("tab-select").setAttribute("aria-label", t("tabs"));
 	renderTabs();
-	$("h-instruments").firstElementChild.textContent = t("instruments");
-	$("h-lights").firstElementChild.textContent = t("warningLights");
-	$("h-functions").firstElementChild.textContent = t("functions");
-	for (const head of document.querySelectorAll("#panel-ship [data-fold]")) head.title = t("foldHint");
 	renderFoldAll();
-	$("flight-ready").querySelector(".label").textContent = `✈ ${t("flightReady")}`;
-	$("flight-ready").title = t("flightReadyHint");
-	$("functions-hint").textContent = t("functionsHint");
-	$("about-open").textContent = t("about");
+	$("about-open").textContent = t("optOpen");
+	$("news-open").textContent = t("optOpen");
+	news.applyTexts();
 	$("about-close").textContent = t("close");
 	renderAbout();
 	$("setup-open").textContent = t("setupOpen");
@@ -285,6 +326,7 @@ function applyTexts() {
 	passPanel?.applyTexts();
 	addrPanel?.applyTexts();
 	schemaPanel?.applyTexts();
+	overlaysPanel?.applyTexts();
 	renderAutoButton();
 	if ($("auto").open) renderAuto();
 }
@@ -296,12 +338,14 @@ let lastStatus = {};
 function renderAbout() {
 	const s = lastStatus;
 	$("about-title").textContent = t("aboutTitle");
+	$("about-intro").textContent = t("aboutIntro");
 	const actions = { available: t("actionsAvailable"), unsupported: t("actionsNone") }[s.actions] ?? t("actionsUnknown");
 	const facts = [
 		[t("aboutVersion"), s.version ? `v${s.version}` : "—"],
 		[t("aboutSchema"), s.schema || "—"],
 		[t("aboutActions"), actions],
 		[t("aboutDev"), "Sokren"],
+		[t("aboutLicenceName"), "MPL-2.0"],
 	];
 	$("about-facts").replaceChildren(
 		...facts.flatMap(([k, v]) => {
@@ -312,39 +356,71 @@ function renderAbout() {
 			return [dt, dd];
 		}),
 	);
+	// Short texts under their title: what the app does with the game and the Internet, then the notices.
 	$("about-notes").replaceChildren(
-		...["aboutAi", "aboutBeta", "aboutLocal", "aboutUnofficial"].map((k) => {
-			const li = document.createElement("li");
-			li.textContent = t(k);
-			return li;
+		...[
+			["aboutGood", ["aboutLocal", "aboutInternet", "aboutBeta", "aboutShips"]],
+			["aboutCredits", ["aboutAi", "aboutLogo", "aboutLicence"]],
+			["aboutNotices", ["aboutUnofficial", "aboutFankit"]],
+		].flatMap(([title, keys]) => {
+			const h = document.createElement("h3");
+			h.textContent = t(title);
+			const ul = document.createElement("ul");
+			ul.append(
+				...keys.map((k) => {
+					const li = document.createElement("li");
+					li.textContent = t(k);
+					return li;
+				}),
+			);
+			return [h, ul];
 		}),
 	);
-	const howTo = document.createElement("a");
-	howTo.href = "#";
-	howTo.textContent = t("setupOpen");
-	howTo.addEventListener("click", (e) => {
-		e.preventDefault();
-		// Venu des Options par À propos : le tuto y ramène aussi.
-		if ($("about").dataset.fromOptions) markFromOptions($("setup"));
-		$("about").close();
-		setup.open();
-	});
+	/** Button to another window of the app; opened from Options, that window goes back there too. */
+	const windowButton = (label, dialog, open) => {
+		const b = document.createElement("button");
+		b.type = "button";
+		b.textContent = label;
+		b.addEventListener("click", () => {
+			const { fromOptions, optTab } = $("about").dataset;
+			$("about").close();
+			if (fromOptions) {
+				if (optTab) dialog.dataset.optTab = optTab;
+				markFromOptions(dialog);
+			}
+			open();
+		});
+		return b;
+	};
 	$("about-links").replaceChildren(
-		howTo,
+		windowButton(t("newsOpen"), $("news"), () => news.open(lastStatus.version)),
+		windowButton(t("setupOpen"), $("setup"), () => setup.open()),
 		...[
-			[t("aboutGithub"), REPO],
 			[t("aboutIssues"), `${REPO}/issues`],
+			[t("aboutGithub"), REPO],
 			[t("aboutOfficial"), "https://robertsspaceindustries.com"],
 		].map(([label, href]) => {
 			const a = document.createElement("a");
 			a.href = href;
 			a.target = "_blank";
 			a.rel = "noopener";
-			a.textContent = label;
+			a.textContent = `${label} ↗`;
 			return a;
 		}),
 	);
 }
+
+// ---------- What's new (static/news.js) ----------
+const news = createNews({
+	dialog: $("news"),
+	t: (k) => t(k),
+	lang: () => lang,
+	changelog: () => `${REPO}/blob/main/${lang === "fr" ? "CHANGELOG.fr.md" : "CHANGELOG.md"}`,
+	seen: { get: () => storageGet(NEWS_KEY), set: (v) => storageSet(NEWS_KEY, v) },
+});
+$("news-open").addEventListener("click", () => news.open(lastStatus.version));
+/** By itself on the PC only, and not on a page opened for one view (a screen of its own). Once per page. */
+let newsToCheck = ON_PC && !overlay && !params.get("view");
 
 // ---------- Tuto « Activer la télémétrie » ----------
 const setup = createSetup({
@@ -355,7 +431,7 @@ const setup = createSetup({
 $("setup-open").addEventListener("click", () => setup.open());
 
 // ---------- Options (thème, alertes, langue, vue auto, tablette, aide) ----------
-let theme = readTheme();
+let theme = readTheme(overlay ? { getItem: storageGet } : undefined);
 applyTheme(theme);
 
 // Alerte rouge des états dangereux (portes ouvertes…), par appareil ; activée par défaut.
@@ -382,7 +458,7 @@ function renderHeadingOption() {
 			b.className = "opt-theme";
 			b.setAttribute("role", "radio");
 			b.setAttribute("aria-checked", String(headingLook === id));
-			b.textContent = t(`heading_${id}`);
+			b.append(optionIcon(`heading_${id}`) ?? "", t(`heading_${id}`));
 			b.addEventListener("click", () => {
 				if (id === headingLook) return;
 				headingLook = id;
@@ -400,8 +476,12 @@ function renderHeadingOption() {
 // card under the gauges, or none. Added to the instrument_panel template here, on this device only.
 const LIGHTS_KEY = "sctd-instrument-lights";
 let lightsPlace = LIGHTS_PLACES.includes(storageGet(LIGHTS_KEY)) ? storageGet(LIGHTS_KEY) : "top";
+// Their own overlay needs them in a card of their own.
+if (overlay?.id === "instrument:lights") lightsPlace = "top";
 /** instrument_panel template as the app sent it (without the warning lights); `null` until loaded. */
 let instrumentTemplate = null;
+/** ship_tab template, `null` until loaded. */
+let shipTemplate = null;
 function renderLightsOption() {
 	$("opt-h-lights").textContent = t("optLights");
 	$("opt-lights-hint").textContent = t("optLightsHint");
@@ -412,7 +492,7 @@ function renderLightsOption() {
 			b.className = "opt-theme";
 			b.setAttribute("role", "radio");
 			b.setAttribute("aria-checked", String(lightsPlace === id));
-			b.textContent = t(`lights_${id}`);
+			b.append(optionIcon(`lights_${id}`) ?? "", t(`lights_${id}`));
 			b.addEventListener("click", () => {
 				if (id === lightsPlace) return;
 				lightsPlace = id;
@@ -450,11 +530,64 @@ function renderPictureOption() {
 		}),
 	);
 }
+// Shields of a ship with one or two faces (per device): always four sides (default), or as the game sends them.
+const SIDES_KEY = "sctd-shield-sides";
+let shieldSides = SHIELD_SIDES.includes(storageGet(SIDES_KEY)) ? storageGet(SIDES_KEY) : SHIELD_SIDES[0];
+setShieldSides(shieldSides);
+function renderSidesOption() {
+	$("opt-h-sides").textContent = t("optSides");
+	$("opt-sides-hint").textContent = t("optSidesHint");
+	$("opt-sides").replaceChildren(
+		...SHIELD_SIDES.map((id) => {
+			const b = document.createElement("button");
+			b.type = "button";
+			b.className = "opt-theme";
+			b.setAttribute("role", "radio");
+			b.setAttribute("aria-checked", String(shieldSides === id));
+			b.append(optionIcon(`sides_${id}`) ?? "", t(`sides_${id}`));
+			b.addEventListener("click", () => {
+				if (id === shieldSides) return;
+				shieldSides = id;
+				storageSet(SIDES_KEY, id);
+				setShieldSides(id);
+				renderSidesOption();
+				if (lastState) renderState(lastState);
+			});
+			return b;
+		}),
+	);
+}
+// Charged ping (per device): charge time of each button in seconds, or a single button to hold.
+function renderPingOption() {
+	const { times, press } = deck.charge();
+	$("opt-h-ping").textContent = t("optPing");
+	$("opt-ping-press-label").textContent = t("optPingPress");
+	$("opt-ping-press").checked = press;
+	$("opt-ping-hint").textContent = t("optPingHint");
+	$("opt-ping").replaceChildren(
+		...times.map((ms, i) => {
+			const label = document.createElement("label");
+			label.className = "opt-time";
+			const input = document.createElement("input");
+			Object.assign(input, { type: "number", min: CHARGE_MIN_MS / 1000, max: CHARGE_MAX_MS / 1000, step: 0.5, value: ms / 1000, disabled: press });
+			input.addEventListener("change", () => {
+				const now = [...deck.charge().times];
+				now[i] = chargeTime(input.value, now[i]);
+				input.value = now[i] / 1000;
+				deck.setCharge({ times: now });
+			});
+			label.append(t("optPingButton").replace("{0}", i + 1), input, t("optPingUnit"));
+			return label;
+		}),
+	);
+}
+$("opt-ping-press").addEventListener("change", (e) => {
+	deck.setCharge({ press: e.target.checked });
+	renderPingOption();
+});
 /** Hologram of the ship being flown, `null` when the app icon is shown instead. */
 const hologramOf = (status, functions) => (shipPicture === "holo" ? hologramData(status, functions) : null);
 const hologramView = createHologramView({ dialog: $("holo"), t: (k) => t(k) });
-/** One hologram for the Shields card of the Ship tab, which is built again on every frame. */
-const shipTabHologram = ringHologram();
 
 // Where cards fold (per device): on a phone or a tablet only (default), or on a PC too. The `can-fold` class on the
 // page turns folding on (view.js, deck.js, style.css, deck.css).
@@ -462,7 +595,7 @@ const FOLD_KEY = "sctd-instrument-fold";
 let foldPlace = FOLD_PLACES.includes(storageGet(FOLD_KEY)) ? storageGet(FOLD_KEY) : "touch";
 const narrowScreen = matchMedia("(max-width: 999px)");
 function applyFold() {
-	document.body.classList.toggle("can-fold", foldPlace === "all" || narrowScreen.matches);
+	document.body.classList.toggle("can-fold", !overlay && (foldPlace === "all" || narrowScreen.matches));
 }
 narrowScreen.addEventListener("change", () => {
 	applyFold();
@@ -495,7 +628,7 @@ function renderFoldOption() {
 
 /** Panel of the shown tab, when its cards can fold (not Debug, not a plugin page). */
 function foldPanel() {
-	if (viewId(currentTab) !== null) return $("panel-myview");
+	if (shownView !== null) return $("panel-myview");
 	return TABS.includes(currentTab) && currentTab !== "debug" ? $(`panel-${currentTab}`) : null;
 }
 /** Titles of the cards of the shown tab that can fold. */
@@ -516,7 +649,7 @@ function paintFolds(scope) {
 }
 /**
  * One button, while cards can fold and the shown tab has some: « Open all » as soon as one card is folded, otherwise
- * « Fold all ». On the right of the tab bar on a PC or a phone; as an icon beside ⛶ on a tablet, where the tab bar is
+ * « Fold all ». On the right of the tab bar on a PC or a phone; in the ☰ menu on a tablet, where the tab bar is
  * full (style.css shows one or the other).
  */
 function renderFoldAll() {
@@ -531,6 +664,7 @@ function renderFoldAll() {
 		b.setAttribute("aria-label", text);
 	}
 	$("fold-all").querySelector(".fold-all-text").textContent = text;
+	$("fold-all-top").querySelector("span").textContent = text;
 }
 function foldAll() {
 	const heads = foldHeads();
@@ -547,33 +681,6 @@ function foldAll() {
 }
 $("fold-all").addEventListener("click", foldAll);
 $("fold-all-top").addEventListener("click", foldAll);
-
-// Ship tab: a click on a part's title (Instruments, Warning lights, Functions) folds it, with a summary beside it.
-for (const head of $("panel-ship").querySelectorAll("[data-fold]")) {
-	const flip = (e) => {
-		if (!foldable.active()) return;
-		e.preventDefault();
-		foldable.toggle(head.dataset.fold);
-		paintFolds($("panel-ship"));
-	};
-	head.title = "";
-	head.addEventListener("click", flip);
-	head.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && flip(e));
-}
-paintFolds($("panel-ship"));
-/** Writes a fold summary (`foldSummary` shape) into `box`: values in bold, parts joined by « · ». */
-function showSummary(box, r) {
-	box.className = `vsum lvl-${r?.level ?? "none"}`;
-	box.replaceChildren();
-	r?.parts.forEach((p, i) => {
-		if (i) box.append(" · ");
-		if (p.before) box.append(`${p.before} `);
-		const b = document.createElement("b");
-		b.textContent = p.value;
-		box.append(b);
-		if (p.after) box.append(` ${p.after}`);
-	});
-}
 
 // Résumé du perso en tête de l'onglet Vaisseau (par appareil) ; activé par défaut.
 const RECAP_KEY = "sctd-pilot-recap";
@@ -661,8 +768,10 @@ if (!ON_PC) {
 	$("opt-update-auto").closest("label").hidden = true;
 }
 // L'appli vérifie elle-même (démarrage puis chaque jour) : la page relit l'état de temps en temps.
-loadUpdate();
-setInterval(() => loadUpdate(), 30 * 60 * 1000);
+if (!overlay) {
+	loadUpdate();
+	setInterval(() => loadUpdate(), 30 * 60 * 1000);
+}
 
 // Mode debug (par appareil) : ajoute l'onglet 🐞 Debug, tout le flux brut du jeu.
 const DEBUG_KEY = "sctd-debug";
@@ -713,9 +822,10 @@ const FS_TAB_ICON = fsIcon("M3 5h18v14H3zM7 9h10v6H7z");
 const fsElement = () => fsDoc.fullscreenElement ?? fsDoc.webkitFullscreenElement ?? null;
 const fsRoot = document.documentElement;
 function setButton(b, icon, title, pressed) {
+	const text = document.createElement("span");
+	text.textContent = title;
 	b.innerHTML = icon;
-	b.title = title;
-	b.setAttribute("aria-label", title);
+	b.append(text);
 	b.setAttribute("aria-pressed", String(pressed));
 }
 function renderFullscreen() {
@@ -729,6 +839,7 @@ function renderFullscreen() {
 	const tab = $("fullscreen-tab");
 	tab.hidden = !fsEnabled;
 	setButton(tab, FS_TAB_ICON, t("fullscreenTab"), tabOnly);
+	tab.title = t("fullscreenTab");
 	const exit = $("fullscreen-exit");
 	exit.hidden = !tabOnly;
 	exit.innerHTML = `${FS_EXIT_ICON}<span>${t("fullscreenExit")}</span>`;
@@ -759,11 +870,14 @@ $("fullscreen-tab").addEventListener("click", () => {
 		.catch(() => {});
 });
 $("fullscreen-exit").addEventListener("click", exitFullscreen);
+createTopMenu({ button: $("menu-open"), menu: $("menu"), news: $("menu-news"), pills: [$("plugins-pill"), $("access-pill")] });
 for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, renderFullscreen);
 
 function renderOptions() {
 	renderFullscreen();
-	$("options-open").textContent = t("optionsButton");
+	const gear = document.createElement("span");
+	gear.textContent = t("optionsTitle");
+	$("options-open").replaceChildren("⚙ ", gear);
 	if (gameAttention) $("options-open").append(attentionBadge());
 	$("options-title").textContent = t("optionsTitle");
 	$("opt-h-look").textContent = t("optLook");
@@ -773,6 +887,8 @@ function renderOptions() {
 	renderHeadingOption();
 	renderLightsOption();
 	renderPictureOption();
+	renderSidesOption();
+	renderPingOption();
 	renderFoldOption();
 	$("opt-h-danger").textContent = t("optDanger");
 	$("opt-danger-label").textContent = t("optDangerLabel");
@@ -788,8 +904,13 @@ function renderOptions() {
 	$("opt-ghost").checked = storageGet(GHOST_KEY) === "1";
 	$("opt-h-auto").textContent = t("optAuto");
 	$("opt-h-lan").textContent = t("optLan");
-	$("opt-h-help").textContent = t("optHelp");
-	$("opt-setup").textContent = t("setupOpen");
+	$("opt-h-help").textContent = t("optSetup");
+	$("opt-h-news").textContent = t("newsOpen");
+	$("opt-h-about").textContent = t("about");
+	for (const id of ["auto", "lan", "plugins", "access", "overlays", "logs", "help", "news", "about"]) $(`opt-${id}-hint`).textContent = t(`optHint_${id}`);
+	$("opt-search").placeholder = t("optSearch");
+	$("opt-search").setAttribute("aria-label", t("optSearch"));
+	$("opt-setup").textContent = t("optSetupOpen");
 	$("options-close").textContent = t("close");
 	$("opt-themes").setAttribute("aria-label", t("optLook"));
 	$("opt-themes").replaceChildren(
@@ -828,25 +949,39 @@ for (const tab of OPT_TABS) {
 	panel.setAttribute("role", "tabpanel");
 	panel.setAttribute("aria-labelledby", `opt-tab-${tab.id}`);
 	panel.hidden = true;
+	const head = document.createElement("p");
+	head.className = "opt-panel-head";
+	const name = document.createElement("span");
+	name.className = "opt-panel-name";
+	head.append(name);
 	if (tab.device) {
-		const row = document.createElement("p");
-		row.className = "opt-device-row";
 		const tag = document.createElement("span");
 		tag.className = "opt-device";
-		row.append(tag);
-		panel.append(row);
+		head.append(tag);
 	}
-	for (const id of tab.sections) {
-		const section = $(id);
-		if (section) panel.append(section);
+	panel.append(head);
+	for (const group of tab.groups) {
+		const box = document.createElement("div");
+		box.className = "opt-group";
+		if (group.key) {
+			const title = document.createElement("p");
+			title.className = "opt-group-name";
+			title.dataset.key = group.key;
+			box.append(title);
+		}
+		for (const id of group.sections) {
+			const section = $(id);
+			if (section) box.append(section);
+		}
+		panel.append(box);
 	}
 	$("opt-panels").append(panel);
 	optPanels.set(tab.id, panel);
 }
-/** Shown = present, not `hidden`, not hidden by CSS (the LAN section is hidden by `:has`). */
+/** Shown on this device: present and not `hidden` (Tablet / phone hides its button instead). A search changes nothing here. */
 const sectionShown = (id) => {
 	const s = $(id);
-	return !!s && !s.hidden && getComputedStyle(s).display !== "none";
+	return !!s && !s.hidden && !s.querySelector("#lan-open[hidden]");
 };
 
 function attentionBadge() {
@@ -884,12 +1019,15 @@ let shownTabs = "";
 
 function renderOptionTabs() {
 	const visible = visibleTabs(sectionShown);
+	const query = $("opt-search").value.trim();
+	const searching = query !== "";
 	shownTabs = visible.join();
 	if (!visible.includes(optionsTab)) optionsTab = visible[0] ?? "display";
 	for (const tab of OPT_TABS) {
 		const b = optTabButtons.get(tab.id);
 		const on = tab.id === optionsTab;
-		b.setAttribute("aria-selected", String(on));
+		// While searching, the results come from every tab: none is marked as open.
+		b.setAttribute("aria-selected", String(on && !searching));
 		b.tabIndex = on ? 0 : -1;
 		b.hidden = !visible.includes(tab.id);
 		b.title = t(tab.key);
@@ -900,18 +1038,37 @@ function renderOptionTabs() {
 		else if (!want && badge) badge.remove();
 		else if (badge) badge.title = t("optNeedsAttention");
 	}
-	for (const [id, panel] of optPanels) {
-		if (panel.hidden !== (id !== optionsTab)) panel.hidden = id !== optionsTab;
-		const tag = panel.querySelector(".opt-device-row .opt-device");
+	let found = 0;
+	for (const tab of OPT_TABS) {
+		const panel = optPanels.get(tab.id);
+		panel.querySelector(".opt-panel-name").textContent = t(tab.key);
+		const tag = panel.querySelector(".opt-panel-head .opt-device");
 		if (tag) tag.textContent = t("optThisDevice");
+		for (const title of panel.querySelectorAll(".opt-group-name")) title.textContent = t(title.dataset.key);
+		let inTab = 0;
+		for (const id of sectionsOf(tab)) {
+			const match = !searching || matchesSearch(query, `${$(id)?.textContent} ${t(`optFind_${id}`)}`);
+			$(id)?.classList.toggle("opt-nomatch", !match);
+			if (match && sectionShown(id)) inTab++;
+		}
+		for (const box of panel.querySelectorAll(".opt-group")) {
+			box.classList.toggle("opt-nomatch", ![...box.querySelectorAll(".opt-section")].some((s) => sectionShown(s.id) && !s.classList.contains("opt-nomatch")));
+		}
+		found += inTab;
+		const hide = searching ? !inTab : tab.id !== optionsTab;
+		if (panel.hidden !== hide) panel.hidden = hide;
 	}
+	$("opt-search-none").hidden = !searching || found > 0;
+	$("opt-search-none").textContent = t("optSearchNone").replace("{0}", query);
 	$("opt-advanced-device").textContent = t("optThisDevice");
 }
 
 function selectOptionTab(id, focus = false) {
 	optionsTab = id;
 	storageSet(OPT_TAB_KEY, id);
+	$("opt-search").value = "";
 	renderOptionTabs();
+	$("opt-panels").scrollTop = 0;
 	if (focus) $(`opt-tab-${id}`)?.focus();
 }
 
@@ -929,6 +1086,18 @@ $("opt-tablist").addEventListener("keydown", (e) => {
 	selectOptionTab(next, true);
 });
 
+$("opt-search").addEventListener("input", () => {
+	renderOptionTabs();
+	$("opt-panels").scrollTop = 0;
+});
+// Esc empties the search first; a second one closes Options.
+$("opt-search").addEventListener("keydown", (e) => {
+	if (e.key !== "Escape" || !e.target.value) return;
+	e.preventDefault();
+	e.target.value = "";
+	renderOptionTabs();
+});
+
 // A section hidden or shown later (plugins, access, logs answer after a delay): update the tabs.
 new MutationObserver((records) => {
 	if (!$("options").open) return;
@@ -942,8 +1111,12 @@ new MutationObserver((records) => {
 function showOptions(tab) {
 	const visible = visibleTabs(sectionShown);
 	optionsTab = tab && visible.includes(tab) ? tab : startTab(storageGet(OPT_TAB_KEY), visible, gameAttention);
+	$("opt-search").value = "";
 	renderOptions();
 	$("options").showModal();
+	// Not the search field: on a phone it would open the keyboard.
+	$(`opt-tab-${optionsTab}`)?.focus();
+	$("opt-panels").scrollTop = 0;
 }
 
 /** Passphrase state read by static/passphrase.js (every 5 s, 2 s while Options is open). */
@@ -1035,6 +1208,22 @@ $("about-open").addEventListener("click", () => {
 // Onglets fixes, puis un onglet par vue (« view:<id> ») ; « ＋ » crée une vue. Téléphone : liste déroulante.
 const TABS = ["character", "quick", "rpg", "ship", "instrument", "debug"];
 const TAB_TEXT = { character: "tabCharacter", quick: "tabQuick", rpg: "tabRpg", ship: "tabShip", instrument: "tabInstrument", debug: "tabDebug" };
+/** Default tabs the player can change in place (`VIEW_TABS` in src/web/view.ts). */
+const EDIT_TABS = ["character", "quick", "rpg", "ship", "instrument"];
+/** Those changed by the player, shown as a view of theirs in place of the original. */
+let changedTabs = new Set();
+/** Default tab open for editing, nothing saved yet. */
+let tabInEdit = null;
+/** Id of the view shown (`null`: the original tab, Debug, a plugin page). */
+let shownView = null;
+/** Default tabs always drawn as a view, from their template. */
+const VIEW_TABS = ["ship"];
+/** View to show for a tab. An overlay shows the one the app says, the same as the page's. */
+function viewOf(name) {
+	if (overlay) return overlayStart?.shown?.view ?? viewId(name);
+	if (EDIT_TABS.includes(name) && (VIEW_TABS.includes(name) || changedTabs.has(name) || tabInEdit === name)) return `tab-${name}`;
+	return viewId(name);
+}
 /** Tabs drawn by static/deck.js, and the deck page each one shows. */
 const DECK_TABS = { character: "actor", quick: "keys", rpg: "sheet" };
 const MAX_VIEWS = 10;
@@ -1078,7 +1267,12 @@ function renderTabs() {
 		b.setAttribute("aria-selected", String(currentTab === `view:${v.id}`));
 	});
 	const shown = viewId(currentTab);
-	if (shown) $("panel-myview").setAttribute("aria-labelledby", `tab-view-${shown}`);
+	if (shown || shownView) $("panel-myview").setAttribute("aria-labelledby", shown ? `tab-view-${shown}` : `tab-${currentTab}`);
+	for (const tab of EDIT_TABS) {
+		const b = $(`tab-${tab}`);
+		b.classList.toggle("tab-changed", changedTabs.has(tab));
+		b.title = changedTabs.has(tab) ? t("tabChanged") : "";
+	}
 	$("view-add").hidden = !viewTabs || viewTabs.length >= MAX_VIEWS;
 	renderPluginTabs();
 	const select = $("tab-select");
@@ -1088,7 +1282,7 @@ function renderTabs() {
 		...options.map(([value, text]) => {
 			const o = document.createElement("option");
 			o.value = value;
-			o.textContent = text;
+			o.textContent = changedTabs.has(value) ? `${text} •` : text;
 			return o;
 		}),
 	);
@@ -1115,17 +1309,23 @@ function showTab(name) {
 	if (id !== null && viewTabs && !viewTabs.some((v) => v.id === id)) name = viewTabs[0] ? `view:${viewTabs[0].id}` : "character";
 	currentTab = name;
 	if (barTab(name, pluginPages ?? []) === SETTINGS_TAB) storageSet(SETTINGS_KEY, pluginTabId(name));
+	if (tabInEdit !== name) tabInEdit = null;
+	shownView = viewOf(name);
 	for (const tab of TABS) {
-		$(`panel-${tab}`).hidden = tab !== name;
+		$(`panel-${tab}`).hidden = tab !== name || shownView !== null;
 		$(`tab-${tab}`).setAttribute("aria-selected", String(tab === name));
 	}
-	if (DECK_TABS[name]) deck.mount($(`panel-${name}`), DECK_TABS[name]);
-	$("panel-myview").hidden = viewId(name) === null;
+	if (DECK_TABS[name] && shownView === null) deck.mount($(`panel-${name}`), DECK_TABS[name]);
+	$("panel-myview").hidden = shownView === null;
 	$("panel-plugin").hidden = pluginTabId(name) === null;
 	storageSet(TAB_KEY, name);
+	try {
+		if (!overlay) sessionStorage.setItem(TAB_KEY, name);
+	} catch {}
 	renderTabs();
-	myView?.show(viewId(name));
-	myView?.setVisible(viewId(name) !== null);
+	myView?.show(shownView, EDIT_TABS.includes(name) && (!overlay || shownView !== null) ? name : null);
+	myView?.setVisible(shownView !== null);
+	$("pilot-recap").hidden = true;
 	debugTab.setVisible(name === "debug");
 	renderPluginPage();
 	// Hidden tabs are not redrawn on live updates: draw the opened one at once.
@@ -1152,36 +1352,14 @@ function addView() {
 $("view-add").addEventListener("click", addView);
 $("tab-select").addEventListener("change", (e) => (e.target.value === ADD ? addView() : userShowTab(e.target.value)));
 
-/** Former Grid tab: open « Quick commands » (created from its template the first time), unless the player moved on. */
-async function openQuickCommands(views) {
-	const moves = userMoves;
-	const id = await quickCommandsFor({
-		savedTab: "grid",
-		views,
-		create: async (body) => {
-			const r = await fetch(`/api/v1/views?lang=${lang}`, {
-				method: "POST",
-				headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-				body: JSON.stringify(body),
-			});
-			if (!r.ok) throw new Error(String(r.status));
-			return r.json();
-		},
-	});
-	if (!id || userMoves !== moves) return;
-	// Just created: opened when the views list (« views » event) brings it, not before (it would count as deleted).
-	if (viewTabs?.some((v) => v.id === id)) showTab(`view:${id}`);
-	else pendingQuick = { id, moves };
-}
-/** « Quick commands » created, waiting for the views list to open it. */
-let pendingQuick = null;
-
 // ---------- 🧩 Plugin pages: a plugin's own web page in a tab (accepted by the player), through the app's relay ----------
 const LOCAL_PAGE = isLocalPage(location.hostname);
 /** Accepted plugin pages (`GET /api/v1/plugins/pages`); `null` until read. */
 let pluginPages = null;
 /** A plugin page was accepted when this page loaded (its frame rule then allows the app's own address). */
 let relayAllowed = false;
+/** Time of the last automatic reload for a plugin page (this browser tab only). */
+const PLUGIN_RELOAD_KEY = "sctd-plugin-reload";
 /** One frame per plugin, kept while switching tabs (its page is not reloaded each time). */
 const pluginFrames = new Map();
 
@@ -1268,7 +1446,7 @@ async function loadPluginIcon(page) {
 }
 
 async function loadPluginPages() {
-	if (!token) return;
+	if (!token || overlay) return;
 	try {
 		const r = await fetch("/api/v1/plugins/pages", { headers: { authorization: `Bearer ${token}` } });
 		if (!r.ok) return;
@@ -1455,7 +1633,18 @@ function renderPluginPage() {
 		});
 		return;
 	}
-	if (c.kind === "reload") return message("↻", t("pluginTabReloadApp"), t("pluginTabReloadAppText"), { label: t("pluginTabReloadAppButton"), run: () => location.reload() });
+	if (c.kind === "reload") {
+		// First plugin page accepted since this page loaded: loaded again by itself, on the same tab.
+		try {
+			if (autoReload({ windowOpen: !!document.querySelector("dialog[open]"), last: Number(sessionStorage.getItem(PLUGIN_RELOAD_KEY)), now: Date.now() })) {
+				sessionStorage.setItem(PLUGIN_RELOAD_KEY, String(Date.now()));
+				return location.reload();
+			}
+		} catch {
+			/* no storage: the button */
+		}
+		return message("↻", t("pluginTabReloadApp"), t("pluginTabReloadAppText"), { label: t("pluginTabReloadAppButton"), run: () => location.reload() });
+	}
 	if (c.kind === "state") {
 		const icon = { failed: "⚠", changed: "🔒" }[c.state] ?? "⏸";
 		const key = c.state === "failed" || c.state === "changed" ? c.state : "stopped";
@@ -1485,35 +1674,16 @@ function card(item) {
 		bar.className = "bar";
 		bar.innerHTML = "<i></i>";
 		bar.firstChild.style.width = `${Math.round(item.percent)}%`;
+		// The game lowered the max (an injury): the part out of reach is hatched, and the label says the max.
+		if (typeof item.cap === "number" && item.cap < 100) {
+			const blocked = document.createElement("b");
+			blocked.className = "gblock";
+			blocked.style.width = `${100 - item.cap}%`;
+			bar.append(blocked);
+			el.querySelector(".label").textContent = `${item.label} · ${t("deckCap").replace("{0}", `${Math.floor(item.cap)} %`)}`;
+		}
 		el.append(bar);
 	}
-	return el;
-}
-
-/**
- * Shields card: a red crossed-out shield when every face is at 0, a grey one when they are switched off (`off`, see
- * `shieldsOff`), « ▲ recharging » under the label, then the faces drawn around the ship.
- */
-function shieldsCard(item, sh, off, hologram) {
-	const el = card(sh.down ? { ...item, text: "", unit: "", level: off ? "none" : "bad" } : item);
-	if (sh.down) {
-		const word = t(off ? "shieldsOff" : "shieldsDown");
-		const value = el.querySelector(".value");
-		value.className = "value value-icon";
-		value.title = word;
-		value.setAttribute("aria-label", word);
-		value.append(shieldIcon(off ? "off" : "down"));
-	}
-	if (sh.recharging) el.querySelector(".label").textContent = `${item.label} ▲ ${t("shieldsRecharging")}`;
-	// The faces around the ship of the app icon: a bubble for one face, front / back for two, four quarters for four.
-	const ring = document.createElement("div");
-	ring.className = "shield-ring";
-	const drawing = shieldDrawing("shield_ring");
-	drawing.set(sh, off);
-	const stage = withHologram(drawing, shipTabHologram);
-	ring.append(stage.el);
-	stage.set(hologram);
-	el.append(ring);
 	return el;
 }
 
@@ -1531,29 +1701,17 @@ function renderSituation(s, parts) {
 		pill.dataset.state = g.state;
 		pill.title = channel ? `${t("gameStateTitle")} · ${t("channelTitle")}` : t("gameStateTitle");
 	}
-	// Navigation (where the player is, quantum travel): card next to « My ship », same style.
-	if (parts.has("ship")) {
-		const q = s.shipStatus.quantum;
-		$("ship-qt").hidden = !q;
-		if (q) $("ship-qt").replaceChildren(quantumCard(s, t));
-	}
 	if (parts.has("debug")) fillSection(debugPerf, perfSection(s, t));
 }
 
 /** Draws the live state, only for the shown tab (the header always); a tab is drawn again when it is opened. */
 function renderState(s) {
 	hologramView.update(hologramOf(s.shipStatus, s.ship));
-	const parts = partsFor(currentTab);
+	// A changed default tab is a view; the parts it takes from the deck read their state there.
+	const parts = partsFor(shownView === null ? currentTab : `view:${shownView}`);
+	deck.feed(s);
 	if (parts.has("deck")) deck.setState(s);
-	if (parts.has("ship")) {
-		renderPilotRecap(s.character);
-		renderShip(s.shipStatus, s.ship);
-		// Encart « Mon vaisseau » en tête de l'onglet Vaisseau (remplace la ligne de résumé).
-		const inShip = s.shipStatus.available && !!s.shipStatus.model;
-		$("ship-card").hidden = !inShip;
-		$("ship-head").hidden = inShip;
-		if (inShip) $("ship-card").replaceChildren(shipCard(s, 2, t));
-	}
+	renderPilotRecap(s.character);
 	renderSituation(s, parts);
 	if (parts.has("view")) myView?.setState(s);
 	if (parts.has("instrument")) instrumentView.setState(s);
@@ -1697,101 +1855,29 @@ async function pressFunction(id, el, origin = "ship", mode = "toggle") {
 	}
 }
 
-function renderShip(status, functions) {
-	if (status.available) {
-		const parts = [status.name, status.landed === null ? null : status.landed ? t("landed") : t("flying"), status.masterModeLabel];
-		$("ship-head").textContent = parts.filter((x) => x && x !== "—").join(" · ");
-	} else $("ship-head").textContent = t("notInShip");
-	// The faces already sit under the Shields card: their own items are for views only.
-	const cards = status.instruments.filter((i) => !i.id.startsWith("shield_"));
-	$("ship-instruments").replaceChildren(...cards.map((i) => (i.id === "shields" && status.shields ? shieldsCard(i, status.shields, shieldsOff(status, functions), hologramOf(status, functions)) : card(i))));
-	$("ship-lights").replaceChildren(
-		...status.annunciators.map((a) => {
-			const el = document.createElement("span");
-			el.className = `light light-${a.state}${a.flashing ? " flashing" : ""}`;
-			el.textContent = a.label;
-			return el;
-		}),
-	);
-	// Summaries shown beside a folded part (style.css), from the same data as the Instrument panel tab.
-	const wide = !matchMedia("(max-width: 599px)").matches;
-	const state = { shipStatus: status, ship: functions };
-	showSummary($("h-instruments").querySelector(".vsum"), foldSummary({ id: "ship" }, state, t, wide));
-	showSummary($("h-lights").querySelector(".vsum"), foldSummary({ id: "lights" }, state, t, wide));
-	const known = functions.filter((f) => f.state !== "unknown");
-	showSummary($("h-functions").querySelector(".vsum"), known.length ? { level: "none", parts: [{ value: `${known.filter((f) => f.state === "on").length}/${known.length}`, after: "ON" }] } : null);
-	// Les cartes de fonction sont gardées d'un rendu à l'autre (clic et ✔ / ⚠ stables).
-	const box = $("ship-functions");
-	functions.forEach((f, i) => {
-		let el = box.children[i];
-		if (!el || el.dataset.id !== f.id) {
-			el = document.createElement("button");
-			el.type = "button";
-			el.className = "card function";
-			el.dataset.id = f.id;
-			el.innerHTML = '<div class="label"></div><div class="value"></div><span class="flash"></span>';
-			el.addEventListener("click", () => {
-				if (el.dataset.readonly !== "1") pressFunction(f.id, el);
-			});
-			if (box.children[i]) box.children[i].replaceWith(el);
-			else box.append(el);
-		}
-		el.querySelector(".label").textContent = f.label;
-		el.querySelector(".value").textContent = f.word;
-		el.dataset.state = f.state;
-		// Lecture seule (ex. croisière) : pas d'appui, une info-bulle explique pourquoi.
-		el.dataset.readonly = f.readOnly ? "1" : "";
-		el.classList.toggle("danger", !!f.danger);
-		el.title = f.readOnly ? t("readOnlyFunction") : "";
-	});
-}
-
 // ---------- Résumé du perso (onglet Vaisseau) ----------
-const RECAP_VITALS = [
-	["health", "❤️"],
-	["hunger", "🍖"],
-	["thirst", "💧"],
-	["oxygen", "🫁"],
-];
 function renderPilotRecap(c) {
 	const box = $("pilot-recap");
 	// Toujours affiché quand le perso est là (assis ou non), sauf si désactivé.
-	box.hidden = !pilotRecap || !c.available;
+	box.hidden = !pilotRecap || !c.available || currentTab !== "ship" || !!overlay;
 	if (box.hidden) return;
-	const span = (cls, text) => {
-		const el = document.createElement("span");
-		el.className = cls;
-		el.textContent = text;
-		return el;
-	};
-	// Une ligne de texte discrète (variante B) : chaque valeur prend la couleur de son niveau.
-	const items = RECAP_VITALS.map(([id, icon]) => {
-		const v = c.vitals.find((x) => x.id === id);
-		const text = v && v.text !== "—" ? `${v.text}${v.unit === "%" ? " %" : ""}` : "—";
-		const el = span(`pr-item level-${v?.level ?? "none"}`, `${icon} `);
-		el.title = v?.label ?? id;
-		el.append(span("pr-val", text));
-		return el;
-	});
-	// Air respirable : juste une note (oui / non), en orange quand l'air n'est pas respirable.
-	const air = c.vitals.find((x) => x.id === "breathable");
-	const parts = [span("pr-head", `${t("recapTitle")} :`), ...items];
-	if (air && air.text !== "—") {
-		const ok = ["Oui", "Yes"].includes(air.text);
-		parts.push(span(`pr-air${ok ? "" : " bad"}`, ok ? `· ${t("recapAirOk")}` : `· ⚠ ${t("recapAirBad")}`));
+	if (!box.firstChild) {
+		const bars = document.createElement("div");
+		bars.className = "dt-look pr-bars";
+		const hide = document.createElement("button");
+		hide.type = "button";
+		hide.className = "pr-hide";
+		hide.textContent = "✕";
+		hide.addEventListener("click", () => setPilotRecap(false));
+		box.append(bars, hide);
 	}
-	const hide = document.createElement("button");
-	hide.type = "button";
-	hide.className = "pr-hide";
-	hide.textContent = "✕";
+	const [bars, hide] = box.children;
 	hide.title = t("recapHide");
 	hide.setAttribute("aria-label", t("recapHide"));
-	hide.addEventListener("click", () => setPilotRecap(false));
-	box.replaceChildren(...parts, hide);
+	const next = bars.cloneNode(false);
+	next.innerHTML = deck.summary();
+	morph(bars, next);
 }
-
-// « Prêt au vol » en tête de l'onglet Vaisseau : simple commande du jeu (aucun état lisible).
-$("flight-ready").addEventListener("click", () => triggerEmote("v_flightready", $("flight-ready"), "ship"));
 
 // ---------- Temps réel ----------
 function connect() {
@@ -1802,12 +1888,18 @@ function connect() {
 	source.addEventListener("status", (e) => {
 		const s = JSON.parse(e.data);
 		lastStatus = s;
+		overlayPage?.setLive(s.telemetry === "live");
 		if ($("about").open) renderAbout();
+		if (newsToCheck && s.version) {
+			newsToCheck = false;
+			news.start(s.version, usedBefore);
+		}
 		// Version de l'appli (survol : version du jeu dont vient le schéma embarqué).
-		$("version").textContent = s.version ? `v${s.version}${s.label ? ` · ${s.label}` : ""}` : "";
+		$("version").textContent = s.label ?? "";
+		$("menu-version").textContent = s.version ? `SC Telemetry Deck v${s.version}` : "";
 		// Named copy of the app (SCTD_LABEL, a test copy…): its name in the tab too.
 		document.title = s.label ? `SC Telemetry Deck — ${s.label}` : "SC Telemetry Deck";
-		$("version").title = s.schema ? `${t("gameSchema")} ${s.schema}` : "";
+		$("menu-version").title = s.schema ? `${t("gameSchema")} ${s.schema}` : "";
 		setStatus(s.telemetry === "live" ? "live" : "", s.telemetry === "live" ? t("live") : t("noData"));
 		addrPanel.render();
 		// Pas de données : bouton vers le tuto d'activation.
@@ -1823,16 +1915,21 @@ function connect() {
 		withVitalDecimals(lastState.vitals, lang);
 		withVitalDecimals(lastState.character?.vitals, lang);
 		renderState(lastState);
+		overlayPage?.setState(lastState);
 		if (instrumentLang !== lang) loadInstrument();
 		// Onglet Debug : on y reste, la vue automatique ne s'applique pas. Mode du perso prioritaire s'il a sa vue.
-		if (currentTab !== "debug") autoSwitch?.update(situationOf(lastState.character.locomotion, lastState.character.mode, autoSettings));
+		if (currentTab !== "debug" && !overlay) autoSwitch?.update(situationOf(lastState.character.locomotion, lastState.character.mode, autoSettings));
 	});
-	source.addEventListener("views", (e) => myView?.setViews(JSON.parse(e.data).views));
+	source.addEventListener("views", (e) => {
+		const { views, tabs } = JSON.parse(e.data);
+		myView?.setViews(views, tabs);
+	});
 	// Flux remplacé entre-temps (nouveau jeton, langue) : ses erreurs ne concernent plus la page.
 	const mine = source;
 	source.onerror = async () => {
 		if (mine !== source) return;
 		setStatus("off", t("offline"));
+		overlayPage?.setLive(false);
 		const used = token;
 		try {
 			const r = await fetch("/api/v1/status", { headers: { authorization: `Bearer ${used}` } });
@@ -1879,7 +1976,6 @@ function setLang(next) {
 	storageSet(LANG_KEY, lang);
 	setNumberFormat(lang, storageGet(NUMBERS_KEY));
 	applyTexts();
-	$("ship-functions").replaceChildren();
 	connect();
 	sendHostAll();
 }
@@ -1932,26 +2028,30 @@ const viewCtx = {
 const myView = createView({
 	...viewCtx,
 	foldable,
+	deck,
+	headingLook: () => headingLook,
+	tabView,
+	tabDrawnAsView: (tab) => (tab === "ship" ? shipTemplate : null),
+	instrumentView: () => (instrumentTemplate ? [instrumentTemplate, withWarningLights(instrumentTemplate, lightsPlace, t("warningLights"))] : []),
+	onTabEdit(tab) {
+		tabInEdit = tab;
+		showTab(currentTab);
+	},
 	// Vue reverrouillée : un changement automatique en attente peut se faire.
 	onLockChange: (unlocked) => !unlocked && autoSwitch?.retry(),
 	token: () => token,
 	lang: () => lang,
-	onViewsChanged(list) {
+	onViewsChanged(list, tabs = []) {
 		const first = !viewTabs;
+		changedTabs = new Set(tabs.map((v) => v.tab));
 		viewTabs = list.map((v) => ({ id: v.id, name: v.name }));
-		if (pendingQuick && list.some((v) => v.id === pendingQuick.id)) {
-			const { id, moves } = pendingQuick;
-			pendingQuick = null;
-			renderTabs();
-			// After the view module has taken the new list (this runs in the middle of it).
-			if (userMoves === moves) setTimeout(() => userMoves === moves && showTab(`view:${id}`));
-		}
 		if (first && formerGrid) {
 			formerGrid = false;
-			openQuickCommands(list);
+			return showTab(tabForGrid(viewTabs));
 		}
 		// Première liste : l'onglet demandé (lien ou dernier choix) peut maintenant être vérifié.
-		if (first && viewId(currentTab) !== null) return showTab(currentTab);
+		// A default tab changed or reset on another screen takes its new form.
+		if ((first && viewId(currentTab) !== null) || viewOf(currentTab) !== shownView) return showTab(currentTab);
 		renderTabs();
 	},
 	openView: (id) => userShowTab(`view:${id}`),
@@ -1965,6 +2065,17 @@ const myView = createView({
 
 // ---------- Onglet « Instrument de bord » : vue intégrée (modèle instrument_panel), toujours verrouillée ----------
 const instrumentView = createView({ ...viewCtx, headingLook: () => headingLook, root: $("instrument-view"), fixed: true, foldable, onViewsChanged() {}, openView() {}, onMissing() {} });
+/** Default tab written as a view, in the page's language: what an edit starts from. */
+async function tabView(tab) {
+	try {
+		const r = await fetch(`/api/v1/views/templates?lang=${lang}`, { headers: { authorization: `Bearer ${token}` } });
+		const view = r.ok ? (await r.json()).templates.find((x) => x.tab === tab)?.view : undefined;
+		if (!view) return null;
+		return tab === "instrument" ? withWarningLights(view, lightsPlace, t("warningLights")) : view;
+	} catch {
+		return null;
+	}
+}
 /** Langue du modèle affiché (relu au changement de langue) ; `null` tant qu'il n'est pas chargé. */
 let instrumentLang = null;
 let instrumentLoading = false;
@@ -1974,9 +2085,12 @@ async function loadInstrument() {
 	const wanted = lang;
 	try {
 		const r = await fetch(`/api/v1/views/templates?lang=${wanted}`, { headers: { authorization: `Bearer ${token}` } });
-		const tpl = r.ok ? (await r.json()).templates.find((x) => x.id === "instrument_panel") : undefined;
+		const templates = r.ok ? (await r.json()).templates : [];
+		const tpl = templates.find((x) => x.id === "instrument_panel");
 		if (tpl) {
 			instrumentLang = wanted;
+			shipTemplate = templates.find((x) => x.id === "ship_tab")?.view ?? null;
+			myView.tabOriginalLoaded();
 			instrumentTemplate = tpl.view;
 			showInstrument();
 		}
@@ -1995,6 +2109,8 @@ function showInstrument() {
 	if (!instrumentTemplate) return;
 	instrumentView.setFixedView(withWarningLights(instrumentTemplate, lightsPlace, t("warningLights")));
 	if (lastState) instrumentView.setState(lastState);
+	// A copy of this tab takes its layout, known from now on.
+	if (shownView !== null && !myView.isEditing()) myView.applyTexts();
 }
 
 // ---------- Changement de vue automatique (réglage propre à cet appareil) ----------
@@ -2132,11 +2248,25 @@ const addrPanel = createGameAddress({ t, token: () => token, connected: () => la
 // ---------- Game schema: scan the installed game after a patch (⚙ Options › Game, PC only) ----------
 const schemaPanel = createSchemaScan({ t, token: () => token, lang: () => lang, appVersion: () => lastStatus.version ?? "?" });
 
+// ---------- Overlays: cards and views over the game or in OBS (⚙ Options › Links, PC only) ----------
+overlaysPanel = createOverlays({
+	t,
+	token: () => token,
+	lang: () => lang,
+	itemLabel: (item) => myView?.itemLabel(item, lastState) ?? item.ref ?? item.id,
+	emptyReason: (id) => emptyReason(id, lastStatus.telemetry === "live", lastState),
+	look: () => Object.fromEntries(LOOK_KEYS.flatMap((k) => (storageGet(k) === null ? [] : [[k, storageGet(k)]])).concat([["sctd-lang", lang]])),
+});
+
 applyTexts();
-// Onglet de départ : lien `?view=`, sinon dernier choix de l'appareil (ancien « myview » → première vue ; ancienne
-// Grille → « Commandes rapides » dès que les vues sont connues ; rien → première vue).
-const savedTab = storageGet(TAB_KEY);
-showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : savedTab === "myview" ? "view:main" : savedTab || HOME);
+// First tab: `?view=` link, otherwise Character each time the app is opened. A mere reload of the page (F5, language)
+// stays on the open tab: it is kept for this browser tab only. Former Grid tab: « Quick commands » once views are known.
+let openTab = null;
+try {
+	openTab = sessionStorage.getItem(TAB_KEY);
+} catch {}
+if (overlay) showTab(overlayTab(overlay.id));
+else showTab(viewParam === "instrument" ? "instrument" : viewParam ? `view:${viewParam}` : openTab || "character");
 if (!token) {
 	setStatus("off", "");
 	showRefused(t(pairing === "invalid" ? "pairInvalid" : "needToken"));
@@ -2147,7 +2277,9 @@ if (!token) {
 	// Hidden tab for 1 s: its live stream is closed (frees one of the browser's 6 connections), reopened on return.
 	// Short on purpose: a new tab cannot even load its page while 6 streams are open, so nothing could tell the player.
 	let streamPaused = false;
-	pauseWhenHidden({
+	// Never for the overlay program: Windows may take its windows for hidden while they are over the game.
+	const inProgram = !!overlay && navigator.userAgent.includes("Electron/");
+	if (!inProgram) pauseWhenHidden({
 		doc: document,
 		delayMs: 1000,
 		onPause: () => {
@@ -2161,6 +2293,10 @@ if (!token) {
 			connect();
 		},
 	});
+	if (overlay) overlayPage = startOverlay(overlay, overlayStart);
+	else checkPanels();
+}
+function checkPanels() {
 	lanPanel.check();
 	accessPanel.check();
 	pluginsPanel.check();
@@ -2168,4 +2304,5 @@ if (!token) {
 	passPanel.check();
 	addrPanel.check();
 	schemaPanel.check();
+	overlaysPanel.check();
 }
