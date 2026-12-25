@@ -19,6 +19,36 @@ function button(name, text) {
 	return b;
 }
 
+/** Side or corner that changes the size. The mouse is followed by the program: the page is zoomed and moves meanwhile. */
+function handle(edge) {
+	const h = document.createElement("i");
+	h.dataset.edge = edge;
+	let held = false;
+	let asked = false;
+	const end = () => {
+		if (!held) return;
+		held = false;
+		ipcRenderer.send("resize", "end");
+	};
+	h.addEventListener("pointerdown", (e) => {
+		if (e.button !== 0) return;
+		e.preventDefault();
+		h.setPointerCapture(e.pointerId);
+		held = true;
+		ipcRenderer.send("resize", "start", edge);
+	});
+	h.addEventListener("pointermove", () => {
+		if (!held || asked) return;
+		asked = true;
+		requestAnimationFrame(() => {
+			asked = false;
+			if (held) ipcRenderer.send("resize", "move");
+		});
+	});
+	for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) h.addEventListener(type, end);
+	return h;
+}
+
 function build() {
 	const root = document.documentElement;
 	const height = () => root.dataset.overlayHeight !== undefined && ipcRenderer.send("height", Number(root.dataset.overlayHeight));
@@ -36,9 +66,22 @@ function build() {
 	style.textContent = `
 		.frame{position:fixed;inset:0;box-sizing:border-box;border:2px dashed #e2b84a;background:rgba(18,22,28,.35);app-region:drag;-webkit-app-region:drag;cursor:move;user-select:none;pointer-events:auto}
 		.frame[hidden]{display:none}
-		.bar{position:absolute;left:0;right:0;bottom:6px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;font:600 13px system-ui,sans-serif}
+		i{--t:calc(9px*var(--k,1));app-region:no-drag;-webkit-app-region:no-drag;position:absolute;z-index:1}
+		i[data-edge=n],i[data-edge=s]{left:-2px;right:-2px;height:var(--t);cursor:ns-resize}
+		i[data-edge=e],i[data-edge=w]{top:-2px;bottom:-2px;width:var(--t);cursor:ew-resize}
+		/* Over the border of the frame too. */
+		i[data-edge*=n]{top:-2px}i[data-edge*=s]{bottom:-2px}i[data-edge*=e]{right:-2px}i[data-edge*=w]{left:-2px}
+		:is(i[data-edge=ne],i[data-edge=nw],i[data-edge=se],i[data-edge=sw]){z-index:2;width:calc(18px*var(--k,1));height:calc(18px*var(--k,1))}
+		i[data-edge=nw],i[data-edge=se]{cursor:nwse-resize}i[data-edge=ne],i[data-edge=sw]{cursor:nesw-resize}
+		i::after{content:"";position:absolute;width:var(--t);height:var(--t);background:#e2b84a}
+		i[data-edge=n]::after,i[data-edge=s]::after{left:calc(50% - var(--t)/2)}
+		i[data-edge=e]::after,i[data-edge=w]::after{top:calc(50% - var(--t)/2)}
+		i[data-edge*=s]::after{bottom:0}
+		:is(i[data-edge=e],i[data-edge=ne],i[data-edge=se])::after{right:0}
+		i:hover::after{background:#fff}
+		.bar{pointer-events:none;position:absolute;left:0;right:0;bottom:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;font:600 13px system-ui,sans-serif}
 		.title{flex-basis:100%;text-align:center;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-		button{app-region:no-drag;-webkit-app-region:no-drag;min-width:30px;height:30px;padding:0 7px;border:0;border-radius:7px;background:#12161c;color:#fff;font:inherit;cursor:pointer}
+		button{pointer-events:auto;position:relative;z-index:3;app-region:no-drag;-webkit-app-region:no-drag;min-width:30px;height:30px;padding:0 7px;border:0;border-radius:7px;background:#12161c;color:#fff;font:inherit;cursor:pointer}
 		button:hover{background:#2a323d}
 		button[data-name=done]{background:#e2b84a;color:#12161c}
 		button[data-off]{text-decoration:line-through;color:#8b95a3}
@@ -51,8 +94,8 @@ function build() {
 	title.className = "title";
 	background = button("background", "◐");
 	captured = button("captured", "OBS");
-	bar.append(title, button("smaller", "−"), button("bigger", "+"), background, captured, button("remove", "✕"), button("done", "OK"));
-	frame.append(bar);
+	bar.append(title, button("smaller", "−"), button("bigger", "+"), button("reset", "↺"), background, captured, button("remove", "✕"), button("done", "OK"));
+	frame.append(...["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(handle), bar);
 	shadow.append(style, frame);
 	document.body.append(host);
 	show();
@@ -64,6 +107,7 @@ function show() {
 	if (!placing) return;
 	// The page is zoomed to its chosen size; the buttons keep theirs.
 	bar.style.zoom = String(1 / placing.zoom);
+	frame.style.setProperty("--k", String(1 / placing.zoom));
 	title.textContent = placing.name;
 	background.hidden = placing.opacity === undefined;
 	background.textContent = `◐ ${placing.opacity} %`;

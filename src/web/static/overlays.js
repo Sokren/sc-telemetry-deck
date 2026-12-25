@@ -7,6 +7,8 @@ const RELEASES = "https://github.com/Sokren/sc-telemetry-deck/releases/latest";
 /** Display options an overlay follows (same list as src/web/overlays.ts). */
 export const LOOK_KEYS = ["sctd-lang", "sctd-theme", "sctd-numbers", "sctd-heading-look", "sctd-instrument-lights", "sctd-ship-picture", "sctd-shield-sides", "sctd-danger-alert"];
 const POLL_MS = 2000;
+/** Narrowest overlay (px), as in src/web/overlays.ts. */
+const MIN_WIDTH = 160;
 
 const el = (tag, cls, text) => {
 	const e = document.createElement(tag);
@@ -141,6 +143,7 @@ export function createOverlays(ctx) {
 		line.append(set);
 		if (open !== item.id) return line;
 		const more = el("div", "ov-panel");
+		const first = Math.max(MIN_WIDTH, item.naturalWidth);
 		// The page of a plugin draws its own background.
 		if (item.kind !== "plugin") {
 			const bg = el("label", "ov-bg");
@@ -164,6 +167,9 @@ export function createOverlays(ctx) {
 		seen.append(box, el("span", "", t("ovCaptured")));
 		seen.title = t(item.captured ? "ovCapturedOn" : "ovCapturedOff");
 		more.append(seen);
+		const size = button("ov-obs", `↺ ${t("ovSizeReset")}`, () => setItem(item.id, { width: first }));
+		size.disabled = item.width === first;
+		more.append(size);
 		const obs = button("ov-obs", copied === item.id ? `✔ ${t("ovCopied")}` : t("ovObs"), () => copyUrl(item));
 		obs.title = t("ovObsTip").replace("{w}", item.naturalWidth);
 		more.append(obs);

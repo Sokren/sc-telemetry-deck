@@ -8,7 +8,7 @@ const { appendFileSync, mkdirSync, readFileSync, writeFileSync } = require("node
 const { join } = require("node:path");
 const { guard } = require("./guard.js");
 const { KEYS, POLL_MS: KEYS_MS, shortcuts, windowsKeys } = require("./keys.js");
-const { firstPlace, fit, nextOpacity, nextWidth, pageUrl, sizeOf, zoomOf } = require("./layout.js");
+const { EDGES, firstPlace, firstWidth, fit, nextOpacity, nextWidth, pageUrl, resize, sizeOf, zoomOf } = require("./layout.js");
 
 const SETTINGS = join(process.env.APPDATA ?? app.getPath("home"), "SC Telemetry Deck");
 const POLL_MS = 1000;
@@ -30,6 +30,7 @@ const FR = {
 	quit: "Quitter",
 	smaller: "Plus petit",
 	bigger: "Plus grand",
+	reset: "Taille d'origine",
 	background: "Force du fond",
 	remove: "Ne plus l'afficher",
 	done: "Terminer le placement",
@@ -41,6 +42,7 @@ const EN = {
 	quit: "Quit",
 	smaller: "Smaller",
 	bigger: "Bigger",
+	reset: "Original size",
 	background: "Background strength",
 	remove: "Stop showing it",
 	done: "Finish placing",
@@ -48,7 +50,7 @@ const EN = {
 
 /** @type {{ overlays: any[], placing: boolean, hidden: boolean } | undefined} */
 let state;
-/** Shown overlays by id: `{ win, item, pageHeight, loaded, bounds }`. */
+/** Shown overlays by id: `{ win, item, pageHeight, loaded, bounds, drag }` (`drag`: being resized with the mouse). */
 const windows = new Map();
 let tray;
 let menuKey = "";
@@ -154,7 +156,8 @@ function apply(next) {
 	for (const item of wanted) {
 		const w = windows.get(item.id) ?? open(item);
 		if (!w) continue;
-		w.item = item;
+		// The size in the player's hand goes before the one the app knows.
+		w.item = w.drag ? { ...item, ...placeOf(w) } : item;
 		update(w);
 	}
 	followPlacing(next.placing && !next.hidden);
@@ -192,6 +195,33 @@ function followPlacing(placing) {
 	active = true;
 	for (const { win } of windows.values()) if (!win.isDestroyed()) setActive(win, true);
 	takeFront(FRONT_TRIES);
+}
+
+const placeOf = (w) => ({ x: w.item.x, y: w.item.y, width: w.item.width });
+
+/** A side or a corner of an overlay dragged with the mouse: the window follows, the app is told once at the end. */
+function drag(w, phase, edge) {
+	if (phase === "start") {
+		if (!state?.placing || !EDGES.includes(edge)) return;
+		const start = w.win.getBounds();
+		w.drag = { edge, start, mouse: screen.getCursorScreenPoint(), area: screen.getDisplayMatching(start).bounds, before: w.item.width };
+		return;
+	}
+	if (!w.drag) return;
+	if (phase === "move") {
+		const { edge, start, mouse, area } = w.drag;
+		const now = screen.getCursorScreenPoint();
+		const { x, y, width } = resize(w.item, w.pageHeight, start, edge, now.x - mouse.x, now.y - mouse.y, area);
+		w.item = { ...w.item, x, y, width };
+		update(w);
+		return;
+	}
+	const mine = w.drag;
+	if (mine.sent) return;
+	mine.sent = true;
+	const done = () => w.drag === mine && (w.drag = undefined);
+	if (w.item.width === mine.before) return done();
+	void changeItem(w.item.id, placeOf(w)).then(done);
 }
 
 function setActive(win, on) {
@@ -245,7 +275,7 @@ function open(item) {
 			autoplayPolicy: "no-user-gesture-required",
 		},
 	});
-	const w = { win, item, pageHeight: 0, loaded: false, bounds: undefined, mouse: undefined };
+	const w = { win, item, pageHeight: 0, loaded: false, bounds: undefined, mouse: undefined, drag: undefined };
 	windows.set(item.id, w);
 	win.setIgnoreMouseEvents(true);
 	guard(win.webContents, url);
@@ -268,7 +298,7 @@ function open(item) {
 		if (windows.get(item.id) === w) close(item.id, w);
 	});
 	win.on("moved", () => {
-		if (!state?.placing || win.isDestroyed()) return;
+		if (!state?.placing || w.drag || win.isDestroyed()) return;
 		const b = win.getBounds();
 		const at = fit(b, screen.getDisplayMatching(b).bounds);
 		if (at.x !== w.bounds?.x || at.y !== w.bounds?.y || at.x !== b.x || at.y !== b.y) {
@@ -368,12 +398,17 @@ function start() {
 		const w = from(e);
 		if (w) log(`${w.item.id}: ${why ? `nothing to show (${String(why).slice(0, 20)})` : "has data"}`);
 	});
+	ipcMain.on("resize", (e, phase, edge) => {
+		const w = from(e);
+		if (w) drag(w, phase, edge);
+	});
 	ipcMain.on("button", (e, name) => {
 		const w = from(e);
 		if (!w || !state?.placing) return;
 		const { id, width, opacity, captured } = w.item;
 		if (name === "smaller") void changeItem(id, { width: nextWidth(width, -1) });
 		else if (name === "bigger") void changeItem(id, { width: nextWidth(width, 1) });
+		else if (name === "reset") void changeItem(id, { width: firstWidth(w.item) });
 		else if (name === "background") void changeItem(id, { opacity: nextOpacity(opacity) });
 		else if (name === "captured") void changeItem(id, { captured: !captured });
 		else if (name === "remove") void changeItem(id, { on: false });

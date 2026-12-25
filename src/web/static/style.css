@@ -7837,6 +7837,10 @@ dialog#overlays {
 	padding: 5px 12px;
 	font-size: 14px;
 }
+.ov-obs:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
 .ov-acts {
 	align-items: center;
 }

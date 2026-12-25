@@ -45,6 +45,10 @@ export const NEWS = [
 						],
 						[
 							"li",
+							"While placing, pull a side or a corner to change the size; ↺ brings the original size back."
+						],
+						[
+							"li",
 							"Each overlay can be left out of screen captures (OBS, Discord, screenshots), or copied as a link for an OBS Browser source."
 						],
 						[
@@ -239,6 +243,10 @@ export const NEWS = [
 						[
 							"li",
 							"Un overlay suit son onglet : même contenu, même habillage, mêmes couleurs, tes modifications comprises."
+						],
+						[
+							"li",
+							"Pendant le placement, tire un bord ou un coin pour changer la taille ; ↺ remet celle d'origine."
 						],
 						[
 							"li",
