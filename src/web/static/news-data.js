@@ -254,7 +254,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"Il faut le programme d'overlay, déjà dans la version portable (pour l'exe : `sc-telemetry-overlay-0.5.6.zip`), et le jeu en **Fenêtré sans bordure**. La souris les traverse : leurs boutons montrent leur état, mais on ne peut pas cliquer dessus."
+							"Il faut le programme d'overlay, déjà dans la version portable (pour l'exe : `sc-telemetry-overlay-0.5.6.zip`), et le jeu en **Borderless Window**. La souris les traverse : leurs boutons montrent leur état, mais on ne peut pas cliquer dessus."
 						],
 						[
 							"li",

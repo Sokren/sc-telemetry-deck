@@ -295,7 +295,7 @@ Affiche des éléments de l'appli par-dessus le jeu, sur un fond transparent : 
 ▶️ [Voir le Short : installation et utilisation (en anglais)](https://youtube.com/shorts/JdnSEFixclM) (42 secondes)
 
 1. Avec la version portable, le programme d'overlay est déjà là : passe cette étape. Avec l'exe, télécharge `sc-telemetry-overlay-<version>.zip` depuis la [release](../../releases/latest) et extrais son dossier `overlay` à côté de l'appli.
-1. Mets le jeu en **Fenêtré sans bordure** (options graphiques du jeu). Un jeu en plein écran cache les overlays.
+1. Dans le jeu, ouvre **Options › Graphics** et mets **Window Mode** sur **Borderless Window**. Un jeu en plein écran cache les overlays.
 1. Ouvre **⚙ Options › Connexions › 🪟 Choisir les overlays** et active ce que tu veux voir. Les choix sont rangés par onglet, et chaque overlay suit le sien : même contenu, même habillage, mêmes couleurs, tes modifications comprises. Le programme d'overlay se lance tout seul. Le bouton **📖 Guide** de cette fenêtre reprend ces étapes.
 1. **Réglages**, sur chaque overlay, ouvre son fond, son contenu et OBS. **Contenu** choisit ce qu'il affiche : seulement la santé dans **Signes vitaux**, par exemple.
 1. Glisse chaque overlay où tu veux, change sa taille, puis appuie sur **OK**. Un bord resserre ou écarte les espaces vides, et le texte garde sa taille. Un coin agrandit ou réduit tout. Le bouton à côté d'**OK** ouvre et ferme les options de l'overlay : taille d'origine (**↺**), fond (**◐**), OBS, et **✕** pour ne plus l'afficher.
@@ -551,7 +551,7 @@ Remplace `<PASSPHRASE>` par celle copiée dans les options du jeu. `Bearer` pren
 
 ## Limites connues
 
-- **Overlays** : Windows seulement, avec le jeu en **Fenêtré sans bordure**, et on ne peut pas cliquer sur leurs boutons.
+- **Overlays** : Windows seulement, avec le jeu en **Borderless Window**, et on ne peut pas cliquer sur leurs boutons.
 - **Version du jeu** : les actions (émotes, commandes du vaisseau, morse) demandent la **5.0**. Avec une version plus ancienne, seul l'affichage fonctionne : les touches affichent ⚠ et la page web affiche un bandeau.
 - **Passphrase** : depuis le build 5.0.205.26720, l'API demande la passphrase du jeu. Les builds 5.0.202.35026 à 5.0.205.24958 n'ouvraient pas l'API locale.
 - Le **plugin Stream Deck** est réservé à Windows. L'appli web marche aussi sous Linux avec Wine : voir [Linux (Wine / LUG)](#linux-wine--lug).

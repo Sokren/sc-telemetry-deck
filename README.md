@@ -293,7 +293,7 @@ Show parts of the app over the game, on a see-through background: a card of the 
 ▶️ [Watch the Short: install and usage](https://youtube.com/shorts/JdnSEFixclM) (42 seconds)
 
 1. With the portable version, the overlay program is already there: skip this step. With the exe, download `sc-telemetry-overlay-<version>.zip` from the [release](../../releases/latest) and extract its `overlay` folder next to the app.
-1. Set the game to **Borderless Window** (game graphics options). A game in full screen hides the overlays.
+1. In the game, open **Options › Graphics** and set **Window Mode** to **Borderless Window**. A game in full screen hides the overlays.
 1. Open **⚙ Options › Connections › 🪟 Choose the overlays** and turn on what you want to see. The choices are sorted by tab, and each overlay follows its tab: same content, look and colors, your own changes included. The overlay program starts by itself. The **📖 Guide** button of this window gives these steps too.
 1. **Settings**, on each overlay, opens its background, content and OBS. **Content** chooses what it shows: only the health in **Vital signs**, for example.
 1. Drag each overlay where you want it, change its size, then press **OK**. A side closes or opens the empty room, and the text keeps its size. A corner makes everything bigger or smaller. The button next to **OK** opens and closes the options of the overlay: original size (**↺**), background (**◐**), OBS, and **✕** to stop showing it.
