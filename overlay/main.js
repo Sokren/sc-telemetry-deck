@@ -8,7 +8,7 @@ const { appendFileSync, mkdirSync, readFileSync, writeFileSync } = require("node
 const { join } = require("node:path");
 const { guard } = require("./guard.js");
 const { KEYS, POLL_MS: KEYS_MS, shortcuts, windowsKeys } = require("./keys.js");
-const { EDGES, firstPlace, firstWidth, fit, nextOpacity, pageUrl, resize, sizeOf, zoomOf } = require("./layout.js");
+const { EDGES, OPTIONS_BESIDE, firstPlace, firstWidth, fit, nextOpacity, pageUrl, resize, sizeOf, zoomOf } = require("./layout.js");
 
 const SETTINGS = join(process.env.APPDATA ?? app.getPath("home"), "SC Telemetry Deck");
 const POLL_MS = 1000;
@@ -31,8 +31,7 @@ const FR = {
 	reset: "Taille d'origine",
 	background: "Force du fond",
 	remove: "Ne plus l'afficher",
-	bare: "Cacher les boutons (Home termine le placement)",
-	options: "Montrer les boutons",
+	options: "Options de cet overlay",
 	done: "Terminer le placement",
 };
 const EN = {
@@ -43,8 +42,7 @@ const EN = {
 	reset: "Original size",
 	background: "Background strength",
 	remove: "Stop showing it",
-	bare: "Hide the buttons (Home finishes placing)",
-	options: "Show the buttons",
+	options: "Options of this overlay",
 	done: "Finish placing",
 };
 
@@ -66,8 +64,8 @@ let wantsMouse = false;
 let active = false;
 /** The app does not answer: nothing is shown, whatever a page still reports. */
 let offline = false;
-/** Buttons hidden on every overlay while placing, to see the cards as they are. */
-let bare = false;
+/** The overlay whose options are open while placing: one at a time, none at first, to see the cards as they are. */
+let openId;
 let missed = 0;
 
 /** What was shown or hidden and why (`overlay/overlay.log` in the settings folder, started again each time; no game data). */
@@ -165,6 +163,7 @@ function apply(next) {
 	if (state?.hidden !== next.hidden || state?.placing !== next.placing) log(`hidden=${next.hidden} placing=${next.placing}`);
 	state = next;
 	const wanted = next.overlays.filter((o) => o.on);
+	if (!next.placing) openId = undefined;
 	for (const [id, w] of windows) if (!wanted.some((o) => o.id === id)) close(id, w);
 	for (const item of wanted) {
 		const w = windows.get(item.id) ?? open(item);
@@ -224,7 +223,7 @@ function drag(w, phase, edge) {
 	if (phase === "move") {
 		const { edge, start, mouse, area, before } = w.drag;
 		const now = screen.getCursorScreenPoint();
-		const { patch, bounds } = resize(before, w.page, start, edge, now.x - mouse.x, now.y - mouse.y, area, bare);
+		const { patch, bounds } = resize(before, w.page, start, edge, now.x - mouse.x, now.y - mouse.y, area, openId === before.id);
 		w.item = { ...before, ...patch, x: bounds.x, y: bounds.y };
 		update(w);
 		return;
@@ -334,7 +333,7 @@ function update(w) {
 		win.webContents.setZoomFactor(zoom);
 	}
 	if (item.x !== undefined) {
-		const size = sizeOf(item, w.page, placing, bare);
+		const size = sizeOf(item, w.page, placing, openId === item.id);
 		const area = screen.getDisplayMatching({ x: Math.round(item.x), y: Math.round(item.y), ...size }).bounds;
 		const b = fit({ x: item.x, y: item.y, ...size }, area);
 		// Only when the wanted place changed: a window being dragged is left alone.
@@ -348,7 +347,7 @@ function update(w) {
 		w.mouse = placing;
 		win.setIgnoreMouseEvents(!placing);
 	}
-	if (w.loaded) win.webContents.send("placing", placing ? { name: item.name, opacity: item.kind === "plugin" ? undefined : item.opacity, captured: item.captured, zoom, pageHeight: item.pageHeight, bare, words } : undefined);
+	if (w.loaded) win.webContents.send("placing", placing ? { name: item.name, opacity: item.kind === "plugin" ? undefined : item.opacity, captured: item.captured, zoom, pageHeight: item.pageHeight, open: openId === item.id, beside: OPTIONS_BESIDE, words } : undefined);
 	// Left out of screen captures (Windows 10 2004 or later) before it is ever shown.
 	if (w.captured !== item.captured) {
 		w.captured = item.captured;
@@ -429,8 +428,8 @@ function start() {
 		const w = from(e);
 		if (!w || !state?.placing) return;
 		const { id, opacity, captured } = w.item;
-		if (name === "bare" || name === "options") {
-			bare = name === "bare";
+		if (name === "options") {
+			openId = openId === id ? undefined : id;
 			for (const other of windows.values()) update(other);
 		} else if (name === "reset") void changeItem(id, { width: firstWidth(w.item), pageWidth: null, pageHeight: null });
 		else if (name === "background") void changeItem(id, { opacity: nextOpacity(opacity) });

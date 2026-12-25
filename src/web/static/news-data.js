@@ -45,7 +45,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"While placing, pull a side to close the empty room, or a corner to make everything bigger; ↺ brings the original size back, and ▾ hides the buttons to see the cards better."
+							"While placing, pull a side to close the empty room, or a corner to make everything bigger; one button on each overlay opens its options (original size, background, OBS)."
 						],
 						[
 							"li",
@@ -246,7 +246,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"Pendant le placement, tire un bord pour resserrer les espaces vides, ou un coin pour tout agrandir ; ↺ remet la taille d'origine, et ▾ cache les boutons pour mieux voir les cartes."
+							"Pendant le placement, tire un bord pour resserrer les espaces vides, ou un coin pour tout agrandir ; un bouton sur chaque overlay ouvre ses options (taille d'origine, fond, OBS)."
 						],
 						[
 							"li",

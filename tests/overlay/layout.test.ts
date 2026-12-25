@@ -11,8 +11,8 @@ describe("overlay windows", () => {
 		const item = { width: 260, naturalWidth: 520 };
 		expect(sizeOf(item, page(650), false)).toEqual({ width: 260, height: 325 });
 		expect(sizeOf(item, page(0), false)).toEqual({ width: 260, height: 1 });
-		expect(sizeOf(item, page(60), true)).toEqual({ width: 260, height: 110 });
-		expect(sizeOf({ width: 520, naturalWidth: 520 }, page(60), true)).toEqual({ width: 520, height: 76 });
+		expect(sizeOf(item, page(60), true)).toEqual({ width: 260, height: 36 });
+		expect(sizeOf({ width: 520, naturalWidth: 520 }, page(60), true)).toEqual({ width: 520, height: 60 });
 		expect(sizeOf({ width: 640, naturalWidth: 320, naturalHeight: 320 }, page(0), false)).toEqual({ width: 640, height: 640 });
 	});
 
@@ -37,9 +37,10 @@ describe("overlay windows", () => {
 		expect(places.every((p) => p.x >= 0 && p.y >= 0 && p.y < 1080)).toBe(true);
 	});
 
-	test("buttons hidden: the window is as low as its card", () => {
-		expect(sizeOf({ width: 260, naturalWidth: 520 }, page(120), true, true)).toEqual({ width: 260, height: 60 });
-		expect(sizeOf({ width: 260, naturalWidth: 520 }, page(20), true, true)).toEqual({ width: 260, height: 32 });
+	test("options open: more room when the overlay is narrow", () => {
+		const low = (width: number, open: boolean) => sizeOf({ width, naturalWidth: width }, page(20), true, open).height;
+		expect([600, 260, 180].map((w) => low(w, false))).toEqual([36, 36, 36]);
+		expect([600, 260, 180].map((w) => low(w, true))).toEqual([36, 66, 96]);
 	});
 
 	test("background in steps then back to 0", () => {

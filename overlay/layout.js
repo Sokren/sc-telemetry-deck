@@ -4,12 +4,12 @@
 
 const MIN_WIDTH = 160;
 const MAX_WIDTH = 3840;
-/** Room for the buttons shown while placing: one row, or two when the overlay is narrow. */
-const MIN_PLACING_HEIGHT = 76;
-const NARROW = 290;
-const MIN_NARROW_HEIGHT = 110;
-/** Room for the one button left once they are hidden. */
-const MIN_BARE_HEIGHT = 32;
+/** Room for the two buttons always shown while placing. */
+const MIN_PLACING_HEIGHT = 36;
+/** With its options open, by width of the overlay: beside these buttons, on a row of their own, or on two. */
+const OPTIONS_BESIDE = 400;
+const OPTIONS_BELOW = 220;
+const optionsHeight = (width) => (width >= OPTIONS_BESIDE ? MIN_PLACING_HEIGHT : width >= OPTIONS_BELOW ? 66 : 96);
 /** Lowest page (page px). */
 const MIN_PAGE_HEIGHT = 20;
 const OPACITY_STEP = 15;
@@ -23,11 +23,11 @@ const zoomOf = (item) => Math.round((item.width / (item.pageWidth ?? item.natura
 /** Height of its page (page px), 0 while unknown. */
 const pageHeightOf = (item, page) => item.naturalHeight ?? (item.pageHeight ? Math.max(item.pageHeight, page.minHeight) : page.height);
 
-/** Size of the window (screen px). `page`: `{ height, minWidth, minHeight }`, what its page says (page px). `bare`: the buttons are hidden. */
-function sizeOf(item, page, placing, bare = false) {
+/** Size of the window (screen px). `page`: `{ height, minWidth, minHeight }`, what its page says (page px). `open`: its options are open. */
+function sizeOf(item, page, placing, open = false) {
 	const width = item.pageWidth ? pageWidthOf(item, page) * zoomOf(item) : item.width;
 	const height = Math.ceil(pageHeightOf(item, page) * zoomOf(item));
-	const room = bare ? MIN_BARE_HEIGHT : item.width < NARROW ? MIN_NARROW_HEIGHT : MIN_PLACING_HEIGHT;
+	const room = open ? optionsHeight(width) : MIN_PLACING_HEIGHT;
 	return { width: Math.round(width), height: Math.max(height, placing ? room : 1) };
 }
 
@@ -38,9 +38,9 @@ const EDGES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
  * Overlay dragged by a side or a corner; the opposite side stays where it is. A side closes or opens the empty room of
  * the page, whose text keeps its size; a corner makes everything bigger or smaller, and so does any side of a plugin's
  * page, which is made for one shape. Gives the window and what changes in the item.
- * `start`: window when it was taken, `dx`, `dy`: way of the mouse since then, `area`: its screen, `bare`: buttons hidden.
+ * `start`: window when it was taken, `dx`, `dy`: way of the mouse since then, `area`: its screen, `open`: its options are open.
  */
-function resize(item, page, start, edge, dx, dy, area, bare = false) {
+function resize(item, page, start, edge, dx, dy, area, open = false) {
 	const zoom = zoomOf(item);
 	const { width: w } = start;
 	const h = pageHeightOf(item, page) * zoom || start.height;
@@ -59,7 +59,7 @@ function resize(item, page, start, edge, dx, dy, area, bare = false) {
 		patch.width = clampWidth(Math.min(roomX, Math.max(w + wide, page.minWidth * zoom)));
 		patch.pageWidth = patch.width / zoom;
 	} else patch.pageHeight = Math.max(page.minHeight, MIN_PAGE_HEIGHT, Math.min(roomY, h + high) / zoom);
-	const size = sizeOf({ ...item, ...patch }, page, true, bare);
+	const size = sizeOf({ ...item, ...patch }, page, true, open);
 	return { patch, bounds: fit({ x: west ? start.x + w - size.width : start.x, y: north ? start.y + start.height - size.height : start.y, ...size }, area) };
 }
 
@@ -89,4 +89,4 @@ function pageUrl(item, base) {
 	return url.protocol === "http:" && url.hostname === "127.0.0.1" ? url.href : undefined;
 }
 
-module.exports = { EDGES, firstPlace, firstWidth, fit, nextOpacity, pageUrl, resize, sizeOf, zoomOf };
+module.exports = { EDGES, OPTIONS_BESIDE, firstPlace, firstWidth, fit, nextOpacity, pageUrl, resize, sizeOf, zoomOf };

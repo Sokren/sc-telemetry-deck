@@ -5,8 +5,9 @@ const { ipcRenderer } = require("electron");
 
 let placing;
 let frame;
-let bar;
 let options;
+let fixed;
+let toggle;
 let title;
 let background;
 let captured;
@@ -19,6 +20,17 @@ function button(name, text) {
 	b.textContent = text;
 	b.addEventListener("click", () => ipcRenderer.send("button", name));
 	return b;
+}
+
+/** Icon of the options, drawn: a sign of the font would look different from one PC to another. */
+function sliders() {
+	const NS = "http://www.w3.org/2000/svg";
+	const svg = document.createElementNS(NS, "svg");
+	svg.setAttribute("viewBox", "0 0 16 16");
+	const path = document.createElementNS(NS, "path");
+	path.setAttribute("d", "M1 4h7M12 4h3M1 12h3M8 12h7M8 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0");
+	svg.append(path);
+	return svg;
 }
 
 /** Side or corner that changes the size. The mouse is followed by the program: the page is zoomed and moves meanwhile. */
@@ -69,7 +81,7 @@ function build() {
 	const shadow = host.attachShadow({ mode: "closed" });
 	const style = document.createElement("style");
 	style.textContent = `
-		.frame{position:fixed;inset:0;box-sizing:border-box;border:2px dashed #e2b84a;background:rgba(18,22,28,.35);app-region:drag;-webkit-app-region:drag;cursor:move;user-select:none;pointer-events:auto}
+		.frame{position:fixed;inset:0;box-sizing:border-box;border:2px dashed #e2b84a;/* Not quite see-through: Windows gives the mouse of a see-through point to the window behind. */background:rgba(18,22,28,.02);app-region:drag;-webkit-app-region:drag;cursor:move;user-select:none;pointer-events:auto}
 		.frame[hidden]{display:none}
 		i{--t:calc(9px*var(--k,1));app-region:no-drag;-webkit-app-region:no-drag;position:absolute;z-index:1}
 		i[data-edge=n],i[data-edge=s]{left:-2px;right:-2px;height:var(--t);cursor:ns-resize}
@@ -84,28 +96,40 @@ function build() {
 		i[data-edge*=s]::after{bottom:0}
 		:is(i[data-edge=e],i[data-edge=ne],i[data-edge=se])::after{right:0}
 		i:hover::after{background:#fff}
-		.bar{pointer-events:none;position:absolute;left:0;right:0;bottom:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;font:600 13px system-ui,sans-serif}
-		.title{flex-basis:100%;text-align:center;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-		button{pointer-events:auto;position:relative;z-index:3;app-region:no-drag;-webkit-app-region:no-drag;min-width:30px;height:30px;padding:0 7px;border:0;border-radius:7px;background:#12161c;color:#fff;font:inherit;cursor:pointer}
-		button:hover{background:#2a323d}
-		button[data-name=done]{background:#e2b84a;color:#12161c}
+		/* Always there, at the same place: the options come out beside it, or below when there is no room. */
+		.fixed,.options{position:absolute;top:5px;display:flex;gap:4px;font:600 13px system-ui,sans-serif;color:#fff}
+		.fixed{right:20px;z-index:4}
+		.options{left:20px;right:20px;z-index:3;flex-wrap:wrap;align-items:center;justify-content:flex-end;padding-right:74px;pointer-events:none;transition:opacity .16s,transform .16s,visibility .16s}
+		.options[data-below]{padding-right:0}
+		.options:not([data-open]){opacity:0;visibility:hidden;transform:translateX(14px)}
+		.title{flex:1 1 0;min-width:0;height:26px;line-height:26px;padding:0 8px;box-sizing:border-box;border-radius:7px;background:#232b36;box-shadow:0 0 0 2px #232b36;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+		.options[data-below] .title{flex:0 0 calc(100% - 74px);margin-right:74px}
+		button{pointer-events:auto;app-region:no-drag;-webkit-app-region:no-drag;display:grid;place-items:center;min-width:28px;height:26px;padding:0 7px;border:0;border-radius:7px;background:#232b36;color:#fff;font:inherit;cursor:pointer}
+		button:hover{background:#3a4553}
+		/* One panel: the card does not show between the buttons. */
+		.options button{box-shadow:0 0 0 2px #232b36}
+		/* Closed, their place is for dragging the overlay again. */
+		.options:not([data-open]) button{app-region:drag;-webkit-app-region:drag;pointer-events:none}
+		button[data-name=options][aria-expanded=true]{background:#5a6778}
+		button[data-name=done]{min-width:34px;background:#e2b84a;color:#12161c}
 		button[data-off]{text-decoration:line-through;color:#8b95a3}
-		button[hidden],.bar[hidden]{display:none}
-		/* Nearly see-through, not quite: Windows gives the mouse of a see-through point to the window behind. */
-		.frame[data-bare]{background:rgba(18,22,28,.02)}
-		button[data-name=options]{position:absolute;top:0;right:0;margin:4px 18px 0 0;min-width:24px;height:22px;padding:0 5px;font:600 12px system-ui,sans-serif;opacity:.65}
-		button[data-name=options]:hover{opacity:1}`;
+		button[hidden]{display:none}
+		svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}`;
 	frame = document.createElement("div");
 	frame.className = "frame";
-	bar = document.createElement("div");
-	bar.className = "bar";
+	options = document.createElement("div");
+	options.className = "options";
 	title = document.createElement("div");
 	title.className = "title";
 	background = button("background", "◐");
 	captured = button("captured", "OBS");
-	options = button("options", "☰");
-	bar.append(title, button("reset", "↺"), background, captured, button("remove", "✕"), button("bare", "▾"), button("done", "OK"));
-	frame.append(...["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(handle), bar, options);
+	options.append(title, button("reset", "↺"), background, captured, button("remove", "✕"));
+	fixed = document.createElement("div");
+	fixed.className = "fixed";
+	toggle = button("options", "");
+	toggle.append(sliders());
+	fixed.append(toggle, button("done", "OK"));
+	frame.append(...["n", "s", "e", "w", "ne", "nw", "se", "sw"].map(handle), options, fixed);
 	shadow.append(style, frame);
 	document.body.append(host);
 	show();
@@ -120,6 +144,11 @@ function setTall(px) {
 	else root.style.removeProperty("--overlay-tall");
 }
 
+/** Not enough width for the options beside the two fixed buttons. */
+function below() {
+	if (placing) options.toggleAttribute("data-below", innerWidth * placing.zoom < placing.beside);
+}
+
 function show() {
 	if (!frame) return;
 	frame.hidden = !placing;
@@ -127,16 +156,16 @@ function show() {
 	if (placing && pageHeight !== tall) setTall(pageHeight);
 	if (!placing) return;
 	// The page is zoomed to its chosen size; the buttons keep theirs.
-	for (const part of [bar, options]) part.style.zoom = String(1 / placing.zoom);
-	bar.hidden = placing.bare;
-	options.hidden = !placing.bare;
-	frame.toggleAttribute("data-bare", placing.bare);
+	for (const part of [options, fixed]) part.style.zoom = String(1 / placing.zoom);
+	options.toggleAttribute("data-open", placing.open);
+	toggle.setAttribute("aria-expanded", String(placing.open));
+	below();
 	frame.style.setProperty("--k", String(1 / placing.zoom));
 	title.textContent = placing.name;
 	background.hidden = placing.opacity === undefined;
 	background.textContent = `◐ ${placing.opacity} %`;
 	captured.toggleAttribute("data-off", !placing.captured);
-	for (const b of [...bar.querySelectorAll("button"), options]) b.title = placing.words[b.dataset.name];
+	for (const b of frame.querySelectorAll("button")) b.title = placing.words[b.dataset.name];
 }
 
 ipcRenderer.on("placing", (_e, value) => {
@@ -144,3 +173,4 @@ ipcRenderer.on("placing", (_e, value) => {
 	show();
 });
 window.addEventListener("DOMContentLoaded", build);
+window.addEventListener("resize", () => below());
