@@ -9,7 +9,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/) ; les not
 > **Bêta** — l'API de télémétrie du jeu est récente ; CIG la documente depuis le 18 décembre 2026, mais elle peut changer à chaque patch.
 > Star Citizen 5.0 (LIVE) : affichage + actions.
 
-## [0.5.6] — 2026-12-25
+## [0.5.6] — 2026-12-26
 
 ### Ajouté
 - **Nouveautés dans l'appli** : au premier démarrage d'une nouvelle version, une fenêtre montre sur le PC ce qui a changé, y compris dans les versions que tu as sautées. Elle se relit dans ⚙ Options > Aide > Nouveautés, avec les versions précédentes.
