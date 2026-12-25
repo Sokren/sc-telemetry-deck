@@ -3,7 +3,7 @@
 export const NEWS = [
 	{
 		"version": "0.5.6",
-		"date": null,
+		"date": "2026-12-25",
 		"en": {
 			"summary": "Your cards over the game, tabs and views you can change, and buttons that match the game again.",
 			"sections": [

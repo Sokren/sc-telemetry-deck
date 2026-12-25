@@ -9,7 +9,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 > **Beta** — the game's telemetry API is new; CIG documents it since December 18, 2026, but it may change with any patch.
 > Star Citizen 5.0 (LIVE): display + actions.
 
-## [Unreleased]
+## [0.5.6] — 2026-12-25
 
 ### Added
 - **What's new in the app**: the first time you start a new version, a window on the PC shows what changed, including in the versions you skipped. Read it again in ⚙ Options > Help > What's new, with the earlier versions.
@@ -472,6 +472,7 @@ First release.
 ### Known issues
 - In 5.0 PTU the game accepts the `mobiglas` action but does not open the mobiGlas.
 
+[0.5.6]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.6
 [0.5.5]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.5
 [0.5.4]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.4
 [0.5.3]: https://github.com/Sokren/sc-telemetry-deck/releases/tag/v0.5.3
