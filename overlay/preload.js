@@ -8,7 +8,6 @@ let frame;
 let options;
 let fixed;
 let toggle;
-let title;
 let background;
 let captured;
 let tall;
@@ -99,11 +98,9 @@ function build() {
 		/* Always there, at the same place: the options come out beside it, or below when there is no room. */
 		.fixed,.options{position:absolute;top:5px;display:flex;gap:4px;font:600 13px system-ui,sans-serif;color:#fff}
 		.fixed{right:20px;z-index:4}
-		.options{left:20px;right:20px;z-index:3;flex-wrap:wrap;align-items:center;justify-content:flex-end;padding-right:74px;pointer-events:none;transition:opacity .16s,transform .16s,visibility .16s}
-		.options[data-below]{padding-right:0}
+		.options{left:10px;right:20px;z-index:3;flex-wrap:wrap;align-items:center;justify-content:flex-end;padding-right:74px;pointer-events:none;transition:opacity .16s,transform .16s,visibility .16s}
+		.options[data-below]{top:35px;padding-right:0}
 		.options:not([data-open]){opacity:0;visibility:hidden;transform:translateX(14px)}
-		.title{flex:1 1 0;min-width:0;height:26px;line-height:26px;padding:0 8px;box-sizing:border-box;border-radius:7px;background:#232b36;box-shadow:0 0 0 2px #232b36;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-		.options[data-below] .title{flex:0 0 calc(100% - 74px);margin-right:74px}
 		button{pointer-events:auto;app-region:no-drag;-webkit-app-region:no-drag;display:grid;place-items:center;min-width:28px;height:26px;padding:0 7px;border:0;border-radius:7px;background:#232b36;color:#fff;font:inherit;cursor:pointer}
 		button:hover{background:#3a4553}
 		/* One panel: the card does not show between the buttons. */
@@ -119,11 +116,9 @@ function build() {
 	frame.className = "frame";
 	options = document.createElement("div");
 	options.className = "options";
-	title = document.createElement("div");
-	title.className = "title";
 	background = button("background", "◐");
 	captured = button("captured", "OBS");
-	options.append(title, button("reset", "↺"), background, captured, button("remove", "✕"));
+	options.append(button("reset", "↺"), background, captured, button("remove", "✕"));
 	fixed = document.createElement("div");
 	fixed.className = "fixed";
 	toggle = button("options", "");
@@ -161,11 +156,12 @@ function show() {
 	toggle.setAttribute("aria-expanded", String(placing.open));
 	below();
 	frame.style.setProperty("--k", String(1 / placing.zoom));
-	title.textContent = placing.name;
 	background.hidden = placing.opacity === undefined;
 	background.textContent = `◐ ${placing.opacity} %`;
 	captured.toggleAttribute("data-off", !placing.captured);
 	for (const b of frame.querySelectorAll("button")) b.title = placing.words[b.dataset.name];
+	// The card may have no title of its own.
+	toggle.title = `${placing.name} · ${toggle.title}`;
 }
 
 ipcRenderer.on("placing", (_e, value) => {

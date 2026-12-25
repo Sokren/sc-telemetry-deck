@@ -7,8 +7,8 @@ const MAX_WIDTH = 3840;
 /** Room for the two buttons always shown while placing. */
 const MIN_PLACING_HEIGHT = 36;
 /** With its options open, by width of the overlay: beside these buttons, on a row of their own, or on two. */
-const OPTIONS_BESIDE = 400;
-const OPTIONS_BELOW = 220;
+const OPTIONS_BESIDE = 285;
+const OPTIONS_BELOW = 210;
 const optionsHeight = (width) => (width >= OPTIONS_BESIDE ? MIN_PLACING_HEIGHT : width >= OPTIONS_BELOW ? 66 : 96);
 /** Lowest page (page px). */
 const MIN_PAGE_HEIGHT = 20;
