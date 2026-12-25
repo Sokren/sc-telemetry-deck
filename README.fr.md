@@ -291,7 +291,7 @@ Affiche des éléments de l'appli par-dessus le jeu, sur un fond transparent : 
 1. Mets le jeu en **Fenêtré sans bordure** (options graphiques du jeu). Un jeu en plein écran cache les overlays.
 1. Ouvre **⚙ Options › Connexions › 🪟 Choisir les overlays** et active ce que tu veux voir. Les choix sont rangés par onglet, et chaque overlay suit le sien : même contenu, même habillage, mêmes couleurs, tes modifications comprises. Le programme d'overlay se lance tout seul. Le bouton **📖 Guide** de cette fenêtre reprend ces étapes.
 1. **Réglages**, sur chaque overlay, ouvre son fond, son contenu et OBS. **Contenu** choisit ce qu'il affiche : seulement la santé dans **Signes vitaux**, par exemple.
-1. Glisse chaque overlay où tu veux, tire un bord ou un coin pour changer sa taille (ou **−** / **+**), règle son fond (**◐**), puis appuie sur **OK**. Le contenu garde ses proportions, et **↺** remet la taille d'origine.
+1. Glisse chaque overlay où tu veux, change sa taille, règle son fond (**◐**), puis appuie sur **OK**. Un bord resserre ou écarte les espaces vides, et le texte garde sa taille. Un coin, **−** et **+** agrandissent ou réduisent tout. **↺** remet la taille d'origine.
 
 | Raccourci | Effet |
 |---|---|

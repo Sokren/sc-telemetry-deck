@@ -87,8 +87,9 @@ export function overlayRoutes(d: OverlayDeps): Route[] {
 			handle: guard(async ({ query, lang }) => {
 				const source = d.sources(lang).find((s) => s.id === query.get("id"));
 				if (!source) return notFound;
-				const { opacity, hide } = store.place(source);
-				return { status: 200, json: { look: store.look, opacity, hide, placing: store.placing, ...(source.shown ? { shown: source.shown } : {}) } };
+				const { opacity, hide, pageHeight } = store.place(source);
+				const page = { naturalWidth: naturalWidth(source, hide), ...(pageHeight ? { pageHeight } : {}) };
+				return { status: 200, json: { look: store.look, opacity, hide, placing: store.placing, ...page, ...(source.shown ? { shown: source.shown } : {}) } };
 			}),
 		},
 		{

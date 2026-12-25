@@ -18,9 +18,10 @@ export type OverlayPart = { id: string; kind?: string; ref?: string; label?: str
 export type OverlaySource = { id: string; kind: OverlayKind; name: string; tab: string; from: string; width: number; height?: number; url?: string; parts?: OverlayPart[]; shown?: { view: string; section: string } };
 /**
  * Saved by the player: shown or not, place on the screen, width on screen (px), background (0 to 100 %), seen in screen
- * captures too (OBS, Discord, screenshots) or on the player's screen only, parts left out.
+ * captures too (OBS, Discord, screenshots) or on the player's screen only, parts left out. `pageWidth`, `pageHeight`:
+ * size its page is laid out in (CSS px), when the player closed or opened its empty room; absent: its natural size.
  */
-export type OverlayPlace = { on: boolean; x?: number; y?: number; width: number; opacity: number; captured: boolean; hide: string[] };
+export type OverlayPlace = { on: boolean; x?: number; y?: number; width: number; pageWidth?: number; pageHeight?: number; opacity: number; captured: boolean; hide: string[] };
 
 /** Page of a plugin made to be shown as an overlay (manifest `overlay`), served by the plugin on this PC. */
 export type PluginOverlay = { id: string; name: string; port: number; path: string; width: number; height: number };
@@ -28,6 +29,9 @@ export type PluginOverlay = { id: string; name: string; port: number; path: stri
 export const DEFAULT_OPACITY = 45;
 export const MIN_WIDTH = 120;
 export const MAX_WIDTH = 3840;
+/** Sizes a page can be laid out in (CSS px). */
+const MIN_PAGE = 20;
+const MAX_PAGE = 10_000;
 const MAX_POSITION = 100_000;
 const CARD_WIDTH = 520;
 const VIEW_WIDTH = 900;
@@ -144,7 +148,15 @@ function readPlace(raw: unknown): OverlayPlace | undefined {
 	const { captured = true, hide = [] } = o;
 	if (typeof captured !== "boolean" || !Array.isArray(hide) || hide.length > MAX_HIDDEN || !hide.every((x) => typeof x === "string" && PART_ID.test(x))) return undefined;
 	const at = inRange(o.x, -MAX_POSITION, MAX_POSITION) && inRange(o.y, -MAX_POSITION, MAX_POSITION) ? { x: o.x, y: o.y } : {};
-	return { on: o.on, ...at, width: o.width, opacity: o.opacity, captured, hide: [...new Set(hide as string[])] };
+	const page: Pick<OverlayPlace, "pageWidth" | "pageHeight"> = {};
+	for (const k of ["pageWidth", "pageHeight"] as const) {
+		const v = o[k];
+		// null: back to its natural size.
+		if (v === undefined || v === null) continue;
+		if (!inRange(v, MIN_PAGE, MAX_PAGE)) return undefined;
+		page[k] = v;
+	}
+	return { on: o.on, ...at, width: o.width, ...page, opacity: o.opacity, captured, hide: [...new Set(hide as string[])] };
 }
 
 function readLook(raw: unknown): OverlayLook {
@@ -210,14 +222,16 @@ export class OverlayStore {
 	/** Changes only what is given; `false`: invalid value, nothing changed. */
 	update(source: OverlaySource, patch: unknown): boolean {
 		const o = obj(patch);
-		if (!o || Object.keys(o).some((k) => !["on", "x", "y", "width", "opacity", "captured", "hide"].includes(k)) || (o.x === undefined) !== (o.y === undefined)) return false;
+		if (!o || Object.keys(o).some((k) => !["on", "x", "y", "width", "pageWidth", "pageHeight", "opacity", "captured", "hide"].includes(k)) || (o.x === undefined) !== (o.y === undefined)) return false;
 		const before = this.place(source);
 		const place = readPlace({ ...before, ...o });
 		if (!place || (o.x !== undefined && place.x === undefined)) return false;
 		if (o.hide !== undefined) {
 			if (!place.hide.every((id) => source.parts?.some((p) => p.id === id))) return false;
+			// Fewer or more rows: the height chosen for the others no longer means anything.
+			if (o.pageHeight === undefined) delete place.pageHeight;
 			// What is left keeps its size on the screen.
-			if (o.width === undefined) place.width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round((before.width * naturalWidth(source, place.hide)) / naturalWidth(source, before.hide))));
+			if (o.width === undefined && place.pageWidth === undefined) place.width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round((before.width * naturalWidth(source, place.hide)) / naturalWidth(source, before.hide))));
 		}
 		this.#places.set(source.id, place);
 		this.#save();

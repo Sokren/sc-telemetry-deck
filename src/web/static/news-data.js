@@ -45,7 +45,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"While placing, pull a side or a corner to change the size; ↺ brings the original size back."
+							"While placing, pull a side to close the empty room, or a corner to make everything bigger; ↺ brings the original size back."
 						],
 						[
 							"li",
@@ -246,7 +246,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"Pendant le placement, tire un bord ou un coin pour changer la taille ; ↺ remet celle d'origine."
+							"Pendant le placement, tire un bord pour resserrer les espaces vides, ou un coin pour tout agrandir ; ↺ remet la taille d'origine."
 						],
 						[
 							"li",

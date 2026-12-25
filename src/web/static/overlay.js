@@ -105,12 +105,103 @@ export function partsCss(id, hide, shown) {
 	return out.length ? `${out.map((s) => `${ROOT} ${s}`).join(",")}${HIDE}` : "";
 }
 
+/** Narrowest page tried (CSS px). */
+const MIN_PAGE = 80;
+
+/** Boxes whose content must stay inside: the cards, then what stands side by side in them. */
+const HOLDERS = ".vsec, .card, .vitem, .dt-box, .dt-line, .dt-key, .dt-dial, .dt-gauge, .dt-resource, .dt-instruments > *, .dt-vitals > *";
+
+/** What does not fit in `main` right now: text cut short or out of its box. A long title may end with « … ». */
+function cuts(main) {
+	const found = new Set();
+	const texts = [];
+	const visit = (e, from, to) => {
+		if (e.matches("canvas")) return;
+		if (e.matches(".vtitle")) return void texts.push(e);
+		if (e.tagName === "svg") {
+			// Numbers drawn around the shields.
+			for (const text of e.querySelectorAll("text")) if (outside(text.getBoundingClientRect(), from, to)) found.add(text);
+			return;
+		}
+		const box = e.getBoundingClientRect();
+		if (!box.width && !box.height) {
+			// Hidden, or without a box of its own.
+			if (getComputedStyle(e).display === "contents") for (const child of e.children) visit(child, from, to);
+			return;
+		}
+		const text = [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.data.trim());
+		if (text) texts.push(e);
+		if (outside(box, from, to) || (text && e.clientWidth && e.scrollWidth > e.clientWidth + 1)) found.add(e);
+		if (e.matches(HOLDERS)) {
+			const { paddingLeft, paddingRight } = getComputedStyle(e);
+			from = Math.max(from, box.left + parseFloat(paddingLeft));
+			to = Math.min(to, box.right - parseFloat(paddingRight));
+		}
+		for (const child of e.children) visit(child, from, to);
+	};
+	const { left, right } = main.getBoundingClientRect();
+	visit(main, left, right);
+	// Set in a corner of the card, over whatever comes under it.
+	for (const pin of main.querySelectorAll(PINNED)) if (texts.some((e) => !pin.contains(e) && meet(textBox(e), pin.getBoundingClientRect()))) found.add(pin);
+	return found;
+}
+const PINNED = '.vitem[data-id="crime_stat"], .sc-pill';
+const textBox = (e) => {
+	const range = document.createRange();
+	range.selectNodeContents(e);
+	return range.getBoundingClientRect();
+};
+const meet = (a, b) => a.width > 0 && b.width > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+const outside = (box, from, to) => box.width > 0 && (box.left < from - 1.5 || box.right > to + 1.5);
+
+/**
+ * Narrowest width (CSS px) at which nothing more is cut than at the natural one. Tried on the page itself and put back
+ * before it is drawn.
+ */
+export function narrowest(main, natural) {
+	const at = (width) => {
+		main.style.width = `${width}px`;
+		return cuts(main);
+	};
+	// Words cut in two do not count as fitting.
+	main.classList.add("overlay-measure");
+	const before = at(natural);
+	const fits = (width) => [...at(width)].every((e) => before.has(e));
+	let [low, high] = [MIN_PAGE, natural];
+	while (high - low > 4) {
+		const middle = Math.round((low + high) / 2);
+		if (fits(middle)) high = middle;
+		else low = middle;
+	}
+	main.style.width = "";
+	main.classList.remove("overlay-measure");
+	return Math.min(natural, high + 4);
+}
+
+/** Height chosen by the player (`px`), or its natural one: the rows share it (style.css). */
+function setTall(root, px) {
+	root.classList.toggle("overlay-tall", !!px);
+	if (px) root.style.setProperty("--overlay-tall", `${px}px`);
+	else root.style.removeProperty("--overlay-tall");
+}
+
+/** Smallest height (CSS px) of the page once its empty room is closed. */
+function lowest(root, main) {
+	const [tall, height] = [root.classList.contains("overlay-tall"), root.style.getPropertyValue("--overlay-tall")];
+	setTall(root, 1);
+	const low = Math.ceil(main.getBoundingClientRect().height);
+	root.classList.toggle("overlay-tall", tall);
+	root.style.setProperty("--overlay-tall", height);
+	return low;
+}
+
 /** What an overlay page is started with; another one: it starts again. */
 export const startedWith = (page) => JSON.stringify([page.look, page.shown ?? null]);
 
 /**
  * Runs the page as an overlay: follows its background strength and the display options of the PC's page (`look`), and
- * says how tall it is (`data-overlay-height`, read by the overlay program).
+ * says how tall it is (`data-overlay-height`) and how small it can get (`data-overlay-min`: width and height), both
+ * read by the overlay program, which sets the height itself while it is dragged.
  * @param {{ id: string, key: string }} overlay
  * @param {{ look: object, shown?: { view: string, section: string } }} first answer of `readOverlay` the page was started with
  */
@@ -135,7 +226,15 @@ export function startOverlay(overlay, first) {
 		// Read by the overlay program for its log.
 		if (root.dataset.overlayWhy !== why) root.dataset.overlayWhy = why;
 	};
-	const measure = () => (root.dataset.overlayHeight = String(Math.ceil(main.getBoundingClientRect().height)));
+	let natural = first.naturalWidth;
+	/** Height last followed: an older one must not come back while the player drags the window. */
+	let height;
+	let low = MIN_PAGE;
+	const measure = () => {
+		root.dataset.overlayHeight = String(Math.ceil(main.getBoundingClientRect().height));
+		const min = `${low} ${lowest(root, main)}`;
+		if (root.dataset.overlayMin !== min) root.dataset.overlayMin = min;
+	};
 	new ResizeObserver(measure).observe(main);
 	const poll = async () => {
 		const page = await readOverlay(overlay);
@@ -146,13 +245,24 @@ export function startOverlay(overlay, first) {
 			const wanted = startedWith(page);
 			if (wanted !== started && wanted !== asked) location.reload();
 			asked = wanted;
+			const looked = placing !== page.placing || natural !== page.naturalWidth || page.hide.join() !== hidden;
 			placing = page.placing;
+			natural = page.naturalWidth;
+			if (page.pageHeight !== height) {
+				height = page.pageHeight;
+				setTall(root, height);
+			}
 			if (page.hide.join() !== hidden) {
 				hidden = page.hide.join();
 				parts.textContent = partsCss(overlay.id, page.hide, first.shown);
 				root.classList.toggle("overlay-parts", page.hide.some((p) => p !== "title"));
 			}
 			root.style.setProperty("--overlay-bg", String(page.opacity / 100));
+			// Looked at again while placing: the values change, and with them the room they need.
+			if (looked || placing) {
+				low = narrowest(main, natural);
+				measure();
+			}
 		}
 		paint();
 		setTimeout(poll, POLL_MS);
@@ -171,7 +281,7 @@ export function startOverlay(overlay, first) {
 	};
 }
 
-/** `{ look, opacity, hide, placing, shown? }`, `"gone"` when it no longer exists, `null` while the app does not answer. */
+/** `{ look, opacity, hide, placing, naturalWidth, pageHeight?, shown? }`, `"gone"` when it no longer exists, `null` while the app does not answer. */
 export async function readOverlay({ id, key }) {
 	try {
 		const r = await fetch(`/api/v1/overlays/page?id=${encodeURIComponent(id)}`, { headers: { authorization: `Bearer ${key}` } });

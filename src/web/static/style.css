@@ -7908,6 +7908,81 @@ dialog#overlays {
 :root.overlay #myview .vcontent > :is(.card:not(.function), .gauge) {
 	background: rgb(from var(--card) r g b / var(--overlay-bg, 0.45)) !important;
 }
+/* Looking for its narrowest width (overlay.js): only for the time of a measure. */
+:root.overlay main.overlay-measure * {
+	overflow-wrap: normal !important;
+	word-break: normal !important;
+	hyphens: none !important;
+}
+/* Height chosen by the player (--overlay-tall): the empty room is closed first, then what is left is shared by the rows. */
+:root.overlay-tall main {
+	min-height: var(--overlay-tall);
+}
+:root.overlay-tall :is(main, main > section:not([hidden]), #myview, #instrument-view, #sctd-deck, #sctd-deck .dt-stage, #sctd-deck .dt-center) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+:root.overlay-tall #sctd-deck .dt-stage {
+	padding: 0 !important;
+}
+:root.overlay-tall .vsections {
+	align-items: stretch !important;
+	align-content: stretch !important;
+}
+:root.overlay-tall #sctd-deck .dt-feedback {
+	display: none;
+}
+:root.overlay-tall #sctd-deck .dt-box::details-content {
+	display: grid;
+	flex: 1;
+}
+:root.overlay-tall #sctd-deck .dt-stack > .dt-box {
+	flex: 1;
+}
+:root.overlay-tall :is(.vsec, #sctd-deck .dt-box) {
+	display: flex;
+	flex-direction: column;
+	padding-block: 6px !important;
+}
+:root.overlay-tall :is(.vhead, #sctd-deck .dt-caption) {
+	flex: none;
+	margin-bottom: 4px !important;
+}
+:root.overlay-tall :is(.vgrid, #sctd-deck .dt-rows, #sctd-deck .dt-gaugelist, #sctd-deck .dt-subdetails) {
+	flex: 1;
+	padding-block: 0 !important;
+	row-gap: 3px !important;
+	min-height: 0 !important;
+}
+:root.overlay-tall #sctd-deck .dt-box > :not(.dt-caption, .dt-rows, .dt-gaugelist, .dt-subdetails) {
+	margin-block: auto;
+}
+:root.overlay-tall :is(.vitem, .dt-line, .dt-key, .card, .vswitch, .gauge) {
+	min-height: 0 !important;
+}
+:root.overlay-tall .vcontent,
+:root.overlay-tall .vcontent > .gauge {
+	height: 100%;
+}
+:root.overlay-tall .vcontent > .card {
+	height: 100%;
+	padding-block: 4px;
+}
+:root.overlay-tall .dt-key {
+	padding-block: 4px !important;
+}
+/* Warning lights of the Instrument panel: their rows share the room too. */
+:root.overlay-tall #instrument-view .vcontent > .card:has(> .lights) {
+	display: flex;
+	flex-direction: column;
+}
+:root.overlay-tall #instrument-view .vcontent > .card > .lights {
+	flex: 1;
+}
+:root.overlay-tall .vcontent > .gauge {
+	justify-content: center;
+	align-content: center;
+}
 /* Some parts left out: what is left takes the room. */
 :root.overlay.overlay-parts #sctd-deck .dt-instruments {
 	display: flex;

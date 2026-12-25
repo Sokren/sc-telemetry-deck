@@ -452,7 +452,7 @@ Le contrat 1.25.0 est celui de l’appli 0.5.6. L’appli 0.5.5 est au contrat 1
 | `POST` | `/api/v1/actions/{name}/trigger` | Nouveau champ `hold_ms`, comme chez CIG |
 | `GET` | `/api/v1/overlays` | Ce qui peut s’afficher par-dessus le jeu ou dans OBS |
 | `PUT` | `/api/v1/overlays` | Placer (`placing`), tout cacher (`hidden`), options d’affichage (`look`) |
-| `PUT` | `/api/v1/overlays/{id}` | Un overlay : `on`, `x`, `y`, `width`, `opacity`, `captured`, `hide` |
+| `PUT` | `/api/v1/overlays/{id}` | Un overlay : `on`, `x`, `y`, `width`, `pageWidth`, `pageHeight`, `opacity`, `captured`, `hide` |
 | `GET` | `/api/v1/overlays/page?id=…` | Ce que suit la page d’un overlay |
 | `POST` | `/api/v1/overlays/start` | Lancer le programme d’overlay, facultatif |
 | `POST` | `/api/v1/overlays/program` | Signe de vie du programme d’overlay |

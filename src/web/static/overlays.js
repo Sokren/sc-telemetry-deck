@@ -167,11 +167,11 @@ export function createOverlays(ctx) {
 		seen.append(box, el("span", "", t("ovCaptured")));
 		seen.title = t(item.captured ? "ovCapturedOn" : "ovCapturedOff");
 		more.append(seen);
-		const size = button("ov-obs", `↺ ${t("ovSizeReset")}`, () => setItem(item.id, { width: first }));
-		size.disabled = item.width === first;
+		const size = button("ov-obs", `↺ ${t("ovSizeReset")}`, () => setItem(item.id, { width: first, pageWidth: null, pageHeight: null }));
+		size.disabled = item.width === first && !item.pageWidth && !item.pageHeight;
 		more.append(size);
 		const obs = button("ov-obs", copied === item.id ? `✔ ${t("ovCopied")}` : t("ovObs"), () => copyUrl(item));
-		obs.title = t("ovObsTip").replace("{w}", item.naturalWidth);
+		obs.title = t("ovObsTip").replace("{w}", Math.round(item.pageWidth ?? item.naturalWidth));
 		more.append(obs);
 		if (item.parts) more.append(el("b", "ov-parts-h", t("ovParts")), partList(item));
 		line.append(more);

@@ -8,42 +8,58 @@ const MAX_WIDTH = 3840;
 const MIN_PLACING_HEIGHT = 76;
 const NARROW = 310;
 const MIN_NARROW_HEIGHT = 110;
+/** Lowest page (page px). */
+const MIN_PAGE_HEIGHT = 20;
 const STEP = 1.1;
 const OPACITY_STEP = 15;
 
-/** Page zoom that fills the chosen width. */
-const zoomOf = (item) => item.width / item.naturalWidth;
+/** Width its page is laid out in (page px). `page.minWidth`: what its content needs now, 0 while unknown. */
+const pageWidthOf = (item, page) => (item.pageWidth ? Math.max(item.pageWidth, page.minWidth) : item.naturalWidth);
 
-/** Size of the window (screen px). `pageHeight`: height its page says it needs (page px), 0 while unknown. */
-function sizeOf(item, pageHeight, placing) {
-	const natural = item.naturalHeight ?? pageHeight;
-	const height = Math.ceil(natural * zoomOf(item));
+/** Page zoom that fills the chosen width (rounded: the same size must give the same zoom). */
+const zoomOf = (item) => Math.round((item.width / (item.pageWidth ?? item.naturalWidth)) * 1e4) / 1e4;
+
+/** Height of its page (page px), 0 while unknown. */
+const pageHeightOf = (item, page) => item.naturalHeight ?? (item.pageHeight ? Math.max(item.pageHeight, page.minHeight) : page.height);
+
+/** Size of the window (screen px). `page`: `{ height, minWidth, minHeight }`, what its page says (page px). */
+function sizeOf(item, page, placing) {
+	const width = item.pageWidth ? pageWidthOf(item, page) * zoomOf(item) : item.width;
+	const height = Math.ceil(pageHeightOf(item, page) * zoomOf(item));
 	const room = item.width < NARROW ? MIN_NARROW_HEIGHT : MIN_PLACING_HEIGHT;
-	return { width: Math.round(item.width), height: Math.max(height, placing ? room : 1) };
+	return { width: Math.round(width), height: Math.max(height, placing ? room : 1) };
 }
 
 /** Sides and corners that can be dragged. */
 const EDGES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 
 /**
- * Overlay dragged by a side or a corner: its content keeps its proportions and the opposite side stays where it is.
+ * Overlay dragged by a side or a corner; the opposite side stays where it is. A side closes or opens the empty room of
+ * the page, whose text keeps its size; a corner makes everything bigger or smaller, and so does any side of a plugin's
+ * page, which is made for one shape. Gives the window and what changes in the item.
  * `start`: window when it was taken, `dx`, `dy`: way of the mouse since then, `area`: its screen.
  */
-function resize(item, pageHeight, start, edge, dx, dy, area) {
-	const natural = item.naturalHeight ?? pageHeight;
+function resize(item, page, start, edge, dx, dy, area) {
+	const zoom = zoomOf(item);
 	const { width: w } = start;
-	const h = natural ? (w * natural) / item.naturalWidth : start.height;
+	const h = pageHeightOf(item, page) * zoom || start.height;
 	const [north, west] = [edge.includes("n"), edge.includes("w")];
 	const wide = west ? -dx : edge.includes("e") ? dx : 0;
 	const high = north ? -dy : edge.includes("s") ? dy : 0;
-	// A corner follows the mouse along the diagonal.
-	let scale = 1 + (edge.length === 2 ? (wide * w + high * h) / (w * w + h * h) : wide / w + high / h);
 	// Up to the edges of the screen, so that the opposite side does not have to move.
-	const room = Math.min((west ? start.x + w - area.x : area.x + area.width - start.x) / w, (north ? start.y + start.height - area.y : area.y + area.height - start.y) / h);
-	scale = Math.min(scale, Math.max(1, room));
-	const width = clampWidth(w * scale);
-	const size = sizeOf({ ...item, width }, pageHeight, true);
-	return fit({ x: west ? start.x + w - size.width : start.x, y: north ? start.y + start.height - size.height : start.y, ...size }, area);
+	const roomX = Math.max(w, west ? start.x + w - area.x : area.x + area.width - start.x);
+	const roomY = Math.max(h, north ? start.y + start.height - area.y : area.y + area.height - start.y);
+	const patch = {};
+	if (edge.length === 2 || item.kind === "plugin") {
+		// A corner follows the mouse along the diagonal.
+		const scale = 1 + (edge.length === 2 ? (wide * w + high * h) / (w * w + h * h) : wide / w + high / h);
+		patch.width = clampWidth(w * Math.min(scale, roomX / w, roomY / h));
+	} else if (wide || edge === "e" || edge === "w") {
+		patch.width = clampWidth(Math.min(roomX, Math.max(w + wide, page.minWidth * zoom)));
+		patch.pageWidth = patch.width / zoom;
+	} else patch.pageHeight = Math.max(page.minHeight, MIN_PAGE_HEIGHT, Math.min(roomY, h + high) / zoom);
+	const size = sizeOf({ ...item, ...patch }, page, true);
+	return { patch, bounds: fit({ x: west ? start.x + w - size.width : start.x, y: north ? start.y + start.height - size.height : start.y, ...size }, area) };
 }
 
 /** Whole window inside a screen (`area`), even when the screen it was on is gone; too big: its top left corner shows. */

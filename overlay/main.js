@@ -50,7 +50,7 @@ const EN = {
 
 /** @type {{ overlays: any[], placing: boolean, hidden: boolean } | undefined} */
 let state;
-/** Shown overlays by id: `{ win, item, pageHeight, loaded, bounds, drag }` (`drag`: being resized with the mouse). */
+/** Shown overlays by id: `{ win, item, page, loaded, bounds, drag }` (`page`: height and smallest size its page says, `drag`: being resized with the mouse). */
 const windows = new Map();
 let tray;
 let menuKey = "";
@@ -197,22 +197,22 @@ function followPlacing(placing) {
 	takeFront(FRONT_TRIES);
 }
 
-const placeOf = (w) => ({ x: w.item.x, y: w.item.y, width: w.item.width });
+const placeOf = ({ item: { x, y, width, pageWidth, pageHeight } }) => ({ x, y, width, ...(pageWidth && { pageWidth }), ...(pageHeight && { pageHeight }) });
 
 /** A side or a corner of an overlay dragged with the mouse: the window follows, the app is told once at the end. */
 function drag(w, phase, edge) {
 	if (phase === "start") {
 		if (!state?.placing || !EDGES.includes(edge)) return;
 		const start = w.win.getBounds();
-		w.drag = { edge, start, mouse: screen.getCursorScreenPoint(), area: screen.getDisplayMatching(start).bounds, before: w.item.width };
+		w.drag = { edge, start, mouse: screen.getCursorScreenPoint(), area: screen.getDisplayMatching(start).bounds, before: w.item };
 		return;
 	}
 	if (!w.drag) return;
 	if (phase === "move") {
-		const { edge, start, mouse, area } = w.drag;
+		const { edge, start, mouse, area, before } = w.drag;
 		const now = screen.getCursorScreenPoint();
-		const { x, y, width } = resize(w.item, w.pageHeight, start, edge, now.x - mouse.x, now.y - mouse.y, area);
-		w.item = { ...w.item, x, y, width };
+		const { patch, bounds } = resize(before, w.page, start, edge, now.x - mouse.x, now.y - mouse.y, area);
+		w.item = { ...before, ...patch, x: bounds.x, y: bounds.y };
 		update(w);
 		return;
 	}
@@ -220,7 +220,7 @@ function drag(w, phase, edge) {
 	if (mine.sent) return;
 	mine.sent = true;
 	const done = () => w.drag === mine && (w.drag = undefined);
-	if (w.item.width === mine.before) return done();
+	if (w.item === mine.before) return done();
 	void changeItem(w.item.id, placeOf(w)).then(done);
 }
 
@@ -275,7 +275,7 @@ function open(item) {
 			autoplayPolicy: "no-user-gesture-required",
 		},
 	});
-	const w = { win, item, pageHeight: 0, loaded: false, bounds: undefined, mouse: undefined, drag: undefined };
+	const w = { win, item, page: { height: 0, minWidth: 0, minHeight: 0 }, loaded: false, bounds: undefined, mouse: undefined, drag: undefined };
 	windows.set(item.id, w);
 	win.setIgnoreMouseEvents(true);
 	guard(win.webContents, url);
@@ -321,7 +321,7 @@ function update(w) {
 		win.webContents.setZoomFactor(zoom);
 	}
 	if (item.x !== undefined) {
-		const size = sizeOf(item, w.pageHeight, placing);
+		const size = sizeOf(item, w.page, placing);
 		const area = screen.getDisplayMatching({ x: Math.round(item.x), y: Math.round(item.y), ...size }).bounds;
 		const b = fit({ x: item.x, y: item.y, ...size }, area);
 		// Only when the wanted place changed: a window being dragged is left alone.
@@ -335,7 +335,7 @@ function update(w) {
 		w.mouse = placing;
 		win.setIgnoreMouseEvents(!placing);
 	}
-	if (w.loaded) win.webContents.send("placing", placing ? { name: item.name, opacity: item.kind === "plugin" ? undefined : item.opacity, captured: item.captured, zoom, words } : undefined);
+	if (w.loaded) win.webContents.send("placing", placing ? { name: item.name, opacity: item.kind === "plugin" ? undefined : item.opacity, captured: item.captured, zoom, pageHeight: item.pageHeight, words } : undefined);
 	// Left out of screen captures (Windows 10 2004 or later) before it is ever shown.
 	if (w.captured !== item.captured) {
 		w.captured = item.captured;
@@ -385,13 +385,23 @@ function leave() {
 	app.exit();
 }
 
+/** Size said by a page (page px). */
+const isSize = (v) => Number.isFinite(v) && v >= 0 && v <= 20_000;
+
 function start() {
 	words = app.getLocale().toLowerCase().startsWith("fr") ? FR : EN;
 	const from = (e) => [...windows.values()].find((w) => !w.win.isDestroyed() && w.win.webContents === e.sender);
 	ipcMain.on("height", (e, height) => {
 		const w = from(e);
-		if (!w || !Number.isFinite(height) || height < 0 || height > 20_000 || height === w.pageHeight) return;
-		w.pageHeight = height;
+		if (!w || !isSize(height) || height === w.page.height) return;
+		w.page.height = height;
+		if (state) update(w);
+	});
+	ipcMain.on("min", (e, width, height) => {
+		const w = from(e);
+		if (!w || !isSize(width) || !isSize(height)) return;
+		w.page.minWidth = width;
+		w.page.minHeight = height;
 		if (state) update(w);
 	});
 	ipcMain.on("why", (e, why) => {
@@ -408,7 +418,7 @@ function start() {
 		const { id, width, opacity, captured } = w.item;
 		if (name === "smaller") void changeItem(id, { width: nextWidth(width, -1) });
 		else if (name === "bigger") void changeItem(id, { width: nextWidth(width, 1) });
-		else if (name === "reset") void changeItem(id, { width: firstWidth(w.item) });
+		else if (name === "reset") void changeItem(id, { width: firstWidth(w.item), pageWidth: null, pageHeight: null });
 		else if (name === "background") void changeItem(id, { opacity: nextOpacity(opacity) });
 		else if (name === "captured") void changeItem(id, { captured: !captured });
 		else if (name === "remove") void changeItem(id, { on: false });

@@ -5850,6 +5850,7 @@
 										"look",
 										"opacity",
 										"hide",
+										"naturalWidth",
 										"placing"
 									],
 									"additionalProperties": false,
@@ -5871,6 +5872,14 @@
 										},
 										"placing": {
 											"type": "boolean"
+										},
+										"naturalWidth": {
+											"type": "integer",
+											"description": "Width it is drawn for, in px — largeur prévue"
+										},
+										"pageHeight": {
+											"type": "number",
+											"description": "Height chosen by the player, in px of the page; absent: its natural height — hauteur choisie par le joueur"
 										},
 										"shown": {
 											"type": "object",
@@ -6110,6 +6119,24 @@
 										"type": "number",
 										"minimum": 120,
 										"maximum": 3840
+									},
+									"pageWidth": {
+										"type": [
+											"number",
+											"null"
+										],
+										"minimum": 20,
+										"maximum": 10000,
+										"description": "Width the page is laid out in, in px, to close or open its empty room; null: its natural width — largeur de mise en page, null : largeur prévue"
+									},
+									"pageHeight": {
+										"type": [
+											"number",
+											"null"
+										],
+										"minimum": 20,
+										"maximum": 10000,
+										"description": "Same for its height — pareil pour sa hauteur"
 									},
 									"opacity": {
 										"type": "number",
@@ -9966,6 +9993,14 @@
 								"width": {
 									"type": "number",
 									"description": "Width on the screen, in px — largeur à l'écran"
+								},
+								"pageWidth": {
+									"type": "number",
+									"description": "Width the page is laid out in, in px; absent: naturalWidth. The zoom is width / pageWidth — largeur de mise en page"
+								},
+								"pageHeight": {
+									"type": "number",
+									"description": "Height the page is laid out in, in px; absent: what its content takes — hauteur de mise en page"
 								},
 								"opacity": {
 									"type": "number",

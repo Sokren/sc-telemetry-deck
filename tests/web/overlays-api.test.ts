@@ -83,7 +83,7 @@ describe("/api/v1/overlays", () => {
 		await s.call("PUT", "/api/v1/overlays", { body: { look: { "sctd-lang": "fr", "sctd-token": "secret" } } });
 		const page = await s.call("GET", "/api/v1/overlays/page?id=instrument:ship");
 		validateResponse("/api/v1/overlays/page", "GET", 200, page.body);
-		expect(page.body).toEqual({ look: { "sctd-lang": "fr" }, opacity: 0, hide: [], placing: true });
+		expect(page.body).toEqual({ look: { "sctd-lang": "fr" }, opacity: 0, hide: [], placing: true, naturalWidth: 520 });
 		expect((await s.call("GET", "/api/v1/overlays/page?id=view:nope")).status).toBe(404);
 		for (const body of [{}, { placing: 1 }, { look: [] }, { x: true }]) expect((await s.call("PUT", "/api/v1/overlays", { body })).status).toBe(400);
 	});
@@ -114,6 +114,24 @@ describe("/api/v1/overlays", () => {
 		await s.call("PUT", p, { body: { hide: [] } });
 		expect(await bio()).toMatchObject({ hide: [], naturalWidth: 520, width: 1040 });
 		for (const hide of [["nope"], "health", [1], ['x"]{}']]) expect((await s.call("PUT", p, { body: { hide } })).status).toBe(400);
+	});
+
+	test("size its page is laid out in: chosen, kept, then back to its natural one", async () => {
+		const p = "/api/v1/overlays/ship:weapons";
+		const item = async () => (await list()).overlays.find((o) => o.id === "ship:weapons")!;
+		const r = await s.call("PUT", p, { body: { width: 400, pageWidth: 200.5, pageHeight: 150 } });
+		validateResponse("/api/v1/overlays/{id}", "PUT", 200, r.body);
+		expect(await item()).toMatchObject({ naturalWidth: 360, width: 400, pageWidth: 200.5, pageHeight: 150 });
+		const page = await s.call("GET", "/api/v1/overlays/page?id=ship:weapons");
+		validateResponse("/api/v1/overlays/page", "GET", 200, page.body);
+		expect(page.body).toMatchObject({ naturalWidth: 360, pageHeight: 150 });
+		// Other rows: the height goes, the width stays.
+		await s.call("PUT", p, { body: { hide: ["gimbals"] } });
+		expect(await item()).toMatchObject({ width: 400, pageWidth: 200.5 });
+		expect(await item()).not.toHaveProperty("pageHeight");
+		await s.call("PUT", p, { body: { width: 360, pageWidth: null, pageHeight: null } });
+		expect(await item()).not.toHaveProperty("pageWidth");
+		for (const body of [{ pageWidth: 1 }, { pageHeight: "100" }, { pageWidth: 1e9 }]) expect((await s.call("PUT", p, { body })).status).toBe(400);
 	});
 
 	test("overlay of a tab drawn as a view: its page says which section, and follows the tab once changed and reset", async () => {

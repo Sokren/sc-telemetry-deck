@@ -9,6 +9,7 @@ let bar;
 let title;
 let background;
 let captured;
+let tall;
 
 function button(name, text) {
 	const b = document.createElement("button");
@@ -54,6 +55,9 @@ function build() {
 	const height = () => root.dataset.overlayHeight !== undefined && ipcRenderer.send("height", Number(root.dataset.overlayHeight));
 	new MutationObserver(height).observe(root, { attributes: true, attributeFilter: ["data-overlay-height"] });
 	height();
+	const min = () => root.dataset.overlayMin !== undefined && ipcRenderer.send("min", ...root.dataset.overlayMin.split(" ").map(Number));
+	new MutationObserver(min).observe(root, { attributes: true, attributeFilter: ["data-overlay-min"] });
+	min();
 	const why = () => root.dataset.overlayWhy !== undefined && ipcRenderer.send("why", root.dataset.overlayWhy);
 	new MutationObserver(why).observe(root, { attributes: true, attributeFilter: ["data-overlay-why"] });
 	why();
@@ -101,9 +105,20 @@ function build() {
 	show();
 }
 
+/** Height of the page while it is dragged: at once, before the app knows it (same as static/overlay.js). */
+function setTall(px) {
+	const root = document.documentElement;
+	tall = px;
+	root.classList.toggle("overlay-tall", !!px);
+	if (px) root.style.setProperty("--overlay-tall", `${px}px`);
+	else root.style.removeProperty("--overlay-tall");
+}
+
 function show() {
 	if (!frame) return;
 	frame.hidden = !placing;
+	const { pageHeight } = placing ?? {};
+	if (placing && pageHeight !== tall) setTall(pageHeight);
 	if (!placing) return;
 	// The page is zoomed to its chosen size; the buttons keep theirs.
 	bar.style.zoom = String(1 / placing.zoom);
