@@ -7716,7 +7716,7 @@ dialog#overlays {
 	gap: 6px 14px;
 	border-left-color: var(--accent);
 }
-:is(.ov-missing, .ov-steps) a {
+:is(.ov-missing, .ov-steps, .ov-video) a {
 	color: var(--accent);
 }
 .ov-steps {
