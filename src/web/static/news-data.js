@@ -113,7 +113,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"An option always shows ships with 1 or 2 shields as four sides."
+							"Ships with 1 or 2 shields always show four sides. To see them as the game sends them: ⚙ Options > Ship."
 						],
 						[
 							"li",
@@ -314,7 +314,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"Une option montre toujours avec 4 côtés les vaisseaux à 1 ou 2 boucliers."
+							"Les vaisseaux à 1 ou 2 boucliers s'affichent toujours avec 4 côtés. Pour les voir comme le jeu les envoie : ⚙ Options > Vaisseau."
 						],
 						[
 							"li",

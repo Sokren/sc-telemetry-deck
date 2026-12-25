@@ -13,7 +13,7 @@ and on the [GitHub releases page](https://github.com/Sokren/sc-telemetry-deck/re
 
 ### Added
 - **What's new in the app**: the first time you start a new version, a window on the PC shows what changed, including in the versions you skipped. Read it again in ⚙ Options > Help > What's new, with the earlier versions.
-- Option **Ships with 1 or 2 shields** (⚙ Options > Ship): show the shields as the game sends them, or always as four sides. A single shield lowers the four sides together; with two, the top shows the front, the bottom the back, and the sides the average of the two.
+- Option **Ships with 1 or 2 shields** (⚙ Options > Ship): always show the shields as four sides (default), or as the game sends them. A single shield lowers the four sides together; with two, the top shows the front, the bottom the back, and the sides the average of the two.
 - **The look of the app's tabs in your views**: **＋ New view** offers, for Character, Quick Commands, RPG sheet, Ship and Instrument panel, a full copy or an empty view with the same look. The ⚙ button of an item offers the drawings of these tabs, each with a preview: dial, notched bar, pulse trace, temperature scale, line with icon, HUD key and HUD button.
 - **Change the app's own tabs**: the padlock now opens them too. Every item can be moved, renamed, resized, recolored or removed. **↺ Reset** brings the original tab back, **⧉ Duplicate** copies any tab or view into a new view, and an orange dot marks a changed tab.
 - **Colors of a view**: a ready-made palette or your own accent, background, cards and text, for the whole view, one section or one item. The alert colors stay the same.

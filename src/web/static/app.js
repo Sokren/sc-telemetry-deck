@@ -530,7 +530,7 @@ function renderPictureOption() {
 		}),
 	);
 }
-// Shields of a ship with one or two faces (per device): as the game sends them (default), or always four sides.
+// Shields of a ship with one or two faces (per device): always four sides (default), or as the game sends them.
 const SIDES_KEY = "sctd-shield-sides";
 let shieldSides = SHIELD_SIDES.includes(storageGet(SIDES_KEY)) ? storageGet(SIDES_KEY) : SHIELD_SIDES[0];
 setShieldSides(shieldSides);

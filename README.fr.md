@@ -72,7 +72,7 @@ Shorts :
 - **Onglet Vaisseau refait** dans le style de Personnage et Quick Commands, avec toutes les fonctions du vaisseau en touches.
 - **Vue Xeneon Edge – pilote refaite** : un grand écran Vaisseau · Vol à gauche, les mêmes dimensions dans tous les habillages et des barres plus modernes. Une vue déjà créée garde ses cases : crée-en une nouvelle pour les avoir.
 - **Pings chargés** : trois boutons dans Quick Commands, avec la durée de ton choix (⚙ Options › Vaisseau).
-- **Vaisseaux à 1 ou 2 boucliers** : une option les montre toujours avec 4 côtés.
+- **Vaisseaux à 1 ou 2 boucliers** : ils s'affichent maintenant toujours avec 4 côtés. Une option les montre comme le jeu les envoie.
 - **Couplage, G-Safe, limiteur, proximité** : leurs cases montrent le bon état, et leurs boutons marchent de nouveau. ESP et Stabilité sont en affichage seul, car le jeu ignore leurs commandes.
 - **Accès externes surveillés** : après 5 appels refusés en 10 minutes, l'appli met l'accès en pause et te le signale. Dans les journaux, les appels identiques tiennent sur une ligne, et ceux qui demandent ton attention sont surlignés.
 - **Jauges au max baissé** : quand le jeu baisse le max d'une jauge, par exemple la santé après une blessure grave, la partie hors d'atteinte est hachurée en rouge.

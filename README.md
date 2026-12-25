@@ -70,7 +70,7 @@ Shorts:
 - **Ship tab redrawn** in the style of Character and Quick Commands, with every ship function as a key.
 - **Xeneon Edge – pilot view redrawn**: a large Ship · Flight screen on the left, the same sizes in every look and more modern bars. A view already made keeps its items: make a new one to get them.
 - **Charged pings**: three buttons in Quick Commands, with the time you choose (⚙ Options › Ship).
-- **Ships with 1 or 2 shields**: an option always shows them as four sides.
+- **Ships with 1 or 2 shields**: they now always show four sides. An option shows them as the game sends them.
 - **Coupling, G-Safe, speed limiter, proximity**: their tiles show the right state, and their buttons work again. ESP and Stability are display only, because the game ignores their commands.
 - **External access under watch**: after 5 refused calls within 10 minutes, the app pauses the access and tells you. In the logs, identical calls take a single line, and those that need your attention are highlighted.
 - **Lowered gauges**: when the game lowers the max of a gauge, for example health after a serious injury, the part out of reach is hatched red.

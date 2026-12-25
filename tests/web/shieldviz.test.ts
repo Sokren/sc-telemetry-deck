@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 // @ts-expect-error page JS module, no types
-import { arcPath, fillHalf, notches, shieldLayout, shieldsOff, SHIELD_STYLES } from "../../src/web/static/shieldviz.js";
+import { arcPath, fillHalf, notches, shieldLayout, shieldsOff, SHIELD_SIDES, SHIELD_STYLES } from "../../src/web/static/shieldviz.js";
 
 const face = (id: string, percent: number) => ({ id, percent, level: percent >= 50 ? "ok" : percent >= 25 ? "warn" : "bad" });
 
@@ -8,12 +8,12 @@ describe("shield drawing: where the faces sit", () => {
 	test("two styles: ring and notches", () => expect(SHIELD_STYLES).toEqual(["shield_ring", "shield_segments"]));
 
 	test("one face, or none sent: a bubble all around, from the overall level", () => {
-		expect(shieldLayout([face("front", 82)], 82, "ok")).toEqual([{ id: "front", percent: 82, level: "ok", centre: 0, half: 180, gap: 0 }]);
-		expect(shieldLayout([], 40, "warn")).toEqual([{ id: "bubble", percent: 40, level: "warn", centre: 0, half: 180, gap: 0 }]);
+		expect(shieldLayout([face("front", 82)], 82, "ok", false)).toEqual([{ id: "front", percent: 82, level: "ok", centre: 0, half: 180, gap: 0 }]);
+		expect(shieldLayout([], 40, "warn", false)).toEqual([{ id: "bubble", percent: 40, level: "warn", centre: 0, half: 180, gap: 0 }]);
 	});
 
 	test("two faces: front on top, back below, halves", () => {
-		const l = shieldLayout([face("front", 100), face("back", 38)], 69, "ok");
+		const l = shieldLayout([face("front", 100), face("back", 38)], 69, "ok", false);
 		expect(l.map((f: { id: string; centre: number; half: number }) => [f.id, f.centre, f.half])).toEqual([["front", 0, 90], ["back", 180, 90]]);
 	});
 
@@ -37,8 +37,13 @@ describe("shield drawing: where the faces sit", () => {
 		expect(shieldLayout(four, 3, "bad", true)).toEqual(shieldLayout(four, 3, "bad", false));
 	});
 
+	test("four sides is the default", () => {
+		expect(SHIELD_SIDES).toEqual(["four", "faces"]);
+		expect(shieldLayout([face("front", 82)], 82, "ok")).toHaveLength(4);
+	});
+
 	test("fill from the centre of the face, gap left out; notches lit in the middle", () => {
-		const [front] = shieldLayout([face("front", 50), face("back", 0)], 25, "warn");
+		const [front] = shieldLayout([face("front", 50), face("back", 0)], 25, "warn", false);
 		expect(fillHalf(front)).toBe(43);
 		expect(fillHalf({ ...front, percent: 150 })).toBe(86);
 		const n = notches(front);

@@ -75,9 +75,9 @@ export function arcPath(r, a0, a1) {
 	return `M ${x0} ${y0} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
 }
 
-/** Ships with one or two faces (per device): drawn as the game sends them, or always as four sides. */
-export const SHIELD_SIDES = ["faces", "four"];
-let fourSides = false;
+/** Ships with one or two faces (per device): always drawn as four sides (default), or as the game sends them. */
+export const SHIELD_SIDES = ["four", "faces"];
+let fourSides = true;
 /** @param {string} choice one of `SHIELD_SIDES`; read by every drawing at its next update */
 export function setShieldSides(choice) {
 	fourSides = choice === "four";
