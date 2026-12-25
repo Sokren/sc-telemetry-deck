@@ -790,7 +790,7 @@ export const I18N = {
 		ovPart_wallet: "Solde",
 		ovPart_details: "Lieu, armistice, CrimeStat",
 		ovGuide: "Guide : installer et utiliser les overlays",
-		ovGuideVideo: "Voir la vidéo (42 s, en anglais)",
+		ovGuideVideo: "Voir la vidéo (42 s)",
 		ovGuideMissing: "Programme d'overlay non installé : seuls les liens OBS marchent.",
 		ovGuide_get: "Version portable : le programme est déjà là, passe à l'étape 3. Avec l'exe, télécharge le zip « sc-telemetry-overlay » de la dernière version.",
 		ovGuide_put: "Extrais-le, puis mets son dossier « overlay » à côté de l'appli : dans le même dossier que l'exe. Cette fenêtre le voit toute seule, pas besoin de relancer l'appli.",

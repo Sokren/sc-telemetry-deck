@@ -258,7 +258,7 @@ export const NEWS = [
 						],
 						[
 							"li",
-							"Le bouton **📖 Guide** de la fenêtre des overlays explique l'installation pas à pas, avec un lien vers une [courte vidéo en anglais](https://youtube.com/shorts/JdnSEFixclM)."
+							"Le bouton **📖 Guide** de la fenêtre des overlays explique l'installation pas à pas, avec un lien vers une [courte vidéo](https://youtube.com/shorts/Bu_Qqabemyw)."
 						],
 						[
 							"li",

@@ -60,10 +60,10 @@
 
 ▶️ [Voir sur YouTube](https://youtu.be/m7dSLhBj_5g)
 
-Shorts (en anglais) :
+Shorts :
 
-- [Les nouveautés de la 0.5.6](https://youtube.com/shorts/qpHkDwWMgmc) (30 secondes)
-- [Overlays : installation et utilisation](https://youtube.com/shorts/JdnSEFixclM) (42 secondes)
+- [Les nouveautés de la 0.5.6](https://youtube.com/shorts/qpHkDwWMgmc) (en anglais, 30 secondes)
+- [Overlays : installation et utilisation](https://youtube.com/shorts/Bu_Qqabemyw) (42 secondes)
 
 ## Nouveautés de la 0.5.6
 
@@ -292,7 +292,7 @@ Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et s
 
 Affiche des éléments de l'appli par-dessus le jeu, sur un fond transparent : une carte des onglets Personnage, Fiche RPG, Vaisseau ou Instrument de bord, une [vue](#vues) que tu as composée, une seule de ses sections, ou un [plugin](#installer-et-gérer-les-plugins) qui le propose.
 
-▶️ [Voir le Short : installation et utilisation (en anglais)](https://youtube.com/shorts/JdnSEFixclM) (42 secondes)
+▶️ [Voir le Short : installation et utilisation](https://youtube.com/shorts/Bu_Qqabemyw) (42 secondes)
 
 1. Avec la version portable, le programme d'overlay est déjà là : passe cette étape. Avec l'exe, télécharge `sc-telemetry-overlay-<version>.zip` depuis la [release](../../releases/latest) et extrais son dossier `overlay` à côté de l'appli.
 1. Dans le jeu, ouvre **Options › Graphics** et mets **Window Mode** sur **Borderless Window**. Un jeu en plein écran cache les overlays.

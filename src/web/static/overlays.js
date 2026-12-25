@@ -4,8 +4,8 @@
 // The overlay program itself is a separate, optional download (a browser cannot make a see-through window).
 
 const RELEASES = "https://github.com/Sokren/sc-telemetry-deck/releases/latest";
-/** « Install and usage », 42 seconds, in English. */
-const GUIDE_VIDEO = "https://youtube.com/shorts/JdnSEFixclM";
+/** « Install and usage », 42 seconds, in the language of the app. */
+const GUIDE_VIDEO = { en: "https://youtube.com/shorts/JdnSEFixclM", fr: "https://youtube.com/shorts/Bu_Qqabemyw" };
 /** Display options an overlay follows (same list as src/web/overlays.ts). */
 export const LOOK_KEYS = ["sctd-lang", "sctd-theme", "sctd-numbers", "sctd-heading-look", "sctd-instrument-lights", "sctd-ship-picture", "sctd-shield-sides", "sctd-danger-alert"];
 const POLL_MS = 2000;
@@ -202,7 +202,7 @@ export function createOverlays(ctx) {
 		}
 		// A link, not a player: the app loads nothing from YouTube.
 		const video = el("p", "ov-video");
-		video.append(outLink(`▶ ${t("ovGuideVideo")}`, GUIDE_VIDEO));
+		video.append(outLink(`▶ ${t("ovGuideVideo")}`, GUIDE_VIDEO[ctx.lang()] ?? GUIDE_VIDEO.en));
 		return [video, steps, el("p", "lan-sub", t("ovGuide_obs"))];
 	}
 
