@@ -83,7 +83,7 @@ Shorts :
 
 ## Nouveautés de la 0.5.5
 
-- **Hologramme de ton vaisseau** : le vaisseau que tu pilotes s'affiche en 3D au centre des boucliers, avec sa flamme, son train, ses ailes et l'état de sa coque ; un appui l'ouvre en grand. Les vaisseaux sont dessinés à la main, d'après des images des vaisseaux : il peut y avoir des erreurs. **⚙ Options › Vaisseau** remet l'icône de l'appli.
+- **Hologramme de ton vaisseau** : le vaisseau que tu pilotes s'affiche en 3D au centre des boucliers, avec sa flamme, son train, ses ailes et l'état de sa coque ; un appui l'ouvre en grand. Les vaisseaux ont été faits avec l'aide de l'IA, d'après des images des vaisseaux : il peut y avoir des erreurs. **⚙ Options › Vaisseau** remet l'icône de l'appli.
 - **Statut du perso** : une pastille dans l'onglet Personnage dit où en est ton perso (à pied, pilote, mitrailleur, EVA, à terre…), avec un avertissement à côté quand l'air est irrespirable.
 - **Réglages des plugins** : un seul onglet réunit les pages qui servent seulement à régler un plugin. L'onglet d'un plugin ne reste plus sur « Ce contenu est bloqué » après un redémarrage de l'appli.
 

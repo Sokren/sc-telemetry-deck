@@ -81,7 +81,7 @@ Shorts:
 
 ## What's new in 0.5.5
 
-- **Hologram of your ship**: the ship you fly shows in 3D in the middle of the shields, with its flame, landing gear, wings and hull state; a tap opens it in large. The ships are drawn by hand, from pictures of the ships: there may be mistakes. **⚙ Options › Ship** brings the app icon back.
+- **Hologram of your ship**: the ship you fly shows in 3D in the middle of the shields, with its flame, landing gear, wings and hull state; a tap opens it in large. The ships were made with AI help, from pictures of the ships: there may be mistakes. **⚙ Options › Ship** brings the app icon back.
 - **Character status**: a badge in the Character tab says where your character is (on foot, pilot, gunner, EVA, downed…), with a warning next to it when the air is not breathable.
 - **Plugin settings**: one tab holds the pages only used to set a plugin up. A plugin tab no longer stays on "This content is blocked" after the app restarts.
 

@@ -446,7 +446,7 @@ export const NEWS = [
 						],
 						[
 							"p",
-							"**The ships are drawn by hand, from pictures of the ships: there may be mistakes.** 197 ships have a hologram. The other ships and the ground vehicles keep the app icon."
+							"**The ships were made with AI help, from pictures of the ships: there may be mistakes.** 197 ships have a hologram. The other ships and the ground vehicles keep the app icon."
 						],
 						[
 							"h",
@@ -534,7 +534,7 @@ export const NEWS = [
 						],
 						[
 							"p",
-							"**Les vaisseaux sont dessinés à la main, d'après des images des vaisseaux : il peut y avoir des erreurs.** 197 vaisseaux ont leur hologramme. Les autres vaisseaux et les véhicules terrestres gardent l'icône de l'appli."
+							"**Les vaisseaux ont été faits avec l'aide de l'IA, d'après des images des vaisseaux : il peut y avoir des erreurs.** 197 vaisseaux ont leur hologramme. Les autres vaisseaux et les véhicules terrestres gardent l'icône de l'appli."
 						],
 						[
 							"h",
