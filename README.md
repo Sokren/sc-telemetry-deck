@@ -4,11 +4,14 @@
 
 **Web app** for **Star Citizen**, built on the game's local telemetry API (gRPC, `127.0.0.1:2942`): your ship, your character and your commands in a browser, on the PC, a tablet or a phone.
 
+<p align="center"><img src="docs/images/app-pc-tablet-phone.png" width="100%" alt="The app on a PC (Instrument panel), a tablet (Quick Commands) and a phone (Ship)"></p>
+
 - See the state of your ship and your character live: shields, hull, fuel, speed, health, oxygen, temperatures…
 - Trigger the actions the game exposes (emotes, flashlight, lights, landing gear, master mode…) and see the real ship state on the button.
 - Build your own views, one per screen.
 - Open the game to your other tools: documented API, VoiceAttack, plugins.
 - No game modification, no memory reading: only the local API the client provides.
+- 🤖 Designed and tested in game by Sokren, developed with AI help (Claude Code): see [Use of AI](#use-of-ai).
 - You have a Stream Deck? Use [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), CIG's official plugin. The Stream Deck plugin of this project is [deprecated](#stream-deck-plugin).
 
 > [!NOTE]
@@ -20,9 +23,18 @@
 >
 > Some ships of the hologram are drawn by eye with the help of CIG's official Fankit. This site is not endorsed by or affiliated with the Cloud Imperium or Roberts Space Industries group of companies. All game content and materials are copyright Cloud Imperium Rights LLC and Cloud Imperium Rights Ltd.. Star Citizen®, Squadron 42®, Roberts Space Industries®, and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC. All rights reserved.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/made-by-the-community-white.png">
+    <img src="docs/images/made-by-the-community-black.png" width="150" alt="Star Citizen: Made by the Community">
+  </picture>
+</p>
+
 ## Contents
 
 - [Demo](#-demo)
+- [Features at a glance](#features-at-a-glance)
+  - [Screenshots](#screenshots)
 - [What's new in 0.5.6](#whats-new-in-056)
 - [What's new in 0.5.5](#whats-new-in-055)
 - [Requirements](#requirements)
@@ -50,18 +62,66 @@
 - [Known limitations](#known-limitations)
 - [Development](#development)
 - [Contributing](#contributing)
+- [Use of AI](#use-of-ai)
 - [License](#license)
 
 ## 🎬 Demo
 
 [![SC Telemetry Deck — demo video](https://img.youtube.com/vi/m7dSLhBj_5g/hqdefault.jpg)](https://youtu.be/m7dSLhBj_5g)
 
-▶️ [Watch on YouTube](https://youtu.be/m7dSLhBj_5g)
+[Watch on YouTube](https://youtu.be/m7dSLhBj_5g)
 
 Shorts:
 
-- [What's new in 0.5.6](https://youtube.com/shorts/qpHkDwWMgmc) (30 seconds)
-- [Overlays: install and usage](https://youtube.com/shorts/JdnSEFixclM) (42 seconds)
+<table>
+  <tr>
+    <td width="50%" align="center"><a href="https://youtube.com/shorts/qpHkDwWMgmc"><img src="docs/images/short-whats-new.jpg" width="260" alt="What's new in 0.5.6"></a><br><b>What's new in 0.5.6</b><br>30 seconds</td>
+    <td width="50%" align="center"><a href="https://youtube.com/shorts/JdnSEFixclM"><img src="docs/images/short-overlays.jpg" width="260" alt="Overlays: install and usage"></a><br><b>Overlays: install and usage</b><br>42 seconds</td>
+  </tr>
+</table>
+
+## Features at a glance
+
+| Feature | What you can do |
+|---|---|
+| 📊 **Live state** | Follow your ship (shields, hull, fuel, speed, warning lights, weapons, quantum travel) and your character (health, pulse, oxygen, hunger, thirst, temperatures, tracked mission). See [Tabs](#tabs). |
+| 🎛️ **Commands** | Landing gear, lights, VTOL, power, doors, ATC, charged pings, 34 emotes… The buttons show the real state of the ship, and you must hold the button to eject or to cut the power. |
+| 🪟 **Overlays** | Show the cards you choose over the game, place them with **Home** and hide them with **Insert**. See [Overlays](#overlays). |
+| 🎥 **Stream and OBS** | Show a view, a section or a card in OBS: copy its **OBS link** and paste it in a **Browser** source. Each overlay can also be hidden from captures. See [Overlays](#overlays). |
+| 🧩 **Views and cards** | Build up to 10 views, change the app's tabs, choose the content, size and style of each item, then share a view with a code. See [Views](#views). |
+| 🎨 **Themes** | Pick one of 6 themes and your accent color, a palette per view, a color per section or per item. See [Options](#options). |
+| 🚀 **Hologram** | See your ship in 3D in the middle of the shields, with its landing gear, wings and hull state: 197 ships, made with AI help. |
+| 📱 **Tablet and phone** | Turn an Android device, an iPhone or an iPad into a touch panel: one QR code to scan, nothing to install. See [Tablet and phone](#tablet-and-phone). |
+| 🔒 **Security** | Keep your data at home: the app reads the game's local API, on your PC, and sends your game data to no online service. To the tablet and phone, the connection is **encrypted (HTTPS)** by default. Each device has its own access, which you can remove. See [Security](#security). |
+| 🔁 **Automatic view** | Open the right tab by itself when you are on foot, in EVA, piloting, mining or salvaging. |
+| 🎙️ **VoiceAttack plugin** | Fly by voice with the **VoiceAttack 2** plugin, included in each release: orders, spoken answers and alerts, in English and French. See [VoiceAttack](#voiceattack). |
+| 🔌 **Other plugins and API** | Add plugins such as [WingRock](https://github.com/Sokren/wingrock) (mining), or connect your own programs with the documented API, each with its own rights. See [Plugins by the same author](#plugins-by-the-same-author) and [Public API](#public-api). |
+| 🌍 **English and French** | Change the language and the number format in the Options, on each device. |
+
+### Screenshots
+
+The overlay screenshots come from real gameplay. The others show the real app with simulated data.
+
+<p align="center"><img src="docs/images/overlay-shields-health.jpg" width="100%" alt="Health and shield overlays over the game, in front of a moon"></p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/app-ship.png" width="100%" alt="Ship tab"><br><b>Ship</b> — shields, gauges, flight and weapons</td>
+    <td width="50%"><img src="docs/images/app-character.png" width="100%" alt="Character tab"><br><b>Character</b> — vital signs, environment and mission</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/app-quick-commands.png" width="100%" alt="Quick Commands tab"><br><b>Quick Commands</b> — the piloting and navigation buttons</td>
+    <td width="50%"><img src="docs/images/app-rpg-sheet.png" width="100%" alt="RPG sheet tab"><br><b>RPG sheet</b> — identity, mission and resources</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/app-ship-holograms.png" width="100%" alt="Page of the ships in 3D"><br><b>Every ship</b> — the 3D page, without starting the game</td>
+    <td width="50%"><img src="docs/images/app-xeneon-view.png" width="100%" alt="Xeneon Edge – pilot view, on a wide screen"><br><b>Xeneon Edge – pilot</b> — a view ready for a wide screen</td>
+  </tr>
+</table>
+
+The same cards in the six themes (**⚙ Options › Display**):
+
+<p align="center"><img src="docs/images/themes.png" width="100%" alt="The six themes: Default, Green cockpit, Amber, Night blue, Cyan (HUD) and Light (day)"></p>
 
 ## What's new in 0.5.6
 
@@ -248,10 +308,22 @@ These tools come from the author of SC Telemetry Deck. They work **with the web 
 |---|---|---|
 | **VoiceAttack 2** | Fly the ship by voice: orders, spoken answers, values on demand and threshold alerts. Included in the release (`sc-telemetry-voiceattack-<version>.zip`). | Available, see [VoiceAttack](#voiceattack) |
 | [**WingRock**](https://github.com/Sokren/wingrock) | Mining companion: tells you if a rock breaks with your ship alone, with a gadget, or with several ships. Data from api.star-citizen.wiki. | Available |
-| [**WingPulse**](https://github.com/Sokren/wingpulse) | Share your own vitals (health, condition) with your group through a relay your org hosts. | Public beta |
-| **WingCrew** | Twitch bot: viewers spend channel points to trigger the game actions the streamer ticked. Dangerous actions stay off unless the streamer enables them. | In development |
+| **WingPulse** | Share your own vitals (health, condition) with your group through a relay your org hosts. | Development on hold, see [CIG's terms](#wingpulse-and-wingcrew-on-hold) |
+| **WingCrew** | Twitch bot: viewers spend channel points to trigger the game actions the streamer ticked. Dangerous actions stay off unless the streamer enables them. | Development on hold, see [CIG's terms](#wingpulse-and-wingcrew-on-hold) |
 | **WingRoom** | Your room follows the game: your lights react to hits, shields going down, low health and more, through Home Assistant or a Philips Hue bridge. Each effect can be turned off, and a gentle mode softens the light changes. | In development, soon |
-| **WingDroid** | A small droid on your screen reacts to your flight with moves, beeps and a voice. It can also show on your stream. ▶️ [Watch the Short](https://youtube.com/shorts/-89o1dSi50A) | In development, soon |
+| **WingDroid** | A small droid on your screen reacts to your flight with moves, beeps and a voice. It can also show on your stream. [Watch the Short](https://youtube.com/shorts/-89o1dSi50A) | In development, soon |
+
+#### WingPulse and WingCrew on hold
+
+Their development is on hold because of CIG's terms for tools that connect to the game, the *Star Citizen Developer Terms*.
+
+**WingPulse** shares your vitals with other players. [Section 5, Player data and security](https://github.com/cig-oss/starcitizen-sdk/blob/6142464dc436238ea2b69ba714de5605272742ea/LICENSE#L49):
+
+> Keep telemetry on the player’s device and connected local peripherals unless the documentation expressly permits a specific transfer and the player enables it. Do not sell player data, pool telemetry across players […]
+
+**WingCrew** lets viewers trigger game actions. [Section 4, Approved interfaces and player control](https://github.com/cig-oss/starcitizen-sdk/blob/6142464dc436238ea2b69ba714de5605272742ea/LICENSE#L39):
+
+> Send only documented commands that the player deliberately initiates, including through a physical button or accessible input.
 
 ## Web app
 
@@ -284,19 +356,38 @@ A view is your own layout of items. You can have 10, for example one per screen 
 - **Share**: **⇪ Export** and **📥 Import** one view or all your views, as a `.json` file or as an `SCTD1:…` code to copy and paste (Discord, Reddit…). The import preview lists the items your version cannot read; imported views are added to yours. Views ready to import are in [`docs/vues/`](docs/vues/).
 - **🔁 Auto** (⚙ Options, per device): opens the chosen tab by itself when your character is on foot, in EVA, piloting (seated in a ship), mining or salvaging, after 2 s in the same situation and never while you edit a view. Every tab of the bar can be chosen, plugin pages included. Mining and salvage follow Pilot unless you pick a tab for them.
 
+**Choose your cards**
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/add-card.png" width="100%" alt="Add menu, with the list of character items"><br><b>1. Add</b> — pick an item: character, ship, game, actions, emotes or Morse</td>
+    <td width="50%"><img src="docs/images/card-style.png" width="100%" alt="Settings of an item: name, color and style"><br><b>2. Set up</b> — change its name, color and style with <b>⚙</b></td>
+  </tr>
+</table>
+
+To go faster, **＋ New view** starts from a tab or a ready-made template:
+
+<p align="center"><img src="docs/images/new-view.png" width="75%" alt="New view window: copy a tab or start from a template"></p>
+
 Views are saved in `view.json`, next to `settings.json`, and survive an app restart. A link ending in `?view=<id>` opens a view directly.
 
 ### Overlays
 
 Show parts of the app over the game, on a see-through background: a card of the Character, RPG sheet, Ship or Instrument panel tab, a [view](#views) you made, one section of it, or a [plugin](#install-and-manage-plugins) that offers one.
 
-▶️ [Watch the Short: install and usage](https://youtube.com/shorts/JdnSEFixclM) (42 seconds)
+[Watch the Short: install and usage](https://youtube.com/shorts/JdnSEFixclM) (42 seconds)
 
 1. With the portable version, the overlay program is already there: skip this step. With the exe, download `sc-telemetry-overlay-<version>.zip` from the [release](../../releases/latest) and extract its `overlay` folder next to the app.
 1. In the game, open **Options › Graphics** and set **Window Mode** to **Borderless Window**. A game in full screen hides the overlays.
 1. Open **⚙ Options › Connections › 🪟 Choose the overlays** and turn on what you want to see. The choices are sorted by tab, and each overlay follows its tab: same content, look and colors, your own changes included. The overlay program starts by itself. The **📖 Guide** button of this window gives these steps too.
 1. **Settings**, on each overlay, opens its background, content and OBS. **Content** chooses what it shows: only the health in **Vital signs**, for example.
 1. Drag each overlay where you want it, change its size, then press **OK**. A side closes or opens the empty room, and the text keeps its size. A corner makes everything bigger or smaller. The button next to **OK** opens and closes the options of the overlay: original size (**↺**), background (**◐**), OBS, and **✕** to stop showing it.
+
+Choosing the cards and their content, then placing them in the game with **Home**:
+
+<p align="center"><img src="docs/images/choose-overlays.png" width="75%" alt="Overlays window: choice of the cards and their content"></p>
+
+<p align="center"><img src="docs/images/overlay-placement.jpg" width="100%" alt="Placing the overlays in the game, with a frame around each one"></p>
 
 | Shortcut | Effect |
 |---|---|
@@ -309,6 +400,10 @@ The overlay program looks at the state of these keys only (Home, Insert, and Shi
 > **Buttons cannot be clicked in an overlay.** In the game, the mouse goes through it. Buttons show their state (lights on, gear down…), but to press them, use the app in a browser, on a tablet or on a phone.
 
 Overlays appear as soon as the game sends data, from its main menu on, with dashes until your character is in the world. Once there, a card about a ship, a jump or a mission shows only when there is one.
+
+In combat, shields down:
+
+<p align="center"><img src="docs/images/overlay-combat.jpg" width="100%" alt="Overlays during a fight, shields down"></p>
 
 The overlay program only shows pages of the app and of the plugins you accepted, in its own windows. It does not touch the game: no change to its files, no memory reading. It stops when you close the app.
 
@@ -399,11 +494,15 @@ They never contain a token, nor player name, location, balance, mission or plugi
 Use your phone or an old tablet as a touch panel for the game. You install nothing on the device.
 
 <p align="center">
-  <img src="docs/images/phone.png" height="420" alt="Web app on a phone, Instrument panel tab">
-  <img src="docs/images/tablet-qr.png" height="420" alt="Tablet / phone window on the PC, with its QR code">
+  <img src="docs/images/phone-shields.png" width="24%" alt="Shields and vitals on a phone">
+  <img src="docs/images/phone-buttons.png" width="24%" alt="Command buttons on a phone">
+  <img src="docs/images/phone-instrument-panel.png" width="24%" alt="Instrument panel on a phone">
+  <img src="docs/images/phone-status.png" width="24%" alt="Gauges and warning lights on a phone">
 </p>
 
 ### Connect a device
+
+<p align="center"><img src="docs/images/tablet-qr.png" width="60%" alt="Tablet / phone window on the PC, with its QR code"></p>
 
 1. On the PC, open **⚙ Options > Connections > Tablet / phone** and turn on **Allow access from the local network**.
 1. Click **Add a device**, then **👁 Show** to see the QR code.
@@ -429,6 +528,7 @@ The first time, Windows can ask you to allow the app in the firewall: tick **Pri
 - A device has the page's rights, without the settings: only the PC changes the local network, tokens, plugins and updates. The app's admin token only works on the PC.
 - The QR code and the IP address stay hidden until you click **👁 Show**: you can stream safely. **Copy link** works even when hidden.
 - The connection is **encrypted (HTTPS)** by default. The first time, the device shows a security warning because the certificate is made on your PC: that is expected, accept it once.
+- The browser may cross out "https": it cannot check a certificate your PC made for an address of your network. The connection is still encrypted. Accept this warning only for the address of your PC.
 - **Unencrypted (HTTP)** is an option. It can still be on if you paired devices before version 0.5.0: untick it once they all use HTTPS. With HTTP, everything crosses the Wi-Fi in clear text, including the device's token.
 - Even with HTTPS, use the app at home, not on public Wi-Fi. An unknown device in the list? Remove it.
 - Advanced option, **at your own risk**: **Listen on all interfaces (0.0.0.0)** exposes the app on every network adapter of the PC. Anyone on those networks who gets the link can control the game.
@@ -616,6 +716,12 @@ Reports, ideas and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTIN
 **README rule:** both README files, English and French, always have a table of contents. At each release, read them again
 in full and compare every part with the code and the changelog, not only the new features.
 
+## Use of AI
+
+The idea, the choices and the in-game testing are Sokren's. The code is written with **Claude Code**, the AI by Anthropic, which is also used for the documentation, the translations and the ship holograms. The logo is drawn by [Eman Graphic](https://www.fiverr.com/eman_graphic).
+
+The app itself uses no AI and sends your game data to no AI. Its code is open: you can read it, and [report a mistake](../../issues) if you see one.
+
 ## License
 
 SC Telemetry Deck is distributed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0), from version 0.4.0. You can use, change and redistribute it, including in a larger project under another license. The files of this project that you change and redistribute must stay under MPL-2.0, with their source code available.
@@ -625,5 +731,7 @@ The **examples** ([`examples/`](examples/): example plugin, VoiceAttack plugin) 
 **Forks, in short**: a file taken from this project keeps its license header (MPL 2.0 §3.4); the new files you write are yours, under the license you choose. The licenses of the third-party software shipped in the plugin, the web app and the exe are in `THIRD_PARTY_NOTICES.txt`, next to them.
 
 **Logo and icons**: © Sokren, all rights reserved. They are covered neither by the MPL-2.0 nor by the examples' MIT License: you cannot reuse them, including in a fork (use your own icon). This covers `favicon.svg`, `logo.svg` and `apple-touch-icon.png` of the web app (`src/web/static/`) and the plugin icons in `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Only the logo is drawn by [Eman Graphic](https://www.fiverr.com/eman_graphic).
+
+**"Made by the Community" logo**: it belongs to Cloud Imperium and comes from its official Fankit. None of the licenses above cover it.
 
 Third party: the web app's QR codes are made with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT License). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.

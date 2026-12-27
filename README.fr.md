@@ -4,11 +4,14 @@
 
 **Appli web** pour **Star Citizen**, basée sur l'API de télémétrie locale du jeu (gRPC, `127.0.0.1:2942`) : ton vaisseau, ton perso et tes commandes dans un navigateur, sur le PC, une tablette ou un téléphone.
 
+<p align="center"><img src="docs/images/app-pc-tablet-phone.png" width="100%" alt="L'appli sur un PC (Instrument de bord), une tablette (Quick Commands) et un téléphone (Vaisseau)"></p>
+
 - Vois en direct l'état de ton vaisseau et de ton perso : boucliers, coque, carburant, vitesse, santé, oxygène, températures…
 - Déclenche les actions exposées par le jeu (émotes, torche, phares, train, master mode…) et vois l'état réel du vaisseau sur le bouton.
 - Compose tes propres vues, une par écran.
 - Ouvre le jeu à tes autres outils : API documentée, VoiceAttack, plugins.
 - Aucune modification du jeu, aucune lecture de sa mémoire : uniquement l'API locale fournie par le client.
+- 🤖 Conçu et essayé en jeu par Sokren, développé avec l'aide de l'IA (Claude Code) : voir [Utilisation de l'IA](#utilisation-de-lia).
 - Tu as un Stream Deck ? Utilise [StarDeck](https://developers.robertsspaceindustries.com/resources/streamdeck/), le plugin officiel de CIG. Le plugin Stream Deck de ce projet est [obsolète](#plugin-stream-deck).
 
 > [!NOTE]
@@ -22,9 +25,18 @@
 >
 > *This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.*
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/made-by-the-community-white.png">
+    <img src="docs/images/made-by-the-community-black.png" width="150" alt="Star Citizen: Made by the Community">
+  </picture>
+</p>
+
 ## Sommaire
 
 - [Démo](#-démo)
+- [Fonctions en bref](#fonctions-en-bref)
+  - [En images](#en-images)
 - [Nouveautés de la 0.5.6](#nouveautés-de-la-056)
 - [Nouveautés de la 0.5.5](#nouveautés-de-la-055)
 - [Prérequis](#prérequis)
@@ -52,18 +64,66 @@
 - [Limites connues](#limites-connues)
 - [Développement](#développement)
 - [Contribuer](#contribuer)
+- [Utilisation de l'IA](#utilisation-de-lia)
 - [Licence](#licence)
 
 ## 🎬 Démo
 
 [![SC Telemetry Deck — vidéo de démo](https://img.youtube.com/vi/m7dSLhBj_5g/hqdefault.jpg)](https://youtu.be/m7dSLhBj_5g)
 
-▶️ [Voir sur YouTube](https://youtu.be/m7dSLhBj_5g)
+[Voir sur YouTube](https://youtu.be/m7dSLhBj_5g)
 
 Shorts :
 
-- [Les nouveautés de la 0.5.6](https://youtube.com/shorts/qpHkDwWMgmc) (en anglais, 30 secondes)
-- [Overlays : installation et utilisation](https://youtube.com/shorts/Bu_Qqabemyw) (42 secondes)
+<table>
+  <tr>
+    <td width="50%" align="center"><a href="https://youtube.com/shorts/qpHkDwWMgmc"><img src="docs/images/short-whats-new.jpg" width="260" alt="Les nouveautés de la 0.5.6"></a><br><b>Les nouveautés de la 0.5.6</b><br>30 secondes, en anglais</td>
+    <td width="50%" align="center"><a href="https://youtube.com/shorts/Bu_Qqabemyw"><img src="docs/images/short-overlays-fr.jpg" width="260" alt="Overlays : installation et utilisation"></a><br><b>Overlays : installation et utilisation</b><br>42 secondes</td>
+  </tr>
+</table>
+
+## Fonctions en bref
+
+| Fonction | Ce que tu peux faire |
+|---|---|
+| 📊 **État en direct** | Suivre ton vaisseau (boucliers, coque, carburant, vitesse, voyants, armes, saut quantique) et ton perso (santé, pouls, oxygène, faim, soif, températures, mission suivie). Voir [Onglets](#onglets). |
+| 🎛️ **Commandes** | Train, phares, VTOL, alimentation, portes, ATC, pings chargés, 34 émotes… Les touches montrent l'état réel du vaisseau, et il faut maintenir l'appui pour s'éjecter ou couper l'alimentation. |
+| 🪟 **Overlays** | Afficher les cartes de ton choix par-dessus le jeu, les placer avec **Home** et les cacher avec **Inser**. Voir [Overlays](#overlays). |
+| 🎥 **Stream et OBS** | Montrer une vue, une section ou une carte dans OBS : copie son **Lien OBS** et colle-le dans une source **Navigateur**. Chaque overlay peut aussi être caché des captures. Voir [Overlays](#overlays). |
+| 🧩 **Vues et cartes** | Composer jusqu'à 10 vues, modifier les onglets de l'appli, choisir le contenu, la taille et le style de chaque case, puis partager une vue avec un code. Voir [Vues](#vues). |
+| 🎨 **Thèmes** | Choisir un des 6 thèmes et ta couleur d'accent, une palette par vue, une couleur par section ou par case. Voir [Options](#options). |
+| 🚀 **Hologramme** | Voir ton vaisseau en 3D au centre des boucliers, avec son train, ses ailes et l'état de sa coque : 197 vaisseaux, faits avec l'aide de l'IA. |
+| 📱 **Tablette et téléphone** | Transformer un appareil Android, un iPhone ou un iPad en panneau tactile : un QR code à scanner, rien à installer. Voir [Tablette et téléphone](#tablette-et-téléphone). |
+| 🔒 **Sécurité** | Garder tes données chez toi : l'appli lit l'API locale du jeu, sur ton PC, et n'envoie tes données de jeu à aucun service en ligne. Vers la tablette et le téléphone, la connexion est **chiffrée (HTTPS)** par défaut. Chaque appareil a son propre accès, que tu peux retirer. Voir [Sécurité](#sécurité). |
+| 🔁 **Vue automatique** | Ouvrir le bon onglet tout seul quand tu es à pied, en EVA, aux commandes, en minage ou en récupération. |
+| 🎙️ **Plugin VoiceAttack** | Piloter à la voix avec le plugin **VoiceAttack 2**, fourni avec chaque version : ordres, réponses parlées et alertes, en français et en anglais. Voir [VoiceAttack](#voiceattack). |
+| 🔌 **Autres plugins et API** | Ajouter des plugins comme [WingRock](https://github.com/Sokren/wingrock) (minage), ou brancher tes propres programmes avec l'API documentée, chacun avec ses droits. Voir [Plugins du même auteur](#plugins-du-même-auteur) et [API publique](#api-publique). |
+| 🌍 **Français et anglais** | Changer de langue et de format des nombres dans les Options, sur chaque appareil. |
+
+### En images
+
+Les captures montrent l'appli en anglais. Celles des overlays viennent d'une vraie partie ; les autres montrent la vraie appli avec des données simulées.
+
+<p align="center"><img src="docs/images/overlay-shields-health.jpg" width="100%" alt="Overlays de la santé et des boucliers par-dessus le jeu, devant une lune"></p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/app-ship.png" width="100%" alt="Onglet Vaisseau"><br><b>Vaisseau</b> — boucliers, jauges, vol et armes</td>
+    <td width="50%"><img src="docs/images/app-character.png" width="100%" alt="Onglet Personnage"><br><b>Personnage</b> — signes vitaux, environnement et mission</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/app-quick-commands.png" width="100%" alt="Onglet Quick Commands"><br><b>Quick Commands</b> — les touches de pilotage et de navigation</td>
+    <td width="50%"><img src="docs/images/app-rpg-sheet.png" width="100%" alt="Onglet Fiche RPG"><br><b>Fiche RPG</b> — identité, mission et ressources</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/app-ship-holograms.png" width="100%" alt="Page des vaisseaux en 3D"><br><b>Tous les vaisseaux</b> — la page 3D, sans lancer le jeu</td>
+    <td width="50%"><img src="docs/images/app-xeneon-view.png" width="100%" alt="Vue Xeneon Edge – pilote, sur un écran large"><br><b>Xeneon Edge – pilote</b> — une vue prête pour écran large</td>
+  </tr>
+</table>
+
+Les mêmes cartes dans les six thèmes (**⚙ Options › Affichage**) :
+
+<p align="center"><img src="docs/images/themes.png" width="100%" alt="Les six thèmes : Actuel, Cockpit vert, Ambre, Bleu nuit, Cyan (HUD) et Clair (jour)"></p>
 
 ## Nouveautés de la 0.5.6
 
@@ -250,10 +310,26 @@ Ces outils viennent de l'auteur de SC Telemetry Deck. Ils marchent **avec l'appl
 |---|---|---|
 | **VoiceAttack 2** | Piloter le vaisseau à la voix : ordres, réponses parlées, valeurs à la demande et alertes de seuil. Fourni avec la version (`sc-telemetry-voiceattack-<version>.zip`). | Disponible, voir [VoiceAttack](#voiceattack) |
 | [**WingRock**](https://github.com/Sokren/wingrock) | Compagnon de minage : te dit si une roche se casse avec ton vaisseau seul, avec un gadget ou à plusieurs. Données de api.star-citizen.wiki. | Disponible |
-| [**WingPulse**](https://github.com/Sokren/wingpulse) | Partager tes propres constantes (santé, état) avec ton groupe via un relais hébergé par ton org. | Bêta publique |
-| **WingCrew** | Bot Twitch : les viewers dépensent des points de chaîne pour déclencher les actions du jeu que le streamer a cochées. Les actions dangereuses restent coupées sauf si le streamer les active. | En développement |
+| **WingPulse** | Partager tes propres constantes (santé, état) avec ton groupe via un relais hébergé par ton org. | Développement en pause, voir [les conditions de CIG](#wingpulse-et-wingcrew-en-pause) |
+| **WingCrew** | Bot Twitch : les viewers dépensent des points de chaîne pour déclencher les actions du jeu que le streamer a cochées. Les actions dangereuses restent coupées sauf si le streamer les active. | Développement en pause, voir [les conditions de CIG](#wingpulse-et-wingcrew-en-pause) |
 | **WingRoom** | Ta pièce suit le jeu : tes lampes réagissent aux impacts, aux boucliers qui tombent, à la santé basse et à d'autres moments, avec Home Assistant ou un pont Philips Hue. Chaque effet se désactive, et un mode doux adoucit les variations de lumière. | En développement, bientôt |
-| **WingDroid** | Un petit droïde à l'écran réagit à ton vol avec des gestes, des bips et une voix. Il peut aussi s'afficher sur ton stream. ▶️ [Voir le Short (en anglais)](https://youtube.com/shorts/-89o1dSi50A) | En développement, bientôt |
+| **WingDroid** | Un petit droïde à l'écran réagit à ton vol avec des gestes, des bips et une voix. Il peut aussi s'afficher sur ton stream. [Voir le Short (en anglais)](https://youtube.com/shorts/-89o1dSi50A) | En développement, bientôt |
+
+#### WingPulse et WingCrew en pause
+
+Leur développement est en pause à cause des conditions de CIG pour les outils connectés au jeu, les *Star Citizen Developer Terms*.
+
+**WingPulse** partage tes constantes avec d'autres joueurs. [Section 5, Player data and security](https://github.com/cig-oss/starcitizen-sdk/blob/6142464dc436238ea2b69ba714de5605272742ea/LICENSE#L49) :
+
+> Keep telemetry on the player’s device and connected local peripherals unless the documentation expressly permits a specific transfer and the player enables it. Do not sell player data, pool telemetry across players […]
+
+En bref : la télémétrie reste sur l'appareil du joueur et ses périphériques locaux, sauf si la documentation autorise un transfert précis, et elle n'est pas mise en commun entre joueurs.
+
+**WingCrew** laisse des viewers déclencher des actions du jeu. [Section 4, Approved interfaces and player control](https://github.com/cig-oss/starcitizen-sdk/blob/6142464dc436238ea2b69ba714de5605272742ea/LICENSE#L39) :
+
+> Send only documented commands that the player deliberately initiates, including through a physical button or accessible input.
+
+En bref : c'est le joueur qui déclenche lui-même chaque action.
 
 ## Appli web
 
@@ -286,19 +362,38 @@ Une vue est ta propre disposition de cases. Tu peux en avoir 10, par exemple une
 - **Partager** : **⇪ Exporter** et **📥 Importer** une vue ou toutes tes vues, en fichier `.json` ou en code `SCTD1:…` à copier-coller (Discord, Reddit…). L'aperçu d'import liste les cases que ta version ne sait pas lire ; les vues importées s'ajoutent aux tiennes. Des vues prêtes à importer sont dans [`docs/vues/`](docs/vues/).
 - **🔁 Auto** (⚙ Options, par appareil) : ouvre tout seul l'onglet choisi quand ton perso est à pied, en EVA, aux commandes (assis dans un vaisseau), en minage ou en récupération, après 2 s dans la même situation et jamais pendant que tu modifies une vue. Tous les onglets de la barre sont au choix, pages des plugins comprises. Minage et récupération suivent Pilote tant que tu ne leur choisis pas d'onglet.
 
+**Choisir ses cartes**
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/add-card.png" width="100%" alt="Menu Ajouter, avec la liste des cases du personnage"><br><b>1. Ajouter</b> — choisis une case : personnage, vaisseau, jeu, actions, émotes ou morse</td>
+    <td width="50%"><img src="docs/images/card-style.png" width="100%" alt="Réglages d'une case : nom, couleur et style"><br><b>2. Régler</b> — change son nom, sa couleur et son style avec <b>⚙</b></td>
+  </tr>
+</table>
+
+Pour aller plus vite, **＋ Nouvelle vue** part d'un onglet ou d'un modèle déjà fait :
+
+<p align="center"><img src="docs/images/new-view.png" width="75%" alt="Fenêtre Nouvelle vue : copier un onglet ou partir d'un modèle"></p>
+
 Les vues sont enregistrées dans `view.json`, à côté de `settings.json`, et survivent au redémarrage de l'appli. Un lien finissant par `?view=<id>` ouvre directement une vue.
 
 ### Overlays
 
 Affiche des éléments de l'appli par-dessus le jeu, sur un fond transparent : une carte des onglets Personnage, Fiche RPG, Vaisseau ou Instrument de bord, une [vue](#vues) que tu as composée, une seule de ses sections, ou un [plugin](#installer-et-gérer-les-plugins) qui le propose.
 
-▶️ [Voir le Short : installation et utilisation](https://youtube.com/shorts/Bu_Qqabemyw) (42 secondes)
+[Voir le Short : installation et utilisation](https://youtube.com/shorts/Bu_Qqabemyw) (42 secondes)
 
 1. Avec la version portable, le programme d'overlay est déjà là : passe cette étape. Avec l'exe, télécharge `sc-telemetry-overlay-<version>.zip` depuis la [release](../../releases/latest) et extrais son dossier `overlay` à côté de l'appli.
 1. Dans le jeu, ouvre **Options › Graphics** et mets **Window Mode** sur **Borderless Window**. Un jeu en plein écran cache les overlays.
 1. Ouvre **⚙ Options › Connexions › 🪟 Choisir les overlays** et active ce que tu veux voir. Les choix sont rangés par onglet, et chaque overlay suit le sien : même contenu, même habillage, mêmes couleurs, tes modifications comprises. Le programme d'overlay se lance tout seul. Le bouton **📖 Guide** de cette fenêtre reprend ces étapes.
 1. **Réglages**, sur chaque overlay, ouvre son fond, son contenu et OBS. **Contenu** choisit ce qu'il affiche : seulement la santé dans **Signes vitaux**, par exemple.
 1. Glisse chaque overlay où tu veux, change sa taille, puis appuie sur **OK**. Un bord resserre ou écarte les espaces vides, et le texte garde sa taille. Un coin agrandit ou réduit tout. Le bouton à côté d'**OK** ouvre et ferme les options de l'overlay : taille d'origine (**↺**), fond (**◐**), OBS, et **✕** pour ne plus l'afficher.
+
+Le choix des cartes et de leur contenu, puis leur placement en jeu avec **Home** :
+
+<p align="center"><img src="docs/images/choose-overlays.png" width="75%" alt="Fenêtre Overlays : choix des cartes et de leur contenu"></p>
+
+<p align="center"><img src="docs/images/overlay-placement.jpg" width="100%" alt="Placement des overlays en jeu, avec un cadre autour de chacun"></p>
 
 | Raccourci | Effet |
 |---|---|
@@ -311,6 +406,10 @@ Le programme d'overlay regarde seulement l'état de ces touches (Home, Inser, et
 > **On ne peut pas cliquer sur les boutons d'un overlay.** En jeu, la souris le traverse. Les boutons montrent leur état (phares allumés, train sorti…), mais pour appuyer dessus, utilise l'appli dans un navigateur, sur une tablette ou sur un téléphone.
 
 Les overlays apparaissent dès que le jeu envoie des données, donc dès son menu principal, avec des tirets tant que ton perso n'est pas dans le monde. Ensuite, une carte de vaisseau, de saut ou de mission s'affiche seulement quand il y en a un.
+
+En combat, boucliers tombés :
+
+<p align="center"><img src="docs/images/overlay-combat.jpg" width="100%" alt="Overlays pendant un combat, boucliers tombés"></p>
 
 Le programme d'overlay affiche seulement des pages de l'appli et des plugins que tu as acceptés, dans ses propres fenêtres. Il ne touche pas au jeu : aucun fichier modifié, aucune lecture de sa mémoire. Il s'arrête quand tu fermes l'appli.
 
@@ -401,11 +500,15 @@ Ils ne contiennent jamais de jeton, ni pseudo, lieu, solde, mission ou sortie de
 Utilise ton téléphone ou une vieille tablette comme panneau tactile pour le jeu. Tu n'installes rien sur l'appareil.
 
 <p align="center">
-  <img src="docs/images/phone.png" height="420" alt="Appli web sur un téléphone, onglet Instrument de bord">
-  <img src="docs/images/tablet-qr.png" height="420" alt="Fenêtre Tablette / téléphone sur le PC, avec son QR code">
+  <img src="docs/images/phone-shields.png" width="24%" alt="Boucliers et constantes sur un téléphone">
+  <img src="docs/images/phone-buttons.png" width="24%" alt="Touches de commande sur un téléphone">
+  <img src="docs/images/phone-instrument-panel.png" width="24%" alt="Instrument de bord sur un téléphone">
+  <img src="docs/images/phone-status.png" width="24%" alt="Jauges et voyants sur un téléphone">
 </p>
 
 ### Connecter un appareil
+
+<p align="center"><img src="docs/images/tablet-qr.png" width="60%" alt="Fenêtre Tablette / téléphone sur le PC, avec son QR code"></p>
 
 1. Sur le PC, ouvre **⚙ Options > Connexions > Tablette / téléphone** et active **Autoriser l'accès depuis le réseau local**.
 1. Clique **Ajouter un appareil**, puis **👁 Afficher** pour voir le QR code.
@@ -431,6 +534,7 @@ La première fois, Windows peut demander d'autoriser l'appli dans le pare-feu :
 - Un appareil a les droits de la page, sans les réglages : seul le PC change le réseau local, les jetons, les plugins et les mises à jour. Le jeton admin de l'appli ne marche que sur le PC.
 - Le QR code et l'adresse IP restent masqués jusqu'à ce que tu cliques **👁 Afficher** : tu peux streamer sans risque. **Copier le lien** marche même masqué.
 - La connexion est **chiffrée (HTTPS)** par défaut. La première fois, l'appareil affiche un avertissement de sécurité, car le certificat est créé sur ton PC : c'est normal, accepte-le une fois.
+- Le navigateur peut afficher « https » barré : il ne peut pas vérifier un certificat créé par ton PC pour une adresse de ton réseau. La connexion reste chiffrée. N'accepte cet avertissement que pour l'adresse de ton PC.
 - **Non chiffrée (HTTP)** est une option. Elle peut être encore active si tu as associé des appareils avant la version 0.5.0 : décoche-la une fois qu'ils utilisent tous HTTPS. En HTTP, tout passe en clair sur le Wi-Fi, y compris le jeton de l'appareil.
 - Même en HTTPS, utilise l'appli chez toi, pas sur un Wi-Fi public. Un appareil inconnu dans la liste ? Retire-le.
 - Option avancée, **à tes risques** : **Écouter sur toutes les interfaces (0.0.0.0)** expose l'appli sur toutes les cartes réseau du PC. N'importe qui sur ces réseaux qui obtient le lien peut piloter le jeu.
@@ -618,6 +722,12 @@ Signalements, idées et pull requests sont les bienvenus : lis d'abord [CONTRIB
 **Règle des README :** les deux README, anglais et français, ont toujours un sommaire. À chaque version, relis-les en entier
 et compare chaque partie au code et au journal des modifications, pas seulement les nouveautés.
 
+## Utilisation de l'IA
+
+L'idée, les choix et les essais en jeu sont de Sokren. Le code est écrit avec **Claude Code**, l'IA d'Anthropic, qui sert aussi pour la documentation, les traductions et les hologrammes des vaisseaux. Le logo est dessiné par [Eman Graphic](https://www.fiverr.com/eman_graphic).
+
+L'appli elle-même n'utilise pas d'IA et n'envoie tes données de jeu à aucune IA. Son code est ouvert : tu peux le lire, et [signaler une erreur](../../issues) si tu en vois une.
+
 ## Licence
 
 SC Telemetry Deck est distribué sous la [Mozilla Public License 2.0](LICENSE) (MPL-2.0), à partir de la version 0.4.0. Tu peux l'utiliser, le modifier et le redistribuer, y compris dans un projet plus large sous une autre licence. Les fichiers de ce projet que tu modifies et redistribues doivent rester sous MPL-2.0, avec leur code source disponible.
@@ -627,5 +737,7 @@ Les **exemples** ([`examples/`](examples/) : plugin d'exemple, plugin VoiceAtta
 **Forks, en bref** : un fichier repris de ce projet garde son en-tête de licence (MPL 2.0 §3.4) ; les fichiers neufs que tu écris sont à toi, sous la licence de ton choix. Les licences des logiciels tiers livrés dans le plugin, l'appli web et l'exe sont dans `THIRD_PARTY_NOTICES.txt`, à côté d'eux.
 
 **Logo et icônes** : © Sokren, tous droits réservés. Ils ne sont couverts ni par la MPL-2.0 ni par la licence MIT des exemples : tu ne peux pas les réutiliser, y compris dans un fork (mets ta propre icône). Cela concerne `favicon.svg`, `logo.svg` et `apple-touch-icon.png` de l'appli web (`src/web/static/`) et les icônes du plugin dans `com.sokren.sc-telemetry.sdPlugin/imgs/plugin/`. Seul le logo est dessiné par [Eman Graphic](https://www.fiverr.com/eman_graphic).
+
+**Logo « Made by the Community »** : il appartient à Cloud Imperium et vient de son Fankit officiel. Il n'est couvert par aucune des licences ci-dessus.
 
 Tiers : les QR codes de l'appli web sont faits avec [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) de Kazuhiko Arase (licence MIT). « QR Code » est une marque déposée de DENSO WAVE INCORPORATED.
