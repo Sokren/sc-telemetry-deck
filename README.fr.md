@@ -77,8 +77,9 @@ Shorts :
 
 <table>
   <tr>
-    <td width="50%" align="center"><a href="https://youtube.com/shorts/qpHkDwWMgmc"><img src="docs/images/short-whats-new.jpg" width="260" alt="Les nouveautés de la 0.5.6"></a><br><b>Les nouveautés de la 0.5.6</b><br>30 secondes, en anglais</td>
-    <td width="50%" align="center"><a href="https://youtube.com/shorts/Bu_Qqabemyw"><img src="docs/images/short-overlays-fr.jpg" width="260" alt="Overlays : installation et utilisation"></a><br><b>Overlays : installation et utilisation</b><br>42 secondes</td>
+    <td width="33%" align="center" valign="top"><a href="https://youtube.com/shorts/qpHkDwWMgmc"><img src="docs/images/short-whats-new.jpg" width="240" alt="Les nouveautés de la 0.5.6"></a><br><b>Les nouveautés de la 0.5.6</b><br>30 secondes, en anglais</td>
+    <td width="33%" align="center" valign="top"><a href="https://youtube.com/shorts/Bu_Qqabemyw"><img src="docs/images/short-overlays-fr.jpg" width="240" alt="Overlays : installation et utilisation"></a><br><b>Overlays : installation et utilisation</b><br>42 secondes</td>
+    <td width="33%" align="center" valign="top"><a href="https://youtube.com/shorts/cMQPkLyJXPs"><img src="docs/images/short-devices-fr.jpg" width="240" alt="Connecter un téléphone ou une tablette"></a><br><b>Connecter téléphone et tablette</b><br>1 min 21 s</td>
   </tr>
 </table>
 
@@ -507,6 +508,8 @@ Utilise ton téléphone ou une vieille tablette comme panneau tactile pour le je
 </p>
 
 ### Connecter un appareil
+
+[Voir le Short : connecter un téléphone ou une tablette](https://youtube.com/shorts/cMQPkLyJXPs) (1 min 21 s). Il montre aussi l'avertissement HTTPS, le certificat sur iPad, et comment renommer ou retirer un appareil.
 
 <p align="center"><img src="docs/images/tablet-qr.png" width="60%" alt="Fenêtre Tablette / téléphone sur le PC, avec son QR code"></p>
 

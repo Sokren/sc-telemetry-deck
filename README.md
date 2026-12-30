@@ -75,8 +75,9 @@ Shorts:
 
 <table>
   <tr>
-    <td width="50%" align="center"><a href="https://youtube.com/shorts/qpHkDwWMgmc"><img src="docs/images/short-whats-new.jpg" width="260" alt="What's new in 0.5.6"></a><br><b>What's new in 0.5.6</b><br>30 seconds</td>
-    <td width="50%" align="center"><a href="https://youtube.com/shorts/JdnSEFixclM"><img src="docs/images/short-overlays.jpg" width="260" alt="Overlays: install and usage"></a><br><b>Overlays: install and usage</b><br>42 seconds</td>
+    <td width="33%" align="center" valign="top"><a href="https://youtube.com/shorts/qpHkDwWMgmc"><img src="docs/images/short-whats-new.jpg" width="240" alt="What's new in 0.5.6"></a><br><b>What's new in 0.5.6</b><br>30 seconds</td>
+    <td width="33%" align="center" valign="top"><a href="https://youtube.com/shorts/JdnSEFixclM"><img src="docs/images/short-overlays.jpg" width="240" alt="Overlays: install and usage"></a><br><b>Overlays: install and usage</b><br>42 seconds</td>
+    <td width="33%" align="center" valign="top"><a href="https://youtube.com/shorts/msgEhhEgfoI"><img src="docs/images/short-devices.jpg" width="240" alt="Connect a phone or a tablet"></a><br><b>Connect a phone or a tablet</b><br>1 min 20 s</td>
   </tr>
 </table>
 
@@ -501,6 +502,8 @@ Use your phone or an old tablet as a touch panel for the game. You install nothi
 </p>
 
 ### Connect a device
+
+[Watch the Short: connect a phone or a tablet](https://youtube.com/shorts/msgEhhEgfoI) (1 min 20 s). It also shows the HTTPS warning, the certificate on an iPad, and how to rename or remove a device.
 
 <p align="center"><img src="docs/images/tablet-qr.png" width="60%" alt="Tablet / phone window on the PC, with its QR code"></p>
 
